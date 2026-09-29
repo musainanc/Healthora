@@ -4,15 +4,22 @@
 Healthora is a comprehensive health and wellness web application designed to help users monitor and improve their overall well-being through a single platform. The system combines personalized health metrics, calorie and nutrition tracking, weight goals, progress monitoring, diet planning, blood test and micronutrient tracking, and an AI-powered health assistant. The project aims to provide users with accessible, personalized, and data-driven tools for managing everyday health and wellness goals.
 
 ## 2. Stakeholders & Roles
+### Customers and Key Users
+* **Health-conscious individuals:** Users who want to monitor and improve their general health and wellness.
+* **Fitness and weight-management users:** Individuals aiming to lose, gain, or maintain weight while tracking calories, nutrition, and progress.
+* **Users interested in nutrition tracking:** Individuals who want to monitor their diet, micronutrient intake, and eating habits.
+* **Users monitoring health metrics:** Individuals who want to record blood test values and receive understandable, non-diagnostic health insights.
+
+### Roles
 * **Product Owner:** Musa İnanç
 * **Software Engineering Team:**
-    * **Musa İnanç:** Project Management, AI Chat Assistant & API Integration, Authentication, Progress Tracker, AI Development Pipeline Documentation
-    * **Saltuğ Şamcı:** Main UI, Weight Goal System, BMR/BMI & Calorie Calculation Research, Requirements: User Stories / Use Cases, Preparing Functional Test Scenarios
-    * **Hasan Gündüz:** Blood Values Module, Health Metrics Research, Database Development, Domain Model & E-R Diagram
-    * **Taha Ufkun Özer:** Database Development, RAG & Context Management, Cloud Deployment, CI/CD & Deployment Pipeline
-    * **İlayda Şen:** Diet & Nutrition Research, Calendar and Diet Tracking, Unit & Functional Testing, Code Coverage and Performance Tests
-    * **Ege Timor:** Authentication, User Registration/Login, User Health Data Input, Security Testing, SonarQube Analysis & Penetration Testing, Sequence/Class Diagrams
-* **GH Repo/Project URL:** 
+    * **Musa İnanç — Project Manager & AI/Frontend Developer:** AI Chat Companion & API integration, authentication, progress tracker, system architecture, and AI development pipeline.
+    * **Saltuğ Şamcı — Frontend Developer & Requirements Engineer:** Main UI, weight goal system, BMR/BMI and calorie calculation research, requirements specification, and functional test scenarios.
+    * **Hasan Gündüz — Backend & Database Developer:** Database development, blood values module, health metrics research, Domain Model, and E-R Diagram.
+    * **Taha Ufkun Özer — Backend/AI & DevOps Developer:** RAG and context management, database development, cloud deployment, CI/CD pipeline, and Git branching/versioning.
+    * **İlayda Şen — Frontend Developer & Test Engineer:** Calendar and diet tracking interfaces, diet/nutrition research, unit and functional testing, code coverage, and performance testing.
+    * **Ege Timor — Frontend & Security Developer:** Authentication, registration/login interfaces, user health data input, security testing, SonarQube analysis, and penetration testing.
+* **GH Repo/Project URL:** https://github.com/musainanc/Healthora
 
 ## 3. Project Scope
 
@@ -77,10 +84,18 @@ Healthora operates in the **health, wellness, nutrition, and fitness** domain. I
 * CSS3
 
 ### AI Stack
-* Large Language Model API
-* Retrieval-Augmented Generation (RAG)
-* Context management
-* AI coding assistants and agent-based development tools for the project development pipeline
+
+#### Application AI
+* **Open-source LLMs (Gemma / Qwen model families):** Used as the underlying models for Healthora's AI health assistant.
+* **Retrieval-Augmented Generation (RAG):** Used to retrieve relevant health and nutrition information and provide it as context to the AI assistant.
+* **Context Management:** Used to incorporate relevant user data, such as health metrics, goals, nutrition records, and tracked values, when generating personalized responses.
+* **Embeddings and Vector Retrieval:** Used to retrieve relevant information for the RAG pipeline.
+
+#### AI-Assisted Development Pipeline
+* **Gemini — Prompt Engineering:** Used to design, experiment with, evaluate, and refine prompts for the application's AI features and development workflows.
+* **Claude — Code Generation:** Used as the primary AI coding assistant for generating implementations, refactoring code, assisting with debugging, and developing features from defined requirements.
+* **ChatGPT — Code Review and Test Creation:** Used to review generated and manually written code, identify potential issues, suggest improvements, and assist developers in creating unit, functional, and edge-case test scenarios.
+* **Human Review:** AI-generated code, tests, and technical suggestions will be reviewed and validated by team members before being accepted into the codebase.
 
 ## 5. Project Milestones
 | Deliverable                       | Deadline          |
