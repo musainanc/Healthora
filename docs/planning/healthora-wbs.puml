@@ -1,0 +1,80 @@
+@startwbs
+title Healthora - Software Implementation WBS
+* Healthora production-ready web application
+** Platform and system foundations
+*** A - Architecture and bootstrap | Musa, Ufkun
+**** Bootstrap React / Express services and REST contracts
+**** Configure local environments, test harness and access boundaries
+*** B - PostgreSQL implementation | Hasan, Ufkun
+**** Implement migrations, constraints, indexes and seed data
+**** Store profiles, goals, weight history, meals, nutrients and blood results
+**** Implement repositories, transactions and user-scoped queries
+*** U - React foundation | Saltug, Ege
+**** Implement responsive layout, routing and reusable components
+**** Implement API client, validation, accessibility and error states
+*** Q - CI/CD and staging | Ufkun
+**** Automate linting, builds, tests and quality checks
+**** Configure secrets, migrations, health checks and rollback
+** Accounts and health profiles
+*** C - Authentication and profiles | Musa, Ege, Hasan
+**** Implement Firebase registration, login, logout and sessions
+**** Verify tokens and enforce private-record ownership
+**** Implement validated profile forms and CRUD
+** Health metrics and weight management
+*** D - Metrics and goals | Saltug, Hasan
+**** Implement BMI, Mifflin-St Jeor BMR and activity-adjusted calories
+**** Persist loss, maintenance and gain goals and target weight
+**** Implement metrics dashboard and goal interface
+*** F - Progress tracking | Musa, Hasan
+**** Implement weight logging, historical aggregation and trend charts
+**** Implement goal indicators and meal/weight habit streaks
+**** Test missed days, duplicate logs and date boundaries
+** Diet, nutrition and calendar
+*** X - Diet/calendar UI groundwork | Ilayda
+**** Implement meal forms and calendar against API mocks
+**** Implement portion input, date selection and daily summaries
+*** E - Complete nutrition and diet feature | Ilayda, Ufkun
+**** Implement meal and portion CRUD and nutrient aggregation
+**** Calculate consumed and remaining daily calories
+**** Connect calendar and historical nutrition queries to live APIs
+**** Persist diet plans and show goal-aware recommendations
+** Blood tests and micronutrients
+*** V - Blood and micronutrient feature | Hasan, Ege
+**** Implement manual biomarker entry, units and test dates
+**** Store reference intervals and LOW / NORMAL / HIGH indicators
+**** Implement biomarker history, trends and micronutrient overview
+**** Display non-diagnostic explanations and medical disclaimer
+** AI assistant and RAG
+*** L - LLM gateway | Musa
+**** Integrate selected Gemma or Qwen endpoint and chat API
+**** Implement conversation handling, limits, timeouts and fallback
+*** R - RAG pipeline | Ufkun
+**** Ingest approved knowledge, chunk text and create embeddings
+**** Implement vector indexing, retrieval and source metadata
+**** Test relevance and untrusted-content handling
+*** G - Personalized context integration | Ufkun, Hasan
+**** Retrieve authenticated metrics, goals, calories and blood records
+**** Build bounded context with strict user isolation
+**** Connect retrieval and source attribution
+*** H - Complete AI experience | Musa, Ege
+**** Connect chat UI to LLM, RAG and personalized context
+**** Implement contextual nutrition and biomarker explanations
+**** Evaluate grounding, disclaimer and fallback behavior
+** Integration, verification and release
+*** I - Full application integration | Musa, all component owners
+**** Verify frontend/backend contracts, migrations and cross-feature refreshes
+**** Exercise profile-to-goal-to-meal-to-progress-to-AI journeys
+*** J - Integrated quality testing | Ilayda, Ege, Ufkun
+**** Execute acceptance, regression, security and isolation tests
+**** Benchmark API p95 against 300 ms target
+**** Verify sanitized logging, AI timeouts and context isolation
+*** K - Defect correction and hardening | All; Musa coordinates
+**** Correct functional, security, performance and AI defects
+**** Rerun regression and produce verified release candidate
+*** P - Production deployment | Ufkun, Musa
+**** Deploy frontend, backend, database and AI services
+**** Verify migrations, HTTPS, secrets, monitoring and rollback
+*** Z - Production verification and code freeze | Musa, Ufkun, Ilayda
+**** Run production smoke tests and backup/restore checks
+**** Resolve release blockers and tag final code by 30 November
+@endwbs
