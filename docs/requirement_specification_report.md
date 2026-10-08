@@ -19,13 +19,13 @@ The word **shall** identifies a requirement. Established requirements come from 
 
 | Source | Contribution |
 |---|---|
-| [Project charter](../CHARTER.md) | Purpose, scope, stakeholders, team, technology and established deadlines |
+| [Project charter](CHARTER.md) | Purpose, scope, stakeholders, team, technology and established deadlines |
 | [User stories](user_stories.md) | US-01–US-10, BDD acceptance criteria and business rules |
-| [Test specifications](../tests/test_specifications.md) | FT-01–FT-10 and NFT-01–NFT-04 acceptance expectations |
-| [Functional test file](../../tests/functional.test.js) | Executable specification scenarios, example request paths and response fields |
-| [WBS](../planning/healthora-wbs.puml) | Component implementation scope and task ownership |
-| [PERT](../planning/healthora-pert.puml) | Task dependencies, parallel branches and critical paths |
-| [Gantt](../planning/healthora-gantt.puml) | Proposed dates, implementation handoffs and release sequence |
+| [Test specifications](test_specifications.md) | FT-01–FT-10 and NFT-01–NFT-04 acceptance expectations |
+| [Functional test file](../tests/functional.test.js) | Executable specification scenarios, example request paths and response fields |
+| [WBS](healthora-wbs.puml) | Component implementation scope and task ownership |
+| [PERT](healthora-pert.puml) | Task dependencies, parallel branches and critical paths |
+| [Gantt](healthora-gantt.puml) | Proposed dates, implementation handoffs and release sequence |
 
 The available diagram baseline consists of these three implementation planning diagrams. No additional use-case, class or database diagram is assumed; use cases below are derived from the existing user stories.
 

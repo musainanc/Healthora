@@ -2,7 +2,7 @@
 
 **Course:** CMPE 331: Software Engineering Concepts  
 **Document:** Requirements Definitions (Use Cases / User Stories)  
-**Tracking Path:** `docs/requirements/user_stories.md`  
+**Tracking Path:** `docs/user_stories.md`  
 
 ---
 
