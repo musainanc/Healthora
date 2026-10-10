@@ -1,9 +1,13 @@
+/* src/components/auth/Auth.css */
+
 .auth-page-container {
   min-height: 100vh;
+  width: 100%;
+  margin: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at top left, #ecfdf5, #f8fafc);
+  background: radial-gradient(circle at top left, #ecfdf5 0%, #f1f5f9 100%);
   padding: 1.5rem;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   box-sizing: border-box;
@@ -74,11 +78,12 @@
 .form-input {
   width: 100%;
   box-sizing: border-box;
-  padding: 0.75rem 1rem;
+  padding: 0.85rem 1rem;
   border-radius: 8px;
   border: 1.5px solid #cbd5e1;
   font-size: 0.95rem;
-  color: #0f172a;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
   transition: border-color 0.2s, box-shadow 0.2s;
   outline: none;
 }
@@ -86,11 +91,22 @@
 .form-input:focus {
   border-color: #059669;
   box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
+  background-color: #ffffff !important;
+  color: #0f172a !important;
 }
 
 .form-input.has-error {
   border-color: #e11d48;
-  background-color: #fff1f2;
+  background-color: #fff1f2 !important;
+}
+
+/* Tarayıcıların otomatik doldurma (autofill) karartmasını engeller */
+.form-input:-webkit-autofill,
+.form-input:-webkit-autofill:hover, 
+.form-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0px 1000px #ffffff inset !important;
+  transition: background-color 5000s ease-in-out 0s;
+  -webkit-text-fill-color: #0f172a !important;
 }
 
 .error-message {
@@ -114,6 +130,10 @@
 
 .auth-submit-btn:hover {
   background: #047857;
+}
+
+.auth-submit-btn:active {
+  transform: scale(0.99);
 }
 
 .auth-submit-btn:disabled {
