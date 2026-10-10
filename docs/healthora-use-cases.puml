@@ -1,0 +1,39 @@
+@startuml
+title Healthora - Use Cases UC-01 through UC-10
+left to right direction
+actor Visitor
+actor "Authenticated user" as User
+actor "Firebase Authentication" as Firebase
+actor "LLM service" as LLM
+rectangle "Healthora" {
+  usecase "UC-01 Register and authenticate" as UC01
+  usecase "UC-02 Manage health profile" as UC02
+  usecase "UC-03 View metabolic metrics" as UC03
+  usecase "UC-04 Set weight goal" as UC04
+  usecase "UC-05 Track progress" as UC05
+  usecase "UC-06 Log a meal" as UC06
+  usecase "UC-07 Review calendar history" as UC07
+  usecase "UC-08 Record blood values" as UC08
+  usecase "UC-09 Explain a blood result" as UC09
+  usecase "UC-10 Ask the assistant" as UC10
+}
+Visitor -- UC01
+User -- UC01
+Firebase -- UC01
+User -- UC02
+User -- UC03
+User -- UC04
+User -- UC05
+User -- UC06
+User -- UC07
+User -- UC08
+User -- UC09
+User -- UC10
+LLM -- UC09
+LLM -- UC10
+note bottom of UC10
+  Protected use cases require verified identity and record ownership.
+  Profile, goal and blood data are preconditions/context;
+  viewing or editing them is not a mandatory included use case.
+end note
+@enduml

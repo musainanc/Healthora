@@ -118,6 +118,7 @@
      * *Men:* $(10 \times \text{weight in kg}) + (6.25 \times \text{height in cm}) - (5 \times \text{age in years}) + 5$
      * *Women:* $(10 \times \text{weight in kg}) + (6.25 \times \text{height in cm}) - (5 \times \text{age in years}) - 161$
 2. **Habit Streak Mechanics:**
-   * A streak increments by +1 when at least one log entry (meal or weight metric) is submitted within a rolling 24-hour calendar window. Missing a full calendar day resets the active streak to 0.
+   * Under the proposed report Section 12 date policy, a streak increments at most once per day by +1 when at least one log entry (meal or weight metric) is submitted on a qualifying calendar day. Missing a full calendar day resets the active streak to 0.
 3. **Biomarker Reference Standards & Safety:**
    * Baseline reference intervals (e.g., Vitamin D: 30–100 ng/mL, Fasting Glucose: 70–99 mg/dL) are used purely for visual indicators (LOW / NORMAL / HIGH).
+The requirements report is the canonical identifier and field/fixture baseline. US-01–US-10 map to UC-01–UC-10 and FT-01–FT-10 by numerical suffix; report Section 11 maps their FR/NFR coverage. Biomarker intervals above are acceptance examples, not approved clinical reference data.

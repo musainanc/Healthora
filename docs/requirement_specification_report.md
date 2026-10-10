@@ -3,13 +3,9 @@
 | Document field | Value |
 |---|---|
 | Project | Healthora |
-| Course / team | CMPE 331 — Group 5 |
-| Version | 1.0 |
-| Date | 8 October 2026 |
-| Status | Draft consolidated specification for team review |
-| Product owner | Musa İnanç |
-| Final codebase deadline | 30 November 2026, 23:59 |
-| Repository | https://github.com/musainanc/Healthora |
+| Version | 1.2 |
+| Date | 10 October 2026 |
+| Status | Revised requirements baseline for team review |
 
 ## 1. Purpose and source baseline
 
@@ -19,15 +15,18 @@ The word **shall** identifies a requirement. Established requirements come from 
 
 | Source | Contribution |
 |---|---|
-| [Project charter](CHARTER.md) | Purpose, scope, stakeholders, team, technology and established deadlines |
+| [Project charter](CHARTER.md) | Product boundaries, mandated technology and delivery constraints relevant to requirements; authoritative source for team roles and project administration |
 | [User stories](user_stories.md) | US-01–US-10, BDD acceptance criteria and business rules |
 | [Test specifications](test_specifications.md) | FT-01–FT-10 and NFT-01–NFT-04 acceptance expectations |
 | [Functional test file](../tests/functional.test.js) | Executable specification scenarios, example request paths and response fields |
 | [WBS](healthora-wbs.puml) | Component implementation scope and task ownership |
-| [PERT](healthora-pert.puml) | Task dependencies, parallel branches and critical paths |
+| [PERT](healthora-pert.puml) | Three-point estimates, task dependencies, parallel branches and critical paths |
+| [Use-case overview](healthora-use-cases.puml) and [assistant detail](healthora-assistant-use-cases.puml) | Actors, UC-01–UC-10 and include/extend relationships |
 | [Gantt](healthora-gantt.puml) | Proposed dates, implementation handoffs and release sequence |
 
-The available diagram baseline consists of these three implementation planning diagrams. No additional use-case, class or database diagram is assumed; use cases below are derived from the existing user stories.
+The diagram baseline includes WBS, PERT, Gantt and two use-case diagrams derived from the user stories. Domain Model and E-R Diagram production is assigned to WP-02; these design artifacts are not yet supplied.
+
+Project background, team biographies, repository details and general project administration remain in the [charter](CHARTER.md) and [README](../README.md). This report retains charter content where it defines product scope, actors, architecture constraints or acceptance obligations. Diagram-derived planning and responsibility coverage remain in Section 13, and user-story/test details remain in Sections 5–12 and 14.
 
 ## 2. Product overview and scope
 
@@ -53,34 +52,23 @@ Healthora shall provide a single web platform for users to manage health profile
 
 Blood-value explanations and AI recommendations shall remain educational and shall not replace professional medical advice.
 
-## 3. Stakeholders, actors and responsibilities
+## 3. System actors and implementation accountability
 
-### 3.1 User groups and external actors
+### 3.1 System actors
 
-| Actor / stakeholder | Role in the system |
+| Actor / participant | Role in the system |
 |---|---|
 | Visitor | Registers or signs in; cannot access private health records |
 | Authenticated user | Manages their own profile, goals, logs, plans, blood results and assistant conversations |
-| Health-conscious and fitness users | Monitor wellness, calorie intake, weight and consistency |
-| Nutrition-tracking users | Review diet, nutrient intake and meal history |
-| Blood-value-tracking users | Record results and view educational reference-based explanations |
 | Firebase Authentication | Provides identity and authentication tokens |
 | LLM service | Generates assistant responses through the backend gateway |
 | Retrieval subsystem | Supplies relevant knowledge and source metadata to assistant context |
-| Product owner and engineering team | Define scope, implement, verify and operate the application |
 
 No separate administrator-facing product module is specified in the current scope.
 
-### 3.2 Engineering ownership
+### 3.2 Implementation accountability
 
-| Member | Implementation responsibility |
-|---|---|
-| Musa İnanç | Product ownership, architecture, AI gateway and chat integration, authentication, progress tracking and integration coordination |
-| Saltuğ Şamcı | Main React UI, health-metric presentation, weight goals and calculation logic with backend support |
-| Hasan Gündüz | PostgreSQL, backend data access, health-profile and metric APIs, blood values and historical data |
-| Taha Ufkun Özer | Database collaboration, RAG, personalized context, nutrition backend, CI/CD and cloud deployment |
-| İlayda Şen | Diet/calendar interfaces, nutrition integration, functional/unit verification and performance testing |
-| Ege Timor | Authentication and profile interfaces, blood-entry UI, AI interface support and security verification |
+Section 11 maps requirements and verification to component owners. Section 13 retains the WBS/Gantt task assignments and the WP-01–WP-06 responsibility coverage, including research, design diagrams, requirements engineering, code coverage and security analysis. The [charter's role definitions](CHARTER.md) (Section 2) provide the full team roster and organizational roles.
 
 Task assignments identify accountability and collaboration; they do not imply full-time allocation to every concurrent task.
 
@@ -173,6 +161,12 @@ Application AI is separate from the charter's AI-assisted development workflow. 
 
 ## 6. Use cases and acceptance scenarios
 
+### 6.1 Use-case diagrams
+
+[System overview (PlantUML)](healthora-use-cases.puml) shows all ten numbered use cases and external actors. [Assistant and blood insight detail (PlantUML)](healthora-assistant-use-cases.puml) shows mandatory included behavior and the conditional unavailable-service extension. Retrieval is internal to Healthora; Firebase and the LLM are external services.
+
+### 6.2 Use-case flows
+
 The primary actor for UC-02–UC-10 is an authenticated user. Each operation shall enforce ownership, validate its input and report failures without claiming success. UC-01 begins with a visitor.
 
 | Use case | Preconditions and main flow | Successful result | Alternative / failure flow |
@@ -235,20 +229,20 @@ The frontend shall provide registration/login, profile setup/settings, a metrics
 
 ### 9.2 Candidate REST contracts
 
-The paths below reproduce the functional test file's current contracts. They are candidates for the implementation baseline; profile and nutrition paths differ from the illustrative names in the non-functional test specification.
+The following candidate contracts are shared by the report and tests. Unit-bearing fields `heightCm`/`weightKg` and activity value `moderately_active` are canonical. Test identities come from verified sessions, not request-supplied ownership IDs. Full enums, validation ranges and contracts remain implementation decisions in Section 12.
 
 | Method and candidate path | Purpose | Specified result / fields |
 |---|---|---|
 | `POST /api/auth/register` | Register user | HTTP 201; `userId`, `token` |
 | `PUT /api/users/profile` | Update health profile | HTTP 200; saved fields including `weightKg` |
-| `POST /api/progress/log-weight` | Record weight | HTTP 200; `streakCount` |
-| `POST /api/nutrition/meals` | Add meal | HTTP 201; `consumedCaloriesToday` |
-| `GET /api/nutrition/calendar?date=YYYY-MM-DD` | Retrieve date-specific meals | HTTP 200; `meals` array |
+| `POST /api/progress/log-weight` | Record weight | HTTP 200; `streakCount`, `lastLogDate`; request `weightKg`, `date` |
+| `POST /api/nutrition/meals` | Add meal | HTTP 201; `consumedCaloriesToday`, `remainingCaloriesToday` |
+| `GET /api/nutrition/calendar?date=YYYY-MM-DD` | Retrieve date-specific meals | HTTP 200; `meals` array and calorie/macronutrient `totals` |
 | `POST /api/health-metrics/blood-tests` | Record biomarker | HTTP 201; `flag` |
 | `GET /api/health-metrics/blood-tests/{id}/insight` | Generate educational insight | HTTP 200; `insightText`, `disclaimer` |
-| `POST /api/ai/assistant/chat` | Submit assistant question | HTTP 200; `reply` |
+| `POST /api/ai/assistant/chat` | Submit assistant question | HTTP 200; `reply`, structured `recommendations` with calories per complete suggested snack |
 
-Additional login/session, metric, goal, history, meal-edit/delete and diet-plan contracts shall be defined during task A and implemented in their component tasks. API errors shall distinguish invalid input, absent authentication, denied ownership and unavailable dependencies. Firebase token verification shall govern protected calls; password authentication remains delegated to Firebase.
+The candidate read-only metrics path is `GET /api/health-metrics/metrics`; NFT-01 benchmarks it alongside `/api/users/profile` and `/api/nutrition/meals`. Additional login/session, goal, history, meal-edit/delete and diet-plan contracts shall be defined during task A and implemented in their component tasks. API errors shall distinguish invalid input, absent authentication, denied ownership and unavailable dependencies. Firebase token verification shall govern protected calls; password authentication remains delegated to Firebase.
 
 ### 9.3 Service interfaces
 
@@ -272,7 +266,7 @@ AI generation latency is not assigned the non-AI 300 ms target. AI timeout value
 
 ## 11. Traceability and verification
 
-FT identifiers refer to the acceptance scenarios in the test specification and their corresponding scenarios in the functional test file. NFT identifiers refer to documented non-functional scenarios. This report records expected verification, without asserting execution results.
+FT identifiers refer to the acceptance scenarios in the test specification and their corresponding scenarios in the functional test file. NFT identifiers refer to documented non-functional scenarios. This report records expected verification, without asserting execution results. The functional file requires the implementation-backed Jest harness documented in the test specification; no backend or runnable test setup is currently present. Canonical fixtures now match the report. Negative flows and derived checks below still require implementation and evidence, so ten success-path tests alone are insufficient.
 
 | User story / scope | Requirement IDs | Existing verification reference | Implementation tasks / owners |
 |---|---|---|---|
@@ -306,11 +300,10 @@ Derived checks identify acceptance work from the diagrams; they are not presente
 |---|---|---|
 | Implementation dates | Gantt dates were proposed against the charter deadline. | Use Section 13 as the planning baseline, subject to team confirmation. |
 | Streak date policy | User stories mention both a rolling 24-hour window and calendar days. | Proposed: use calendar days in one configured user/application timezone, increment once per day and reset after a missed full day. Timezone selection remains open. |
-| Calorie adjustment | FT-04 documentation uses 2400 − 300 = 2100; code uses 2500 − 500 = 2000. | Treat these as different explicit intensity fixtures; confirm supported strategies, adjustments and any minimum-target policy. |
-| Activity naming | Sources use `moderate` and `moderately_active`. | Confirm one canonical enumeration and multiplier table; normalize names at the API boundary if both are supported. |
-| Field naming | Sources use `height`/`weight` and `heightCm`/`weightKg`. | Proposed API convention: explicit unit-bearing profile fields; confirm weight-log request naming. |
-| API paths | NFT examples use `/api/meals` and `/api/profile`; functional tests use nutrition/users namespaces. | Proposed: retain the functional test paths in Section 9 and align benchmark routes with the approved implementation contracts. |
-| Biomarker fixtures | FT-08 documentation uses 14 ng/mL; code uses 12 ng/mL. | Both are LOW under the configured 30–100 fixture; they are separate example inputs. |
+| Calorie adjustment | Canonical FT-04 fixture is 2400 − 300 = 2100 with `weight_loss_mild`. | Confirm the complete strategy/adjustment configuration and minimum-target policy. |
+| Activity naming | Canonical fixture uses `moderately_active`. | Confirm the full enumeration and multiplier table. |
+| Field naming and API paths | Section 9 and all tests now share unit-bearing fields and namespaced paths. | Complete remaining request/response schemas during A. |
+| Biomarker fixture | Canonical FT-08 input is 14 ng/mL against configured 30–100. | Fixture is educational test data; actual reference provenance requires confirmation. |
 | Blood references | Example intervals exist, but a complete catalogue and provenance do not. | Confirm markers, units, reference metadata and boundary policy before release. |
 | Historical calorie targets | Sources require historical meals but do not specify target versioning. | Decide whether date views use a stored historical target or the current target; label the chosen behavior. |
 | Diet planning | Scope includes plans and recommendations without a full editing workflow. | Proposed baseline: create, save and retrieve dated meal plans; confirm detailed editing behavior and recommendation constraints. |
@@ -323,7 +316,7 @@ These decisions refine implementation details without expanding the charter's pr
 
 ## 13. Implementation dependencies and delivery plan
 
-The WBS groups work by software component. The PERT defines technical and resource dependencies. The Gantt assigns dates. All estimates below are elapsed calendar days with inclusive endpoints and component testing/review included.
+The WBS groups implementation by component and includes cross-cutting charter responsibilities WP-01–WP-06. The PERT defines technical and resource dependencies. The Gantt assigns dates. The scheduled Days column uses most-likely elapsed calendar days with inclusive endpoints and component testing/review included. Section 13.2 gives separate probabilistic PERT estimates; these do not guarantee the scheduled deadline.
 
 | Task | Deliverable | Owners | Start | End | Days | Predecessors |
 |---|---|---|---|---|---|---|
@@ -353,7 +346,6 @@ The two critical paths are `A → B → C → D → E → F → G → H → I �
 
 | Charter milestone | Established deadline | Implementation alignment |
 |---|---|---|
-| Project charter | 2 October 2026, 23:59 | Existing scope and responsibility baseline |
 | Requirements Definition Report | 11 October 2026, 23:59 | Confirm feature scope and initial API contracts during A |
 | Requirement Analysis Report | 18 October 2026, 23:59 | Review data contracts during B; database implementation completes 19 October |
 | Software Design Report | 15 November 2026, 23:59 | Architecture/context baseline available; assistant completion follows on 17 November |
@@ -361,7 +353,50 @@ The two critical paths are `A → B → C → D → E → F → G → H → I �
 | Codebase | 30 November 2026, 23:59 | Final production verification and code freeze Z |
 | Presentation | TBA | No implementation date inferred |
 
-Course deliverables are listed as external project constraints. They are not software-development work packages in the implementation diagrams.
+Course deliverables are external deadline constraints and explicit project work packages in the WBS/Gantt. They run alongside implementation with part-time allocations; they are not extra serial activities on the implementation PERT path.
+
+### 13.2 Three-point PERT estimates and schedule risk
+
+For each implementation task, optimistic O = max(1, M − 2), most likely M = scheduled duration, and pessimistic P = M + 2 calendar days. These are provisional estimates requiring owner review, not historical measurements. Expected duration te = (O + 4M + P) / 6; variance = ((P − O) / 6)² in days². Dates in the Gantt remain the M-based baseline.
+
+| Task | O | M | P | te (days) | Variance (days²) |
+|---|---|---|---|---|---|
+| A | 3 | 5 | 7 | 5.00 | 0.4444 |
+| B | 5 | 7 | 9 | 7.00 | 0.4444 |
+| U | 5 | 7 | 9 | 7.00 | 0.4444 |
+| Q | 2 | 4 | 6 | 4.00 | 0.4444 |
+| C | 5 | 7 | 9 | 7.00 | 0.4444 |
+| X | 5 | 7 | 9 | 7.00 | 0.4444 |
+| L | 5 | 7 | 9 | 7.00 | 0.4444 |
+| R | 8 | 10 | 12 | 10.00 | 0.4444 |
+| D | 3 | 5 | 7 | 5.00 | 0.4444 |
+| E | 4 | 6 | 8 | 6.00 | 0.4444 |
+| V | 4 | 6 | 8 | 6.00 | 0.4444 |
+| F | 3 | 5 | 7 | 5.00 | 0.4444 |
+| G | 1 | 3 | 5 | 3.00 | 0.4444 |
+| H | 1 | 3 | 5 | 3.00 | 0.4444 |
+| I | 1 | 3 | 5 | 3.00 | 0.4444 |
+| J | 1 | 2 | 4 | 2.17 | 0.2500 |
+| K | 2 | 4 | 6 | 4.00 | 0.4444 |
+| P | 1 | 2 | 4 | 2.17 | 0.2500 |
+| Z | 1 | 2 | 4 | 2.17 | 0.2500 |
+
+Both critical paths in Section 13 remain critical using expected durations: 54.50 days versus the 54-day scheduled window. Each has summed variance 5.1944 days² and standard deviation about 2.28 days under the simplifying independent-duration assumption. Shared activities and resource constraints mean the paths are correlated; this is not a project completion probability. The expected duration already exceeds the deadline window by half a day and there is no explicit contingency buffer. Task owners must validate estimates and recover time through scope prioritization or shorter durations before treating 30 November as a reliable commitment; the charter deadline itself remains fixed.
+
+### 13.3 Charter responsibility coverage
+
+| Work package / component | Charter responsibility and owner | Deliverable / verification |
+|---|---|---|
+| WP-01 | Requirements engineering and functional scenarios — Saltuğ; Musa reviews | Definition report 11 October, analysis report 18 October; aligned IDs and acceptance baseline |
+| WP-02 / B | Domain Model, E-R Diagram, database — Hasan; Ufkun collaborates | Design models reviewed against schema/contracts; design report 15 November |
+| WP-03 / D / V / E | Calculations — Saltuğ; health metrics/references — Hasan; nutrition research — İlayda | Versioned formula, reference and nutrition decisions with sources recorded by owners |
+| WP-04 / A | Architecture, AI development pipeline — Musa; human review by contributors | Prompt evaluations and reviewed AI-assisted code/tests in pull requests |
+| A / Q | Git branching/versioning, CI/CD and cloud — Ufkun | Branch/review policy, reproducible build and release tags |
+| J / WP-05 | Unit/functional testing, coverage, performance — İlayda | Coverage and benchmark evidence; testing report 22 November |
+| J / WP-05 | Security testing, SonarQube, penetration testing — Ege | Staging security results and defect/regression evidence |
+| WP-06 / I / Z | Project management, integration and delivery — Musa; team supports | Risks/decisions, milestone tracking, code freeze 30 November; presentation TBA |
+
+WP-01–WP-06 are part-time project activities shown in the Gantt, with component responsibilities already allocated in the implementation network. Owners must account for this effort when validating PERT estimates. No additional course deadline or completion claim is inferred.
 
 ## 14. Release acceptance
 
@@ -376,3 +411,4 @@ The final release shall satisfy the following conditions:
 7. Production smoke verification completes and the complete codebase is tagged/frozen by 30 November 2026, 23:59.
 
 No test execution result, completed deployment or team approval is asserted by this draft. Confirmation of the open decisions in Section 12 establishes the detailed implementation baseline.
+

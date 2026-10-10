@@ -1,0 +1,33 @@
+@startuml
+title Healthora - Assistant and Blood Insight Detail
+left to right direction
+actor "Authenticated user" as User
+actor "LLM service" as LLM
+rectangle "Healthora" {
+  usecase "UC-09 Explain a blood result" as UC09
+  usecase "UC-10 Ask the assistant" as UC10
+  usecase "Verify identity and ownership
+FR-03, FR-29" as Access
+  usecase "Build personal context
+FR-24" as Context
+  usecase "Retrieve knowledge and sources
+FR-25, FR-26" as Retrieve
+  usecase "Display educational disclaimer
+FR-22" as Disclaimer
+  usecase "Show unavailable-service fallback
+FR-28" as Fallback
+}
+User -- UC09
+User -- UC10
+LLM -- UC09
+LLM -- UC10
+UC09 ..> Access : <<include>>
+UC10 ..> Access : <<include>>
+UC10 ..> Context : <<include>>
+UC10 ..> Retrieve : <<include>>
+UC09 ..> Disclaimer : <<include>>
+Fallback ..> UC09 : <<extend>>
+[timeout or service unavailable]
+Fallback ..> UC10 : <<extend>>
+[timeout or service unavailable]
+@enduml

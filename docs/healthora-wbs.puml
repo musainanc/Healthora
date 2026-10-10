@@ -1,15 +1,17 @@
 @startwbs
-title Healthora - Software Implementation WBS
+title Healthora - Project Work Breakdown Structure
 * Healthora production-ready web application
 ** Platform and system foundations
 *** A - Architecture and bootstrap | Musa, Ufkun
 **** Bootstrap React / Express services and REST contracts
 **** Configure local environments, test harness and access boundaries
+**** Define Git branching, pull-request review and versioning | Ufkun
+**** Maintain architecture decisions and integration coordination | Musa
 *** B - PostgreSQL implementation | Hasan, Ufkun
 **** Implement migrations, constraints, indexes and seed data
 **** Store profiles, goals, weight history, meals, nutrients and blood results
 **** Implement repositories, transactions and user-scoped queries
-*** U - React foundation | Saltug, Ege
+*** U - React foundation | Saltuğ, Ege
 **** Implement responsive layout, routing and reusable components
 **** Implement API client, validation, accessibility and error states
 *** Q - CI/CD and staging | Ufkun
@@ -21,7 +23,7 @@ title Healthora - Software Implementation WBS
 **** Verify tokens and enforce private-record ownership
 **** Implement validated profile forms and CRUD
 ** Health metrics and weight management
-*** D - Metrics and goals | Saltug, Hasan
+*** D - Metrics and goals | Saltuğ, Hasan
 **** Implement BMI, Mifflin-St Jeor BMR and activity-adjusted calories
 **** Persist loss, maintenance and gain goals and target weight
 **** Implement metrics dashboard and goal interface
@@ -30,10 +32,10 @@ title Healthora - Software Implementation WBS
 **** Implement goal indicators and meal/weight habit streaks
 **** Test missed days, duplicate logs and date boundaries
 ** Diet, nutrition and calendar
-*** X - Diet/calendar UI groundwork | Ilayda
+*** X - Diet/calendar UI groundwork | İlayda
 **** Implement meal forms and calendar against API mocks
 **** Implement portion input, date selection and daily summaries
-*** E - Complete nutrition and diet feature | Ilayda, Ufkun
+*** E - Complete nutrition and diet feature | İlayda, Ufkun
 **** Implement meal and portion CRUD and nutrient aggregation
 **** Calculate consumed and remaining daily calories
 **** Connect calendar and historical nutrition queries to live APIs
@@ -64,17 +66,41 @@ title Healthora - Software Implementation WBS
 *** I - Full application integration | Musa, all component owners
 **** Verify frontend/backend contracts, migrations and cross-feature refreshes
 **** Exercise profile-to-goal-to-meal-to-progress-to-AI journeys
-*** J - Integrated quality testing | Ilayda, Ege, Ufkun
+*** J - Integrated quality testing | İlayda, Ege, Ufkun
 **** Execute acceptance, regression, security and isolation tests
 **** Benchmark API p95 against 300 ms target
 **** Verify sanitized logging, AI timeouts and context isolation
+**** Measure unit/functional code coverage and publish results | İlayda
+**** Run SonarQube analysis and authorized staging penetration tests | Ege
 *** K - Defect correction and hardening | All; Musa coordinates
 **** Correct functional, security, performance and AI defects
 **** Rerun regression and produce verified release candidate
 *** P - Production deployment | Ufkun, Musa
 **** Deploy frontend, backend, database and AI services
 **** Verify migrations, HTTPS, secrets, monitoring and rollback
-*** Z - Production verification and code freeze | Musa, Ufkun, Ilayda
+*** Z - Production verification and code freeze | Musa, Ufkun, İlayda
 **** Run production smoke tests and backup/restore checks
 **** Resolve release blockers and tag final code by 30 November
+** Cross-cutting charter responsibilities and course deliverables
+*** WP-01 - Requirements and acceptance baseline | Saltuğ; Musa reviews
+**** Maintain requirements specification, user stories and functional scenarios
+**** Requirements Definition Report due 11 October, 23:59
+**** Requirement Analysis Report due 18 October, 23:59
+*** WP-02 - Domain and data design | Hasan
+**** Produce Domain Model and E-R Diagram; align schema and API contracts
+**** Contribute design artifacts to Software Design Report due 15 November, 23:59
+*** WP-03 - Calculation and nutrition research | Saltuğ, Hasan, İlayda
+**** Validate BMI/BMR/calorie policies | Saltuğ
+**** Document biomarker reference provenance and health metrics | Hasan
+**** Define diet/nutrition data and recommendation constraints | İlayda
+*** WP-04 - AI-assisted development pipeline | Musa; all contributors review
+**** Maintain prompt experiments and evaluations with Gemini
+**** Review Claude-generated implementation and ChatGPT-assisted tests/reviews
+**** Record human acceptance of AI contributions in pull requests
+*** WP-05 - Verification evidence and reporting | İlayda, Ege, Ufkun
+**** Consolidate functional/unit, coverage, performance and security evidence
+**** Software Testing Report due 22 November, 23:59
+*** WP-06 - Project management and final delivery | Musa; all members contribute
+**** Maintain charter, risks, dependencies, decisions and milestone status
+**** Coordinate code freeze by 30 November, 23:59 and presentation when scheduled
 @endwbs
