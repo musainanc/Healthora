@@ -1,0 +1,101 @@
+@startgantt
+title Healthora - Implementation Schedule and Team Ownership
+Project starts 2026-10-08
+printscale weekly
+-- Charter work packages and report milestones --
+[WP-01 Requirements baseline - Saltuğ, Musa] as [WP01] starts 2026-10-08 and ends 2026-10-18
+[Requirements Definition Report - 23:59] happens 2026-10-11
+[Requirement Analysis Report - 23:59] happens 2026-10-18
+[WP-02 Domain Model and E-R Diagram - Hasan] as [WP02] starts 2026-10-13 and ends 2026-11-15
+[WP-03 Calculation and nutrition research - Saltuğ, Hasan, İlayda] as [WP03] starts 2026-10-08 and ends 2026-10-31
+[WP-04 AI development workflow - Musa and contributors] as [WP04] starts 2026-10-08 and ends 2026-11-26
+[WP-05 Verification evidence and testing report - İlayda, Ege, Ufkun] as [WP05] starts 2026-10-13 and ends 2026-11-22
+[WP-06 Management and delivery - Musa and team] as [WP06] starts 2026-10-08 and ends 2026-11-30
+[Software Design Report - 23:59] happens 2026-11-15
+[Software Testing Report - 23:59] happens 2026-11-22
+-- Architecture and foundations --
+[A Architecture and bootstrap - Musa, Ufkun] as [A] starts 2026-10-08 and ends 2026-10-12
+[B PostgreSQL migrations and repositories - Hasan, Ufkun] as [B] starts 2026-10-13 and ends 2026-10-19
+[U React shell and API client - Saltuğ, Ege] as [U] starts 2026-10-13 and ends 2026-10-19
+[Q CI/CD and staging - Ufkun] as [Q] starts 2026-10-13 and ends 2026-10-16
+-- Authentication and parallel groundwork --
+[C Firebase auth and profiles - Musa, Ege, Hasan] as [C] starts 2026-10-20 and ends 2026-10-26
+[X Diet and calendar UI groundwork - İlayda] as [X] starts 2026-10-20 and ends 2026-10-26
+[L LLM gateway and fallback - Musa] as [L] starts 2026-10-20 and ends 2026-10-26
+[R Knowledge ingestion and RAG - Ufkun] as [R] starts 2026-10-20 and ends 2026-10-29
+-- Core health features --
+[D BMI BMR calories and goals - Saltuğ, Hasan] as [D] starts 2026-10-27 and ends 2026-10-31
+[E Meal APIs diet plans and calendar - İlayda, Ufkun] as [E] starts 2026-11-01 and ends 2026-11-06
+[V Blood and micronutrients - Hasan, Ege] as [V] starts 2026-11-01 and ends 2026-11-06
+[F Weight history progress and streaks - Musa, Hasan] as [F] starts 2026-11-07 and ends 2026-11-11
+-- AI and integration --
+[G Personalized context and RAG integration - Ufkun, Hasan] as [G] starts 2026-11-12 and ends 2026-11-14
+[H Chat UI contextual answers and evaluation - Musa, Ege] as [H] starts 2026-11-15 and ends 2026-11-17
+[I Full application integration - Musa and component owners] as [I] starts 2026-11-18 and ends 2026-11-20
+[Integrated application ready] happens 2026-11-20
+-- Verification and release --
+[J Acceptance security and performance - İlayda, Ege, Ufkun] as [J] starts 2026-11-21 and ends 2026-11-22
+[Integrated testing complete] happens 2026-11-22
+[K Fixes hardening and regression - All; Musa coordinates] as [K] starts 2026-11-23 and ends 2026-11-26
+[Verified release candidate] happens 2026-11-26
+[P Production deployment - Ufkun, Musa] as [P] starts 2026-11-27 and ends 2026-11-28
+[Z Production verification and freeze - Musa, Ufkun, İlayda] as [Z] starts 2026-11-29 and ends 2026-11-30
+[Final codebase deadline - 23:59] happens 2026-11-30
+[A] -> [B]
+[A] -> [U]
+[A] -> [Q]
+[B] -> [C]
+[U] -> [C]
+[U] -> [X]
+[B] -> [L]
+[Q] -> [L]
+[B] -> [R]
+[C] -> [D]
+[D] -> [E]
+[X] -> [E]
+[R] -> [E]
+[D] -> [V]
+[E] -> [F]
+[D] -> [F]
+[V] -> [F]
+[F] -> [G]
+[E] -> [G]
+[V] -> [G]
+[R] -> [G]
+[G] -> [H]
+[L] -> [H]
+[U] -> [H]
+[H] -> [I]
+[F] -> [I]
+[E] -> [I]
+[V] -> [I]
+[Q] -> [I]
+[I] -> [J]
+[J] -> [K]
+[K] -> [P]
+[P] -> [Z]
+[A] is colored in MistyRose/FireBrick
+[B] is colored in MistyRose/FireBrick
+[U] is colored in MistyRose/FireBrick
+[C] is colored in MistyRose/FireBrick
+[D] is colored in MistyRose/FireBrick
+[E] is colored in MistyRose/FireBrick
+[F] is colored in MistyRose/FireBrick
+[G] is colored in MistyRose/FireBrick
+[H] is colored in MistyRose/FireBrick
+[I] is colored in MistyRose/FireBrick
+[J] is colored in MistyRose/FireBrick
+[K] is colored in MistyRose/FireBrick
+[P] is colored in MistyRose/FireBrick
+[Z] is colored in MistyRose/FireBrick
+legend bottom
+  WP-01 through WP-06 are part-time cross-cutting work; presentation date remains TBA.
+  Red bars = critical implementation activities. Dates are proposed, inclusive calendar dates.
+  Arrows are finish-to-start dependencies; successors start the next day or later.
+  Owners indicate responsibility, not full-time allocation.
+  Hasan leads B; Ufkun reviews B while implementing Q.
+  Musa shares time between C and L. Each implementation task includes tests and review.
+  Checkpoints: scope/API contracts 11 Oct; schema/data contracts 18 Oct;
+  architecture baseline 15 Nov; integrated tests 22 Nov; code freeze 30 Nov, 23:59.
+endlegend
+@endgantt

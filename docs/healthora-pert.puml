@@ -1,0 +1,79 @@
+@startuml
+title Healthora - PERT Development Dependency Network
+left to right direction
+skinparam shadowing false
+skinparam defaultTextAlignment center
+skinparam rectangle {
+  BackgroundColor #EAF2F8
+  BorderColor #39749B
+}
+rectangle "Start\n08 Oct 2026" as START
+rectangle "A: Architecture / bootstrap\nO/M/P=3/5/7 days | te=5.00\n5 planned days | 08-12 Oct\nMusa, Ufkun" as A #FFE0E0
+rectangle "B: PostgreSQL implementation\nO/M/P=5/7/9 days | te=7.00\n7 planned days | 13-19 Oct\nHasan; Ufkun reviews" as B #FFE0E0
+rectangle "U: React foundation\nO/M/P=5/7/9 days | te=7.00\n7 planned days | 13-19 Oct\nSaltuğ, Ege" as U #FFE0E0
+rectangle "Q: CI/CD and staging\nO/M/P=2/4/6 days | te=4.00\n4 planned days | 13-16 Oct\nUfkun" as Q
+rectangle "C: Auth and health profiles\nO/M/P=5/7/9 days | te=7.00\n7 planned days | 20-26 Oct\nMusa, Ege, Hasan" as C #FFE0E0
+rectangle "X: Diet/calendar UI groundwork\nO/M/P=5/7/9 days | te=7.00\n7 planned days | 20-26 Oct\nİlayda" as X
+rectangle "L: LLM gateway\nO/M/P=5/7/9 days | te=7.00\n7 planned days | 20-26 Oct\nMusa" as L
+rectangle "R: RAG pipeline\nO/M/P=8/10/12 days | te=10.00\n10 planned days | 20-29 Oct\nUfkun" as R
+rectangle "D: Metrics and weight goals\nO/M/P=3/5/7 days | te=5.00\n5 planned days | 27-31 Oct\nSaltuğ, Hasan" as D #FFE0E0
+rectangle "E: Nutrition, diet and calendar\nO/M/P=4/6/8 days | te=6.00\n6 planned days | 01-06 Nov\nİlayda, Ufkun" as E #FFE0E0
+rectangle "V: Blood and micronutrients\nO/M/P=4/6/8 days | te=6.00\n6 planned days | 01-06 Nov\nHasan, Ege" as V
+rectangle "F: Progress and streaks\nO/M/P=3/5/7 days | te=5.00\n5 planned days | 07-11 Nov\nMusa, Hasan" as F #FFE0E0
+rectangle "G: Personalized AI context\nO/M/P=1/3/5 days | te=3.00\n3 planned days | 12-14 Nov\nUfkun; Hasan supports" as G #FFE0E0
+rectangle "H: Complete AI experience\nO/M/P=1/3/5 days | te=3.00\n3 planned days | 15-17 Nov\nMusa, Ege" as H #FFE0E0
+rectangle "I: Full application integration\nO/M/P=1/3/5 days | te=3.00\n3 planned days | 18-20 Nov\nMusa + component owners" as I #FFE0E0
+rectangle "J: Acceptance / security / performance\nO/M/P=1/2/4 days | te=2.17\n2 planned days | 21-22 Nov\nİlayda, Ege, Ufkun" as J #FFE0E0
+rectangle "K: Fixes and hardening\nO/M/P=2/4/6 days | te=4.00\n4 planned days | 23-26 Nov\nAll; Musa coordinates" as K #FFE0E0
+rectangle "P: Production deployment\nO/M/P=1/2/4 days | te=2.17\n2 planned days | 27-28 Nov\nUfkun, Musa" as P #FFE0E0
+rectangle "Z: Production verification / freeze\nO/M/P=1/2/4 days | te=2.17\n2 planned days | 29-30 Nov\nMusa, Ufkun, İlayda" as Z #FFE0E0
+rectangle "Finish\n30 Nov 2026, 23:59" as FINISH
+START -[#C62828,bold]-> A
+A -[#C62828,bold]-> B
+A -[#C62828,bold]-> U
+A --> Q
+B -[#C62828,bold]-> C
+U -[#C62828,bold]-> C
+U --> X
+B --> L
+Q --> L : staging available
+B --> R
+C -[#C62828,bold]-> D
+D -[#C62828,bold]-> E
+X --> E
+R --> E : Ufkun available
+D --> V
+E -[#C62828,bold]-> F
+D --> F
+V --> F : Hasan available
+F -[#C62828,bold]-> G
+E --> G
+V --> G
+R --> G
+G -[#C62828,bold]-> H
+L --> H
+U --> H
+H -[#C62828,bold]-> I
+F --> I
+E --> I
+V --> I
+Q --> I
+I -[#C62828,bold]-> J
+J -[#C62828,bold]-> K
+K -[#C62828,bold]-> P
+P -[#C62828,bold]-> Z
+Z -[#C62828,bold]-> FINISH
+legend bottom
+  Red = critical activities and dependencies.
+  Critical paths: A -> B/U -> C -> D -> E -> F -> G -> H -> I -> J -> K -> P -> Z
+  Duration: 54 elapsed calendar days, including production verification.
+  O = optimistic; M = most likely; P = pessimistic (calendar days).
+  te = (O + 4M + P) / 6; variance = ((P - O) / 6)^2.
+  Estimates are proposed planning assumptions, not measured team velocity.
+  Scheduled dates use M; expected critical-path duration is 54.50 days.
+  Expected finish exceeds the 54-day baseline by 0.50 day; no contingency buffer.
+  Dates are proposed and inclusive. Component tests are included in each task.
+  Dependencies include technical prerequisites and resource handoffs.
+  Parallel branches: B/U/Q; C/X/L/R; E/V.
+endlegend
+@enduml
