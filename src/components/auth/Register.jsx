@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import "./Auth.css";
+import "./auth.css";
 import { registerWithEmail } from "../../services/firebase";
 
 export default function Register({ onSwitchToLogin, onAuthSuccess }) {
