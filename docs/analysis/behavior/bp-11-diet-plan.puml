@@ -1,0 +1,39 @@
+@startuml
+title BP-11 - Explicit three-week diet-plan generation and saving
+caption FR-17, FR-27-30 | Domain DietPlan; E-R constraints
+skinparam shadowing false
+start
+partition "Healthora backend" {
+:Verify Firebase token and derive user identity;
+if (Valid identity and authorized scope?) then (yes)
+else (no)
+  :Return 401 or 403; show access error;
+  stop
+endif
+}
+:User explicitly requests a new personalized diet plan;
+:Build own goal, profile and available nutrition context;
+:Call generation gateway with configured timeout;
+if (Usable plan returned?) then (yes)
+  :Present proposed plan for user review;
+  if (User chooses save?) then (yes)
+    :Validate exactly 21 distinct (weekNumber, dayOfWeek) days;
+weeks 1-3, all seven weekdays, at least one planned meal per day;
+    if (Complete and valid?) then (yes)
+      :Atomically save DietPlan, 21 DietPlanDay records
+and their PlannedMeal records;
+      :Show saved plan; retain older plans as history;
+    else (no)
+      :Show plan validation errors; do not save partial plan;
+    endif
+  else (no)
+    :Leave proposed plan unsaved;
+  endif
+else (no)
+  :Show unavailable-service fallback;
+endif
+:Retrieve own saved plans on request;
+no automatic repetition or regeneration after day 21;
+:Keep planned meals distinct from actual consumption;
+stop
+@enduml

@@ -1,0 +1,27 @@
+@startuml
+title UC-04 - Set weight goal
+caption US-04 | FR-08-10, FR-32 | FT-04
+skinparam shadowing false
+start
+partition "Healthora backend" {
+:Verify Firebase token and derive user identity;
+if (Valid identity and authorized scope?) then (yes)
+else (no)
+  :Return 401 or 403; show access error;
+  stop
+endif
+}
+:Load profile, latest weight and maintenance estimate;
+:User selects loss, maintenance or gain and target weight;
+:Validate strategy, target and configured calorie adjustment;
+if (Valid inputs and calculation policy available?) then (yes)
+  :Calculate daily target = maintenance + adjustment;
+  :Atomically save WeightGoal and active target (D-03);
+retain historical goals and replace active designation;
+  :Refresh dashboard and assistant context;
+  :Display goal and daily calorie target;
+else (no)
+  :Show input or configuration error; preserve prior active goal;
+endif
+stop
+@enduml

@@ -1,0 +1,23 @@
+@startuml
+title BP-12 - Approved knowledge ingestion
+caption FR-25, FR-29 | ARC-06; NFR-09
+skinparam shadowing false
+start
+:Internal ingestion job receives approved health/nutrition source;
+approval procedure and triggering mechanism remain open;
+:Validate content and retain provenance metadata;
+if (Source and processing valid?) then (yes)
+  :Split into retrievable passages;
+  :Generate embeddings with configured model;
+  if (Embedding/index operation succeeds?) then (yes)
+    :Publish passages, embeddings and source metadata
+to configured retrieval index (D-07);
+    :Make successful indexed content available to assistant retrieval;
+  else (no)
+    :Report ingestion failure; do not advertise failed content as indexed;
+  endif
+else (no)
+  :Reject source and report processing error;
+endif
+stop
+@enduml
