@@ -3,7 +3,7 @@ title BP-12 - Approved knowledge ingestion
 caption FR-25, FR-29 | ARC-06; NFR-09
 skinparam shadowing false
 start
-:Internal ingestion job receives approved health/nutrition source;
+:Internal ingestion job receives approved health/nutrition source
 approval procedure and triggering mechanism remain open;
 :Validate content and retain provenance metadata;
 if (Source and processing valid?) then (yes)

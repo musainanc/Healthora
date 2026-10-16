@@ -21,7 +21,7 @@ using approved boundary policy;
   :Display result, reference flag and dated biomarker history;
   :Label flag as educational, not diagnostic;
 else (no)
-  :Request correction or reference configuration;
+  :Request correction or reference configuration
 do not fabricate a flag;
 endif
 stop

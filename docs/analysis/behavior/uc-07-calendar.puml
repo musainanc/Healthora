@@ -20,7 +20,7 @@ if (Records exist?) then (yes)
 else (no)
   :Display empty meal list and zero consumption totals;
 endif
-:If target comparison is shown, label historical-target policy (D-03);
+:If target comparison is shown, label historical-target policy (D-03)
 planned meals are not counted as consumption;
 stop
 @enduml

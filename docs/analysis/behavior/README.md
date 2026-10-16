@@ -24,3 +24,5 @@ Protected diagrams begin with a shared token/scope guard. Record ownership is al
 Open any `.puml` with a PlantUML-compatible viewer, or render locally with `java -jar <plantuml.jar> -tsvg docs/analysis/behavior/*.puml` once Java and PlantUML are installed. Diagram sources are the versioned deliverables; rendered outputs can be generated from them. Do not send private health records to public renderers.
 
 A model describes expected behavior, not implemented or executed functionality. Policy-dependent actions use the specification's configured rules; unresolved decisions are listed in the analysis report. BP-12 is an internal pipeline, not an administrator-facing product module. Database and external-service error handling must be verified during implementation.
+
+PlantUML action labels begin with `:` and end with `;`. For a multiline label, place the terminating semicolon on its final line; otherwise the continuation text can be interpreted as an invalid command. All 12 behavioral models have been checked by rendering to SVG with a local PlantUML engine.

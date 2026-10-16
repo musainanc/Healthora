@@ -23,7 +23,7 @@ endif
 :Read own weight history, active WeightGoal
 and qualifying meal/weight log dates;
 :Derive streak using proposed configured-timezone calendar-day policy;
-:Count each qualifying day once; reset after missed full day;
+:Count each qualifying day once; reset after missed full day
 do not increment for dashboard visits;
 :Display weight trend, goal progress and streak;
 if (User requests a custom tracker?) then (yes)

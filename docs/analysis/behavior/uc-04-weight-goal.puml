@@ -16,7 +16,7 @@ endif
 :Validate strategy, target and configured calorie adjustment;
 if (Valid inputs and calculation policy available?) then (yes)
   :Calculate daily target = maintenance + adjustment;
-  :Atomically save WeightGoal and active target (D-03);
+  :Atomically save WeightGoal and active target (D-03)
 retain historical goals and replace active designation;
   :Refresh dashboard and assistant context;
   :Display goal and daily calorie target;

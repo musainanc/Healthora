@@ -28,7 +28,7 @@ endif
 :Recalculate selected-date calories and available nutrients;
 :Remaining calories = applicable target - consumed calories;
 :Refresh streak from qualifying dates and assistant context;
-:Display totals and remaining allowance;
+:Display totals and remaining allowance
 keep intake separate from blood concentrations;
 stop
 @enduml
