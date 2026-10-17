@@ -5,6 +5,8 @@ import Dashboard from "./components/Dashboard";
 import { logoutUser } from "./services/firebase";
 
 function App() {
+  // Temporary UI preview: change true to false to restore the login-first flow.
+  const [homepagePreview, setHomepagePreview] = useState(true);
   const [activeTab, setActiveTab] = useState("login");
   const [authenticatedUser, setAuthenticatedUser] = useState(null);
 
@@ -13,6 +15,15 @@ function App() {
     setAuthenticatedUser(null);
     setActiveTab("login");
   };
+
+  if (homepagePreview) {
+    return (
+      <Dashboard
+        user={{ displayName: "Demo" }}
+        onLogout={() => setHomepagePreview(false)}
+      />
+    );
+  }
 
   if (authenticatedUser) {
     return (
