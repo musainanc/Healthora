@@ -1,0 +1,29 @@
+@startuml
+title UC-09 - Explain a blood result
+caption US-09 | FR-22, FR-28-29 | FT-09; NFT-02/04
+skinparam shadowing false
+start
+partition "Healthora backend" {
+:Verify Firebase token and derive user identity;
+if (Valid identity and authorized scope?) then (yes)
+else (no)
+  :Return 401 or 403; show access error;
+  stop
+endif
+}
+:User requests insight for a recorded blood result;
+:Check ownership of selected result and load value, unit and reference;
+if (Owned result available?) then (yes)
+  :Build bounded educational request from authorized result;
+  :Request explanation through LLM gateway with configured timeout;
+  if (Service succeeds with usable educational output?) then (yes)
+    :Display explanation with explicit non-diagnostic disclaimer
+and advice to seek professional guidance;
+  else (no)
+    :Display friendly unavailable-service fallback; clear loading state;
+  endif
+else (no)
+  :Show unavailable or denied result; do not call LLM;
+endif
+stop
+@enduml

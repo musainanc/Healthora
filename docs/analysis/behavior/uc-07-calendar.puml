@@ -1,0 +1,26 @@
+@startuml
+title UC-07 - Review calendar history
+caption US-07 | FR-16 | FT-07
+skinparam shadowing false
+start
+partition "Healthora backend" {
+:Verify Firebase token and derive user identity;
+if (Valid identity and authorized scope?) then (yes)
+else (no)
+  :Return 401 or 403; show access error;
+  stop
+endif
+}
+:User selects a calendar date;
+:Validate date and apply configured timezone boundaries;
+:Query only own actual meal entries for selected date (D-05);
+if (Records exist?) then (yes)
+  :Aggregate calories and available macronutrients;
+  :Display date-specific meals and totals;
+else (no)
+  :Display empty meal list and zero consumption totals;
+endif
+:If target comparison is shown, label historical-target policy (D-03)
+planned meals are not counted as consumption;
+stop
+@enduml

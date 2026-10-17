@@ -1,0 +1,29 @@
+@startuml
+title UC-02 - Manage health profile
+caption US-02 | FR-04-05, FR-32 | FT-02
+skinparam shadowing false
+start
+partition "Healthora backend" {
+:Verify Firebase token and derive user identity;
+if (Valid identity and authorized scope?) then (yes)
+else (no)
+  :Return 401 or 403; show access error;
+  stop
+endif
+}
+:Load own HealthProfile and latest WeightMeasurement;
+:User reviews or supplies age, height, weight, gender and activity;
+if (Save requested?) then (yes)
+  :Validate inputs and age/birthDate mapping (D-02);
+  if (Valid and mapping resolved?) then (yes)
+    :Atomically save HealthProfile and dated WeightMeasurement;
+    :Refresh dependent metrics, targets and assistant context;
+    :Display saved profile and confirmation;
+  else (no)
+    :Show field errors or unresolved mapping; preserve saved values;
+  endif
+else (no)
+  :Display profile or setup empty state;
+endif
+stop
+@enduml

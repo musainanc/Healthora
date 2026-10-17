@@ -1,0 +1,63 @@
+@startuml
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+skinparam defaultFontSize 14
+skinparam ArrowColor #42645A
+skinparam nodesep 65
+skinparam ranksep 100
+title Healthora DFD · level-1
+rectangle "Visitor / authenticated user" as U
+rectangle "Firebase Authentication" as F
+rectangle "External LLM service" as L
+rectangle "Approved knowledge sources" as K
+usecase "1.0\nEstablish identity and\naccess" as P1
+usecase "2.0\nManage profile, goals and\nmetrics" as P2
+usecase "3.0\nMaintain logs and\nreview history" as P3
+usecase "4.0\nGenerate educational assistance and\nplans" as P4
+usecase "5.0\nIngest approved knowledge" as P5
+database "D1\nIdentity links, profiles and\ngoals" as D1
+database "D2\nActual meals, nutrients and\ndated weights" as D2
+database "D3\nBlood results and\nreference metadata" as D3
+database "D4\nSaved 21-day diet plans" as D4
+database "D5\nApproved passages, provenance and\nretrieval index" as D5
+U --> P1 : Credentials / session token
+P1 --> F : Authentication request / verification\ntoken
+F --> P1 : Identity token / verified identity /\nrejection
+P1 --> D1 : Verified identity link
+D1 --> P1 : Existing identity link
+P1 --> U : Session status / access error
+P1 --> P2 : Verified principal
+P1 --> P3 : Verified principal
+P1 --> P4 : Verified principal
+U --> P2 : Profile, goal inputs; metric query
+P2 --> D1 : Validated profile and goal
+D1 --> P2 : Owned profile and active goal
+P2 --> D2 : Dated profile weight
+D2 --> P2 : Applicable owned weight
+P2 --> U : Metrics, target, validation / save\nstatus
+U --> P3 : Meal mutations; weights; blood\nentries; date / progress queries
+P3 --> D2 : Validated actual meals, nutrients and\nweights
+D2 --> P3 : Owned dated logs
+P3 --> D3 : Validated owned blood result
+D3 --> P3 : Owned results and compatible\nreference metadata
+D1 --> P3 : Owned profile and applicable goal
+P3 --> U : Calendar history, totals, trends,\nflags; validation / save status
+U --> P4 : Question; result explanation query;\nplan request / approval
+D1 --> P4 : Owned profile and goal context
+D2 --> P4 : Owned nutrition totals and weight\nhistory
+D3 --> P4 : Selected owned result and reference\nmetadata
+D5 --> P4 : Relevant approved passages and source\nmetadata
+D4 --> P4 : Owned saved plan history
+P4 --> L : Bounded context, passages and\ngeneration request
+L --> P4 : Generated answer / plan or service\nfailure
+P4 --> D4 : Explicitly approved, validated\ncomplete plan
+P4 --> U : Educational response, plan proposal /\nhistory, save status or fallback
+K --> P5 : Approved documents and provenance
+P5 --> D5 : Validated chunks, embeddings and\nsource metadata
+legend bottom
+Rectangle: external entity | Oval: process | Cylinder: logical data store
+Arrow labels describe data. Proposed stores do not assert implemented tables.
+endlegend
+@enduml

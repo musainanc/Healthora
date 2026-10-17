@@ -1,0 +1,35 @@
+@startuml
+title UC-01 - Register and authenticate
+caption US-01 | FR-01-03 | FT-01; NFT-02
+skinparam shadowing false
+start
+partition "Visitor / user" {
+:Choose registration, login or logout;
+}
+if (Logout?) then (yes)
+  :End local session and protected UI access;
+else (no)
+  partition "Firebase Authentication" {
+  :Validate credentials; create identity for registration
+or authenticate existing identity;
+  }
+  if (Authentication succeeds?) then (yes)
+    :Backend verifies token;
+    :Resolve application user from verified Firebase identity
+(identity-link data gap D-01);
+    if (Application identity available?) then (yes)
+      :Establish authenticated application session;
+      if (New registration?) then (yes)
+        :Redirect to profile setup;
+      else (no)
+        :Open authenticated application;
+      endif
+    else (no)
+      :Report setup failure; do not claim registration complete;
+    endif
+  else (no)
+    :Deny access and show understandable error;
+  endif
+endif
+stop
+@enduml
