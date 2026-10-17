@@ -1,0 +1,28 @@
+@startuml
+title UC-08 - Record and review blood values
+caption US-08 | FR-19-21 | FT-08
+skinparam shadowing false
+start
+partition "Healthora backend" {
+:Verify Firebase token and derive user identity;
+if (Valid identity and authorized scope?) then (yes)
+else (no)
+  :Return 401 or 403; show access error;
+  stop
+endif
+}
+:User enters supported biomarker, value, unit and test date;
+:Load marker definition and reference metadata (D-06);
+if (Valid measurement and compatible reference unit?) then (yes)
+  :Compare value with configured reference bounds
+using approved boundary policy;
+  :Determine LOW, NORMAL or HIGH;
+  :Save owned blood result and reference association (D-06);
+  :Display result, reference flag and dated biomarker history;
+  :Label flag as educational, not diagnostic;
+else (no)
+  :Request correction or reference configuration
+do not fabricate a flag;
+endif
+stop
+@enduml

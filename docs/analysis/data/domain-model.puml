@@ -1,0 +1,65 @@
+@startuml
+title Healthora - Conceptual Domain Model
+top to bottom direction
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam class {
+  BackgroundColor #F1F7FC
+  BorderColor #285570
+  ArrowColor #285570
+}
+hide methods
+
+class User {
+  displayName
+}
+class HealthProfile {
+  birthDate
+  heightCm
+  gender
+  activityLevel
+}
+class WeightMeasurement {
+  weightKg
+  measuredAt
+}
+class WeightGoal {
+  goalType
+  targetWeightKg
+  status
+}
+class ProgressTracker {
+  title
+  startDate
+  endDate
+}
+class DietPlan {
+  name
+  startDate
+  status
+  createdAt
+}
+class DietPlanDay {
+  weekNumber
+  dayOfWeek
+}
+class PlannedMeal {
+  mealType
+  title
+  description
+}
+
+User "1" -- "0..1" HealthProfile : has
+User "1" -- "0..*" WeightMeasurement : records
+User "1" -- "0..*" WeightGoal : sets
+User "1" -- "0..*" ProgressTracker : creates
+User "1" -- "0..*" DietPlan : saves
+DietPlan "1" *-- "21" DietPlanDay : contains
+DietPlanDay "1" *-- "1..*" PlannedMeal : contains
+
+@enduml

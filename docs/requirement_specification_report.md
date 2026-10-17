@@ -24,7 +24,7 @@ The word **shall** identifies a requirement. Established requirements come from 
 | [Use-case overview](healthora-use-cases.puml) and [assistant detail](healthora-assistant-use-cases.puml) | Actors, UC-01–UC-10 and include/extend relationships |
 | [Gantt](healthora-gantt.puml) | Proposed dates, implementation handoffs and release sequence |
 
-The diagram baseline includes WBS, PERT, Gantt and two use-case diagrams derived from the user stories. Domain Model and E-R Diagram production is assigned to WP-02; these design artifacts are not yet supplied.
+The diagram baseline includes WBS, PERT, Gantt and two use-case diagrams derived from the user stories. Domain Model and E-R Diagram production is assigned to WP-02; partial draft models are now supplied under `docs/analysis/data`. Their coverage and remaining gaps are analyzed in the [Requirement Analysis Report](analysis/requirement_analysis_report.md).
 
 Project background, team biographies, repository details and general project administration remain in the [charter](CHARTER.md) and [README](../README.md). This report retains charter content where it defines product scope, actors, architecture constraints or acceptance obligations. Diagram-derived planning and responsibility coverage remain in Section 13, and user-story/test details remain in Sections 5–12 and 14.
 
@@ -412,3 +412,17 @@ The final release shall satisfy the following conditions:
 
 No test execution result, completed deployment or team approval is asserted by this draft. Confirmation of the open decisions in Section 12 establishes the detailed implementation baseline.
 
+
+
+## 15. Analysis reconciliation - 16 October 2026
+
+The [Requirement Analysis Report](analysis/requirement_analysis_report.md) and [behavioral model catalogue](analysis/behavior/README.md) analyze UC-01-UC-10 and supporting diet-plan/knowledge-ingestion processes against the supplied [domain model](analysis/data/domain-model.puml), [E-R diagram](analysis/data/er-diagram.puml) and [constraints](analysis/data/er-diagram-notes.md). Existing numbered requirements and acceptance fixtures are retained.
+
+The following refinements come from those data artifacts. A profile's current weight is represented by a dated WeightMeasurement, not a weight attribute in HealthProfile. HealthProfile stores birthDate, whereas the current API/story accepts age; the mapping remains unresolved and an exact birth date must not be inferred from integer age. ProgressTracker holds title/start/end dates only; weight trends and streaks use log history rather than invented tracker check-ins. FR-17 saved plans are explicitly requested AI-generated three-week plans: exactly 21 distinct week/day records (weeks 1-3, seven weekdays), at least one planned meal per day, older plans retained, and no automatic repetition/regeneration. Planned meals are intentions and never actual consumption merely because a plan was saved.
+
+The data diagrams do not yet represent Firebase identity links, actual meal/nutrient logs, blood-result/reference structures, persisted calorie-target policy or retrieval records. Diet-plan goal linkage, weekday/date mapping, required display-name handling and status vocabularies also need design decisions. These remain required follow-up work (analysis D-01-08), not evidence that those requirements were removed or implemented. The supplied diagrams are therefore a partial data baseline rather than complete schema coverage.
+
+
+### Analysis and design companion artifacts (17 October 2026)
+
+The [Requirement Analysis Report v1.1](analysis/requirement_analysis_report.md) now includes [context and Level 1 DFDs](analysis/behavior/dfd.md) alongside the activity diagrams, and links the [interactive frontend mockup](analysis/UI%20mockup/index.html) with its [requirement mapping and design handoff](analysis/UI%20mockup/README.md). These address instructor feedback and start iterative UI design independently of `feat/Homepage-ui` implementation. They do not change the v1.2 requirements baseline or constitute completed application acceptance tests. The existing PDF is the v1.2 specification snapshot; this appended companion-artifact index is maintained in Markdown.

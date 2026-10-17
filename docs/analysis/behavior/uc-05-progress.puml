@@ -1,0 +1,39 @@
+@startuml
+title UC-05 - Track progress and streaks
+caption US-05 | FR-11-13 | FT-05
+skinparam shadowing false
+start
+partition "Healthora backend" {
+:Verify Firebase token and derive user identity;
+if (Valid identity and authorized scope?) then (yes)
+else (no)
+  :Return 401 or 403; show access error;
+  stop
+endif
+}
+if (New weight log requested?) then (yes)
+  :Validate positive weight and measurement date;
+  if (Valid?) then (yes)
+    :Persist owned WeightMeasurement;
+  else (no)
+    :Show validation error;
+    stop
+  endif
+endif
+:Read own weight history, active WeightGoal
+and qualifying meal/weight log dates;
+:Derive streak using proposed configured-timezone calendar-day policy;
+:Count each qualifying day once; reset after missed full day
+do not increment for dashboard visits;
+:Display weight trend, goal progress and streak;
+if (User requests a custom tracker?) then (yes)
+  :Validate title and start/end dates;
+  if (End date on or after start date?) then (yes)
+    :Save owned ProgressTracker as date-bounded metadata;
+  else (no)
+    :Show date error;
+  endif
+endif
+:No numeric check-ins or tracker-specific streak implied (D-04);
+stop
+@enduml

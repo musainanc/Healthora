@@ -1,0 +1,87 @@
+@startuml
+title Healthora - Draft E-R Diagram
+top to bottom direction
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam class {
+  BackgroundColor #F1F7FC
+  BorderColor #285570
+  ArrowColor #285570
+}
+hide methods
+
+entity users {
+  * id : BIGINT <<PK>>
+  --
+  * display_name : TEXT
+}
+entity health_profiles {
+  * user_id : BIGINT <<PK, FK>>
+  --
+  * birth_date : DATE
+  * height_cm : NUMERIC(5,2)
+  * gender : VARCHAR(32)
+  * activity_level : VARCHAR(32)
+}
+entity weight_measurements {
+  * id : BIGINT <<PK>>
+  --
+  * user_id : BIGINT <<FK>>
+  * weight_kg : NUMERIC(6,2)
+  * measured_at : TIMESTAMPTZ
+}
+entity weight_goals {
+  * id : BIGINT <<PK>>
+  --
+  * user_id : BIGINT <<FK>>
+  * goal_type : VARCHAR(16)
+  * target_weight_kg : NUMERIC(6,2)
+  * status : VARCHAR(32)
+}
+entity progress_trackers {
+  * id : BIGINT <<PK>>
+  --
+  * user_id : BIGINT <<FK>>
+  * title : TEXT
+  * start_date : DATE
+  * end_date : DATE
+}
+entity diet_plans {
+  * id : BIGINT <<PK>>
+  --
+  * user_id : BIGINT <<FK>>
+  * name : TEXT
+  * start_date : DATE
+  * status : VARCHAR(32)
+  * created_at : TIMESTAMPTZ
+}
+entity diet_plan_days {
+  * id : BIGINT <<PK>>
+  --
+  * diet_plan_id : BIGINT <<FK>>
+  * week_number : SMALLINT
+  * day_of_week : VARCHAR(9)
+}
+entity planned_meals {
+  * id : BIGINT <<PK>>
+  --
+  * diet_plan_day_id : BIGINT <<FK>>
+  * meal_type : VARCHAR(32)
+  * title : TEXT
+  * description : TEXT
+}
+
+users ||--o| health_profiles : "has / user_id"
+users ||--o{ weight_measurements : "records / user_id"
+users ||--o{ weight_goals : "sets / user_id"
+users ||--o{ progress_trackers : "creates / user_id"
+users ||--o{ diet_plans : "saves / user_id"
+diet_plans ||--|{ diet_plan_days : "contains exactly 21 / diet_plan_id"
+diet_plan_days ||--|{ planned_meals : "contains / diet_plan_day_id"
+
+@enduml
