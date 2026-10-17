@@ -1,6 +1,8 @@
 # Healthora behavioral models
 
-These PlantUML activity diagrams describe business processes, including decisions, user actions, backend processing and failure outcomes. UC-01-UC-10 retain the existing use-case identifiers. BP-11 and BP-12 cover supporting requirements without inventing new numbered use cases. See the [Requirement Analysis Report](../requirement_analysis_report.md) for interpretation, data-model gaps and verification obligations.
+The behavioral set includes [context and Level 1 data-flow diagrams](dfd.md) in addition to activity models. View the DFD [context SVG](dfd-context.svg) and [Level 1 SVG](dfd-level-1.svg), or their PNG equivalents. The DFD explains data movement across external entities, five processes and five logical stores.
+
+The PlantUML activity diagrams describe execution processes, including decisions, user actions, backend processing and failure outcomes. UC-01-UC-10 retain the existing use-case identifiers. BP-11 and BP-12 cover supporting requirements without inventing new numbered use cases. See the [Requirement Analysis Report](../requirement_analysis_report.md) for interpretation, data-model gaps and verification obligations.
 
 Protected diagrams begin with a shared token/scope guard. Record ownership is also required when records are resolved; caller-supplied user IDs never establish ownership. Activity actions that persist data are successful-path actions: any repository failure ends with an error, no success confirmation and no partial aggregate write. This common convention avoids repeating the same database-error branch on every diagram.
 
@@ -26,3 +28,7 @@ Open any `.puml` with a PlantUML-compatible viewer, or render locally with `java
 A model describes expected behavior, not implemented or executed functionality. Policy-dependent actions use the specification's configured rules; unresolved decisions are listed in the analysis report. BP-12 is an internal pipeline, not an administrator-facing product module. Database and external-service error handling must be verified during implementation.
 
 PlantUML action labels begin with `:` and end with `;`. For a multiline label, place the terminating semicolon on its final line; otherwise the continuation text can be interpreted as an invalid command. All 12 behavioral models have been checked by rendering to SVG with a local PlantUML engine.
+
+## DFD maintenance
+
+Edit the Mermaid blocks in dfd.md, run python docs/analysis/behavior/render_dfd.py, then render the generated dfd-context.puml and dfd-level-1.puml with local PlantUML (-tsvg and -tpng). Both DFDs have been rendered locally. The activity models retain their UC/BP identifiers; the DFD uses separate process numbers 0 and 1.0–5.0. Logical stores include proposed data missing from the draft schema.

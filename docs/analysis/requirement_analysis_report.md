@@ -2,8 +2,8 @@
 
 | Document field | Value |
 |---|---|
-| Version | 1.0 |
-| Date | 16 October 2026 |
+| Version | 1.1 |
+| Date | 17 October 2026 |
 | Baseline | Requirement Specification Report v1.2 plus analysis reconciliation notes |
 | Status | Analysis draft for review; data-model completion and policy decisions remain open |
 
@@ -11,13 +11,13 @@
 
 This report analyzes how Healthora's requirements execute and how those flows relate to its conceptual and persistent data. It covers all ten existing use cases, explicit diet-plan generation/saving and knowledge ingestion. Healthora remains a web application for personal wellness tracking and educational assistance. Medical diagnosis, prescriptions, emergency monitoring, wearables and external laboratory integration remain outside scope.
 
-The sources are the [Requirement Specification Report](../requirement_specification_report.md), [user stories](../user_stories.md), [system use cases](../healthora-use-cases.puml), [assistant detail](../healthora-assistant-use-cases.puml), [test specifications](../test_specifications.md), [domain model](data/domain-model.puml), [E-R diagram](data/er-diagram.puml) and [E-R constraints](data/er-diagram-notes.md). The new [behavioral model catalogue](behavior/README.md) supplies the execution-flow analysis.
+The sources are the [Requirement Specification Report](../requirement_specification_report.md), [user stories](../user_stories.md), [system use cases](../healthora-use-cases.puml), [assistant detail](../healthora-assistant-use-cases.puml), [test specifications](../test_specifications.md), [domain model](data/domain-model.puml), [E-R diagram](data/er-diagram.puml) and [E-R constraints](data/er-diagram-notes.md). The [behavioral model catalogue](behavior/README.md) supplies execution-flow analysis, supplemented by [context and Level 1 DFDs](behavior/dfd.md). A separate [interactive frontend mockup](UI%20mockup/index.html) and [design handoff](UI%20mockup/README.md) begin the UI/UX design deliverable.
 
 The requirements report governs existing FR, NFR, BR and UC identifiers. The supplied domain and E-R diagrams are partial draft data models: their concrete structures are analyzed as supplied, and missing coverage is identified rather than described as already modeled. The reconciliation appendix in the requirements report distinguishes data-derived refinements from unresolved changes. No implementation, schema migration, clinical-reference approval or successful application test execution is asserted.
 
 ## 2. Behavioral modeling choice and system boundaries
 
-PlantUML activity diagrams are used as business-process diagrams because the important questions concern action order, validation decisions, conditional outcomes, authenticated operations and service failures. They complement the existing static use-case, domain and E-R diagrams. Data dependencies appear in the traceability and data analysis below; a separate data-flow notation would duplicate these flows without resolving the main execution questions.
+PlantUML activity diagrams describe action order, validation decisions, conditional outcomes and service failures. In response to instructor feedback, a separate logical data-flow model is now included: a context diagram (process 0) and a balanced Level 1 decomposition with five processes and five logical stores. Activity diagrams are not presented as a substitute for BPM or DFD notation. The [DFD source and traceability](behavior/dfd.md), [context view](behavior/dfd-context.svg) and [Level 1 view](behavior/dfd-level-1.svg) complement the existing use-case, domain and E-R diagrams. The DFD distinguishes external entities, transformations, named data flows and internal stores, including proposed stores needed to close existing schema gaps.
 
 UC-01 begins with a visitor or an existing user. UC-02-UC-10 and BP-11 require an authenticated user. The backend verifies Firebase identity, derives the application user and enforces ownership on every protected read/write. Firebase Authentication and the LLM service are external participants. PostgreSQL repositories, retrieval, context construction and the ingestion pipeline are internal responsibilities. BP-12 represents internal ingestion of approved sources; it does not add an administrator UI or a new actor requirement.
 
@@ -148,3 +148,14 @@ The behavioral set covers all current numbered use cases and the two meaningful 
 ## 9. Artifact verification
 
 Repository checks verify that all ten UC models and both supporting models exist, their PlantUML blocks and decision/partition delimiters are balanced, report links resolve and referenced FR/US/FT identifiers exist in the baseline. The supplied domain and E-R sources remain unchanged. After correcting premature action terminators in seven behavioral models, all 12 behavioral diagrams were successfully rendered to SVG with the local PlantUML engine bundled with the VS Code PlantUML extension, using the Java runtime bundled with Android Studio. The original UC-04 source reproduced a syntax error before the correction. Rendering verifies parser acceptance; it does not establish runtime correctness or team approval of the modeled behavior. Application acceptance tests require the future implementation-backed harness; static artifact checks do not establish runtime correctness.
+
+
+## 10. Frontend mockup and instructor-review response
+
+The 17 October instructor review requested BPM or DFD in addition to the activity diagrams and identified the absent UI mockup deliverable. Version 1.1 adds context and Level 1 DFDs (Section 2) and a separate, inspectable [HTML/CSS/JavaScript UI mockup](UI%20mockup/index.html). An ongoing implementation branch, `feat/Homepage-ui`, does not substitute for the explicit design artifact. The mockup is maintained independently for iterative review and later frontend handoff; it is linked here without requiring all design screens to be embedded in the analysis document.
+
+The design uses a mint/emerald palette, white rounded surfaces and Turkish copy, with sign-in, greeting, metrics and goal-setting screens. It includes a large Monday-first monthly calendar with date selection, navigation, dated meal history, daily totals and empty states. Four modules have interactive design screens: nutrition and meals (UC-06), weight progress (UC-05), blood results and educational explanations (UC-08–09), and the assistant with a 21-day plan-review flow (UC-10 / BP-11). Account/profile/goal screens cover UC-01–04. Calendar coverage maps to UC-07. Detailed route-to-requirement mapping and review steps are in the [mockup handoff](UI%20mockup/README.md).
+
+This is a local prototype with fictional, in-memory data. Meal mutations refresh date-specific totals; planned meals remain distinct from consumption. AI replies, reference flags, calorie strategies, metabolic metrics and streaks are explicitly illustrative, with their limitations labeled. No real authentication, persistence, medical approval or AI integration is claimed. Water tracking is not introduced as an approved requirement. Open data/policy decisions in Sections 5 and 8 remain unresolved.
+
+DFD Mermaid sources were converted reproducibly to PlantUML using `behavior/render_dfd.py`; both diagrams rendered successfully to SVG and PNG with the local PlantUML engine. The 7 context flows and 34 Level 1 flows preserve the same external boundary exchanges. PNG review confirmed the diagrams rendered; use the SVG at full size for the dense Level 1 model. Mockup JavaScript passed syntax and interaction smoke checks. No browser automation surface was available for visual/mobile verification, so responsive rendering and accessibility remain review obligations rather than completed application tests.
