@@ -12,7 +12,6 @@ React frontend, Node.js/Express REST API, PostgreSQL and Firebase Authentication
 
 | Document | Purpose |
 |---|---|
-| [Software Design Report and diagrams](docs/design/README.md) | Proposed component architecture, domain/service class models, sequences for all ten use cases and non-functional design decisions |
 | [Project charter](docs/CHARTER.md) | Objectives, scope, team responsibilities and delivery constraints |
 | [Requirement Specification Report](docs/requirement_specification_report.md) | Requirements baseline, business rules, interfaces and acceptance expectations |
 | [User stories](docs/user_stories.md) | User needs and acceptance scenarios |
@@ -21,6 +20,7 @@ React frontend, Node.js/Express REST API, PostgreSQL and Firebase Authentication
 | [UI mockup](docs/analysis/UI%20mockup/index.html) and [design handoff](docs/analysis/UI%20mockup/README.md) | Interactive frontend design: calendar, meals, progress, blood results, assistant and plans |
 | [Domain model](docs/analysis/data/domain-model.puml) and [E-R diagram](docs/analysis/data/er-diagram.puml) | Draft concepts and data relationships; see also [constraints and assumptions](docs/analysis/data/er-diagram-notes.md) |
 | [Test specifications](docs/test_specifications.md) | Planned functional and non-functional verification |
+| [Software Design Report](docs/design/software_design_report.md) and [design diagrams](docs/design/README.md) | Proposed component architecture, domain/service class models, sequences for all ten use cases and non-functional design decisions |
 
 Use-case diagrams: [system overview](docs/healthora-use-cases.puml) and [assistant detail](docs/healthora-assistant-use-cases.puml). Project planning: [WBS](docs/healthora-wbs.puml), [PERT](docs/healthora-pert.puml) and [Gantt](docs/healthora-gantt.puml).
 
