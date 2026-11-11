@@ -1,0 +1,43 @@
+@startuml
+title UC-01 / UC-02 - Authenticate and update profile
+actor User
+participant "React client" as UI
+participant "Firebase Auth" as Firebase
+participant "REST + AuthMiddleware" as API
+participant ProfileService as Service
+participant PostgresRepository as Repo
+User -> UI : Register / sign in
+UI -> Firebase : createUser / signIn(email, password)
+alt Invalid credentials
+  Firebase --> UI : authentication error
+  UI --> User : Explain failure; protected UI denied
+else Authenticated
+  Firebase --> UI : session + ID token
+  UI -> API : Bootstrap application identity (Bearer token)
+  API -> Firebase : Verify token
+  Firebase --> API : verified UID
+  API -> Repo : Upsert user by unique firebaseUid
+  Repo --> API : application userId
+  API --> UI : authenticated application identity
+  UI --> User : Open profile setup after registration
+  User -> UI : Submit profile including weight
+  UI -> API : PUT /api/users/profile + token + version
+  API -> API : Verify token; derive Principal; validate input
+  alt Invalid / missing authentication / stale version
+    API --> UI : 400 / 401 / 409; no write
+  else Valid
+    API -> Service : update(Principal, input, version)
+    Service -> Repo : BEGIN; update profile with version check
+    Service -> Repo : Insert dated WeightMeasurement; COMMIT
+    Repo --> Service : saved profile + current weight
+    Service --> API : success
+    API --> UI : 200; refresh dependent views
+    UI --> User : Saved confirmation
+  end
+end
+note over UI,API
+  Firebase owns credentials. Proposed bootstrap is idempotent.
+  Existing FT-01 registration facade compatibility is discussed in report.
+  Token verification also applies to each protected profile request.
+end note
+@enduml

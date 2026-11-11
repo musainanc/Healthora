@@ -1,0 +1,54 @@
+@startuml
+title Healthora - Proposed component architecture
+left to right direction
+skinparam componentStyle uml2
+actor User
+component "React web client\nForms, dashboards, calendar, chat" as UI
+cloud "Firebase Authentication" as Firebase
+package "Express modular monolith" {
+  component "REST controllers\nValidation + error mapping" as API
+  component "Authentication middleware\nVerified UID -> Principal" as Auth
+  component "Profile / Metrics / Goals" as Health
+  component "Nutrition / Progress / Plans" as Nutrition
+  component "Blood results / References" as Blood
+  component "AssistantService" as AI
+  component "ContextBuilder" as Context
+  component "RetrievalGateway" as Retrieval
+  component "LLMGateway\nDeadline + output validation" as LLM
+  component "User-scoped repositories\nTransactions + parameterized SQL" as Repo
+}
+database "PostgreSQL\nPrivate application records" as DB
+database "Knowledge vector index\nApproved passages + source metadata\nImplementation TBD" as Vector
+cloud "Gemma / Qwen model service\nExact model TBD" as Model
+component "Controlled ingestion job\nValidate, chunk, embed, version" as Ingest
+artifact "Approved knowledge corpus" as Corpus
+User --> UI : browser interaction
+UI --> Firebase : identity SDK / TLS\nregister, sign in, sign out
+UI --> API : HTTPS / JSON REST\nBearer ID token
+API --> Auth : authenticate protected calls
+Auth --> Firebase : token verification / signing keys
+API --> Health : IHealthApplication
+API --> Nutrition : INutritionApplication
+API --> Blood : IBloodApplication
+API --> AI : IAssistantApplication
+Health --> Repo : IUserRepository / IUnitOfWork
+Nutrition --> Repo : IUserRepository / IUnitOfWork
+Blood --> Repo : IUserRepository / IUnitOfWork
+AI --> Context : build(Principal, date, scope)
+Context --> Repo : owner-scoped reads
+AI --> Retrieval : search(query, limit)
+Retrieval --> Vector : vector search + provenance
+AI --> LLM : generate(boundedContext, passages)
+LLM --> Model : server-side TLS inference API
+Repo --> DB : PostgreSQL protocol / TLS
+Corpus --> Ingest : reviewed input
+Ingest --> Vector : embedding upsert by corpus version
+note bottom of API
+  Owner comes from verified identity, never body.userId.
+  Registration compatibility adapter is described in report.
+end note
+note bottom of AI
+  External AI failure does not block core logging.
+  Retrieved passages cannot grant access or invoke tools.
+end note
+@enduml

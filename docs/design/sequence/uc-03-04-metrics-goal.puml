@@ -1,0 +1,42 @@
+@startuml
+title UC-03 / UC-04 - Calculate metrics and set active goal
+actor User
+participant "React client" as UI
+participant "Authenticated REST controller" as API
+participant MetricsService as Metrics
+participant GoalService as Goal
+participant PostgresRepository as Repo
+User -> UI : Open metrics
+UI -> API : GET /api/health-metrics/metrics + token
+API -> API : Verify identity; derive Principal
+API -> Metrics : summarize(Principal)
+Metrics -> Repo : Read owned profile + latest weight
+Repo --> Metrics : inputs
+alt Required inputs missing / unsupported formula input
+  Metrics --> API : validation problem
+  API --> UI : 422; request profile correction
+else Inputs supported
+  Metrics -> Metrics : BMI; BMR; activity-adjusted maintenance
+  Metrics --> API : metrics + policy version
+  API --> UI : 200; render metrics
+  User -> UI : Select goal strategy + target weight
+  UI -> API : Save goal (proposed command)
+  API -> Goal : setActive(Principal, validated input)
+  Goal -> Metrics : summarize(Principal)
+  Metrics -> Repo : Read owned calculation inputs
+  Repo --> Metrics : inputs
+  Metrics --> Goal : current maintenance + versions
+  Goal -> Goal : Apply configured goal adjustment
+  Goal -> Repo : BEGIN; lock user; verify input versions
+  Goal -> Repo : Close old goal; save new goal + DailyTarget
+  alt Concurrent inputs changed / database failure
+    Repo --> Goal : conflict / error; ROLLBACK
+    Goal --> API : retryable conflict / unavailable
+    API --> UI : 409 / 503; no success confirmation
+  else Commit
+    Repo --> Goal : COMMIT; active goal + target
+    Goal --> API : saved goal
+    API --> UI : Success; refresh target displays
+  end
+end
+@enduml

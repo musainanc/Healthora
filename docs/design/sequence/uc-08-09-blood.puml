@@ -1,0 +1,44 @@
+@startuml
+title UC-08 / UC-09 - Record and explain a blood result
+actor User
+participant "React client" as UI
+participant "Authenticated REST controller" as API
+participant BloodService as Blood
+participant PostgresRepository as Repo
+participant AssistantService as AI
+User -> UI : Enter marker, value, unit, test date
+UI -> API : Save blood result + token
+API -> API : Verify Principal; validate payload
+API -> Blood : record(Principal, input)
+Blood -> Repo : Find configured marker + unit-compatible reference
+Repo --> Blood : versioned reference / unavailable
+alt Unsupported marker / unit / reference
+  Blood --> API : validation error; do not invent reference
+  API --> UI : 422; explain correction needed
+else Valid reference
+  Blood -> Blood : Compare: below LOW, above HIGH, inclusive NORMAL
+  Blood -> Repo : Save owned result + reference ID/version + flag
+  Repo --> Blood : committed record
+  Blood --> API : result
+  API --> UI : Saved result + educational flag
+end
+User -> UI : Request explanation for resultId
+UI -> API : Explain result + token
+API -> Blood : explain(Principal, resultId)
+Blood -> Repo : getOwned(Principal.userId, resultId)
+alt Result missing or not owned
+  Repo --> Blood : no owned record
+  Blood --> API : denied access
+  API --> UI : 403; no result disclosed
+else Owned result
+  Repo --> Blood : result + reference provenance
+  Blood -> AI : explainResult(Principal, resultId)
+  ref over AI
+    UC-10 assistant pipeline: scoped context, retrieval,
+    bounded inference, validated output or fallback
+  end ref
+  AI --> Blood : educational answer / unavailable
+  Blood --> API : answer with mandatory non-diagnostic disclaimer
+  API --> UI : Explanation + professional-guidance advice / fallback
+end
+@enduml

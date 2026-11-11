@@ -1,0 +1,48 @@
+@startuml
+title UC-05 / UC-06 / UC-07 - Logs, progress and calendar
+actor User
+participant "React client" as UI
+participant "Authenticated REST controller" as API
+participant ProgressService as Progress
+participant NutritionService as Nutrition
+participant PostgresRepository as Repo
+User -> UI : Submit dated weight
+UI -> API : Record weight + token
+API -> API : Verify Principal; validate weight/date
+API -> Progress : recordWeight(Principal, input)
+Progress -> Repo : Save owned WeightMeasurement
+Repo --> Progress : committed measurement
+Progress --> API : success
+API --> UI : Refresh trend and streak
+User -> UI : Add meal with portion + nutrients
+UI -> API : POST /api/nutrition/meals + token
+API -> API : Verify Principal; validate units/date/numbers
+alt Invalid input or denied authentication
+  API --> UI : 400 / 401; no log written
+else Valid meal
+  API -> Nutrition : saveMeal(Principal, input)
+  Nutrition -> Repo : BEGIN; insert meal + nutrient amounts; COMMIT
+  Repo --> Nutrition : committed meal
+  Nutrition -> Repo : Sum owned day logs; read applicable DailyTarget
+  Repo --> Nutrition : totals + target
+  Nutrition --> API : consumed + remaining (target minus consumed)
+  API --> UI : 201; refresh daily totals and progress
+end
+User -> UI : Open progress / select calendar date
+UI -> API : Read progress and nutrition for selected date
+API -> API : Verify Principal; validate date/range
+API -> Progress : trendAndStreak(Principal, date)
+Progress -> Repo : Read owned weights + distinct qualifying local dates
+Repo --> Progress : history (meal OR weight per day)
+Progress -> Progress : Derive streak once per day; detect missed full day
+Progress --> API : trend + streak
+API -> Nutrition : dailySummary(Principal, selectedDate)
+Nutrition -> Repo : Read only owned date's meals and target
+Repo --> Nutrition : entries / empty list + target if available
+Nutrition --> API : meals + totals + remaining / target unavailable
+API --> UI : 200; chart + selected date / empty state
+note over Progress,Repo
+  Reading the dashboard never mutates a streak counter.
+  Meal edit/delete repeats daily aggregation after commit.
+end note
+@enduml

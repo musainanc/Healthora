@@ -12,6 +12,7 @@ React frontend, Node.js/Express REST API, PostgreSQL and Firebase Authentication
 
 | Document | Purpose |
 |---|---|
+| [Software Design Report and diagrams](docs/design/README.md) | Proposed component architecture, domain/service class models, sequences for all ten use cases and non-functional design decisions |
 | [Project charter](docs/CHARTER.md) | Objectives, scope, team responsibilities and delivery constraints |
 | [Requirement Specification Report](docs/requirement_specification_report.md) | Requirements baseline, business rules, interfaces and acceptance expectations |
 | [User stories](docs/user_stories.md) | User needs and acceptance scenarios |
