@@ -1,0 +1,166 @@
+@startuml
+!pragma layout smetana
+title Healthora - Proposed persistent domain classes
+hide empty methods
+skinparam classAttributeIconSize 0
+class User {
+  id: UUID
+  firebaseUid: String {unique}
+  displayName: String
+  timeZone: IANAZone
+}
+class HealthProfile {
+  heightCm: Decimal
+  ageYears: Integer
+  ageRecordedOn: Date
+  gender: String
+  activityLevel: String
+  version: Integer
+}
+class WeightMeasurement {
+  id: UUID
+  weightKg: Decimal
+  measuredAt: Instant
+  localDate: Date
+}
+class WeightGoal {
+  id: UUID
+  goalType: loss|maintenance|gain
+  targetWeightKg: Decimal
+  status: active|closed
+  version: Integer
+}
+class DailyTarget {
+  localDate: Date
+  kcal: Decimal
+  policyVersion: String
+  inputVersions: String
+}
+class MealEntry {
+  id: UUID
+  localDate: Date
+  category: String
+  foodName: String
+  quantity: Decimal
+  portionUnit: String
+  energyKcal: Decimal
+  version: Integer
+}
+class NutrientAmount {
+  nutrientCode: String
+  amount: Decimal
+  unit: String
+}
+class BloodResult {
+  id: UUID
+  value: Decimal
+  unit: String
+  testDate: Date
+  flag: LOW|NORMAL|HIGH
+}
+class Biomarker {
+  code: String
+  name: String
+}
+class ReferenceInterval {
+  id: UUID
+  unit: String
+  lower: Decimal
+  upper: Decimal
+  applicabilityRule: String
+  source: String
+  version: String
+}
+class ProgressTracker {
+  title: String
+  startDate: Date
+  endDate: Date
+}
+class DietPlan {
+  name: String
+  id: UUID
+  startDate: Date
+  status: saved|archived
+  createdAt: Instant
+}
+class DietPlanDay {
+  weekNumber: Integer
+  dayOfWeek: Weekday
+}
+class PlannedMeal {
+  mealType: String
+  title: String
+  description: String
+}
+User "1" *-- "0..1" HealthProfile
+User "1" -- "0..*" WeightMeasurement
+User "1" -- "0..*" WeightGoal
+User "1" -- "0..*" DailyTarget
+User "1" -- "0..*" MealEntry
+User "1" -- "0..*" BloodResult
+User "1" -- "0..*" ProgressTracker
+User "1" -- "0..*" DietPlan
+WeightGoal "1" -- "0..*" DailyTarget
+MealEntry "1" *-- "0..*" NutrientAmount
+Biomarker "1" -- "0..*" ReferenceInterval
+Biomarker "1" -- "0..*" BloodResult
+ReferenceInterval "1" <-- "0..*" BloodResult : evaluated using
+WeightGoal "0..1" <-- "0..*" DietPlan : goal snapshot link
+DietPlan "1" *-- "21" DietPlanDay
+DietPlanDay "1" *-- "1..*" PlannedMeal
+note bottom of HealthProfile
+  Age input is retained with its recording date;
+  an exact birth date is never inferred.
+  Current weight comes from WeightMeasurement.
+end note
+note bottom of DietPlanDay
+  Unique (plan, weekNumber, dayOfWeek).
+  Save validates all 21 combinations atomically.
+  Planned meals do not create MealEntry records.
+end note
+note bottom of User
+  All private child records carry userId ownership.
+  At most one active goal per user.
+  DailyTarget unique by (userId, localDate).
+end note
+class ConversationContext <<transient>> {
+  question: String
+  selectedDate: Date
+  scope: String
+  missingFields: String[]
+}
+class AssistantAnswer <<transient>> {
+  text: String
+  disclaimer: String
+  modelVersion: String
+  promptVersion: String
+}
+class KnowledgeSource {
+  sourceId: String
+  provenance: String
+  approvalStatus: String
+}
+class CorpusVersion {
+  version: String
+  publicationStatus: staged|published
+  embeddingModelVersion: String
+}
+class KnowledgePassage {
+  passageId: String
+  text: String
+  embedding: Vector
+}
+User "1" -- "0..*" ConversationContext : request scoped
+ConversationContext "1" -- "0..1" AssistantAnswer
+KnowledgeSource "1" -- "0..*" KnowledgePassage
+CorpusVersion "1" *-- "1..*" KnowledgePassage
+AssistantAnswer ..> KnowledgePassage : cites source and corpus version
+note bottom of ConversationContext
+  Ephemeral request/response data; no conversation persistence promised.
+  Context includes derived metrics, daily balance and owned records.
+end note
+note bottom of ReferenceInterval
+  Applicability rules and version are immutable once referenced.
+  BloodResult unit must match its marker and interval.
+end note
+@enduml

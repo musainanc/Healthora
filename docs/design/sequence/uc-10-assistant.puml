@@ -1,0 +1,54 @@
+@startuml
+header Protected requests: RestController invokes AuthMiddleware.authenticate; reject 401 before service execution.
+title UC-10 - Contextual assistant and dependency failure
+actor User
+participant "React client" as UI
+participant RestController as API
+participant AssistantService as AI
+participant ContextBuilder as Context
+participant PostgresRepository as Repo
+participant RetrievalGateway as Retrieval
+participant LLMGateway as LLM
+User -> UI : Ask wellness / snack question
+UI -> API : Submit question + selected date + Bearer token
+API -> API : Verify Principal; validate size; apply rate limit
+alt Missing authentication / rate limit exceeded
+  API --> UI : 401 / 429; clear loading state
+else Accepted
+  API -> AI : answer(Principal, question, date)
+  AI -> Context : build(Principal, date, minimum scope)
+  Context -> Repo : readContext(userId, date, scope)
+  Repo --> Context : owned profile, goal, totals, scoped records
+  Context --> AI : bounded context; missing fields explicitly absent
+  AI -> Retrieval : search(question, configured limit)
+  alt Retrieval unavailable
+    Retrieval --> AI : dependency error
+    AI --> API : 503 + stable unavailable code
+    API --> UI : Retry enabled; loading ends
+  else Retrieval succeeded
+  Retrieval --> AI : approved passages + source IDs / empty results
+  AI -> LLM : generate(context, passages, deadline)
+  LLM -> LLM : Enforce context budget; treat passages as untrusted data
+  alt Timeout / upstream 503 / invalid output
+    LLM --> AI : unavailable / validation failure
+    AI --> API : friendly fallback; no fabricated answer
+    API --> UI : 503 + stable error code
+    UI --> User : Unavailable message; retry enabled; loading ends
+  else Valid educational response
+    LLM --> AI : validated answer + allowed source references
+    AI -> AI : Check required disclaimer and structured nutrition totals
+    alt Recommendation exceeds remaining kcal or is unverifiable
+      AI --> API : safe fallback; no unsupported allowance claim
+    else Within applicable constraints
+      AI --> API : answer + source metadata + disclaimer
+    end
+    API --> UI : Render response / fallback; loading ends
+  end
+  end
+end
+note over AI,LLM
+  No LLM output can authorize database reads or writes.
+  Retrieval failure uses the same bounded unavailable path.
+  No private prompts or health payloads enter application logs.
+end note
+@enduml

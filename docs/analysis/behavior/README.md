@@ -23,12 +23,86 @@ Protected diagrams begin with a shared token/scope guard. Record ownership is al
 
 ## Reading and rendering
 
-Open any `.puml` with a PlantUML-compatible viewer, or render locally with `java -jar <plantuml.jar> -tsvg docs/analysis/behavior/*.puml` once Java and PlantUML are installed. Diagram sources are the versioned deliverables; rendered outputs can be generated from them. Do not send private health records to public renderers.
+Open any `.puml` with a PlantUML-compatible viewer, or render locally with `java -jar <plantuml.jar> -tsvg docs/analysis/behavior/*.puml` once Java and PlantUML are installed. Editable sources and locally rendered PNG/SVG images are included. The previews below display the activity diagrams without a PlantUML extension. Do not send private health records to public renderers.
 
 A model describes expected behavior, not implemented or executed functionality. Policy-dependent actions use the specification's configured rules; unresolved decisions are listed in the analysis report. BP-12 is an internal pipeline, not an administrator-facing product module. Database and external-service error handling must be verified during implementation.
 
-PlantUML action labels begin with `:` and end with `;`. For a multiline label, place the terminating semicolon on its final line; otherwise the continuation text can be interpreted as an invalid command. All 12 behavioral models have been checked by rendering to SVG with a local PlantUML engine.
+PlantUML action labels begin with `:` and end with `;`. For a multiline label, place the terminating semicolon on its final line; otherwise the continuation text can be interpreted as an invalid command. All 12 activity models are rendered locally as PNG and SVG using PlantUML 1.2026.2. Regenerate both formats with the command above, using `-tpng` for PNG.
 
 ## DFD maintenance
 
 Edit the Mermaid blocks in dfd.md, run python docs/analysis/behavior/render_dfd.py, then render the generated dfd-context.puml and dfd-level-1.puml with local PlantUML (-tsvg and -tpng). Both DFDs have been rendered locally. The activity models retain their UC/BP identifiers; the DFD uses separate process numbers 0 and 1.0–5.0. Logical stores include proposed data missing from the draft schema.
+
+## Activity diagram previews
+
+### bp-11-diet-plan
+
+![bp-11-diet-plan](bp-11-diet-plan.png)
+
+[SVG](bp-11-diet-plan.svg) | [PlantUML source](bp-11-diet-plan.puml)
+
+### bp-12-knowledge-ingestion
+
+![bp-12-knowledge-ingestion](bp-12-knowledge-ingestion.png)
+
+[SVG](bp-12-knowledge-ingestion.svg) | [PlantUML source](bp-12-knowledge-ingestion.puml)
+
+### uc-01-authentication
+
+![uc-01-authentication](uc-01-authentication.png)
+
+[SVG](uc-01-authentication.svg) | [PlantUML source](uc-01-authentication.puml)
+
+### uc-02-profile
+
+![uc-02-profile](uc-02-profile.png)
+
+[SVG](uc-02-profile.svg) | [PlantUML source](uc-02-profile.puml)
+
+### uc-03-metrics
+
+![uc-03-metrics](uc-03-metrics.png)
+
+[SVG](uc-03-metrics.svg) | [PlantUML source](uc-03-metrics.puml)
+
+### uc-04-weight-goal
+
+![uc-04-weight-goal](uc-04-weight-goal.png)
+
+[SVG](uc-04-weight-goal.svg) | [PlantUML source](uc-04-weight-goal.puml)
+
+### uc-05-progress
+
+![uc-05-progress](uc-05-progress.png)
+
+[SVG](uc-05-progress.svg) | [PlantUML source](uc-05-progress.puml)
+
+### uc-06-meals
+
+![uc-06-meals](uc-06-meals.png)
+
+[SVG](uc-06-meals.svg) | [PlantUML source](uc-06-meals.puml)
+
+### uc-07-calendar
+
+![uc-07-calendar](uc-07-calendar.png)
+
+[SVG](uc-07-calendar.svg) | [PlantUML source](uc-07-calendar.puml)
+
+### uc-08-blood-values
+
+![uc-08-blood-values](uc-08-blood-values.png)
+
+[SVG](uc-08-blood-values.svg) | [PlantUML source](uc-08-blood-values.puml)
+
+### uc-09-blood-insight
+
+![uc-09-blood-insight](uc-09-blood-insight.png)
+
+[SVG](uc-09-blood-insight.svg) | [PlantUML source](uc-09-blood-insight.puml)
+
+### uc-10-assistant
+
+![uc-10-assistant](uc-10-assistant.png)
+
+[SVG](uc-10-assistant.svg) | [PlantUML source](uc-10-assistant.puml)
