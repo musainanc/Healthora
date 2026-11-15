@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version / date | 1.0 / 11 November 2026 |
+| Version / date | 1.1 / 15 November 2026 |
 | Status | Proposed implementation design for team review |
 | Baseline | Requirements v1.2 with analysis reconciliation; US-01 through US-10 |
 | Scope | Architecture, static models, dynamic models and quality decisions |
@@ -44,33 +44,45 @@ The [persistent domain model](class/domain.puml) supplies attributes, cardinalit
 | Age and weight | Keep input `ageYears` with `ageRecordedOn` while the existing API accepts age. Never infer an exact birth date. Weight is a dated WeightMeasurement; profile update writes the profile and measurement atomically and returns the story-compatible current-weight view. Age refresh policy remains open. |
 | Metrics and goals | MetricsService is deterministic and does not ask the LLM to calculate BMI/BMR. One active WeightGoal per user is enforced by a partial unique constraint and a transactional goal transition. Formula/configuration versions accompany targets. |
 | Daily calorie targets | DailyTarget is unique per user/local date and preserves the applicable target. Proposed policy: goal changes affect today and future dates; historical targets stay fixed. Show unavailable when a historical target is absent, rather than applying today's target retroactively. |
-| Actual nutrition | MealEntry owns explicit nutrient amounts and units. Daily summaries aggregate committed actual logs. PlannedMeal is separate and never increases consumed calories. Missing micronutrient data is unknown, not zero. |
-| Progress | Derive streaks from distinct qualifying meal/weight local dates. Viewing the dashboard cannot increment a counter. ProgressTracker retains the analysis title/start/end fields; no invented check-in model is introduced. |
+| Actual nutrition | MealEntry owns explicit nutrient amounts and units, and a version for edit/delete concurrency. Daily summaries aggregate committed actual logs. PlannedMeal is separate and never increases consumed calories. Missing micronutrient data is unknown, not zero. |
+| Progress | Derive streaks from distinct qualifying meal/weight local dates. Viewing the dashboard cannot increment a counter. ProgressTracker retains the analysis title/start/end fields as optional descriptive metadata; no tracker CRUD is required by the baseline. WeightMeasurement stores the original localDate as well as its instant. |
 | Blood results | BloodResult retains the selected unit-compatible ReferenceInterval identity/version and evaluated flag. Reference intervals have provenance and require reviewed configuration; story examples are test fixtures, not approved reference data. Intake units remain distinct from blood concentration units. |
 | Diet plans | Save exactly 21 unique week/weekday combinations and at least one planned meal per day in one transaction. Keep prior plans. Optional goal linkage captures the generation context. Generation requires an explicit user request. |
 
-All private records require an owner foreign key. Foreign keys, positive quantity/height checks, valid enums and uniqueness belong in migrations as well as service validation. Repositories must require an owner for each query; record IDs alone are insufficient. Transactions roll back entirely on failure. Do not cascade deletion of a historical reference version that a saved result uses. Account deletion/retention policy remains to be agreed.
+All private records require an owner foreign key. Foreign keys, positive quantity/height checks, valid enums and uniqueness belong in migrations as well as service validation. Private-record repository queries require an owner; record IDs alone are insufficient. Identity bootstrap uses a verified Firebase UID, while public biomarker/reference configuration is not user-owned. Transactions roll back entirely on failure. Do not cascade deletion of a historical reference version that a saved result uses. Account deletion/retention policy remains to be agreed.
 
 For plan dates, propose that `dayOfWeek` means the actual weekday: week 1 is the seven days starting at `startDate`, and each weekday maps to its first occurrence in that block; later weeks add seven days. This resolves arbitrary non-Monday starts without inventing repeated days. The mapping requires team approval. Plan generation validates structure before persistence; failed/partial generation saves no complete plan.
 
 ## 4. Dynamic design and coverage
 
-There are ten numbered use cases and ten corresponding stories in the baseline. The five sequence files below model all ten: **10 / 10 = 100%**, exceeding the required 30% (three use cases). Coverage means the main interaction and meaningful alternatives are modeled; it does not mean acceptance testing has passed. Supporting diet planning and ingestion processes are not counted as additional numbered use cases.
+There are ten numbered use cases and ten corresponding stories in the baseline. The seven sequence files model all ten: **10 / 10 = 100%**, exceeding the required 30% (three use cases). Coverage means the main interaction and meaningful alternatives are modeled; it does not mean acceptance testing has passed. Supporting diet planning and ingestion processes are not counted as additional numbered use cases.
 
 | Use case / story | Sequence model | Important behavior and alternatives |
 |---|---|---|
-| UC-01 / US-01 | [Account/profile](sequence/uc-01-02-account-profile.puml) | Firebase authentication, UID bootstrap, invalid credentials |
+| UC-01 / US-01 | [Account/profile](sequence/uc-01-02-account-profile.puml) | Firebase SDK and FT-01 facade registration, service-mediated UID bootstrap, invalid credentials and explicit client logout |
 | UC-02 / US-02 | [Account/profile](sequence/uc-01-02-account-profile.puml) | Validated atomic profile/weight update; stale version |
 | UC-03 / US-03 | [Metrics/goal](sequence/uc-03-04-metrics-goal.puml) | Owned profile inputs, deterministic calculations, missing input |
 | UC-04 / US-04 | [Metrics/goal](sequence/uc-03-04-metrics-goal.puml) | Active-goal transition, version checks, commit/rollback |
 | UC-05 / US-05 | [Progress/nutrition](sequence/uc-05-07-progress-nutrition.puml) | Dated weight, trend, derived streak, repeated-day deduplication |
-| UC-06 / US-06 | [Progress/nutrition](sequence/uc-05-07-progress-nutrition.puml) | Meal/nutrient transaction, recalculated totals, rejected input |
+| UC-06 / US-06 | [Progress/nutrition](sequence/uc-05-07-progress-nutrition.puml) | Meal create/edit/delete transactions, owner/version checks, moved-date totals, nutrient overview and rejected input |
 | UC-07 / US-07 | [Progress/nutrition](sequence/uc-05-07-progress-nutrition.puml) | Owned date filter, empty day, absent target |
-| UC-08 / US-08 | [Blood](sequence/uc-08-09-blood.puml) | Compatible reference, stored flag/provenance, rejected unit |
+| UC-08 / US-08 | [Blood](sequence/uc-08-09-blood.puml) | Compatible reference, stored flag/provenance, rejected unit and owned biomarker history |
 | UC-09 / US-09 | [Blood](sequence/uc-08-09-blood.puml) | Ownership before explanation, mandatory disclaimer, AI fallback |
 | UC-10 / US-10 | [Assistant](sequence/uc-10-assistant.puml) | Scoped context, retrieval, budget checks, deadline/503 and fallback |
 
 All protected controllers verify authentication before service execution. Ownership checks occur on every repository operation, including context assembly. The blood explanation reference frame uses the same assistant pipeline with a result-scoped context rather than the entire health history. Exact inference deadline, context limits and retry limits are configuration decisions still awaiting measurement; there is no unbounded retry loop.
+
+### 4.1 Supporting flows and layer consistency
+
+[BP-11](sequence/bp-11-diet-plan.puml) models explicit generation, review/discard, validation, atomic save and owned retrieval of three-week plans (FR-17, FR-27–30). [BP-12](sequence/bp-12-ingestion.puml) models approval, embedding, staged publication and failure without replacing the previous corpus (FR-25, FR-29). These supporting processes are additional to UC-01–10.
+
+Every protected REST request passes AuthMiddleware before its controller dispatches to a named service. AuthMiddleware uses IdentityGateway and AccountService to map a verified UID; AccountService alone bootstraps application users through the repository. The FT-01 public registration facade delegates credentials to IdentityGateway through AccountService. No controller accesses PostgreSQL or repository ports directly. Sequence PostgresRepository lifelines represent the adapter implementing IUserRepository and IUnitOfWork; BEGIN/COMMIT messages are shorthand for the service's unit-of-work transaction, not SQL in controllers. Domain entities describe data relationships, while services describe executable dependencies.
+
+GoalService calls MetricsService; BloodService and DietPlanService call AssistantService; AssistantService calls ContextBuilder, RetrievalGateway and LLMGateway. ContextBuilder alone reads assistant context through IUserRepository. Architecture and application classes show these same edges. Ingestion is an internal job calling IngestionService and its embedding/index ports, outside the public REST request path.
+
+Meal changes require ownership and expected version. An edit that moves a meal recalculates both dates; deletion removes its nutrient children atomically. Progress is derived from current committed logs, so deletion can remove a qualifying streak date. Calendar and progress views refresh after mutations. Micronutrient summaries aggregate compatible intake units and preserve missing-data indicators; blood trends retain original concentration units and reference provenance.
+
+The domain model represents request-scoped conversation data through ConversationContext and AssistantAnswer, and retrieval provenance through versioned KnowledgeSource, CorpusVersion and KnowledgePassage. Conversation data is transient; persistent conversation history is outside the defined storage contract. Only published corpus versions are searchable; incomplete versions remain invisible. DietPlan retains its name and optional owned goal association. Reference applicability configuration remains an implementation decision.
 
 ## 5. Design decisions for non-functional requirements
 
@@ -108,10 +120,73 @@ These are implementation blockers for the affected functionality rather than omi
 
 ## 7. Artifact maintenance and verification
 
-Editable PlantUML sources are organized under `arch`, `class` and `sequence`. Each file is self-contained and can be rendered locally without sending health data or project sources to a public diagram service. With a locally installed PlantUML JAR and its required Graphviz runtime, run from the repository root:
+All ten diagrams are delivered as editable PlantUML, rendered SVG and rendered PNG. The images below are embedded locally so this report is readable without a PlantUML extension. A raw .puml link opens source; it is not a rendered diagram.
+
+Regenerate with a local PlantUML 1.2026.2 JAR (Java required):
 
 ```powershell
-java -jar <path-to-plantuml.jar> -charset UTF-8 -tsvg docs/design/arch/*.puml docs/design/class/*.puml docs/design/sequence/*.puml
+node docs/design/render_design.cjs <path-to-plantuml.jar>
+node docs/design/verify_design.cjs
 ```
 
-Review rendered labels, arrow direction, cardinalities and fragment nesting before submission. The repository-local `node docs/design/verify_design.cjs` checks local Markdown links, source delimiters, required folders and complete UC-01-10 coverage. It is a structural check, not a PlantUML parser or application acceptance test. Rendering and runtime quality verification require the respective tools and implementation; do not infer either from the structural check.
+Class/component sources select PlantUML's bundled Smetana layout engine, so Graphviz is not required. Rendering sends no sources to a public service. The verifier checks rendered artifacts, embedded image links, service dependencies, controller boundaries and flow coverage; it is not an application acceptance test. SVG/PNG rendering completed with PlantUML 1.2026.2. Runtime quality targets still require an implementation.
+
+### arch/components
+
+![arch/components](arch/components.png)
+
+[Vector image](arch/components.svg) · [Editable source](arch/components.puml)
+
+### class/domain
+
+![class/domain](class/domain.png)
+
+[Vector image](class/domain.svg) · [Editable source](class/domain.puml)
+
+### class/services
+
+![class/services](class/services.png)
+
+[Vector image](class/services.svg) · [Editable source](class/services.puml)
+
+### sequence/bp-11-diet-plan
+
+![sequence/bp-11-diet-plan](sequence/bp-11-diet-plan.png)
+
+[Vector image](sequence/bp-11-diet-plan.svg) · [Editable source](sequence/bp-11-diet-plan.puml)
+
+### sequence/bp-12-ingestion
+
+![sequence/bp-12-ingestion](sequence/bp-12-ingestion.png)
+
+[Vector image](sequence/bp-12-ingestion.svg) · [Editable source](sequence/bp-12-ingestion.puml)
+
+### sequence/uc-01-02-account-profile
+
+![sequence/uc-01-02-account-profile](sequence/uc-01-02-account-profile.png)
+
+[Vector image](sequence/uc-01-02-account-profile.svg) · [Editable source](sequence/uc-01-02-account-profile.puml)
+
+### sequence/uc-03-04-metrics-goal
+
+![sequence/uc-03-04-metrics-goal](sequence/uc-03-04-metrics-goal.png)
+
+[Vector image](sequence/uc-03-04-metrics-goal.svg) · [Editable source](sequence/uc-03-04-metrics-goal.puml)
+
+### sequence/uc-05-07-progress-nutrition
+
+![sequence/uc-05-07-progress-nutrition](sequence/uc-05-07-progress-nutrition.png)
+
+[Vector image](sequence/uc-05-07-progress-nutrition.svg) · [Editable source](sequence/uc-05-07-progress-nutrition.puml)
+
+### sequence/uc-08-09-blood
+
+![sequence/uc-08-09-blood](sequence/uc-08-09-blood.png)
+
+[Vector image](sequence/uc-08-09-blood.svg) · [Editable source](sequence/uc-08-09-blood.puml)
+
+### sequence/uc-10-assistant
+
+![sequence/uc-10-assistant](sequence/uc-10-assistant.png)
+
+[Vector image](sequence/uc-10-assistant.svg) · [Editable source](sequence/uc-10-assistant.puml)

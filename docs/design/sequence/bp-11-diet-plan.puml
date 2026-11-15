@@ -1,0 +1,53 @@
+@startuml
+title BP-11 - Request, review, save and retrieve three-week plans
+header Protected calls authenticate before service execution.
+actor User
+participant "React client" as UI
+participant RestController as API
+participant DietPlanService as Plan
+participant AssistantService as AI
+participant PostgresRepository as Repo
+User -> UI : Explicitly request plan with startDate
+UI -> API : Generate plan + token
+API -> Plan : generateOnRequest(Principal, startDate)
+Plan -> AI : generatePlan(Principal, startDate)
+ref over AI
+ UC-10 pipeline: owned bounded context, retrieval, bounded inference;
+ validate educational structured plan or return unavailable
+end ref
+AI --> Plan : draft / unavailable
+Plan --> API : draft / 503
+API --> UI : Review draft / retry state
+alt User discards draft
+ UI -> UI : Discard without persistence
+else User saves draft
+ UI -> API : Save complete draft + token
+ API -> Plan : saveCompletePlan(Principal, draft)
+ Plan -> Plan : Validate weeks 1-3, seven unique weekdays each; meals per day
+ alt Incomplete / invalid draft
+  Plan --> API : 422; no write
+  API --> UI : Correction needed
+ else Valid
+  Plan -> Repo : transaction: verify owned goal; save plan + 21 days + meals
+  alt Foreign goal / persistence failure
+   Repo --> Plan : rollback
+   Plan --> API : 403 / 503; no partial plan
+  else Committed
+   Repo --> Plan : saved plan
+   Plan --> API : success
+  end
+  API --> UI : Saved / retry state
+ end
+end
+User -> UI : View saved plans
+UI -> API : List plans + token
+API -> Plan : listOwned(Principal)
+Plan -> Repo : readOwned(userId, plans with days and meals)
+Repo --> Plan : saved history / empty
+Plan --> API : plans
+API --> UI : Saved plans / empty state
+note over Plan,Repo
+ Older plans retained. No automatic repetition or regeneration.
+ Planned meals never create consumed MealEntry records.
+end note
+@enduml

@@ -1,8 +1,9 @@
 @startuml
+header Protected requests: RestController invokes AuthMiddleware.authenticate; reject 401 before service execution.
 title UC-08 / UC-09 - Record and explain a blood result
 actor User
 participant "React client" as UI
-participant "Authenticated REST controller" as API
+participant RestController as API
 participant BloodService as Blood
 participant PostgresRepository as Repo
 participant AssistantService as AI
@@ -41,4 +42,12 @@ else Owned result
   Blood --> API : answer with mandatory non-diagnostic disclaimer
   API --> UI : Explanation + professional-guidance advice / fallback
 end
+== Biomarker history and trends ==
+User -> UI : Select marker and date range
+UI -> API : Read blood history + token
+API -> Blood : history(Principal, marker, range)
+Blood -> Repo : readOwned(userId, marker + range)
+Repo --> Blood : dated results + units + reference versions / empty
+Blood --> API : ordered history; separate incompatible units
+API --> UI : Trend and educational flags / empty state
 @enduml

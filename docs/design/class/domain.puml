@@ -1,4 +1,5 @@
 @startuml
+!pragma layout smetana
 title Healthora - Proposed persistent domain classes
 hide empty methods
 skinparam classAttributeIconSize 0
@@ -20,17 +21,20 @@ class WeightMeasurement {
   id: UUID
   weightKg: Decimal
   measuredAt: Instant
+  localDate: Date
 }
 class WeightGoal {
   id: UUID
   goalType: loss|maintenance|gain
   targetWeightKg: Decimal
   status: active|closed
+  version: Integer
 }
 class DailyTarget {
   localDate: Date
   kcal: Decimal
   policyVersion: String
+  inputVersions: String
 }
 class MealEntry {
   id: UUID
@@ -40,6 +44,7 @@ class MealEntry {
   quantity: Decimal
   portionUnit: String
   energyKcal: Decimal
+  version: Integer
 }
 class NutrientAmount {
   nutrientCode: String
@@ -62,6 +67,7 @@ class ReferenceInterval {
   unit: String
   lower: Decimal
   upper: Decimal
+  applicabilityRule: String
   source: String
   version: String
 }
@@ -71,6 +77,7 @@ class ProgressTracker {
   endDate: Date
 }
 class DietPlan {
+  name: String
   id: UUID
   startDate: Date
   status: saved|archived
@@ -115,5 +122,45 @@ note bottom of User
   All private child records carry userId ownership.
   At most one active goal per user.
   DailyTarget unique by (userId, localDate).
+end note
+class ConversationContext <<transient>> {
+  question: String
+  selectedDate: Date
+  scope: String
+  missingFields: String[]
+}
+class AssistantAnswer <<transient>> {
+  text: String
+  disclaimer: String
+  modelVersion: String
+  promptVersion: String
+}
+class KnowledgeSource {
+  sourceId: String
+  provenance: String
+  approvalStatus: String
+}
+class CorpusVersion {
+  version: String
+  publicationStatus: staged|published
+  embeddingModelVersion: String
+}
+class KnowledgePassage {
+  passageId: String
+  text: String
+  embedding: Vector
+}
+User "1" -- "0..*" ConversationContext : request scoped
+ConversationContext "1" -- "0..1" AssistantAnswer
+KnowledgeSource "1" -- "0..*" KnowledgePassage
+CorpusVersion "1" *-- "1..*" KnowledgePassage
+AssistantAnswer ..> KnowledgePassage : cites source and corpus version
+note bottom of ConversationContext
+  Ephemeral request/response data; no conversation persistence promised.
+  Context includes derived metrics, daily balance and owned records.
+end note
+note bottom of ReferenceInterval
+  Applicability rules and version are immutable once referenced.
+  BloodResult unit must match its marker and interval.
 end note
 @enduml

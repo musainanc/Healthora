@@ -22,6 +22,8 @@ React frontend, Node.js/Express REST API, PostgreSQL and Firebase Authentication
 | [Test specifications](docs/test_specifications.md) | Planned functional and non-functional verification |
 | [Software Design Report](docs/design/software_design_report.md) and [design diagrams](docs/design/README.md) | Proposed component architecture, domain/service class models, sequences for all ten use cases and non-functional design decisions |
 
+[Rendered project diagrams](docs/diagrams.md) include PNG previews and SVG images.
+
 Use-case diagrams: [system overview](docs/healthora-use-cases.puml) and [assistant detail](docs/healthora-assistant-use-cases.puml). Project planning: [WBS](docs/healthora-wbs.puml), [PERT](docs/healthora-pert.puml) and [Gantt](docs/healthora-gantt.puml).
 
 The Markdown requirements report is the maintained baseline. PlantUML (`.puml`) files are editable diagram sources.

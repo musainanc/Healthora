@@ -1,8 +1,9 @@
 @startuml
+header Protected requests: RestController invokes AuthMiddleware.authenticate; reject 401 before service execution.
 title UC-03 / UC-04 - Calculate metrics and set active goal
 actor User
 participant "React client" as UI
-participant "Authenticated REST controller" as API
+participant RestController as API
 participant MetricsService as Metrics
 participant GoalService as Goal
 participant PostgresRepository as Repo

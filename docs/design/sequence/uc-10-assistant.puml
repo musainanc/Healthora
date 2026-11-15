@@ -1,8 +1,9 @@
 @startuml
+header Protected requests: RestController invokes AuthMiddleware.authenticate; reject 401 before service execution.
 title UC-10 - Contextual assistant and dependency failure
 actor User
 participant "React client" as UI
-participant "REST + AuthMiddleware" as API
+participant RestController as API
 participant AssistantService as AI
 participant ContextBuilder as Context
 participant PostgresRepository as Repo
@@ -20,6 +21,11 @@ else Accepted
   Repo --> Context : owned profile, goal, totals, scoped records
   Context --> AI : bounded context; missing fields explicitly absent
   AI -> Retrieval : search(question, configured limit)
+  alt Retrieval unavailable
+    Retrieval --> AI : dependency error
+    AI --> API : 503 + stable unavailable code
+    API --> UI : Retry enabled; loading ends
+  else Retrieval succeeded
   Retrieval --> AI : approved passages + source IDs / empty results
   AI -> LLM : generate(context, passages, deadline)
   LLM -> LLM : Enforce context budget; treat passages as untrusted data
@@ -37,6 +43,7 @@ else Accepted
       AI --> API : answer + source metadata + disclaimer
     end
     API --> UI : Render response / fallback; loading ends
+  end
   end
 end
 note over AI,LLM

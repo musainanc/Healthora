@@ -1,6 +1,19 @@
 @startuml
+!pragma layout smetana
 title Healthora - Proposed application classes and ports
 skinparam classAttributeIconSize 0
+class RestController {
+  dispatch(token, command, input)
+}
+interface IdentityGateway {
+  verify(idToken): VerifiedIdentity
+  register(email, password): IdentitySession
+}
+class FirebaseAdapter
+class AccountService {
+  bootstrap(identity): Principal
+  register(email, password)
+}
 class Principal {
   userId: UUID
   firebaseUid: String
@@ -21,6 +34,9 @@ class GoalService {
 }
 class NutritionService {
   saveMeal(p: Principal, input)
+  editMeal(p: Principal, id, input, expectedVersion)
+  deleteMeal(p: Principal, id, expectedVersion)
+  micronutrientSummary(p: Principal, range)
   dailySummary(p: Principal, date)
 }
 class ProgressService {
@@ -28,16 +44,19 @@ class ProgressService {
   trendAndStreak(p: Principal, date)
 }
 class BloodService {
+  history(p: Principal, marker, range)
   record(p: Principal, input)
   explain(p: Principal, resultId)
 }
 class DietPlanService {
   generateOnRequest(p: Principal, startDate)
   saveCompletePlan(p: Principal, draft)
+  listOwned(p: Principal)
 }
 class AssistantService {
   answer(p: Principal, question, date)
   explainResult(p: Principal, resultId)
+  generatePlan(p: Principal, startDate)
 }
 class ContextBuilder {
   build(p: Principal, date, scope): BoundedContext
@@ -46,6 +65,10 @@ interface IUserRepository {
   getOwned(userId, recordId)
   readContext(userId, date, scope)
   saveOwned(userId, entity)
+  bootstrapUser(verifiedUid)
+  readOwned(userId, query)
+  replaceMeal(userId, id, input, expectedVersion)
+  deleteMeal(userId, id, expectedVersion)
 }
 interface IUnitOfWork {
   transaction(operation)
@@ -57,6 +80,39 @@ interface RetrievalGateway {
 interface LLMGateway {
   generate(context, passages, deadline): ValidatedAnswer
 }
+class IngestionService {
+  publishApproved(source, version)
+}
+interface KnowledgeIndexGateway {
+  publishVersion(passages, embeddings, provenance)
+}
+interface EmbeddingGateway {
+  embed(passages)
+}
+class KnowledgeIndexAdapter
+class InferenceAdapter
+class EmbeddingAdapter
+RestController --> AuthMiddleware
+AuthMiddleware --> IdentityGateway
+AuthMiddleware --> AccountService
+AccountService --> IdentityGateway
+AccountService --> IUserRepository
+FirebaseAdapter ..|> IdentityGateway
+RestController --> AccountService
+RestController --> ProfileService
+RestController --> MetricsService
+RestController --> GoalService
+RestController --> NutritionService
+RestController --> ProgressService
+RestController --> BloodService
+RestController --> DietPlanService
+RestController --> AssistantService
+IngestionService --> EmbeddingGateway
+IngestionService --> KnowledgeIndexGateway
+EmbeddingAdapter ..|> EmbeddingGateway
+KnowledgeIndexAdapter ..|> KnowledgeIndexGateway
+KnowledgeIndexAdapter ..|> RetrievalGateway
+InferenceAdapter ..|> LLMGateway
 AuthMiddleware ..> Principal
 ProfileService --> IUserRepository
 ProfileService --> IUnitOfWork
@@ -79,7 +135,8 @@ ContextBuilder --> IUserRepository
 PostgresRepository ..|> IUserRepository
 PostgresRepository ..|> IUnitOfWork
 note bottom of IUserRepository
-  Every method requires server-derived userId.
+  Private record methods require server-derived userId.
+  bootstrapUser accepts only a verified UID, never a client owner ID.
   Interfaces are proposed ports, not existing code.
 end note
 @enduml
