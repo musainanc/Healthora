@@ -117,3 +117,45 @@ Goal changes serialize per user, recheck calculation input versions and enforce 
 7. Select hosting, backup/recovery targets, concrete CI quality gates and reproducible performance conditions.
 
 These are implementation blockers for the affected functionality rather than omissions from scope. The design adds no friendship, wearable integration, diagnostic service or administrator-facing product module.
+
+## 7. Design diagrams
+
+### 7.1 Component architecture
+
+![Component architecture](arch/components.png)
+
+### 7.2 Persistent domain model
+
+![Persistent domain class diagram](class/domain.png)
+
+### 7.3 Application services
+
+![Application services class diagram](class/services.png)
+
+### 7.4 Account and profile (UC-01 / UC-02)
+
+![Account and profile sequence diagram](sequence/uc-01-02-account-profile.png)
+
+### 7.5 Metrics and goals (UC-03 / UC-04)
+
+![Metrics and goals sequence diagram](sequence/uc-03-04-metrics-goal.png)
+
+### 7.6 Progress and nutrition (UC-05 / UC-06 / UC-07)
+
+![Progress and nutrition sequence diagram](sequence/uc-05-07-progress-nutrition.png)
+
+### 7.7 Blood results (UC-08 / UC-09)
+
+![Blood results sequence diagram](sequence/uc-08-09-blood.png)
+
+### 7.8 Assistant (UC-10)
+
+![Assistant sequence diagram](sequence/uc-10-assistant.png)
+
+### 7.9 Diet planning (BP-11)
+
+![Diet planning sequence diagram](sequence/bp-11-diet-plan.png)
+
+### 7.10 Knowledge ingestion (BP-12)
+
+![Knowledge ingestion sequence diagram](sequence/bp-12-ingestion.png)
