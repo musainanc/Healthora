@@ -1,51 +1,41 @@
-import React, { useState } from "react";
+import { useEffect, useState } from "react";
 import Login from "./components/auth/Login";
 import Register from "./components/auth/Register";
 import Dashboard from "./components/Dashboard";
-import { logoutUser } from "./services/firebase";
+import { auth, logoutUser, onAuthStateChanged } from "./services/firebase";
 
-function App() {
-  // Temporary UI preview: change true to false to restore the login-first flow.
-  const [homepagePreview, setHomepagePreview] = useState(true);
+export default function App() {
   const [activeTab, setActiveTab] = useState("login");
   const [authenticatedUser, setAuthenticatedUser] = useState(null);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+
+  useEffect(() => {
+    return onAuthStateChanged(auth, (user) => {
+      setAuthenticatedUser(user);
+      setIsCheckingAuth(false);
+    });
+  }, []);
 
   const handleLogout = async () => {
     await logoutUser();
-    setAuthenticatedUser(null);
     setActiveTab("login");
   };
 
-  if (homepagePreview) {
-    return (
-      <Dashboard
-        user={{ displayName: "Demo" }}
-        onLogout={() => setHomepagePreview(false)}
-      />
-    );
+  if (isCheckingAuth) {
+    return <p role="status">Oturum kontrol ediliyor…</p>;
   }
 
   if (authenticatedUser) {
-    return (
-      <Dashboard user={authenticatedUser} onLogout={handleLogout} />
-    );
+    return <Dashboard user={authenticatedUser} onLogout={handleLogout} />;
   }
 
   return (
     <div>
       {activeTab === "login" ? (
-        <Login
-          onSwitchToRegister={() => setActiveTab("register")}
-          onAuthSuccess={(user) => setAuthenticatedUser(user)}
-        />
+        <Login onSwitchToRegister={() => setActiveTab("register")} />
       ) : (
-        <Register
-          onSwitchToLogin={() => setActiveTab("login")}
-          onAuthSuccess={(user) => setAuthenticatedUser(user)}
-        />
+        <Register onSwitchToLogin={() => setActiveTab("login")} />
       )}
     </div>
   );
 }
-
-export default App;
