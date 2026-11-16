@@ -17,8 +17,24 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
-const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
+export const missingFirebaseConfig = Object.entries(firebaseConfig)
+  .filter(([, value]) => !value?.trim())
+  .map(([key]) => key);
+
+let app = null;
+let auth = null;
+let firebaseSetupError = "";
+
+if (missingFirebaseConfig.length === 0) {
+  try {
+    app = initializeApp(firebaseConfig);
+    auth = getAuth(app);
+  } catch (error) {
+    firebaseSetupError = error.message;
+  }
+}
+
+export { auth, firebaseSetupError };
 
 export const registerWithEmail = (email, password) =>
   createUserWithEmailAndPassword(auth, email.trim(), password);

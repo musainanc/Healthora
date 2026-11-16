@@ -4,6 +4,14 @@ Healthora is a health and wellness web application being developed by **Group 5 
 
 **Current stage:** requirements and analysis. This repository contains project documentation, models and test specifications; a standalone interactive design mockup is available under docs/analysis/UI mockup. Frontend implementation is also ongoing on `feat/Homepage-ui`; this checkout does not contain a complete integrated application. The data models are drafts, with remaining gaps documented in the analysis report.
 
+## Run the frontend locally
+
+1. Run `npm.cmd install`.
+2. Copy `.env.example` to `.env.local` and fill in the Firebase web app configuration from Firebase Console > Project settings > General > Your apps. Ask the project owner for the existing project's configuration if needed.
+3. Run `npm.cmd run dev` and open the URL printed in the terminal.
+
+Restart the development server after changing `.env.local`. Login and registration require Firebase Authentication with the Email/Password provider enabled. Without configuration, the app displays setup instructions.
+
 ## Planned technology
 
 React frontend, Node.js/Express REST API, PostgreSQL and Firebase Authentication, with an LLM service and retrieval-augmented generation (RAG) for personalized wellness assistance.
