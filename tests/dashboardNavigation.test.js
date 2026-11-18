@@ -12,6 +12,8 @@ test("dashboard URLs show the matching view and expose one current menu item", a
 
   try {
     const { default: Dashboard } = await vite.ssrLoadModule("/src/components/Dashboard.jsx");
+    const { default: i18n } = await vite.ssrLoadModule("/src/services/i18n.js");
+    await i18n.changeLanguage("tr");
     const views = [
       ["#dashboard-main", "Genel Bakış"],
       ["#calendar", "Takvim"],
@@ -52,6 +54,8 @@ test("measurement fields show placeholders for demo defaults and retain supplied
 
   try {
     const { default: Dashboard } = await vite.ssrLoadModule("/src/components/Dashboard.jsx");
+    const { default: i18n } = await vite.ssrLoadModule("/src/services/i18n.js");
+    await i18n.changeLanguage("tr");
     const { mockDashboardData } = await vite.ssrLoadModule("/src/services/dashboardData.js");
     const suppliedData = {
       ...mockDashboardData,

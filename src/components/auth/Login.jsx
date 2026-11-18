@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import LanguageSwitcher from "../LanguageSwitcher";
+import { getAuthErrorKey } from "../../services/authMessages";
 import PasswordInput from "./PasswordInput";
 import "./auth.css";
 import {
@@ -6,24 +9,24 @@ import {
   resetPasswordWithEmail,
 } from "../../services/firebase";
 
-const resetConfirmation =
-  "Bu e-posta adresiyle kayıtlı bir hesap varsa şifre sıfırlama bağlantısı gönderildi.";
+const resetConfirmationKey = "auth.resetConfirmation";
 
 function getEmailError(email) {
   const trimmedEmail = email.trim();
 
   if (!trimmedEmail) {
-    return "E-posta adresi gereklidir.";
+    return "validation.emailRequired";
   }
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-    return "Lütfen geçerli bir e-posta adresi girin.";
+    return "validation.emailInvalid";
   }
 
   return "";
 }
 
 export default function Login({ onSwitchToRegister, onAuthSuccess }) {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState({});
@@ -42,7 +45,7 @@ export default function Login({ onSwitchToRegister, onAuthSuccess }) {
     const emailError = getEmailError(email);
 
     if (emailError) formErrors.email = emailError;
-    if (!password) formErrors.password = "Şifre gereklidir.";
+    if (!password) formErrors.password = "validation.passwordRequired";
 
     setErrors(formErrors);
     if (Object.keys(formErrors).length > 0) return;
@@ -53,17 +56,9 @@ export default function Login({ onSwitchToRegister, onAuthSuccess }) {
       const userCredential = await loginWithEmail(email, password);
       onAuthSuccess?.(userCredential.user);
     } catch (error) {
-      const isInvalidCredential = [
-        "auth/invalid-credential",
-        "auth/user-not-found",
-        "auth/wrong-password",
-      ].includes(error.code);
-
       setStatus({
         type: "error",
-        message: isInvalidCredential
-          ? "E-posta adresi veya şifre hatalı."
-          : "Giriş yapılamadı. Lütfen tekrar deneyin.",
+        messageKey: getAuthErrorKey(error.code, "auth.loginFailed"),
       });
     } finally {
       setPendingAction(null);
@@ -83,14 +78,14 @@ export default function Login({ onSwitchToRegister, onAuthSuccess }) {
 
     try {
       await resetPasswordWithEmail(email);
-      setStatus({ type: "success", message: resetConfirmation });
+      setStatus({ type: "success", messageKey: resetConfirmationKey });
     } catch (error) {
       if (error.code === "auth/user-not-found") {
-        setStatus({ type: "success", message: resetConfirmation });
+        setStatus({ type: "success", messageKey: resetConfirmationKey });
       } else {
         setStatus({
           type: "error",
-          message: "Şifre sıfırlama bağlantısı gönderilemedi. Lütfen tekrar deneyin.",
+          messageKey: getAuthErrorKey(error.code, "auth.resetFailed"),
         });
       }
     } finally {
@@ -101,11 +96,12 @@ export default function Login({ onSwitchToRegister, onAuthSuccess }) {
   return (
     <div className="auth-page-container">
       <main className="auth-card">
+        <div className="auth-language-toolbar"><LanguageSwitcher /></div>
         <div className="auth-header">
           <div className="brand-badge">Healthora</div>
-          <h1 className="auth-title">Tekrar Hoş Geldiniz</h1>
+          <h1 className="auth-title">{t("auth.loginTitle")}</h1>
           <p className="auth-subtitle">
-            Kişisel sağlık ve beslenme takip panelinize erişin
+            {t("auth.loginSubtitle")}
           </p>
         </div>
 
@@ -114,33 +110,33 @@ export default function Login({ onSwitchToRegister, onAuthSuccess }) {
             className={`status-alert ${status.type}`}
             role={status.type === "error" ? "alert" : "status"}
           >
-            {status.message}
+            {t(status.messageKey)}
           </div>
         )}
 
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <div className="form-group">
             <label className="form-label" htmlFor="email-input">
-              E-posta
+              {t("common.email")}
             </label>
             <input
               id="email-input"
               type="email"
               autoComplete="email"
               className={`form-input ${errors.email ? "has-error" : ""}`}
-              placeholder="ornek@healthora.com"
+              placeholder={t("auth.emailPlaceholder")}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               disabled={isBusy}
             />
             {errors.email && (
-              <span className="error-message">{errors.email}</span>
+              <span className="error-message">{t(errors.email)}</span>
             )}
           </div>
 
           <div className="form-group">
             <label className="form-label" htmlFor="password-input">
-              Şifre
+              {t("common.password")}
             </label>
             <PasswordInput
               id="password-input"
@@ -151,12 +147,12 @@ export default function Login({ onSwitchToRegister, onAuthSuccess }) {
               disabled={isBusy}
             />
             {errors.password && (
-              <span id="password-input-error" className="error-message">{errors.password}</span>
+              <span id="password-input-error" className="error-message">{t(errors.password)}</span>
             )}
           </div>
 
           <button type="submit" className="auth-submit-btn" disabled={isBusy}>
-            {pendingAction === "login" ? "Giriş Yapılıyor..." : "Giriş Yap"}
+            {t(pendingAction === "login" ? "auth.loggingIn" : "auth.login")}
           </button>
 
           <button
@@ -165,19 +161,19 @@ export default function Login({ onSwitchToRegister, onAuthSuccess }) {
             onClick={handlePasswordReset}
             disabled={isBusy}
           >
-            {pendingAction === "reset" ? "Gönderiliyor..." : "Şifremi unuttum"}
+            {t(pendingAction === "reset" ? "auth.sending" : "auth.forgotPassword")}
           </button>
         </form>
 
         <div className="auth-footer">
-          Hesabınız yok mu?
+          {t("auth.noAccount")}
           <button
             type="button"
             className="switch-btn"
             onClick={onSwitchToRegister}
             disabled={isBusy}
           >
-            Kayıt Olun
+            {t("auth.registerLink")}
           </button>
         </div>
       </main>

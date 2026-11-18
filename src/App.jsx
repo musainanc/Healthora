@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import LanguageSwitcher from "./components/LanguageSwitcher";
 import Login from "./components/auth/Login";
 import Register from "./components/auth/Register";
 import Welcome from "./components/auth/Welcome";
@@ -6,6 +8,7 @@ import Dashboard from "./components/Dashboard";
 import { auth, firebaseSetupError, missingFirebaseConfig, logoutUser, onAuthStateChanged } from "./services/firebase";
 
 export default function App() {
+  const { t } = useTranslation();
   const [activeScreen, setActiveScreen] = useState("welcome");
   const [session, setSession] = useState(undefined);
 
@@ -28,7 +31,14 @@ export default function App() {
   };
 
   if (auth && session === undefined) {
-    return <p role="status">Oturum kontrol ediliyor…</p>;
+    return (
+      <div className="auth-page-container">
+        <main className="auth-card">
+          <div className="auth-language-toolbar"><LanguageSwitcher /></div>
+          <p role="status">{t("auth.checkingSession")}</p>
+        </main>
+      </div>
+    );
   }
 
   if (session?.displayName) {
@@ -48,16 +58,17 @@ export default function App() {
     return (
       <div className="auth-page-container">
         <main className="auth-card">
+          <div className="auth-language-toolbar"><LanguageSwitcher /></div>
           <div className="brand-badge">Healthora</div>
-          <h1 className="auth-title">Firebase kurulumu gerekli</h1>
-          <p>Firebase web uygulaması ayarlarını proje dizinindeki <code>.env.local</code> dosyasına ekleyin.</p>
+          <h1 className="auth-title">{t("setup.title")}</h1>
+          <p><Trans i18nKey="setup.instructions" components={{ example: <code />, local: <code /> }} /></p>
           {missingFirebaseConfig.length > 0 && (
-            <p role="alert">Eksik ayarlar: {missingFirebaseConfig.join(", ")}</p>
+            <p role="alert">{t("setup.missing", { fields: missingFirebaseConfig.join(", ") })}</p>
           )}
-          {firebaseSetupError && <p role="alert">{firebaseSetupError}</p>}
-          <p>Dosyayı kaydettikten sonra geliştirme sunucusunu yeniden başlatın.</p>
+          {firebaseSetupError && <p role="alert">{t("setup.invalid")}</p>}
+          <p><Trans i18nKey="setup.restart" components={{ command: <code /> }} /></p>
           <button type="button" className="switch-btn" onClick={() => setActiveScreen("welcome")}>
-            Ana sayfaya dön
+            {t("common.backHome")}
           </button>
         </main>
       </div>

@@ -1,36 +1,47 @@
+import { useTranslation } from "react-i18next";
+import { getLocale } from "../services/i18n";
 import DashboardIcon from "./DashboardIcon";
 import { formatDashboardNumber } from "../services/dashboardGoals";
 
 export default function HealthMetrics({ profile, targetCaloriesKcal }) {
+  const { t, i18n } = useTranslation();
+  const formatNumber = (value, digits = 0) => formatDashboardNumber(value, digits, getLocale(i18n.resolvedLanguage));
+  // Localize classification labels without changing the calculation service's data values.
+  const classificationKeys = {
+    "Düşük kilolu": "metrics.underweight", "Normal aralık": "metrics.normalRange",
+    "Fazla kilolu": "metrics.overweight", "Obezite aralığı": "metrics.obesityRange",
+  };
+  const classificationKey = classificationKeys[profile.bmiClassification];
+  const classification = classificationKey ? t(classificationKey) : profile.bmiClassification || t("common.unavailable");
   const metrics = [
     {
-      label: "Vücut kitle indeksi",
+      label: t("metrics.bmi"),
       shortLabel: "BMI",
-      value: formatDashboardNumber(profile.bmiKgPerM2, 1),
+      value: formatNumber(profile.bmiKgPerM2, 1),
       unit: "kg/m²",
-      detail: `${formatDashboardNumber(profile.weightKg, 1)} kg · ${formatDashboardNumber(profile.heightCm, 1)} cm`,
+      detail: `${formatNumber(profile.weightKg, 1)} kg · ${formatNumber(profile.heightCm, 1)} cm`,
       icon: "scale",
     },
     {
-      label: "BMI sınıflandırması",
-      value: profile.bmiClassification,
-      detail: "Genel sınıflandırma · tanı değildir",
+      label: t("metrics.classification"),
+      value: classification,
+      detail: t("metrics.classificationDetail"),
       icon: "heart",
       variant: "classification",
     },
     {
-      label: "Bazal metabolizma",
+      label: t("metrics.bmr"),
       shortLabel: "BMR",
-      value: formatDashboardNumber(profile.bmrKcal),
-      unit: "kcal/gün",
-      detail: "Dinlenme durumundaki enerji",
+      value: formatNumber(profile.bmrKcal),
+      unit: t("common.kcalPerDay"),
+      detail: t("metrics.bmrDetail"),
       icon: "flame",
     },
     {
-      label: "Günlük kalori hedefi",
-      value: formatDashboardNumber(targetCaloriesKcal),
-      unit: "kcal/gün",
-      detail: "Bu oturumdaki kilo hedefi",
+      label: t("metrics.calorieTarget"),
+      value: formatNumber(targetCaloriesKcal),
+      unit: t("common.kcalPerDay"),
+      detail: t("metrics.calorieDetail"),
       icon: "target",
     },
   ];
@@ -38,8 +49,8 @@ export default function HealthMetrics({ profile, targetCaloriesKcal }) {
   return (
     <section aria-labelledby="health-metrics-title">
       <div className="dashboard-section-heading">
-        <h2 id="health-metrics-title">Sağlık göstergeleri</h2>
-        <span className="dashboard-muted">Bir bakışta genel görünüm</span>
+        <h2 id="health-metrics-title">{t("metrics.title")}</h2>
+        <span className="dashboard-muted">{t("metrics.subtitle")}</span>
       </div>
       <div className="health-metrics-grid">
         {metrics.map((metric) => (

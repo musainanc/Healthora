@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { heightRangeCm, isMeasurementInRange, parsePositiveDecimal } from "../services/dashboardGoals";
 
 export default function HeightForm({ savedHeightCm, onApplyHeight }) {
+  const { t } = useTranslation();
   const [heightInput, setHeightInput] = useState(() =>
     isMeasurementInRange(savedHeightCm, heightRangeCm) ? String(savedHeightCm) : ""
   );
@@ -25,13 +27,13 @@ export default function HeightForm({ savedHeightCm, onApplyHeight }) {
     <form className="height-form" aria-labelledby="height-form-label" onSubmit={handleSubmit} noValidate>
       <div className="height-form-fields">
         <div className="form-group">
-          <label id="height-form-label" className="form-label" htmlFor="height-cm">Boy (cm)</label>
+          <label id="height-form-label" className="form-label" htmlFor="height-cm">{t("height.label")}</label>
           <input
             id="height-cm"
             className={`form-input ${invalid ? "has-error" : ""}`}
             type="text"
             inputMode="decimal"
-            placeholder="Boyunuzu cm cinsinden girin"
+            placeholder={t("height.placeholder")}
             value={heightInput}
             onChange={(event) => {
               setHeightInput(event.target.value);
@@ -42,15 +44,15 @@ export default function HeightForm({ savedHeightCm, onApplyHeight }) {
             aria-describedby={invalid ? "height-form-error height-form-note" : "height-form-note"}
           />
         </div>
-        <button type="submit" className="auth-submit-btn goal-save-button">Boyu Uygula</button>
+        <button type="submit" className="auth-submit-btn goal-save-button">{t("height.apply")}</button>
       </div>
       {invalid && (
         <p id="height-form-error" className="error-message" role="alert">
-          Boy için {heightRangeCm.min}–{heightRangeCm.max} cm arasında bir değer girin.
+          {t("height.rangeError", { min: heightRangeCm.min, max: heightRangeCm.max })}
         </p>
       )}
-      <p id="height-form-note" className="dashboard-muted">Boy bilgisi bu oturum için geçerlidir. Sayfa yenilendiğinde sıfırlanır.</p>
-      {feedback === "success" && <p className="goal-save-status" role="status">Boy bilgisi bu oturum için güncellendi.</p>}
+      <p id="height-form-note" className="dashboard-muted">{t("height.sessionNote")}</p>
+      {feedback === "success" && <p className="goal-save-status" role="status">{t("height.applied")}</p>}
     </form>
   );
 }

@@ -12,8 +12,8 @@ test("accepts Turkish and dot decimals and rejects invalid weight inputs", () =>
 
 test("validates a goal against the newly entered current weight", () => {
   assert.equal(validateWeightGoal(80, 76, "lose"), "");
-  assert.match(validateWeightGoal(75, 76, "lose"), /düşük/);
-  assert.match(validateWeightGoal(75, 76, "maintain"), /aynı/);
+  assert.equal(validateWeightGoal(75, 76, "lose"), "validation.loseWeight");
+  assert.equal(validateWeightGoal(75, 76, "maintain"), "validation.maintainWeight");
   assert.equal(validateWeightGoal(75, 75, "maintain"), "");
   assert.equal(getTargetCaloriesKcal(2300, "lose", "gradual"), 2100);
 });
@@ -44,8 +44,8 @@ test("rejects out-of-range measurements before recalculating BMI", () => {
   }
   for (const weightKg of [0, 19.9, 500.1, Infinity]) {
     assert.equal(withUpdatedMeasurements(profile, weightKg, 175), profile);
-    assert.match(validateWeightGoal(weightKg, 72, "lose"), /20–500/);
-    assert.match(validateWeightGoal(72, weightKg, "lose"), /20–500/);
+    assert.equal(validateWeightGoal(weightKg, 72, "lose"), "validation.currentWeightRange");
+    assert.equal(validateWeightGoal(72, weightKg, "lose"), "validation.targetWeightRange");
   }
   assert.equal(withUpdatedMeasurements(profile, 20, 50).heightCm, 50);
   assert.equal(withUpdatedMeasurements(profile, 500, 250).weightKg, 500);

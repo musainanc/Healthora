@@ -1,4 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import LanguageSwitcher from "./LanguageSwitcher";
+import { getLocale } from "../services/i18n";
 import DailySummary from "./DailySummary";
 import HealthMetrics from "./HealthMetrics";
 import WeightGoal from "./WeightGoal";
@@ -11,58 +14,43 @@ import "./auth/auth.css";
 import "./dashboard.css";
 
 const dashboardLinks = [
-  { id: "dashboard-main", label: "Genel Bakış" },
-  { id: "calendar", label: "Takvim" },
-  { id: "weight-goal", label: "Hedefim" },
-  { id: "upcoming-features", label: "Yakında" },
+  { id: "dashboard-main", labelKey: "dashboard.overview" },
+  { id: "calendar", labelKey: "calendar.navigation" },
+  { id: "weight-goal", labelKey: "dashboard.myGoal" },
+  { id: "upcoming-features", labelKey: "common.comingSoon" },
 ];
 
 const futureFeatures = [
-  {
-    title: "Beslenme & Öğünler",
-    description: "Öğünlerini ve besin değerlerini tek bir yerde takip et.",
-    icon: "meals",
-  },
-  {
-    title: "İlerleme",
-    description: "Zaman içindeki değişimini ve alışkanlıklarını keşfet.",
-    icon: "progress",
-  },
-  {
-    title: "Kan Sonuçları",
-    description: "Tahlil kayıtlarını düzenli ve anlaşılır bir görünümde incele.",
-    icon: "blood",
-  },
-  {
-    title: "AI Sağlık Asistanı",
-    description: "Sağlıklı yaşam soruların için bilgilendirici destek al.",
-    icon: "assistant",
-  },
+  { id: "meals", icon: "meals" },
+  { id: "progress", icon: "progress" },
+  { id: "blood", icon: "blood" },
+  { id: "assistant", icon: "assistant" },
 ];
 
 function FutureFeatures() {
+  const { t } = useTranslation();
   return (
     <section id="upcoming-features" aria-labelledby="upcoming-features-title">
       <div className="dashboard-section-heading">
         <div>
-          <h2 id="upcoming-features-title">Yolculuğunun sıradaki adımları</h2>
-          <p className="dashboard-muted">Healthora ile daha fazlası yakında burada.</p>
+          <h2 id="upcoming-features-title">{t("dashboard.futureTitle")}</h2>
+          <p className="dashboard-muted">{t("dashboard.futureSubtitle")}</p>
         </div>
-        <span className="dashboard-muted">Birlikte büyüyoruz</span>
+        <span className="dashboard-muted">{t("dashboard.growing")}</span>
       </div>
       <div className="future-features-grid">
         {futureFeatures.map((feature) => (
-          <article key={feature.title} className="dashboard-card future-feature-card">
+          <article key={feature.id} className="dashboard-card future-feature-card">
             <div className="future-feature-top">
               <span className="dashboard-icon-tile">
                 <DashboardIcon name={feature.icon} />
               </span>
-              <span className="coming-soon-badge">Coming Soon</span>
+              <span className="coming-soon-badge">{t("common.comingSoon")}</span>
             </div>
-            <h3>{feature.title}</h3>
-            <p className="dashboard-muted">{feature.description}</p>
+            <h3>{t(`dashboard.features.${feature.id}.title`)}</h3>
+            <p className="dashboard-muted">{t(`dashboard.features.${feature.id}.description`)}</p>
             <span className="future-feature-footer">
-              Yakında <DashboardIcon name="arrow" />
+              {t("common.comingSoon")} <DashboardIcon name="arrow" />
             </span>
           </article>
         ))}
@@ -72,22 +60,24 @@ function FutureFeatures() {
 }
 
 function DashboardHeader({ userName, onLogout, isLoggingOut, activeView }) {
+  const { t } = useTranslation();
   return (
     <header className="dashboard-header">
       <div className="dashboard-header-inner">
-        <a href="#dashboard-main" className="dashboard-brand" aria-label="Healthora ana sayfa">
+        <a href="#dashboard-main" className="dashboard-brand" aria-label={t("dashboard.home")}>
           <span className="brand-badge">
             <DashboardIcon name="leaf" />Healthora
           </span>
         </a>
-        <nav className="dashboard-nav" aria-label="Ana menü">
-          {dashboardLinks.map(({ id, label }) => (
+        <nav className="dashboard-nav" aria-label={t("dashboard.navigation")}>
+          {dashboardLinks.map(({ id, labelKey }) => (
             <a key={id} href={`#${id}`} aria-current={activeView === id ? "page" : undefined}>
-              {label}
+              {t(labelKey)}
             </a>
           ))}
         </nav>
         <div className="dashboard-account">
+          <LanguageSwitcher />
           <span className="dashboard-avatar" aria-hidden="true">
             {userName.slice(0, 1).toLocaleUpperCase("tr-TR")}
           </span>
@@ -99,7 +89,7 @@ function DashboardHeader({ userName, onLogout, isLoggingOut, activeView }) {
             disabled={isLoggingOut}
           >
             <DashboardIcon name="logout" />
-            <span>{isLoggingOut ? "Çıkılıyor…" : "Çıkış Yap"}</span>
+            <span>{t(isLoggingOut ? "common.loggingOut" : "common.logout")}</span>
           </button>
         </div>
       </div>
@@ -108,6 +98,7 @@ function DashboardHeader({ userName, onLogout, isLoggingOut, activeView }) {
 }
 
 export default function Dashboard({ user, onLogout, data = mockDashboardData }) {
+  const { t, i18n } = useTranslation();
   const [hash, setHash] = useState(() => globalThis.window?.location.hash ?? "");
   const mainRef = useRef(null);
   const activeView = dashboardLinks.find(({ id }) => hash === `#${id}`)?.id ?? "dashboard-main";
@@ -124,11 +115,11 @@ export default function Dashboard({ user, onLogout, data = mockDashboardData }) 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const [today, setToday] = useState(getCalendarToday);
-  const userName = user?.displayName?.trim() || "Healthora üyesi";
+  const userName = user?.displayName?.trim() || t("common.member");
   const targetCaloriesKcal = calorieGoal
     ? getTargetCaloriesKcal(profile.maintenanceCaloriesKcal, calorieGoal.type, calorieGoal.strategy)
     : profile.maintenanceCaloriesKcal;
-  const dateLabel = new Intl.DateTimeFormat("tr-TR", {
+  const dateLabel = new Intl.DateTimeFormat(getLocale(i18n.resolvedLanguage), {
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
   }).format(today);
   const dateIso = today.toISOString().slice(0, 10);
@@ -167,28 +158,28 @@ export default function Dashboard({ user, onLogout, data = mockDashboardData }) 
     try {
       await onLogout();
     } catch {
-      setLogoutError("Çıkış yapılamadı. Lütfen tekrar deneyin.");
+      setLogoutError("auth.logoutFailed");
       setIsLoggingOut(false);
     }
   };
 
   return (
-    <div className="dashboard-page" lang="tr">
-      <a className="dashboard-skip-link" href="#dashboard-main" onClick={skipToContent}>İçeriğe geç</a>
+    <div className="dashboard-page">
+      <a className="dashboard-skip-link" href="#dashboard-main" onClick={skipToContent}>{t("dashboard.skip")}</a>
       <DashboardHeader userName={userName} onLogout={handleLogout} isLoggingOut={isLoggingOut} activeView={activeView} />
       <main id="dashboard-main" className="dashboard-main" tabIndex={-1} ref={mainRef}>
-        {logoutError && <div className="status-alert error" role="alert">{logoutError}</div>}
+        {logoutError && <div className="status-alert error" role="alert">{t(logoutError)}</div>}
         <div data-dashboard-view="dashboard-main" hidden={activeView !== "dashboard-main"}>
           <section className="dashboard-card dashboard-welcome" aria-labelledby="dashboard-welcome-title">
             <div className="dashboard-welcome-content">
-              <div className="dashboard-eyebrow">KENDİNE İYİ BAKMANIN TAM ZAMANI</div>
+              <div className="dashboard-eyebrow">{t("dashboard.eyebrow")}</div>
               <h1 id="dashboard-welcome-title">
-                Merhaba, <span>{userName}</span>{" "}
+                <Trans i18nKey="dashboard.greeting" values={{ name: userName }} components={{ user: <span /> }} />{" "}
                 <span className="welcome-wave" aria-hidden="true">☀</span>
               </h1>
               <p>
-                Sağlıklı yaşam yolculuğuna hoş geldin.<br />
-                Günlük dengeni takip et, hedeflerine küçük adımlarla yaklaş.
+                {t("dashboard.welcome")}<br />
+                {t("dashboard.subtitle")}
               </p>
               <time dateTime={dateIso} className="dashboard-date">
                 <DashboardIcon name="calendar" />{dateLabel}
@@ -200,17 +191,16 @@ export default function Dashboard({ user, onLogout, data = mockDashboardData }) 
               <div className="welcome-leaf"><DashboardIcon name="leaf" /></div>
               <span className="welcome-art-dot welcome-art-dot--one" />
               <span className="welcome-art-dot welcome-art-dot--two" />
-              <span className="welcome-art-caption">Daha dengeli bir sen.</span>
+              <span className="welcome-art-caption">{t("dashboard.artCaption")}</span>
             </div>
           </section>
           {data.isMock && (
             <div className="dashboard-demo-notice" role="note">
               <DashboardIcon name="info" />
               <p>
-                <strong>Örnek verilerle önizleme.</strong> Sağlık ölçümleri ve günlük kayıtlar
-                sana ait değildir. Boy, kilo ve hedef değişiklikleri yalnızca bu oturumda uygulanır.
+                <strong>{t("dashboard.mockTitle")}</strong>{" "}{t("dashboard.mockDescription")}
               </p>
-              <span className="dashboard-demo-badge">Demo</span>
+              <span className="dashboard-demo-badge">{t("common.demo")}</span>
             </div>
           )}
           <DailySummary dailySummary={data.dailySummary} targetCaloriesKcal={targetCaloriesKcal} />
@@ -234,8 +224,8 @@ export default function Dashboard({ user, onLogout, data = mockDashboardData }) 
           <FutureFeatures />
         </div>
         <footer className="dashboard-footer">
-          <span><DashboardIcon name="leaf" />Healthora · Sağlıklı alışkanlıklar, her gün.</span>
-          <p>Bu panel bilgilendirme amaçlıdır; tıbbi teşhis değildir.</p>
+          <span><DashboardIcon name="leaf" />{t("dashboard.footer")}</span>
+          <p>{t("dashboard.disclaimer")}</p>
         </footer>
       </main>
     </div>

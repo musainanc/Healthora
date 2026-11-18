@@ -1,25 +1,25 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { getLocale } from "../services/i18n";
 import DashboardIcon from "./DashboardIcon";
 import { getMonthDays, shiftMonth } from "./calendarDates";
 import { getMockCalendarSummaries } from "../services/dashboardData";
 import { formatDashboardNumber } from "../services/dashboardGoals";
 import "./dashboardCalendar.css";
 
-const weekdays = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
-const monthFormat = new Intl.DateTimeFormat("tr-TR", {
-  month: "long", year: "numeric", timeZone: "UTC",
-});
-const dayFormat = new Intl.DateTimeFormat("tr-TR", {
-  dateStyle: "full", timeZone: "UTC",
-});
-
 const summaryMetrics = [
-  { field: "waterIntakeMl", label: "Su tüketimi", unit: "ml", icon: "water" },
-  { field: "consumedCaloriesKcal", label: "Kalori", unit: "kcal", icon: "flame" },
-  { field: "weightKg", label: "Kilo", unit: "kg", icon: "scale", fractionDigits: 1 },
+  { field: "waterIntakeMl", labelKey: "summary.water", unit: "ml", icon: "water" },
+  { field: "consumedCaloriesKcal", labelKey: "calendar.calories", unit: "kcal", icon: "flame" },
+  { field: "weightKg", labelKey: "calendar.weight", unit: "kg", icon: "scale", fractionDigits: 1 },
 ];
 
 export default function DashboardCalendar({ today, onRefreshToday }) {
+  const { t, i18n } = useTranslation();
+  const locale = getLocale(i18n.resolvedLanguage);
+  const monthFormat = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" });
+  const dayFormat = new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" });
+  const weekdayFormat = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+  const weekdays = Array.from({ length: 7 }, (_, index) => weekdayFormat.format(new Date(Date.UTC(2024, 0, 1 + index))));
   const [chosenDay, setChosenDay] = useState(null);
   const [chosenMonth, setChosenMonth] = useState(null);
   const [summaries] = useState(() => getMockCalendarSummaries(today));
@@ -37,7 +37,7 @@ export default function DashboardCalendar({ today, onRefreshToday }) {
   return (
     <section id="calendar" aria-labelledby="calendar-title">
       <div className="dashboard-section-heading">
-        <h2 id="calendar-title">Sağlık takvimin</h2>
+        <h2 id="calendar-title">{t("calendar.title")}</h2>
       </div>
       <div className="dashboard-calendar-layout">
         <div className="dashboard-card dashboard-calendar-card">
@@ -45,12 +45,12 @@ export default function DashboardCalendar({ today, onRefreshToday }) {
             <h3 aria-live="polite">{monthFormat.format(visibleMonth)}</h3>
             <div className="dashboard-calendar-controls">
               <button type="button" className="dashboard-calendar-today" onClick={returnToToday}>
-                Bugüne dön
+                {t("calendar.today")}
               </button>
-              <button type="button" aria-label="Önceki ay" onClick={() => setChosenMonth((month) => shiftMonth(month ?? today, -1))}>
+              <button type="button" aria-label={t("calendar.previousMonth")} onClick={() => setChosenMonth((month) => shiftMonth(month ?? today, -1))}>
                 <DashboardIcon name="chevron-left" />
               </button>
-              <button type="button" aria-label="Sonraki ay" onClick={() => setChosenMonth((month) => shiftMonth(month ?? today, 1))}>
+              <button type="button" aria-label={t("calendar.nextMonth")} onClick={() => setChosenMonth((month) => shiftMonth(month ?? today, 1))}>
                 <DashboardIcon name="chevron-right" />
               </button>
             </div>
@@ -58,7 +58,7 @@ export default function DashboardCalendar({ today, onRefreshToday }) {
           <div className="dashboard-calendar-grid" aria-hidden="true">
             {weekdays.map((day) => <span key={day}>{day}</span>)}
           </div>
-          <div className="dashboard-calendar-grid" role="group" aria-label="Gün seçimi">
+          <div className="dashboard-calendar-grid" role="group" aria-label={t("calendar.daySelection")}>
             {getMonthDays(visibleMonth).map((day, index) => {
               if (!day) return <span key={index} aria-hidden="true" />;
 
@@ -69,7 +69,7 @@ export default function DashboardCalendar({ today, onRefreshToday }) {
                 <button
                   key={date}
                   type="button"
-                  aria-label={hasSummary ? `${dayFormat.format(day)}, örnek kayıt var` : dayFormat.format(day)}
+                  aria-label={hasSummary ? t("calendar.recordDate", { date: dayFormat.format(day) }) : dayFormat.format(day)}
                   aria-current={day.getTime() === today.getTime() ? "date" : undefined}
                   aria-pressed={date === selectedDate}
                   onClick={() => {
@@ -83,28 +83,28 @@ export default function DashboardCalendar({ today, onRefreshToday }) {
               );
             })}
           </div>
-          <ul className="dashboard-calendar-legend dashboard-muted" aria-label="Takvim işaretleri">
-            <li><span className="dashboard-calendar-record-dot" aria-hidden="true" />Örnek kayıt</li>
-            <li className="dashboard-calendar-legend-today">Altı çizili gün bugün</li>
-            <li><span className="dashboard-calendar-legend-selected" aria-hidden="true" />Seçili gün</li>
+          <ul className="dashboard-calendar-legend dashboard-muted" aria-label={t("calendar.legend")}>
+            <li><span className="dashboard-calendar-record-dot" aria-hidden="true" />{t("calendar.sampleRecord")}</li>
+            <li className="dashboard-calendar-legend-today">{t("calendar.todayLegend")}</li>
+            <li><span className="dashboard-calendar-legend-selected" aria-hidden="true" />{t("calendar.selectedDay")}</li>
           </ul>
         </div>
         <section className="dashboard-card dashboard-calendar-selection" aria-labelledby="calendar-summary-title">
-          <h3 id="calendar-summary-title">Günlük özet</h3>
-          <p className="dashboard-muted">Takvimdeki kayıtlar örnek veridir.</p>
+          <h3 id="calendar-summary-title">{t("calendar.summary")}</h3>
+          <p className="dashboard-muted">{t("calendar.sampleNotice")}</p>
           <div aria-live="polite" aria-atomic="true">
             <time dateTime={selectedDate}>{dayFormat.format(selectedDay)}</time>
             {summary ? (
               <dl className="dashboard-calendar-metrics">
-                {summaryMetrics.map(({ field, label, unit, icon, fractionDigits }) => (
+                {summaryMetrics.map(({ field, labelKey, unit, icon, fractionDigits }) => (
                   <div key={field}>
-                    <dt><DashboardIcon name={icon} />{label}</dt>
-                    <dd>{formatDashboardNumber(summary[field], fractionDigits)} {unit}</dd>
+                    <dt><DashboardIcon name={icon} />{t(labelKey)}</dt>
+                    <dd>{formatDashboardNumber(summary[field], fractionDigits, locale)} {unit}</dd>
                   </div>
                 ))}
               </dl>
             ) : (
-              <p className="dashboard-calendar-empty">Bu güne ait kayıt bulunmuyor.</p>
+              <p className="dashboard-calendar-empty">{t("calendar.empty")}</p>
             )}
           </div>
         </section>

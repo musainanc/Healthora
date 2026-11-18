@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { getLocale } from "../services/i18n";
 import HeightForm from "./HeightForm";
 import DashboardIcon from "./DashboardIcon";
 import {
@@ -17,6 +19,8 @@ function initialWeightInput(weightKg, hasSavedWeights) {
 }
 
 export default function WeightGoal({ profile, goal, isMock, hasSavedWeights, onApplyGoal, savedHeightCm, onApplyHeight }) {
+  const { t, i18n } = useTranslation();
+  const formatNumber = (value, digits = 0) => formatDashboardNumber(value, digits, getLocale(i18n.resolvedLanguage));
   const [weightKgInput, setWeightKgInput] = useState(() => initialWeightInput(profile.weightKg, hasSavedWeights));
   const [goalType, setGoalType] = useState(() => goalOptions.some(({ value }) => value === goal?.type) ? goal.type : "");
   const [targetWeightKgInput, setTargetWeightKgInput] = useState(() => initialWeightInput(goal?.targetWeightKg, hasSavedWeights));
@@ -46,7 +50,7 @@ export default function WeightGoal({ profile, goal, isMock, hasSavedWeights, onA
     event.preventDefault();
     setStatus("");
     if (!selectedGoal) {
-      setError({ field: "goal", message: "Devam etmek için bir kilo hedefi seçin." });
+      setError({ field: "goal", messageKey: "validation.goalType" });
       return;
     }
 
@@ -54,27 +58,27 @@ export default function WeightGoal({ profile, goal, isMock, hasSavedWeights, onA
     const targetWeightKg = isMaintaining ? weightKg : parsePositiveDecimal(targetWeightKgInput);
     const validationError = validateWeightGoal(weightKg, targetWeightKg, goalType);
     if (validationError) {
-      setError({ field: isMeasurementInRange(weightKg, weightRangeKg) ? "target" : "current", message: validationError });
+      setError({ field: isMeasurementInRange(weightKg, weightRangeKg) ? "target" : "current", messageKey: validationError });
       return;
     }
     if (targetCaloriesKcal === null) {
-      setError({ field: "strategy", message: "Kalori hedefi için geçerli bir strateji seçin." });
+      setError({ field: "strategy", messageKey: "validation.strategy" });
       return;
     }
 
     setError(null);
     onApplyGoal({ weightKg, goal: { type: goalType, targetWeightKg, strategy } });
-    setStatus("Kilo ve hedef bu oturum için güncellendi. Sayfa yenilendiğinde değişiklikler sıfırlanır.");
+    setStatus("goals.measurementsSaved");
   };
 
   return (
     <section id="weight-goal" aria-labelledby="weight-goal-title" className="dashboard-card weight-goal-section">
       <div className="dashboard-section-heading">
         <div>
-          <div className="dashboard-eyebrow">SANA AİT BİR YOLCULUK</div>
-          <h2 id="weight-goal-title">Kilo hedefini belirle</h2>
+          <div className="dashboard-eyebrow">{t("goals.eyebrow")}</div>
+          <h2 id="weight-goal-title">{t("goals.title")}</h2>
           <p className="dashboard-muted">
-            Hedefini seç, günlük enerji görünümünü birlikte düzenleyelim.
+            {t("goals.subtitle")}
           </p>
         </div>
         <span className="dashboard-icon-tile"><DashboardIcon name="target" /></span>
@@ -83,7 +87,7 @@ export default function WeightGoal({ profile, goal, isMock, hasSavedWeights, onA
       <form onSubmit={handleSubmit} noValidate className="weight-goal-layout">
         <div className="weight-goal-fields">
           <fieldset className="goal-options" aria-describedby={goalInvalid ? "weight-goal-error" : undefined}>
-            <legend className="form-label">Lütfen hedefinizi seçin</legend>
+            <legend className="form-label">{t("goals.chooseGoal")}</legend>
             <div className="goal-options-grid">
               {goalOptions.map((option) => (
                 <label
@@ -101,19 +105,19 @@ export default function WeightGoal({ profile, goal, isMock, hasSavedWeights, onA
                   />
                   <span className="goal-option-body">
                     <DashboardIcon name={option.icon} />
-                    <strong>{option.label}</strong>
-                    <small>{option.description}</small>
+                    <strong>{t(option.labelKey)}</strong>
+                    <small>{t(option.descriptionKey)}</small>
                     <span className="goal-option-check"><DashboardIcon name="check" /></span>
                   </span>
                 </label>
               ))}
             </div>
-            {goalInvalid && <p id="weight-goal-error" className="error-message" role="alert">{error.message}</p>}
+            {goalInvalid && <p id="weight-goal-error" className="error-message" role="alert">{t(error.messageKey, { min: weightRangeKg.min, max: weightRangeKg.max })}</p>}
           </fieldset>
           <div className="goal-input-grid">
             <div className="form-group">
               <label className="form-label" htmlFor="current-weight-kg">
-                Mevcut kilo <span className="dashboard-sr-only">(kg)</span>
+                {t("goals.currentWeight")} <span className="dashboard-sr-only">(kg)</span>
               </label>
               <div className="goal-input-wrapper">
                 <input
@@ -121,7 +125,7 @@ export default function WeightGoal({ profile, goal, isMock, hasSavedWeights, onA
                   className={`form-input ${currentWeightInvalid ? "has-error" : ""}`}
                   type="text"
                   inputMode="decimal"
-                  placeholder="Mevcut kilonuzu girin"
+                  placeholder={t("goals.currentPlaceholder")}
                   value={weightKgInput}
                   onChange={(event) => {
                     const value = event.target.value;
@@ -137,7 +141,7 @@ export default function WeightGoal({ profile, goal, isMock, hasSavedWeights, onA
             </div>
             <div className="form-group">
               <label className="form-label" htmlFor="target-weight-kg">
-                Hedef kilo <span className="dashboard-sr-only">(kg)</span>
+                {t("goals.targetWeight")} <span className="dashboard-sr-only">(kg)</span>
               </label>
               <div className="goal-input-wrapper">
                 <input
@@ -145,7 +149,7 @@ export default function WeightGoal({ profile, goal, isMock, hasSavedWeights, onA
                   className={`form-input ${targetWeightInvalid ? "has-error" : ""}`}
                   type="text"
                   inputMode="decimal"
-                  placeholder="Hedef kilonuzu girin"
+                  placeholder={t("goals.targetPlaceholder")}
                   value={isMaintaining ? weightKgInput : targetWeightKgInput}
                   readOnly={isMaintaining}
                   onChange={(event) => {
@@ -159,12 +163,12 @@ export default function WeightGoal({ profile, goal, isMock, hasSavedWeights, onA
                 <span aria-hidden="true">kg</span>
               </div>
               <span id="target-weight-hint" className="dashboard-muted goal-field-hint">
-                {isMaintaining && "Kiloyu koruma modunda hedef kilo, mevcut kiloyu izler."}
+                {isMaintaining && t("goals.targetFollowsCurrent")}
               </span>
             </div>
           </div>
           <div className="form-group">
-            <label className="form-label" htmlFor="goal-strategy">Hedef stratejisi</label>
+            <label className="form-label" htmlFor="goal-strategy">{t("goals.strategy")}</label>
             <select
               id="goal-strategy"
               className="form-input"
@@ -179,60 +183,60 @@ export default function WeightGoal({ profile, goal, isMock, hasSavedWeights, onA
             >
               {strategyOptions.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {option.label} · örnek {option.adjustmentKcal} kcal/gün fark
+                  {t("goals.strategyOption", { label: t(option.labelKey), adjustment: formatNumber(option.adjustmentKcal), unit: t("common.kcalPerDay") })}
                 </option>
               ))}
             </select>
             <span className="dashboard-muted goal-field-hint">
               {isMaintaining
-                ? "Kiloyu korurken enerji farkı uygulanmaz."
-                : "Strateji değerleri yalnızca arayüz önizlemesi içindir."}
+                ? t("goals.maintainHint")
+                : t("goals.strategyHint")}
             </span>
           </div>
-          {error && !goalInvalid && <p id="weight-goal-error" className="error-message" role="alert">{error.message}</p>}
+          {error && !goalInvalid && <p id="weight-goal-error" className="error-message" role="alert">{t(error.messageKey, { min: weightRangeKg.min, max: weightRangeKg.max })}</p>}
           <div className="goal-save-row">
             <button type="submit" className="auth-submit-btn goal-save-button">
-              Kiloyu ve Hedefi Uygula <DashboardIcon name="arrow" />
+              {t("goals.applyMeasurements")} <DashboardIcon name="arrow" />
             </button>
-            <span className="dashboard-muted">Yalnızca bu oturum için</span>
+            <span className="dashboard-muted">{t("goals.sessionOnly")}</span>
           </div>
           {status && (
             <p className="goal-save-status" role="status">
-              <DashboardIcon name="check" />{status}
+              <DashboardIcon name="check" />{t(status)}
             </p>
           )}
         </div>
-        <aside className="goal-preview" aria-label="Hedef önizlemesi">
+        <aside className="goal-preview" aria-label={t("goals.preview")}>
           <span className="goal-preview-badge">
             <DashboardIcon name="leaf" />
-            {isMock ? "Örnek hedef önizlemesi" : "Hedef önizlemesi"}
+            {t(isMock ? "goals.mockPreview" : "goals.preview")}
           </span>
-          <h3>Her gün, hedefine<br />bir adım daha.</h3>
-          <p className="dashboard-muted">Günlük kalori hedefi</p>
+          <h3>{t("goals.previewTitle")}</h3>
+          <p className="dashboard-muted">{t("metrics.calorieTarget")}</p>
           <p className="goal-preview-calories">
             <output htmlFor="goal-strategy" aria-live="polite">
-              {formatDashboardNumber(targetCaloriesKcal)}
+              {formatNumber(targetCaloriesKcal)}
             </output>
-            <span>kcal/gün</span>
+            <span>{t("common.kcalPerDay")}</span>
           </p>
           <dl className="goal-preview-breakdown">
             <div>
-              <dt>Koruma değeri</dt>
-              <dd>{formatDashboardNumber(profile.maintenanceCaloriesKcal)} kcal{isMock && " · örnek"}</dd>
+              <dt>{t("goals.maintenance")}</dt>
+              <dd>{isMock ? t("goals.maintenanceSample", { value: formatNumber(profile.maintenanceCaloriesKcal) }) : `${formatNumber(profile.maintenanceCaloriesKcal)} kcal`}</dd>
             </div>
             <div>
-              <dt>Strateji farkı</dt>
+              <dt>{t("goals.adjustment")}</dt>
               <dd>
                 {calorieAdjustmentKcal > 0 ? "+" : ""}
-                {formatDashboardNumber(calorieAdjustmentKcal)} kcal
+                {formatNumber(calorieAdjustmentKcal)} kcal
               </dd>
             </div>
-            <div><dt>Seçilen hedef</dt><dd>{selectedGoal?.label || "—"}</dd></div>
-            <div><dt>Strateji</dt><dd>{isMaintaining ? "Denge" : selectedStrategy?.label || "—"}</dd></div>
+            <div><dt>{t("goals.selectedGoal")}</dt><dd>{selectedGoal ? t(selectedGoal.labelKey) : "—"}</dd></div>
+            <div><dt>{t("goals.selectedStrategy")}</dt><dd>{isMaintaining ? t("goals.balance") : selectedStrategy ? t(selectedStrategy.labelKey) : "—"}</dd></div>
           </dl>
           <p id="goal-preview-note" className="goal-preview-note">
             <DashboardIcon name="info" />
-            Bu önizleme kişisel beslenme önerisi veya tıbbi teşhis değildir.
+            {t("goals.disclaimer")}
           </p>
         </aside>
       </form>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 export default function PasswordInput({
   id,
@@ -8,10 +9,13 @@ export default function PasswordInput({
   disabled,
   descriptionId,
   error,
-  visibilityLabel = "Şifreyi",
+  isConfirmation = false,
 }) {
+  const { t } = useTranslation();
   const [isVisible, setIsVisible] = useState(false);
-  const buttonLabel = `${visibilityLabel} ${isVisible ? "gizle" : "göster"}`;
+  const buttonLabel = t(isConfirmation
+    ? isVisible ? "auth.hideConfirmationPassword" : "auth.showConfirmationPassword"
+    : isVisible ? "auth.hidePassword" : "auth.showPassword");
 
   return (
     <div className="password-input">

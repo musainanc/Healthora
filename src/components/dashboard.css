@@ -830,6 +830,7 @@
 
 @media (max-width: 1024px) {
   .dashboard-header-inner {
+    flex-wrap: wrap;
     gap: 1.5rem;
     padding: 1rem 1.5rem;
   }
@@ -838,6 +839,12 @@
   }
   .dashboard-account-name {
     display: none;
+  }
+  .dashboard-nav {
+    order: 3;
+    flex-basis: 100%;
+    border-top: 1px solid var(--dashboard-border);
+    padding-top: 0.45rem;
   }
   .health-metrics-grid, .future-features-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -942,6 +949,10 @@
   }
   .dashboard-account {
     gap: 0.35rem;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-left: 0;
   }
   .dashboard-avatar {
     display: none;

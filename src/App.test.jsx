@@ -42,8 +42,11 @@ test("TC-01: Successful Login with Valid Credentials", async () => {
     return { user };
   });
 
+  const { default: i18n } = await import("./services/i18n");
+  await i18n.changeLanguage("tr");
   const { default: App } = await import("./App");
   render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Giriş Yap", exact: true }));
 
   fireEvent.change(screen.getByLabelText("E-posta"), { target: { value: email } });
   fireEvent.change(screen.getByLabelText("Şifre"), { target: { value: password } });
@@ -72,8 +75,11 @@ test("TC-02: Login with Invalid Credentials", async () => {
     Object.assign(new Error("Invalid credentials"), { code: "auth/invalid-credential" }),
   );
 
+  const { default: i18n } = await import("./services/i18n");
+  await i18n.changeLanguage("tr");
   const { default: App } = await import("./App");
   render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Giriş Yap", exact: true }));
 
   fireEvent.change(screen.getByLabelText("E-posta"), { target: { value: email } });
   fireEvent.change(screen.getByLabelText("Şifre"), { target: { value: password } });
@@ -96,8 +102,11 @@ test("TC-03: Login with Empty Email and Password Fields", async () => {
     return vi.fn();
   });
 
+  const { default: i18n } = await import("./services/i18n");
+  await i18n.changeLanguage("tr");
   const { default: App } = await import("./App");
   render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Giriş Yap", exact: true }));
 
   expect(screen.getByLabelText("E-posta").value).toBe("");
   expect(screen.getByLabelText("Şifre").value).toBe("");
@@ -125,8 +134,11 @@ test("TC-04: Login with Invalid Email Format", async () => {
     return vi.fn();
   });
 
+  const { default: i18n } = await import("./services/i18n");
+  await i18n.changeLanguage("tr");
   const { default: App } = await import("./App");
   render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Giriş Yap", exact: true }));
 
   fireEvent.change(screen.getByLabelText("E-posta"), { target: { value: "invalid-email" } });
   fireEvent.change(screen.getByLabelText("Şifre"), { target: { value: "MockPassword123!" } });
@@ -156,8 +168,11 @@ test("TC-05: Login When Firebase Authentication Service Fails", async () => {
     Object.assign(new Error("Network request failed"), { code: "auth/network-request-failed" }),
   );
 
+  const { default: i18n } = await import("./services/i18n");
+  await i18n.changeLanguage("tr");
   const { default: App } = await import("./App");
   render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Giriş Yap", exact: true }));
 
   fireEvent.change(screen.getByLabelText("E-posta"), { target: { value: email } });
   fireEvent.change(screen.getByLabelText("Şifre"), { target: { value: password } });
@@ -165,7 +180,7 @@ test("TC-05: Login When Firebase Authentication Service Fails", async () => {
 
   expect(signInWithEmailAndPassword).toHaveBeenCalledExactlyOnceWith(auth, email, password);
   expect(screen.getByRole("button", { name: "Giriş Yapılıyor..." }).disabled).toBe(true);
-  expect((await screen.findByRole("alert")).textContent).toBe("Giriş yapılamadı. Lütfen tekrar deneyin.");
+  expect((await screen.findByRole("alert")).textContent).toBe("Bağlantı kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.");
   expect(screen.getByRole("button", { name: "Giriş Yap" }).disabled).toBe(false);
   expect(screen.queryByRole("button", { name: "Çıkış Yap" })).toBeNull();
 });
@@ -193,8 +208,11 @@ test("TC-06: Loading State During Successful Login", async () => {
   });
   signInWithEmailAndPassword.mockReturnValueOnce(pendingLogin);
 
+  const { default: i18n } = await import("./services/i18n");
+  await i18n.changeLanguage("tr");
   const { default: App } = await import("./App");
   render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Giriş Yap", exact: true }));
 
   fireEvent.change(screen.getByLabelText("E-posta"), { target: { value: email } });
   fireEvent.change(screen.getByLabelText("Şifre"), { target: { value: password } });
@@ -239,8 +257,11 @@ test("TC-07: Prevent Duplicate Login Submissions", async () => {
   });
   signInWithEmailAndPassword.mockReturnValue(pendingLogin);
 
+  const { default: i18n } = await import("./services/i18n");
+  await i18n.changeLanguage("tr");
   const { default: App } = await import("./App");
   render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Giriş Yap", exact: true }));
 
   fireEvent.change(screen.getByLabelText("E-posta"), { target: { value: email } });
   fireEvent.change(screen.getByLabelText("Şifre"), { target: { value: password } });
@@ -287,6 +308,8 @@ test("TC-08: Session Persistence After Page Reload", async () => {
     return unsubscribe;
   });
 
+  const { default: i18n } = await import("./services/i18n");
+  await i18n.changeLanguage("tr");
   const { default: App } = await import("./App");
   const firstMount = render(<App />);
 
@@ -324,6 +347,8 @@ test("TC-09: Prevent Unauthorized Access to Protected Content", async () => {
     return vi.fn();
   });
 
+  const { default: i18n } = await import("./services/i18n");
+  await i18n.changeLanguage("tr");
   const { default: App } = await import("./App");
   const { container } = render(<App />);
 
@@ -332,6 +357,8 @@ test("TC-09: Prevent Unauthorized Access to Protected Content", async () => {
   expect(container.querySelector("#dashboard-main")).toBeNull();
 
   act(() => notifyAuthState(null));
+  expect(screen.getByRole("heading", { name: "Sağlıklı yaşamına küçük adımlarla başla" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Giriş Yap", exact: true }));
 
   expect(screen.getByRole("heading", { name: "Tekrar Hoş Geldiniz" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Giriş Yap" }).disabled).toBe(false);
@@ -357,6 +384,8 @@ test("TC-10: Successful Logout and Removal of Authenticated Access", async () =>
   });
   signOut.mockResolvedValueOnce(undefined);
 
+  const { default: i18n } = await import("./services/i18n");
+  await i18n.changeLanguage("tr");
   const { default: App } = await import("./App");
   const { container } = render(<App />);
 
