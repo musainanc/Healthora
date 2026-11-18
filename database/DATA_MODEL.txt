@@ -1,0 +1,200 @@
+# HEALTHORA - VERITABANI VE VERI MODELI SPESIFIKASYONU (SURUM 2)
+Tarih: 16 Kasim 2026
+Durum: Guncel Kesinlesen Kapsam (Eski 8 tablolu schema.sql ve eski ER diyagramlarinin yerine gecer)
+
+================================================================================
+1. KAPSAM DISI BIRAKILAN VE KALDIRILAN TABLOLAR (KESINLIKLE OLUSTURULMAYACAK)
+================================================================================
+Asagidaki tablolar eski taslaktan kalmadir ve yeni sistemde YER ALMAYACAKTIR:
+- meal_entries (Gercek ogun tuketimi yok, sadece planlanan ogunler var)
+- daily_logs (Tuketilen/kalan kalori ve mikrobesin toplami takibi yok)
+- weight_goals (Ayrı kilo hedefi gecmisi yok, guncel hedef user_profiles icinde)
+- calorie_targets (Ayrı kalori hedefi gecmisi yok)
+- progress_trackers (Streak DB'de sayac olarak tutulmaz, check-in'lerden hesaplanir)
+- biomarkers, biomarker_references, blood_tests, blood_test_results, blood_test_uploads (Kan tahlili PDF'leri gecici islenir, aciklamasi ai_messages icinde metin olarak saklanir)
+- RAG / vector embedding tablolari (AI ekibinin karari olmadan eklenmeyecek)
+
+NOT: Mevcut Supabase sunucusunda bu eski tablolar varsa veri kaybi olmamasi icin kontrol edilmeden DROP/RESET yapilmayacak, migration plani uygulanacaktir.
+
+================================================================================
+2. GENEL VERITABANI KURALLARI VE STANDARTLAR
+================================================================================
+- Veritabani: PostgreSQL (Supabase uzerinde barindirilir).
+- Kimlik Dogrulama: Firebase Auth kullanilir. Parola veya auth token'lari DB'de saklanmaz.
+- Birincil Anahtarlar (PK): BIGINT GENERATED ALWAYS AS IDENTITY (API katmaninda string olarak tasinir). Istisna: user_profiles tablosunda PK dogrudan user_id'dir.
+- Zaman Dilimi ve Tarih:
+  - Gun siniri: Europe/Istanbul
+  - Takvim gunleri (check_date, start_date, active_from, active_until): DATE
+  - Olay zamanlari (created_at, updated_at, measured_at, goal_started_at): TIMESTAMPTZ
+- Guvenlik ve Sahiplik: Tum kullanici verileri app_users.id uzerinden kullaniciya baglidir. Capraz kullanici erisimi ve sahipsiz kayitlar FK ve CHECK kisitlamalariyla engellenmelidir.
+
+================================================================================
+3. KESINLESEN 9 UYGULAMA TABLOSU VE ALAN DETAYLARI
+================================================================================
+
+--------------------------------------------------------------------------------
+TABLO 1: app_users
+Sorumluluk: Uygulama kullanicisi ve Firebase UID eslesmesi.
+--------------------------------------------------------------------------------
+Alanlar:
+- id: BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY
+- firebase_uid: TEXT NOT NULL UNIQUE (Zorunlu ve benzersiz Firebase kimligi)
+- display_name: TEXT NULL (E-postadan otomatik ad turetilmez, bossa NULL kalir)
+- created_at: TIMESTAMPTZ NOT NULL DEFAULT NOW()
+- updated_at: TIMESTAMPTZ NOT NULL DEFAULT NOW()
+
+--------------------------------------------------------------------------------
+TABLO 2: user_profiles
+Sorumluluk: Kullanici fiziki profili, beslenme tercihleri ve GUNCEL kilo hedefi.
+Iliski: Bir app_users kaydinin en fazla 1 user_profiles kaydi olur (1:1).
+--------------------------------------------------------------------------------
+Alanlar:
+- user_id: BIGINT PRIMARY KEY REFERENCES app_users(id) ON DELETE CASCADE
+- birth_date: DATE NULL (Yas buradan turetilir)
+- height_cm: NUMERIC(5,2) NULL CHECK (height_cm > 0)
+- sex_for_calculation: TEXT NULL (BMR formulu girdisi icin desteklenen degerler)
+- activity_level: TEXT NULL
+- goal_type: TEXT NULL (Orn: weight_loss, weight_gain, maintenance)
+- target_weight_kg: NUMERIC(5,2) NULL CHECK (target_weight_kg > 0)
+- goal_started_at: TIMESTAMPTZ NULL (Hedef degistiginde guncellenir; siradan kilo girisi sifirlamaz)
+- goal_start_weight_kg: NUMERIC(5,2) NULL CHECK (goal_start_weight_kg > 0)
+- dietary_preferences: JSONB veya TEXT[] NULL
+- updated_at: TIMESTAMPTZ NOT NULL DEFAULT NOW()
+
+Kurallar:
+- Eksik profil kaydi "onboarding tamamlanmamis" durumu olarak ele alinir, demo deger doldurulmaz.
+- Guncel kilo burada ikinci kez saklanmaz; her zaman weight_measurements tablosundan turetilir.
+
+--------------------------------------------------------------------------------
+TABLO 3: weight_measurements
+Sorumluluk: Kullanicinin istege bagli ve tarihli kilo olcum gecmisi.
+Iliski: Bir app_users kaydinin cok sayida olcumu olabilir (1:N).
+--------------------------------------------------------------------------------
+Alanlar:
+- id: BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY
+- user_id: BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE
+- weight_kg: NUMERIC(5,2) NOT NULL CHECK (weight_kg > 0)
+- measured_at: TIMESTAMPTZ NOT NULL (Tartilma zamani; gelecek tarihli olamaz)
+- created_at: TIMESTAMPTZ NOT NULL DEFAULT NOW() (Sisteme giris zamani)
+- updated_at: TIMESTAMPTZ NOT NULL DEFAULT NOW()
+
+Kurallar & Indexler:
+- Gunluk giris zorunlulugu YOKTUR. Ayni gun icinde birden fazla olcum girilebilir (Gun bazli UNIQUE kisiti KONULMAYACAK).
+- Gecmise donuk olcum eklenebilir; guncel kilo en yeni measured_at degerine gore belirlenir (esitlik durumunda created_at DESC, id DESC).
+- Index: (user_id, measured_at DESC, created_at DESC, id DESC)
+
+--------------------------------------------------------------------------------
+TABLO 4: nutrition_plans
+Sorumluluk: AI tarafindan onerilen ve kullanicinin onaylayip kaydettigi 21 gunluk programlar.
+Iliski: Bir app_users kaydinin cok sayida plani olabilir (1:N).
+--------------------------------------------------------------------------------
+Alanlar:
+- id: BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY
+- user_id: BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE
+- title: TEXT NOT NULL
+- version: INTEGER NOT NULL DEFAULT 1
+- status: TEXT NOT NULL CHECK (status IN ('saved', 'active', 'archived'))
+- start_date: DATE NULL (Etkinlestirildiginde baslangic tarihi)
+- repeat_mode: TEXT NOT NULL DEFAULT 'cycle_21'
+- generation_context: JSONB NULL (Plan olusturulurken kullanilan hedef/profil kosullari)
+- client_request_id: TEXT NOT NULL (Tekrarlanan kaydetme isteklerinde duplicate plan olusmasini onler)
+- active_from: DATE NULL (Planin gecerli oldugu baslangic gunu)
+- active_until: DATE NULL (Plan yeni planla degistiginde arsivlendigi gun; gecmis takvimi korur)
+- created_at: TIMESTAMPTZ NOT NULL DEFAULT NOW()
+
+Kurallar & Kisitlamalar:
+- UNIQUE(user_id, client_request_id)
+- Kullanici basina EN FAZLA BIR 'active' plan olabilir: Partial Unique Index -> CREATE UNIQUE INDEX idx_one_active_plan_per_user ON nutrition_plans(user_id) WHERE status = 'active';
+- Etkinlesmis planin icerigi ve gunleri yerinde degistirilmez; degisiklik yeni surum/plan olarak kaydedilir.
+
+--------------------------------------------------------------------------------
+TABLO 5: plan_days
+Sorumluluk: Her planin 1'den 21'e kadar olan dongu gunleri ve gunluk hedefleri.
+Iliski: Bir nutrition_plans kaydinin TAM OLARAK 21 plan_days kaydi olur (1:21).
+--------------------------------------------------------------------------------
+Alanlar:
+- id: BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY
+- plan_id: BIGINT NOT NULL REFERENCES nutrition_plans(id) ON DELETE CASCADE
+- day_number: INTEGER NOT NULL CHECK (day_number BETWEEN 1 AND 21)
+- calorie_target: NUMERIC(7,2) NULL CHECK (calorie_target >= 0)
+- protein_target_g: NUMERIC(6,2) NULL CHECK (protein_target_g >= 0)
+
+Kurallar & Kisitlamalar:
+- UNIQUE(plan_id, day_number)
+- Plan 22. gunde basa doner: plan_day_number = ((takvim_gun_farki % 21) + 1). Veritabanina 22, 23. gun diye kopya satirlar EKLENMEZ.
+
+--------------------------------------------------------------------------------
+TABLO 6: plan_meals
+Sorumluluk: Her plan gununun onerilen ogunleri (Gercek tuketim degil, planlanan ogunlerdir).
+Iliski: Bir plan_days kaydinin 1 veya daha fazla plan_meals kaydi olur (1:N).
+--------------------------------------------------------------------------------
+Alanlar:
+- id: BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY
+- plan_day_id: BIGINT NOT NULL REFERENCES plan_days(id) ON DELETE CASCADE
+- meal_type: TEXT NOT NULL (Orn: breakfast, lunch, dinner, snack)
+- sort_order: INTEGER NOT NULL DEFAULT 1
+- title: TEXT NOT NULL
+- description: TEXT NULL
+- portion_description: TEXT NULL
+- calories: NUMERIC(7,2) NULL CHECK (calories >= 0)
+- protein_g: NUMERIC(6,2) NULL CHECK (protein_g >= 0)
+- carbs_g: NUMERIC(6,2) NULL CHECK (carbs_g >= 0)
+- fat_g: NUMERIC(6,2) NULL CHECK (fat_g >= 0)
+
+Kurallar:
+- Besin degerleri AI servisi tarafindan saglanmiyorsa NULL birakilir, kesinlikle 0 (sifir) veya uydurma deger yazilmaz.
+
+--------------------------------------------------------------------------------
+TABLO 7: plan_check_ins
+Sorumluluk: Kullanicinin gunluk "Programa uydun mu?" sorusuna verdigi Evet/Hayir cevabi.
+Iliski: Tek kullaniciya ve o kullanicinin o gunku aktif planina baglidir.
+--------------------------------------------------------------------------------
+Alanlar:
+- id: BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY
+- user_id: BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE
+- plan_id: BIGINT NOT NULL REFERENCES nutrition_plans(id) ON DELETE RESTRICT
+- check_date: DATE NOT NULL (Europe/Istanbul yerel gunu)
+- plan_day_number: INTEGER NOT NULL CHECK (plan_day_number BETWEEN 1 AND 21)
+- followed_plan: BOOLEAN NOT NULL (Gercek boolean: true = Evet, false = Hayir. Kayit yoksa = unanswered)
+- created_at: TIMESTAMPTZ NOT NULL DEFAULT NOW()
+- updated_at: TIMESTAMPTZ NOT NULL DEFAULT NOW()
+
+Kurallar & Kisitlamalar:
+- UNIQUE(user_id, check_date) -> Kullanici basina gunde en fazla 1 cevap. Ayni gun tekrar basilirsa kayit guncellenir (upsert).
+- Sahiplik guvenligi: Baska bir kullaniciya ait plan_id ile check-in olusturulamaz (nutrition_plans uzerinde composite unique (id, user_id) tanimlanip FK (plan_id, user_id) REFERENCES nutrition_plans(id, user_id) ile DB seviyesinde zorunlu kilinmalidir).
+- Plan silme/arsivleme gecmis check-in kayitlarini yok etmemelidir (ON DELETE RESTRICT).
+
+--------------------------------------------------------------------------------
+TABLO 8: ai_conversations
+Sorumluluk: Kullaniciya ait AI sohbet oturumlari.
+Iliski: Bir app_users kaydinin cok sayida sohbeti olabilir (1:N).
+--------------------------------------------------------------------------------
+Alanlar:
+- id: BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY
+- user_id: BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE
+- title: TEXT NULL
+- created_at: TIMESTAMPTZ NOT NULL DEFAULT NOW()
+- updated_at: TIMESTAMPTZ NOT NULL DEFAULT NOW()
+
+--------------------------------------------------------------------------------
+TABLO 9: ai_messages
+Sorumluluk: Sohbet icindeki kullanici ve AI mesajlari (Kan tahlili PDF aciklamalari dahil).
+Iliski: Bir ai_conversations kaydinin sirali mesajlari olur (1:N). Mesaj sahibi parent sohbetten belirlenir.
+Not: İlk sürümde PDF dosyaları sunucuda geçici işlenir ve silinir. İleride kiralanacak harici sunucuda kalıcı PDF arşivleme kararı alınırsa ayrı bir migration ile dosya referans tablosu eklenecektir; mevcut 9 tablo bu değişikliğe uyumludur.
+--------------------------------------------------------------------------------
+Alanlar:
+- id: BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY
+- conversation_id: BIGINT NOT NULL REFERENCES ai_conversations(id) ON DELETE CASCADE
+- sequence_number: INTEGER NOT NULL CHECK (sequence_number >= 1)
+- role: TEXT NOT NULL CHECK (role IN ('user', 'assistant'))
+- content: TEXT NOT NULL
+- status: TEXT NOT NULL DEFAULT 'completed' CHECK (status IN ('pending', 'completed', 'failed'))
+- source_references: JSONB NULL (Varsa gercek kaynak metadatasi; sahte kaynak eklenmez)
+- request_id: TEXT NULL (Tekrar gonderim ve basarisiz AI yanitlarinda duplicate mesaj onleme)
+- created_at: TIMESTAMPTZ NOT NULL DEFAULT NOW()
+- updated_at: TIMESTAMPTZ NOT NULL DEFAULT NOW()
+
+Kurallar & Kisitlamalar:
+- UNIQUE(conversation_id, sequence_number)
+- Uygulanabilir oldugunda retry korumasi icin UNIQUE(conversation_id, request_id, role) veya benzeri tekillik kurali.
+- Kan PDF dosyasi sunucuda kalici saklanmaz, yalnizca AI aciklamasi assistant mesaji olarak burada tutulur.
