@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import LanguageSwitcher from "../LanguageSwitcher";
 import { getAuthErrorKey } from "../../services/authMessages";
+import PasswordInput from "./PasswordInput";
 import "./auth.css";
 import {
   loginWithEmail,
@@ -28,7 +29,6 @@ export default function Login({ onSwitchToRegister, onAuthSuccess }) {
   const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [pendingAction, setPendingAction] = useState(null);
   const [status, setStatus] = useState(null);
@@ -95,7 +95,7 @@ export default function Login({ onSwitchToRegister, onAuthSuccess }) {
 
   return (
     <div className="auth-page-container">
-      <div className="auth-card">
+      <main className="auth-card">
         <div className="auth-language-toolbar"><LanguageSwitcher /></div>
         <div className="auth-header">
           <div className="brand-badge">Healthora</div>
@@ -138,28 +138,18 @@ export default function Login({ onSwitchToRegister, onAuthSuccess }) {
             <label className="form-label" htmlFor="password-input">
               {t("common.password")}
             </label>
-            <input
+            <PasswordInput
               id="password-input"
-              type={showPassword ? "text" : "password"}
               autoComplete="current-password"
-              className={`form-input ${errors.password ? "has-error" : ""}`}
-              placeholder="••••••••"
+              error={errors.password}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               disabled={isBusy}
             />
             {errors.password && (
-              <span className="error-message">{t(errors.password)}</span>
+              <span id="password-input-error" className="error-message">{t(errors.password)}</span>
             )}
           </div>
-
-          <button
-            type="button"
-            className="switch-btn"
-            onClick={() => setShowPassword((visible) => !visible)}
-          >
-            {t(showPassword ? "auth.hidePassword" : "auth.showPassword")}
-          </button>
 
           <button type="submit" className="auth-submit-btn" disabled={isBusy}>
             {t(pendingAction === "login" ? "auth.loggingIn" : "auth.login")}
@@ -186,7 +176,7 @@ export default function Login({ onSwitchToRegister, onAuthSuccess }) {
             {t("auth.registerLink")}
           </button>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import {
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
+  updateProfile,
 } from "firebase/auth";
 
 const firebaseConfig = {
@@ -38,6 +39,9 @@ export { auth, firebaseSetupError };
 
 export const registerWithEmail = (email, password) =>
   createUserWithEmailAndPassword(auth, email.trim(), password);
+
+export const saveDisplayName = (user, displayName) =>
+  updateProfile(user, { displayName: displayName.trim() });
 
 export const loginWithEmail = (email, password) =>
   signInWithEmailAndPassword(auth, email.trim(), password);

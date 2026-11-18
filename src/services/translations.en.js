@@ -9,7 +9,8 @@ export default {
     "comingSoon": "Coming Soon",
     "logout": "Log Out",
     "loggingOut": "Logging out…",
-    "kcalPerDay": "kcal/day"
+    "kcalPerDay": "kcal/day",
+    "backHome": "Back to home"
   },
   "auth": {
     "loginTitle": "Welcome Back",
@@ -47,7 +48,18 @@ export default {
     "logoutFailed": "Unable to log out. Please try again.",
     "tooManyRequests": "Too many attempts. Please try again later.",
     "networkFailed": "Unable to connect. Check your internet connection and try again.",
-    "unavailable": "This action is currently unavailable. Please try again later."
+    "unavailable": "This action is currently unavailable. Please try again later.",
+    "displayName": "Display Name",
+    "displayNameRequired": "A display name is required.",
+    "displayNameTitle": "Set Your Display Name",
+    "displayNameSubtitle": "Enter the name to use on your health dashboard.",
+    "displayNameSaved": "Your display name has been saved.",
+    "displayNameFailed": "Unable to save your display name. Please try again.",
+    "saveDisplayName": "Save Display Name",
+    "saving": "Saving…",
+    "passwordRules": "Use at least 8 characters, an uppercase letter, a lowercase letter and a number.",
+    "showConfirmationPassword": "Show password confirmation",
+    "hideConfirmationPassword": "Hide password confirmation"
   },
   "validation": {
     "emailRequired": "An email address is required.",
@@ -170,5 +182,10 @@ export default {
     "selectedGoal": "Selected goal",
     "selectedStrategy": "Strategy",
     "disclaimer": "This preview is not personalized nutrition advice and does not provide medical diagnoses."
+  },
+  "welcome": {
+    "title": "Start your healthier life with small steps",
+    "subtitle": "See your health measurements and daily nutrition summary in one place with Healthora. Set your weight goal and plan your daily calorie target.",
+    "createAccount": "Create Account"
   }
 };

@@ -9,7 +9,8 @@ export default {
     "comingSoon": "Yakında",
     "logout": "Çıkış Yap",
     "loggingOut": "Çıkılıyor…",
-    "kcalPerDay": "kcal/gün"
+    "kcalPerDay": "kcal/gün",
+    "backHome": "Ana sayfaya dön"
   },
   "auth": {
     "loginTitle": "Tekrar Hoş Geldiniz",
@@ -47,7 +48,18 @@ export default {
     "logoutFailed": "Çıkış yapılamadı. Lütfen tekrar deneyin.",
     "tooManyRequests": "Çok fazla deneme yapıldı. Lütfen daha sonra tekrar deneyin.",
     "networkFailed": "Bağlantı kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.",
-    "unavailable": "Bu işlem şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin."
+    "unavailable": "Bu işlem şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
+    "displayName": "Görünen Ad",
+    "displayNameRequired": "Görünen ad gereklidir.",
+    "displayNameTitle": "Görünen Adınızı Belirleyin",
+    "displayNameSubtitle": "Sağlık panelinizde kullanılacak adı girin.",
+    "displayNameSaved": "Görünen adınız kaydedildi.",
+    "displayNameFailed": "Görünen ad kaydedilemedi. Lütfen tekrar deneyin.",
+    "saveDisplayName": "Görünen Adı Kaydet",
+    "saving": "Kaydediliyor…",
+    "passwordRules": "En az 8 karakter, bir büyük harf, bir küçük harf ve bir rakam kullanın.",
+    "showConfirmationPassword": "Şifre tekrarını göster",
+    "hideConfirmationPassword": "Şifre tekrarını gizle"
   },
   "validation": {
     "emailRequired": "E-posta adresi gereklidir.",
@@ -170,5 +182,10 @@ export default {
     "selectedGoal": "Seçilen hedef",
     "selectedStrategy": "Strateji",
     "disclaimer": "Bu önizleme kişisel beslenme önerisi veya tıbbi teşhis değildir."
+  },
+  "welcome": {
+    "title": "Sağlıklı yaşamına küçük adımlarla başla",
+    "subtitle": "Healthora ile sağlık ölçümlerini ve günlük beslenme özetini tek bir yerde gör. Kilo hedefini belirle ve günlük kalori hedefini planla.",
+    "createAccount": "Hesap Oluştur"
   }
 };

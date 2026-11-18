@@ -113,7 +113,7 @@ test("Firebase errors use translated known messages or a safe generic fallback",
 });
 
 test("literal translation keys referenced by current screens exist in both languages", () => {
-  const files = ["App.jsx", "components/Dashboard.jsx", "components/DailySummary.jsx", "components/HealthMetrics.jsx", "components/WeightGoal.jsx", "components/LanguageSwitcher.jsx", "components/auth/Login.jsx", "components/auth/Register.jsx"];
+  const files = ["App.jsx", "components/Dashboard.jsx", "components/DailySummary.jsx", "components/HealthMetrics.jsx", "components/WeightGoal.jsx", "components/LanguageSwitcher.jsx", "components/auth/Login.jsx", "components/auth/Register.jsx", "components/auth/Welcome.jsx", "components/auth/PasswordInput.jsx"];
   for (const file of files) {
     const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
     for (const [, key] of source.matchAll(/(?:\bt\(|i18nKey=)["']([\w.]+)["']/g)) {
@@ -121,4 +121,15 @@ test("literal translation keys referenced by current screens exist in both langu
       assert.ok(resources.en[key], `${file}: ${key}`);
     }
   }
+});
+
+test("welcome, display-name onboarding and password confirmation controls have bilingual messages", () => {
+  const english = i18n.getFixedT("en");
+  const turkish = i18n.getFixedT("tr");
+  assert.equal(english("welcome.createAccount"), "Create Account");
+  assert.equal(turkish("welcome.createAccount"), "Hesap Oluştur");
+  assert.equal(english("auth.displayName"), "Display Name");
+  assert.equal(turkish("auth.displayNameRequired"), "Görünen ad gereklidir.");
+  assert.equal(english("auth.showConfirmationPassword"), "Show password confirmation");
+  assert.equal(turkish("auth.hideConfirmationPassword"), "Şifre tekrarını gizle");
 });

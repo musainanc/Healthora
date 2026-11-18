@@ -1,29 +1,58 @@
 import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
+import LanguageSwitcher from "./components/LanguageSwitcher";
 import Login from "./components/auth/Login";
 import Register from "./components/auth/Register";
+import Welcome from "./components/auth/Welcome";
 import Dashboard from "./components/Dashboard";
-import LanguageSwitcher from "./components/LanguageSwitcher";
 import { auth, firebaseSetupError, missingFirebaseConfig, logoutUser, onAuthStateChanged } from "./services/firebase";
 
 export default function App() {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState("login");
-  const [authenticatedUser, setAuthenticatedUser] = useState(null);
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [activeScreen, setActiveScreen] = useState("welcome");
+  const [session, setSession] = useState(undefined);
 
   useEffect(() => {
     if (!auth) return;
     return onAuthStateChanged(auth, (user) => {
-      setAuthenticatedUser(user);
-      setIsCheckingAuth(false);
+      setSession(user ? { user, displayName: user.displayName?.trim() } : null);
     });
   }, []);
 
   const handleLogout = async () => {
     await logoutUser();
-    setActiveTab("login");
+    setActiveScreen("login");
   };
+
+  const handleProfileSaved = (user) => {
+    setSession((current) => current?.user.uid === user.uid
+      ? { user, displayName: user.displayName?.trim() }
+      : current);
+  };
+
+  if (auth && session === undefined) {
+    return (
+      <div className="auth-page-container">
+        <main className="auth-card">
+          <div className="auth-language-toolbar"><LanguageSwitcher /></div>
+          <p role="status">{t("auth.checkingSession")}</p>
+        </main>
+      </div>
+    );
+  }
+
+  if (session?.displayName) {
+    return <Dashboard user={session.user} onLogout={handleLogout} />;
+  }
+
+  if (!session && activeScreen === "welcome") {
+    return (
+      <Welcome
+        onLogin={() => setActiveScreen("login")}
+        onRegister={() => setActiveScreen("register")}
+      />
+    );
+  }
 
   if (!auth) {
     return (
@@ -38,33 +67,24 @@ export default function App() {
           )}
           {firebaseSetupError && <p role="alert">{t("setup.invalid")}</p>}
           <p><Trans i18nKey="setup.restart" components={{ command: <code /> }} /></p>
+          <button type="button" className="switch-btn" onClick={() => setActiveScreen("welcome")}>
+            {t("common.backHome")}
+          </button>
         </main>
       </div>
     );
   }
 
-  if (isCheckingAuth) {
+  if (session || activeScreen === "register") {
     return (
-      <div className="auth-page-container">
-        <main className="auth-card">
-          <div className="auth-language-toolbar"><LanguageSwitcher /></div>
-          <p role="status">{t("auth.checkingSession")}</p>
-        </main>
-      </div>
+      <Register
+        user={session?.user}
+        onSwitchToLogin={() => setActiveScreen("login")}
+        onAuthSuccess={handleProfileSaved}
+        onLogout={handleLogout}
+      />
     );
   }
 
-  if (authenticatedUser) {
-    return <Dashboard user={authenticatedUser} onLogout={handleLogout} />;
-  }
-
-  return (
-    <div>
-      {activeTab === "login" ? (
-        <Login onSwitchToRegister={() => setActiveTab("register")} />
-      ) : (
-        <Register onSwitchToLogin={() => setActiveTab("login")} />
-      )}
-    </div>
-  );
+  return <Login onSwitchToRegister={() => setActiveScreen("register")} />;
 }
