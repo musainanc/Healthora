@@ -20,7 +20,9 @@ test("dashboard URLs show the matching view and expose one current menu item", a
     ];
     for (const hash of ["", "#unknown", ...views.map(([href]) => href)]) {
       globalThis.window = { location: { hash } };
-      const html = renderToStaticMarkup(createElement(Dashboard));
+      const html = renderToStaticMarkup(createElement(Dashboard, { user: { email: "private-address@example.test" } }));
+      assert.ok(html.includes("Healthora üyesi"));
+      assert.ok(!html.includes("private-address"));
       const activeHref = views.some(([href]) => href === hash) ? hash : "#dashboard-main";
 
       assert.equal(html.match(/aria-current="page"/g)?.length, 1);

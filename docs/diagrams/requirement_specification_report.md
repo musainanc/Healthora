@@ -15,18 +15,18 @@ The word **shall** identifies a requirement. Established requirements come from 
 
 | Source | Contribution |
 |---|---|
-| [Project charter](CHARTER.md) | Product boundaries, mandated technology and delivery constraints relevant to requirements; authoritative source for team roles and project administration |
+| [Project charter](../CHARTER.md) | Product boundaries, mandated technology and delivery constraints relevant to requirements; authoritative source for team roles and project administration |
 | [User stories](user_stories.md) | US-01–US-10, BDD acceptance criteria and business rules |
 | [Test specifications](test_specifications.md) | FT-01–FT-10 and NFT-01–NFT-04 acceptance expectations |
-| [Functional test file](../tests/functional.test.js) | Executable specification scenarios, example request paths and response fields |
+| [Functional test file](../../tests/functional.test.js) | Executable specification scenarios, example request paths and response fields |
 | [WBS](healthora-wbs.puml) | Component implementation scope and task ownership |
 | [PERT](healthora-pert.puml) | Three-point estimates, task dependencies, parallel branches and critical paths |
 | [Use-case overview](healthora-use-cases.puml) and [assistant detail](healthora-assistant-use-cases.puml) | Actors, UC-01–UC-10 and include/extend relationships |
 | [Gantt](healthora-gantt.puml) | Proposed dates, implementation handoffs and release sequence |
 
-The diagram baseline includes WBS, PERT, Gantt and two use-case diagrams derived from the user stories. Domain Model and E-R Diagram production is assigned to WP-02; partial draft models are now supplied under `docs/analysis/data`. Their coverage and remaining gaps are analyzed in the [Requirement Analysis Report](analysis/requirement_analysis_report.md).
+The diagram baseline includes WBS, PERT, Gantt and two use-case diagrams derived from the user stories. Domain Model and E-R Diagram production is assigned to WP-02; partial draft models are now supplied under `docs/analysis/data`. Their coverage and remaining gaps are analyzed in the [Requirement Analysis Report](../analysis/requirement_analysis_report.md).
 
-Project background, team biographies, repository details and general project administration remain in the [charter](CHARTER.md) and [README](../README.md). This report retains charter content where it defines product scope, actors, architecture constraints or acceptance obligations. Diagram-derived planning and responsibility coverage remain in Section 13, and user-story/test details remain in Sections 5–12 and 14.
+Project background, team biographies, repository details and general project administration remain in the [charter](../CHARTER.md) and [README](../../README.md). This report retains charter content where it defines product scope, actors, architecture constraints or acceptance obligations. Diagram-derived planning and responsibility coverage remain in Section 13, and user-story/test details remain in Sections 5–12 and 14.
 
 ## 2. Product overview and scope
 
@@ -68,7 +68,7 @@ No separate administrator-facing product module is specified in the current scop
 
 ### 3.2 Implementation accountability
 
-Section 11 maps requirements and verification to component owners. Section 13 retains the WBS/Gantt task assignments and the WP-01–WP-06 responsibility coverage, including research, design diagrams, requirements engineering, code coverage and security analysis. The [charter's role definitions](CHARTER.md) (Section 2) provide the full team roster and organizational roles.
+Section 11 maps requirements and verification to component owners. Section 13 retains the WBS/Gantt task assignments and the WP-01–WP-06 responsibility coverage, including research, design diagrams, requirements engineering, code coverage and security analysis. The [charter's role definitions](../CHARTER.md) (Section 2) provide the full team roster and organizational roles.
 
 Task assignments identify accountability and collaboration; they do not imply full-time allocation to every concurrent task.
 
@@ -416,7 +416,7 @@ No test execution result, completed deployment or team approval is asserted by t
 
 ## 15. Analysis reconciliation - 16 October 2026
 
-The [Requirement Analysis Report](analysis/requirement_analysis_report.md) and [behavioral model catalogue](analysis/behavior/README.md) analyze UC-01-UC-10 and supporting diet-plan/knowledge-ingestion processes against the supplied [domain model](analysis/data/domain-model.puml), [E-R diagram](analysis/data/er-diagram.puml) and [constraints](analysis/data/er-diagram-notes.md). Existing numbered requirements and acceptance fixtures are retained.
+The [Requirement Analysis Report](../analysis/requirement_analysis_report.md) and [behavioral model catalogue](../analysis/behavior/README.md) analyze UC-01-UC-10 and supporting diet-plan/knowledge-ingestion processes against the supplied [domain model](../analysis/data/domain-model.puml), [E-R diagram](../analysis/data/er-diagram.puml) and [constraints](../analysis/data/er-diagram-notes.md). Existing numbered requirements and acceptance fixtures are retained.
 
 The following refinements come from those data artifacts. A profile's current weight is represented by a dated WeightMeasurement, not a weight attribute in HealthProfile. HealthProfile stores birthDate, whereas the current API/story accepts age; the mapping remains unresolved and an exact birth date must not be inferred from integer age. ProgressTracker holds title/start/end dates only; weight trends and streaks use log history rather than invented tracker check-ins. FR-17 saved plans are explicitly requested AI-generated three-week plans: exactly 21 distinct week/day records (weeks 1-3, seven weekdays), at least one planned meal per day, older plans retained, and no automatic repetition/regeneration. Planned meals are intentions and never actual consumption merely because a plan was saved.
 
@@ -425,4 +425,4 @@ The data diagrams do not yet represent Firebase identity links, actual meal/nutr
 
 ### Analysis and design companion artifacts (17 October 2026)
 
-The [Requirement Analysis Report v1.1](analysis/requirement_analysis_report.md) now includes [context and Level 1 DFDs](analysis/behavior/dfd.md) alongside the activity diagrams, and links the [interactive frontend mockup](analysis/UI%20mockup/index.html). These address instructor feedback and start iterative UI design independently of `feat/Homepage-ui` implementation. They do not change the v1.2 requirements baseline or constitute completed application acceptance tests. The existing PDF is the v1.2 specification snapshot; this appended companion-artifact index is maintained in Markdown.
+The [Requirement Analysis Report v1.1](../analysis/requirement_analysis_report.md) now includes [context and Level 1 DFDs](../analysis/behavior/dfd.md) alongside the activity diagrams, and links the [interactive frontend mockup](../analysis/UI%20mockup/index.html). These address instructor feedback and start iterative UI design independently of `feat/Homepage-ui` implementation. They do not change the v1.2 requirements baseline or constitute completed application acceptance tests. The existing PDF is the v1.2 specification snapshot; this appended companion-artifact index is maintained in Markdown.

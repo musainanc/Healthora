@@ -1,59 +1,79 @@
 import { useEffect, useState } from "react";
 import Login from "./components/auth/Login";
 import Register from "./components/auth/Register";
+import Welcome from "./components/auth/Welcome";
 import Dashboard from "./components/Dashboard";
 import { auth, firebaseSetupError, missingFirebaseConfig, logoutUser, onAuthStateChanged } from "./services/firebase";
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState("login");
-  const [authenticatedUser, setAuthenticatedUser] = useState(null);
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [activeScreen, setActiveScreen] = useState("welcome");
+  const [session, setSession] = useState(undefined);
 
   useEffect(() => {
     if (!auth) return;
     return onAuthStateChanged(auth, (user) => {
-      setAuthenticatedUser(user);
-      setIsCheckingAuth(false);
+      setSession(user ? { user, displayName: user.displayName?.trim() } : null);
     });
   }, []);
 
   const handleLogout = async () => {
     await logoutUser();
-    setActiveTab("login");
+    setActiveScreen("login");
   };
+
+  const handleProfileSaved = (user) => {
+    setSession((current) => current?.user.uid === user.uid
+      ? { user, displayName: user.displayName?.trim() }
+      : current);
+  };
+
+  if (auth && session === undefined) {
+    return <p role="status">Oturum kontrol ediliyor…</p>;
+  }
+
+  if (session?.displayName) {
+    return <Dashboard user={session.user} onLogout={handleLogout} />;
+  }
+
+  if (!session && activeScreen === "welcome") {
+    return (
+      <Welcome
+        onLogin={() => setActiveScreen("login")}
+        onRegister={() => setActiveScreen("register")}
+      />
+    );
+  }
 
   if (!auth) {
     return (
       <div className="auth-page-container">
         <main className="auth-card">
           <div className="brand-badge">Healthora</div>
-          <h1 className="auth-title">Firebase setup required</h1>
-          <p>Copy <code>.env.example</code> to <code>.env.local</code> in the project folder and fill in your Firebase web app configuration.</p>
+          <h1 className="auth-title">Firebase kurulumu gerekli</h1>
+          <p>Firebase web uygulaması ayarlarını proje dizinindeki <code>.env.local</code> dosyasına ekleyin.</p>
           {missingFirebaseConfig.length > 0 && (
-            <p role="alert">Missing configuration: {missingFirebaseConfig.join(", ")}</p>
+            <p role="alert">Eksik ayarlar: {missingFirebaseConfig.join(", ")}</p>
           )}
           {firebaseSetupError && <p role="alert">{firebaseSetupError}</p>}
-          <p>Restart the development server after saving: <code>npm.cmd run dev</code>.</p>
+          <p>Dosyayı kaydettikten sonra geliştirme sunucusunu yeniden başlatın.</p>
+          <button type="button" className="switch-btn" onClick={() => setActiveScreen("welcome")}>
+            Ana sayfaya dön
+          </button>
         </main>
       </div>
     );
   }
 
-  if (isCheckingAuth) {
-    return <p role="status">Oturum kontrol ediliyor…</p>;
+  if (session || activeScreen === "register") {
+    return (
+      <Register
+        user={session?.user}
+        onSwitchToLogin={() => setActiveScreen("login")}
+        onAuthSuccess={handleProfileSaved}
+        onLogout={handleLogout}
+      />
+    );
   }
 
-  if (authenticatedUser) {
-    return <Dashboard user={authenticatedUser} onLogout={handleLogout} />;
-  }
-
-  return (
-    <div>
-      {activeTab === "login" ? (
-        <Login onSwitchToRegister={() => setActiveTab("register")} />
-      ) : (
-        <Register onSwitchToLogin={() => setActiveTab("login")} />
-      )}
-    </div>
-  );
+  return <Login onSwitchToRegister={() => setActiveScreen("register")} />;
 }

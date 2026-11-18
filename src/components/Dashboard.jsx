@@ -124,7 +124,7 @@ export default function Dashboard({ user, onLogout, data = mockDashboardData }) 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const [today, setToday] = useState(getCalendarToday);
-  const userName = user?.displayName?.trim() || user?.email?.split("@")[0] || "Healthora üyesi";
+  const userName = user?.displayName?.trim() || "Healthora üyesi";
   const targetCaloriesKcal = calorieGoal
     ? getTargetCaloriesKcal(profile.maintenanceCaloriesKcal, calorieGoal.type, calorieGoal.strategy)
     : profile.maintenanceCaloriesKcal;
