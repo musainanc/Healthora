@@ -6,6 +6,8 @@ const iconPaths = {
   scale: <><path d="M6 4h12a2 2 0 0 1 2 2v14H4V6a2 2 0 0 1 2-2Z" /><path d="M8 9a4 4 0 0 1 8 0M12 9l2-2" /></>,
   target: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></>,
   calendar: <><rect x="4" y="5" width="16" height="16" rx="2" /><path d="M8 3v4m8-4v4M4 11h16m-12 4h2m4 0h2" /></>,
+  "chevron-left": <path d="m15 6-6 6 6 6" />,
+  "chevron-right": <path d="m9 6 6 6-6 6" />,
   "trend-down": <><path d="m4 6 6 6 4-4 6 10M15 18h5v-5" /></>,
   "trend-up": <><path d="m4 18 6-6 4 4 6-10M15 6h5v5" /></>,
   balance: <><path d="M4 9h16M4 15h16" /></>,

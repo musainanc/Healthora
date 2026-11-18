@@ -23,15 +23,45 @@ export function getTargetCaloriesKcal(maintenanceCaloriesKcal, goalType, strateg
   return targetCaloriesKcal > 0 ? targetCaloriesKcal : null;
 }
 
+export const heightRangeCm = { min: 50, max: 250 };
+export const weightRangeKg = { min: 20, max: 500 };
+
+export function isMeasurementInRange(value, { min, max }) {
+  return Number.isFinite(value) && value >= min && value <= max;
+}
+
+export function parsePositiveDecimal(input) {
+  const value = input.trim();
+  if (!/^\d+(?:[.,]\d+)?$/.test(value)) return NaN;
+
+  const measurement = Number(value.replace(",", "."));
+  return Number.isFinite(measurement) && measurement > 0 ? measurement : NaN;
+}
+
+export function withUpdatedMeasurements(profile, weightKg, heightCm = profile.heightCm) {
+  if (!isMeasurementInRange(weightKg, weightRangeKg) || !isMeasurementInRange(heightCm, heightRangeCm)) return profile;
+  if (weightKg === profile.weightKg && heightCm === profile.heightCm) return profile;
+
+  const heightM = heightCm / 100;
+  const bmiKgPerM2 = heightM > 0 ? weightKg / heightM ** 2 : NaN;
+  const bmiClassification = !Number.isFinite(bmiKgPerM2) ? "—"
+    : bmiKgPerM2 < 18.5 ? "Düşük kilolu"
+    : bmiKgPerM2 < 25 ? "Normal aralık"
+    : bmiKgPerM2 < 30 ? "Fazla kilolu"
+    : "Obezite aralığı";
+
+  return { ...profile, weightKg, heightCm, bmiKgPerM2, bmiClassification };
+}
+
 export function validateWeightGoal(weightKg, targetWeightKg, goalType) {
-  if (!Number.isFinite(weightKg) || weightKg <= 0) {
-    return "validation.currentWeight";
+  if (!isMeasurementInRange(weightKg, weightRangeKg)) {
+    return "validation.currentWeightRange";
   }
   if (!goalOptions.some((option) => option.value === goalType)) {
     return "validation.goalType";
   }
-  if (!Number.isFinite(targetWeightKg) || targetWeightKg <= 0) {
-    return "validation.targetWeight";
+  if (!isMeasurementInRange(targetWeightKg, weightRangeKg)) {
+    return "validation.targetWeightRange";
   }
   if (goalType === "lose" && targetWeightKg >= weightKg) {
     return "validation.loseWeight";

@@ -1,34 +1,43 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getLocale } from "../services/i18n";
+import HeightForm from "./HeightForm";
 import DashboardIcon from "./DashboardIcon";
 import {
   formatDashboardNumber,
   getTargetCaloriesKcal,
   goalOptions,
+  isMeasurementInRange,
+  parsePositiveDecimal,
   strategyOptions,
   validateWeightGoal,
+  weightRangeKg,
 } from "../services/dashboardGoals";
 
-export default function WeightGoal({ profile, goal, isMock, onApplyGoal }) {
+function initialWeightInput(weightKg, hasSavedWeights) {
+  return hasSavedWeights && isMeasurementInRange(weightKg, weightRangeKg) ? String(weightKg) : "";
+}
+
+export default function WeightGoal({ profile, goal, isMock, hasSavedWeights, onApplyGoal, savedHeightCm, onApplyHeight }) {
   const { t, i18n } = useTranslation();
   const formatNumber = (value, digits = 0) => formatDashboardNumber(value, digits, getLocale(i18n.resolvedLanguage));
-  const [goalType, setGoalType] = useState(goal.type);
-  const [targetWeightKgInput, setTargetWeightKgInput] = useState(String(goal.targetWeightKg));
-  const [strategy, setStrategy] = useState(goal.strategy);
-  const [error, setError] = useState("");
+  const [weightKgInput, setWeightKgInput] = useState(() => initialWeightInput(profile.weightKg, hasSavedWeights));
+  const [goalType, setGoalType] = useState(() => goalOptions.some(({ value }) => value === goal?.type) ? goal.type : "");
+  const [targetWeightKgInput, setTargetWeightKgInput] = useState(() => initialWeightInput(goal?.targetWeightKg, hasSavedWeights));
+  const [strategy, setStrategy] = useState(goal?.strategy ?? strategyOptions[0].value);
+  const [error, setError] = useState(null);
   const [status, setStatus] = useState("");
   const isMaintaining = goalType === "maintain";
-  const targetWeightKg = isMaintaining
-    ? profile.weightKg
-    : targetWeightKgInput.trim() === "" ? NaN : Number(targetWeightKgInput);
+  const goalInvalid = error?.field === "goal";
+  const currentWeightInvalid = error?.field === "current";
+  const targetWeightInvalid = error?.field === "target";
   const targetCaloriesKcal = getTargetCaloriesKcal(profile.maintenanceCaloriesKcal, goalType, strategy);
   const selectedGoal = goalOptions.find((option) => option.value === goalType);
   const selectedStrategy = strategyOptions.find((option) => option.value === strategy);
   const calorieAdjustmentKcal = targetCaloriesKcal === null ? null : targetCaloriesKcal - profile.maintenanceCaloriesKcal;
 
   const clearFeedback = () => {
-    setError("");
+    setError(null);
     setStatus("");
   };
 
@@ -40,14 +49,26 @@ export default function WeightGoal({ profile, goal, isMock, onApplyGoal }) {
   const handleSubmit = (event) => {
     event.preventDefault();
     setStatus("");
-    const validationError = validateWeightGoal(profile.weightKg, targetWeightKg, goalType);
-    if (validationError || targetCaloriesKcal === null) {
-      setError(validationError || "validation.strategy");
+    if (!selectedGoal) {
+      setError({ field: "goal", messageKey: "validation.goalType" });
       return;
     }
-    setError("");
-    onApplyGoal({ type: goalType, targetWeightKg, strategy });
-    setStatus("goals.saved");
+
+    const weightKg = parsePositiveDecimal(weightKgInput);
+    const targetWeightKg = isMaintaining ? weightKg : parsePositiveDecimal(targetWeightKgInput);
+    const validationError = validateWeightGoal(weightKg, targetWeightKg, goalType);
+    if (validationError) {
+      setError({ field: isMeasurementInRange(weightKg, weightRangeKg) ? "target" : "current", messageKey: validationError });
+      return;
+    }
+    if (targetCaloriesKcal === null) {
+      setError({ field: "strategy", messageKey: "validation.strategy" });
+      return;
+    }
+
+    setError(null);
+    onApplyGoal({ weightKg, goal: { type: goalType, targetWeightKg, strategy } });
+    setStatus("goals.measurementsSaved");
   };
 
   return (
@@ -62,10 +83,11 @@ export default function WeightGoal({ profile, goal, isMock, onApplyGoal }) {
         </div>
         <span className="dashboard-icon-tile"><DashboardIcon name="target" /></span>
       </div>
+      <HeightForm savedHeightCm={savedHeightCm} onApplyHeight={onApplyHeight} />
       <form onSubmit={handleSubmit} noValidate className="weight-goal-layout">
         <div className="weight-goal-fields">
-          <fieldset className="goal-options">
-            <legend className="form-label">{t("goals.goal")}</legend>
+          <fieldset className="goal-options" aria-describedby={goalInvalid ? "weight-goal-error" : undefined}>
+            <legend className="form-label">{t("goals.chooseGoal")}</legend>
             <div className="goal-options-grid">
               {goalOptions.map((option) => (
                 <label
@@ -77,6 +99,8 @@ export default function WeightGoal({ profile, goal, isMock, onApplyGoal }) {
                     name="weight-goal-type"
                     value={option.value}
                     checked={goalType === option.value}
+                    required
+                    aria-invalid={goalInvalid}
                     onChange={() => handleGoalChange(option.value)}
                   />
                   <span className="goal-option-body">
@@ -88,6 +112,7 @@ export default function WeightGoal({ profile, goal, isMock, onApplyGoal }) {
                 </label>
               ))}
             </div>
+            {goalInvalid && <p id="weight-goal-error" className="error-message" role="alert">{t(error.messageKey, { min: weightRangeKg.min, max: weightRangeKg.max })}</p>}
           </fieldset>
           <div className="goal-input-grid">
             <div className="form-group">
@@ -97,10 +122,19 @@ export default function WeightGoal({ profile, goal, isMock, onApplyGoal }) {
               <div className="goal-input-wrapper">
                 <input
                   id="current-weight-kg"
-                  className="form-input"
+                  className={`form-input ${currentWeightInvalid ? "has-error" : ""}`}
                   type="text"
-                  value={formatNumber(profile.weightKg, 1)}
-                  readOnly
+                  inputMode="decimal"
+                  placeholder={t("goals.currentPlaceholder")}
+                  value={weightKgInput}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setWeightKgInput(value);
+                    clearFeedback();
+                  }}
+                  required
+                  aria-invalid={currentWeightInvalid}
+                  aria-describedby={currentWeightInvalid ? "weight-goal-error" : undefined}
                 />
                 <span aria-hidden="true">kg</span>
               </div>
@@ -112,23 +146,25 @@ export default function WeightGoal({ profile, goal, isMock, onApplyGoal }) {
               <div className="goal-input-wrapper">
                 <input
                   id="target-weight-kg"
-                  className={`form-input ${error ? "has-error" : ""}`}
-                  type="number"
+                  className={`form-input ${targetWeightInvalid ? "has-error" : ""}`}
+                  type="text"
                   inputMode="decimal"
-                  min="0.1"
-                  step="0.1"
-                  value={isMaintaining ? profile.weightKg : targetWeightKgInput}
+                  placeholder={t("goals.targetPlaceholder")}
+                  value={isMaintaining ? weightKgInput : targetWeightKgInput}
+                  readOnly={isMaintaining}
                   onChange={(event) => {
                     setTargetWeightKgInput(event.target.value);
                     clearFeedback();
                   }}
-                  readOnly={isMaintaining}
                   required
-                  aria-invalid={Boolean(error)}
-                  aria-describedby={error ? "weight-goal-error goal-preview-note" : "goal-preview-note"}
+                  aria-invalid={targetWeightInvalid}
+                  aria-describedby={targetWeightInvalid ? "weight-goal-error target-weight-hint" : "target-weight-hint"}
                 />
                 <span aria-hidden="true">kg</span>
               </div>
+              <span id="target-weight-hint" className="dashboard-muted goal-field-hint">
+                {isMaintaining && t("goals.targetFollowsCurrent")}
+              </span>
             </div>
           </div>
           <div className="form-group">
@@ -142,6 +178,8 @@ export default function WeightGoal({ profile, goal, isMock, onApplyGoal }) {
                 clearFeedback();
               }}
               disabled={isMaintaining}
+              aria-invalid={error?.field === "strategy"}
+              aria-describedby={error?.field === "strategy" ? "weight-goal-error" : undefined}
             >
               {strategyOptions.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -155,10 +193,10 @@ export default function WeightGoal({ profile, goal, isMock, onApplyGoal }) {
                 : t("goals.strategyHint")}
             </span>
           </div>
-          {error && <p id="weight-goal-error" className="error-message" role="alert">{t(error)}</p>}
+          {error && !goalInvalid && <p id="weight-goal-error" className="error-message" role="alert">{t(error.messageKey, { min: weightRangeKg.min, max: weightRangeKg.max })}</p>}
           <div className="goal-save-row">
             <button type="submit" className="auth-submit-btn goal-save-button">
-              {t("goals.save")} <DashboardIcon name="arrow" />
+              {t("goals.applyMeasurements")} <DashboardIcon name="arrow" />
             </button>
             <span className="dashboard-muted">{t("goals.sessionOnly")}</span>
           </div>
@@ -184,7 +222,7 @@ export default function WeightGoal({ profile, goal, isMock, onApplyGoal }) {
           <dl className="goal-preview-breakdown">
             <div>
               <dt>{t("goals.maintenance")}</dt>
-              <dd>{formatNumber(profile.maintenanceCaloriesKcal)} kcal</dd>
+              <dd>{isMock ? t("goals.maintenanceSample", { value: formatNumber(profile.maintenanceCaloriesKcal) }) : `${formatNumber(profile.maintenanceCaloriesKcal)} kcal`}</dd>
             </div>
             <div>
               <dt>{t("goals.adjustment")}</dt>

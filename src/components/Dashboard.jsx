@@ -1,15 +1,24 @@
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { getLocale } from "../services/i18n";
 import DailySummary from "./DailySummary";
 import HealthMetrics from "./HealthMetrics";
 import WeightGoal from "./WeightGoal";
+import DashboardCalendar from "./DashboardCalendar";
+import { getCalendarToday, watchCalendarDay } from "./calendarDates";
 import DashboardIcon from "./DashboardIcon";
 import { mockDashboardData } from "../services/dashboardData";
-import { getTargetCaloriesKcal } from "../services/dashboardGoals";
+import { getTargetCaloriesKcal, withUpdatedMeasurements } from "../services/dashboardGoals";
 import "./auth/auth.css";
 import "./dashboard.css";
+
+const dashboardLinks = [
+  { id: "dashboard-main", labelKey: "dashboard.overview" },
+  { id: "calendar", labelKey: "calendar.navigation" },
+  { id: "weight-goal", labelKey: "dashboard.myGoal" },
+  { id: "upcoming-features", labelKey: "common.comingSoon" },
+];
 
 const futureFeatures = [
   { id: "meals", icon: "meals" },
@@ -50,7 +59,7 @@ function FutureFeatures() {
   );
 }
 
-function DashboardHeader({ userName, onLogout, isLoggingOut }) {
+function DashboardHeader({ userName, onLogout, isLoggingOut, activeView }) {
   const { t } = useTranslation();
   return (
     <header className="dashboard-header">
@@ -61,9 +70,11 @@ function DashboardHeader({ userName, onLogout, isLoggingOut }) {
           </span>
         </a>
         <nav className="dashboard-nav" aria-label={t("dashboard.navigation")}>
-          <a href="#dashboard-main" aria-current="page">{t("dashboard.overview")}</a>
-          <a href="#weight-goal">{t("dashboard.myGoal")}</a>
-          <a href="#upcoming-features">{t("common.comingSoon")}</a>
+          {dashboardLinks.map(({ id, labelKey }) => (
+            <a key={id} href={`#${id}`} aria-current={activeView === id ? "page" : undefined}>
+              {t(labelKey)}
+            </a>
+          ))}
         </nav>
         <div className="dashboard-account">
           <LanguageSwitcher />
@@ -88,18 +99,58 @@ function DashboardHeader({ userName, onLogout, isLoggingOut }) {
 
 export default function Dashboard({ user, onLogout, data = mockDashboardData }) {
   const { t, i18n } = useTranslation();
-  const [goal, setGoal] = useState(data.goal);
+  const [hash, setHash] = useState(() => globalThis.window?.location.hash ?? "");
+  const mainRef = useRef(null);
+  const activeView = dashboardLinks.find(({ id }) => hash === `#${id}`)?.id ?? "dashboard-main";
+  const [appliedWeightGoal, setWeightGoal] = useState(null);
+  const [appliedHeightCm, setHeightCm] = useState(null);
+  const savedHeightCm = appliedHeightCm ?? (data.isMock ? null : data.profile.heightCm);
+  const savedGoal = appliedWeightGoal?.goal ?? (data.isMock ? null : data.goal);
+  const calorieGoal = savedGoal ?? data.goal;
+  const profile = withUpdatedMeasurements(
+    data.profile,
+    appliedWeightGoal?.weightKg ?? data.profile.weightKg,
+    savedHeightCm ?? data.profile.heightCm,
+  );
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
-  const [today] = useState(() => new Date());
+  const [today, setToday] = useState(getCalendarToday);
   const userName = user?.displayName?.trim() || t("common.member");
-  const targetCaloriesKcal = getTargetCaloriesKcal(data.profile.maintenanceCaloriesKcal, goal.type, goal.strategy);
+  const targetCaloriesKcal = calorieGoal
+    ? getTargetCaloriesKcal(profile.maintenanceCaloriesKcal, calorieGoal.type, calorieGoal.strategy)
+    : profile.maintenanceCaloriesKcal;
   const dateLabel = new Intl.DateTimeFormat(getLocale(i18n.resolvedLanguage), {
-    day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul",
+    day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
   }).format(today);
-  const dateIso = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(today);
+  const dateIso = today.toISOString().slice(0, 10);
+
+  useEffect(() => watchCalendarDay((day) => {
+    setToday((previous) => previous.getTime() === day.getTime() ? previous : day);
+  }), []);
+
+  useEffect(() => {
+    function syncHash() {
+      setHash(window.location.hash);
+    }
+
+    window.addEventListener("hashchange", syncHash);
+    syncHash();
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (hash !== `#${activeView}`) return;
+
+    // The fragment target may have been hidden when the browser followed the link.
+    mainRef.current.focus({ preventScroll: true });
+    document.getElementById(activeView)?.scrollIntoView();
+  }, [hash, activeView]);
+
+  function skipToContent(event) {
+    event.preventDefault();
+    mainRef.current.focus();
+    mainRef.current.scrollIntoView();
+  }
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -114,52 +165,64 @@ export default function Dashboard({ user, onLogout, data = mockDashboardData }) 
 
   return (
     <div className="dashboard-page">
-      <a className="dashboard-skip-link" href="#dashboard-main">{t("dashboard.skip")}</a>
-      <DashboardHeader userName={userName} onLogout={handleLogout} isLoggingOut={isLoggingOut} />
-      <main id="dashboard-main" className="dashboard-main" tabIndex={-1}>
+      <a className="dashboard-skip-link" href="#dashboard-main" onClick={skipToContent}>{t("dashboard.skip")}</a>
+      <DashboardHeader userName={userName} onLogout={handleLogout} isLoggingOut={isLoggingOut} activeView={activeView} />
+      <main id="dashboard-main" className="dashboard-main" tabIndex={-1} ref={mainRef}>
         {logoutError && <div className="status-alert error" role="alert">{t(logoutError)}</div>}
-        <section className="dashboard-card dashboard-welcome" aria-labelledby="dashboard-welcome-title">
-          <div className="dashboard-welcome-content">
-            <div className="dashboard-eyebrow">{t("dashboard.eyebrow")}</div>
-            <h1 id="dashboard-welcome-title">
-              <Trans i18nKey="dashboard.greeting" values={{ name: userName }} components={{ user: <span /> }} />{" "}
-              <span className="welcome-wave" aria-hidden="true">☀</span>
-            </h1>
-            <p>
-              {t("dashboard.welcome")}<br />
-              {t("dashboard.subtitle")}
-            </p>
-            <time dateTime={dateIso} className="dashboard-date">
-              <DashboardIcon name="calendar" />{dateLabel}
-            </time>
-          </div>
-          <div className="dashboard-welcome-art" aria-hidden="true">
-            <div className="welcome-orbit welcome-orbit--outer" />
-            <div className="welcome-orbit welcome-orbit--inner" />
-            <div className="welcome-leaf"><DashboardIcon name="leaf" /></div>
-            <span className="welcome-art-dot welcome-art-dot--one" />
-            <span className="welcome-art-dot welcome-art-dot--two" />
-            <span className="welcome-art-caption">{t("dashboard.artCaption")}</span>
-          </div>
-        </section>
-        {data.isMock && (
-          <div className="dashboard-demo-notice" role="note">
-            <DashboardIcon name="info" />
-            <p>
-              <strong>{t("dashboard.mockTitle")}</strong>{" "}{t("dashboard.mockDescription")}
-            </p>
-            <span className="dashboard-demo-badge">{t("common.demo")}</span>
-          </div>
-        )}
-        <DailySummary dailySummary={data.dailySummary} targetCaloriesKcal={targetCaloriesKcal} />
-        <HealthMetrics profile={data.profile} targetCaloriesKcal={targetCaloriesKcal} />
-        <WeightGoal
-          profile={data.profile}
-          goal={goal}
-          isMock={data.isMock}
-          onApplyGoal={setGoal}
-        />
-        <FutureFeatures />
+        <div data-dashboard-view="dashboard-main" hidden={activeView !== "dashboard-main"}>
+          <section className="dashboard-card dashboard-welcome" aria-labelledby="dashboard-welcome-title">
+            <div className="dashboard-welcome-content">
+              <div className="dashboard-eyebrow">{t("dashboard.eyebrow")}</div>
+              <h1 id="dashboard-welcome-title">
+                <Trans i18nKey="dashboard.greeting" values={{ name: userName }} components={{ user: <span /> }} />{" "}
+                <span className="welcome-wave" aria-hidden="true">☀</span>
+              </h1>
+              <p>
+                {t("dashboard.welcome")}<br />
+                {t("dashboard.subtitle")}
+              </p>
+              <time dateTime={dateIso} className="dashboard-date">
+                <DashboardIcon name="calendar" />{dateLabel}
+              </time>
+            </div>
+            <div className="dashboard-welcome-art" aria-hidden="true">
+              <div className="welcome-orbit welcome-orbit--outer" />
+              <div className="welcome-orbit welcome-orbit--inner" />
+              <div className="welcome-leaf"><DashboardIcon name="leaf" /></div>
+              <span className="welcome-art-dot welcome-art-dot--one" />
+              <span className="welcome-art-dot welcome-art-dot--two" />
+              <span className="welcome-art-caption">{t("dashboard.artCaption")}</span>
+            </div>
+          </section>
+          {data.isMock && (
+            <div className="dashboard-demo-notice" role="note">
+              <DashboardIcon name="info" />
+              <p>
+                <strong>{t("dashboard.mockTitle")}</strong>{" "}{t("dashboard.mockDescription")}
+              </p>
+              <span className="dashboard-demo-badge">{t("common.demo")}</span>
+            </div>
+          )}
+          <DailySummary dailySummary={data.dailySummary} targetCaloriesKcal={targetCaloriesKcal} />
+          <HealthMetrics profile={profile} targetCaloriesKcal={targetCaloriesKcal} />
+        </div>
+        <div data-dashboard-view="calendar" hidden={activeView !== "calendar"}>
+          <DashboardCalendar today={today} onRefreshToday={() => setToday(getCalendarToday())} />
+        </div>
+        <div data-dashboard-view="weight-goal" hidden={activeView !== "weight-goal"}>
+          <WeightGoal
+            profile={profile}
+            goal={savedGoal}
+            isMock={data.isMock}
+            hasSavedWeights={!data.isMock || appliedWeightGoal !== null}
+            onApplyGoal={setWeightGoal}
+            savedHeightCm={savedHeightCm}
+            onApplyHeight={setHeightCm}
+          />
+        </div>
+        <div data-dashboard-view="upcoming-features" hidden={activeView !== "upcoming-features"}>
+          <FutureFeatures />
+        </div>
         <footer className="dashboard-footer">
           <span><DashboardIcon name="leaf" />{t("dashboard.footer")}</span>
           <p>{t("dashboard.disclaimer")}</p>

@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "test": "node --test tests/calendar.test.js tests/dashboardGoals.test.js tests/dashboardNavigation.test.js",
+    "test:requirements": "python3 tests/validate_requirements.py",
     "lint": "oxlint",
     "test:i18n": "node --test tests/i18n.test.js",
     "preview": "vite preview"

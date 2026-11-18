@@ -6,17 +6,20 @@ import { formatDashboardNumber } from "../services/dashboardGoals";
 export default function HealthMetrics({ profile, targetCaloriesKcal }) {
   const { t, i18n } = useTranslation();
   const formatNumber = (value, digits = 0) => formatDashboardNumber(value, digits, getLocale(i18n.resolvedLanguage));
-  // Localize the existing fixture label without changing its data contract or classifying measurements.
-  const classification = profile.bmiClassification === "Normal aralık"
-    ? t("metrics.normalRange")
-    : profile.bmiClassification || t("common.unavailable");
+  // Localize classification labels without changing the calculation service's data values.
+  const classificationKeys = {
+    "Düşük kilolu": "metrics.underweight", "Normal aralık": "metrics.normalRange",
+    "Fazla kilolu": "metrics.overweight", "Obezite aralığı": "metrics.obesityRange",
+  };
+  const classificationKey = classificationKeys[profile.bmiClassification];
+  const classification = classificationKey ? t(classificationKey) : profile.bmiClassification || t("common.unavailable");
   const metrics = [
     {
       label: t("metrics.bmi"),
       shortLabel: "BMI",
       value: formatNumber(profile.bmiKgPerM2, 1),
       unit: "kg/m²",
-      detail: `${formatNumber(profile.weightKg, 1)} kg · ${formatNumber(profile.heightCm)} cm`,
+      detail: `${formatNumber(profile.weightKg, 1)} kg · ${formatNumber(profile.heightCm, 1)} cm`,
       icon: "scale",
     },
     {

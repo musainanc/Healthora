@@ -74,7 +74,9 @@ export default {
     "loseWeight": "For weight loss, your target weight must be lower than your current weight.",
     "gainWeight": "For weight gain, your target weight must be higher than your current weight.",
     "maintainWeight": "To maintain weight, your target weight must match your current weight.",
-    "strategy": "Please select a valid strategy for your calorie target."
+    "strategy": "Please select a valid strategy for your calorie target.",
+    "currentWeightRange": "Enter a current weight between {{min}} and {{max}} kg.",
+    "targetWeightRange": "Enter a target weight between {{min}} and {{max}} kg."
   },
   "setup": {
     "title": "Firebase setup required",
@@ -95,7 +97,7 @@ export default {
     "subtitle": "Keep track of your daily balance and take small steps towards your goals.",
     "artCaption": "A more balanced you.",
     "mockTitle": "Preview with sample data.",
-    "mockDescription": "The health measurements and daily records are not yours. Goal changes apply only to this session.",
+    "mockDescription": "The health measurements and daily records are not yours. Height, weight and goal changes apply only to this session.",
     "futureTitle": "The next steps in your journey",
     "futureSubtitle": "More from Healthora is coming soon.",
     "growing": "Growing together",
@@ -143,7 +145,10 @@ export default {
     "bmr": "Basal metabolic rate",
     "bmrDetail": "Energy used at rest",
     "calorieTarget": "Daily calorie target",
-    "calorieDetail": "Your weight goal for this session"
+    "calorieDetail": "Your weight goal for this session",
+    "underweight": "Underweight",
+    "overweight": "Overweight",
+    "obesityRange": "Obesity range"
   },
   "goals": {
     "eyebrow": "YOUR OWN JOURNEY",
@@ -181,11 +186,44 @@ export default {
     "adjustment": "Strategy adjustment",
     "selectedGoal": "Selected goal",
     "selectedStrategy": "Strategy",
-    "disclaimer": "This preview is not personalized nutrition advice and does not provide medical diagnoses."
+    "disclaimer": "This preview is not personalized nutrition advice and does not provide medical diagnoses.",
+    "chooseGoal": "Please select your goal",
+    "currentPlaceholder": "Enter your current weight",
+    "targetPlaceholder": "Enter your target weight",
+    "targetFollowsCurrent": "When maintaining weight, the target follows your current weight.",
+    "applyMeasurements": "Apply Weight and Goal",
+    "measurementsSaved": "Your weight and goal were updated for this session. Changes will reset when you reload the page.",
+    "maintenanceSample": "{{value}} kcal · sample"
   },
   "welcome": {
     "title": "Start your healthier life with small steps",
     "subtitle": "See your health measurements and daily nutrition summary in one place with Healthora. Set your weight goal and plan your daily calorie target.",
     "createAccount": "Create Account"
+  },
+  "height": {
+    "label": "Height (cm)",
+    "placeholder": "Enter your height in cm",
+    "apply": "Apply Height",
+    "rangeError": "Enter a height between {{min}} and {{max}} cm.",
+    "sessionNote": "Your height applies only to this session and will reset when you reload the page.",
+    "applied": "Your height was updated for this session."
+  },
+  "calendar": {
+    "navigation": "Calendar",
+    "title": "Your health calendar",
+    "today": "Back to today",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "daySelection": "Day selection",
+    "legend": "Calendar markers",
+    "sampleRecord": "Sample record",
+    "todayLegend": "Today is underlined",
+    "selectedDay": "Selected day",
+    "summary": "Daily summary",
+    "sampleNotice": "Calendar records are sample data.",
+    "empty": "No records for this day.",
+    "recordDate": "{{date}}, sample record available",
+    "calories": "Calories",
+    "weight": "Weight"
   }
 };

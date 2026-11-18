@@ -113,7 +113,7 @@ test("Firebase errors use translated known messages or a safe generic fallback",
 });
 
 test("literal translation keys referenced by current screens exist in both languages", () => {
-  const files = ["App.jsx", "components/Dashboard.jsx", "components/DailySummary.jsx", "components/HealthMetrics.jsx", "components/WeightGoal.jsx", "components/LanguageSwitcher.jsx", "components/auth/Login.jsx", "components/auth/Register.jsx", "components/auth/Welcome.jsx", "components/auth/PasswordInput.jsx"];
+  const files = ["App.jsx", "components/Dashboard.jsx", "components/DailySummary.jsx", "components/HealthMetrics.jsx", "components/WeightGoal.jsx", "components/HeightForm.jsx", "components/DashboardCalendar.jsx", "components/LanguageSwitcher.jsx", "components/auth/Login.jsx", "components/auth/Register.jsx", "components/auth/Welcome.jsx", "components/auth/PasswordInput.jsx"];
   for (const file of files) {
     const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
     for (const [, key] of source.matchAll(/(?:\bt\(|i18nKey=)["']([\w.]+)["']/g)) {
@@ -121,6 +121,14 @@ test("literal translation keys referenced by current screens exist in both langu
       assert.ok(resources.en[key], `${file}: ${key}`);
     }
   }
+});
+
+test("calendar dates and measurement feedback are available in the active language", () => {
+  const english = i18n.getFixedT("en");
+  const turkish = i18n.getFixedT("tr");
+  assert.equal(english("calendar.recordDate", { date: "November 18, 2026" }), "November 18, 2026, sample record available");
+  assert.equal(turkish("validation.currentWeightRange", { min: 20, max: 500 }), "Mevcut kilo için 20–500 kg arasında bir değer girin.");
+  assert.equal(english("height.applied"), "Your height was updated for this session.");
 });
 
 test("welcome, display-name onboarding and password confirmation controls have bilingual messages", () => {

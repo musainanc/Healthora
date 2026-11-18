@@ -74,7 +74,9 @@ export default {
     "loseWeight": "Kilo vermek için hedef kilo mevcut kilodan düşük olmalıdır.",
     "gainWeight": "Kilo almak için hedef kilo mevcut kilodan yüksek olmalıdır.",
     "maintainWeight": "Kiloyu koruma hedefinde hedef kilo mevcut kiloyla aynı olmalıdır.",
-    "strategy": "Kalori hedefi için geçerli bir strateji seçin."
+    "strategy": "Kalori hedefi için geçerli bir strateji seçin.",
+    "currentWeightRange": "Mevcut kilo için {{min}}–{{max}} kg arasında bir değer girin.",
+    "targetWeightRange": "Hedef kilo için {{min}}–{{max}} kg arasında bir değer girin."
   },
   "setup": {
     "title": "Firebase yapılandırması gerekli",
@@ -95,7 +97,7 @@ export default {
     "subtitle": "Günlük dengeni takip et, hedeflerine küçük adımlarla yaklaş.",
     "artCaption": "Daha dengeli bir sen.",
     "mockTitle": "Örnek verilerle önizleme.",
-    "mockDescription": "Sağlık ölçümleri ve günlük kayıtlar sana ait değildir. Hedef değişiklikleri yalnızca bu oturumda uygulanır.",
+    "mockDescription": "Sağlık ölçümleri ve günlük kayıtlar sana ait değildir. Boy, kilo ve hedef değişiklikleri yalnızca bu oturumda uygulanır.",
     "futureTitle": "Yolculuğunun sıradaki adımları",
     "futureSubtitle": "Healthora ile daha fazlası yakında burada.",
     "growing": "Birlikte büyüyoruz",
@@ -143,7 +145,10 @@ export default {
     "bmr": "Bazal metabolizma",
     "bmrDetail": "Dinlenme durumundaki enerji",
     "calorieTarget": "Günlük kalori hedefi",
-    "calorieDetail": "Bu oturumdaki kilo hedefi"
+    "calorieDetail": "Bu oturumdaki kilo hedefi",
+    "underweight": "Düşük kilolu",
+    "overweight": "Fazla kilolu",
+    "obesityRange": "Obezite aralığı"
   },
   "goals": {
     "eyebrow": "SANA AİT BİR YOLCULUK",
@@ -181,11 +186,44 @@ export default {
     "adjustment": "Strateji farkı",
     "selectedGoal": "Seçilen hedef",
     "selectedStrategy": "Strateji",
-    "disclaimer": "Bu önizleme kişisel beslenme önerisi veya tıbbi teşhis değildir."
+    "disclaimer": "Bu önizleme kişisel beslenme önerisi veya tıbbi teşhis değildir.",
+    "chooseGoal": "Lütfen hedefinizi seçin",
+    "currentPlaceholder": "Mevcut kilonuzu girin",
+    "targetPlaceholder": "Hedef kilonuzu girin",
+    "targetFollowsCurrent": "Kiloyu koruma modunda hedef kilo, mevcut kiloyu izler.",
+    "applyMeasurements": "Kiloyu ve Hedefi Uygula",
+    "measurementsSaved": "Kilo ve hedef bu oturum için güncellendi. Sayfa yenilendiğinde değişiklikler sıfırlanır.",
+    "maintenanceSample": "{{value}} kcal · örnek"
   },
   "welcome": {
     "title": "Sağlıklı yaşamına küçük adımlarla başla",
     "subtitle": "Healthora ile sağlık ölçümlerini ve günlük beslenme özetini tek bir yerde gör. Kilo hedefini belirle ve günlük kalori hedefini planla.",
     "createAccount": "Hesap Oluştur"
+  },
+  "height": {
+    "label": "Boy (cm)",
+    "placeholder": "Boyunuzu cm cinsinden girin",
+    "apply": "Boyu Uygula",
+    "rangeError": "Boy için {{min}}–{{max}} cm arasında bir değer girin.",
+    "sessionNote": "Boy bilgisi bu oturum için geçerlidir. Sayfa yenilendiğinde sıfırlanır.",
+    "applied": "Boy bilgisi bu oturum için güncellendi."
+  },
+  "calendar": {
+    "navigation": "Takvim",
+    "title": "Sağlık takvimin",
+    "today": "Bugüne dön",
+    "previousMonth": "Önceki ay",
+    "nextMonth": "Sonraki ay",
+    "daySelection": "Gün seçimi",
+    "legend": "Takvim işaretleri",
+    "sampleRecord": "Örnek kayıt",
+    "todayLegend": "Altı çizili gün bugün",
+    "selectedDay": "Seçili gün",
+    "summary": "Günlük özet",
+    "sampleNotice": "Takvimdeki kayıtlar örnek veridir.",
+    "empty": "Bu güne ait kayıt bulunmuyor.",
+    "recordDate": "{{date}}, örnek kayıt var",
+    "calories": "Kalori",
+    "weight": "Kilo"
   }
 };
