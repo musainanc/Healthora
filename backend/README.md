@@ -1,0 +1,69 @@
+# Healthora Backend
+
+This Node.js and Express application is the Healthora API for CMPE 331. U1 provides server startup, a PostgreSQL connection pool, migration management, and two operational endpoints. Install Node.js 22 or newer before running the commands below.
+
+## Install and configure
+
+Run from the repository root in PowerShell.
+
+```powershell
+cd backend
+npm ci
+Copy-Item .env.example .env
+notepad .env
+```
+
+Set `PORT` and either `DATABASE_URL` or `PGHOST`, `PGDATABASE`, `PGUSER`, and `PGPASSWORD`. `PGPORT` defaults to `5432`. `HOST` defaults to `127.0.0.1`. Set `HOST=0.0.0.0` when a hosting environment must reach the process on a container interface. `CORS_ALLOWED_ORIGINS` is a comma-separated list of exact HTTP(S) origins. An empty list grants no browser origins cross-origin access. Process environment variables take precedence over the local `.env` file. Set `HEALTHORA_ENV_FILE` to load another file for a specific command.
+
+Use the PostgreSQL connection URI from Supabase Connect. Direct connections or the session pooler are suitable for this persistent server and the migration runner. Use `PGSSL_MODE=verify-full` for Supabase, which is also the default if omitted. If the server CA is outside Node's trust store, download the trusted CA from the provider and set `PGSSL_CA_FILE` to its PEM path. The backend enforces its TLS settings even when the URI includes `sslmode=require`. Set `PGSSL_MODE=disable` only for local PostgreSQL without TLS. Keep database credentials in backend runtime configuration. [Supabase connections](https://supabase.com/docs/guides/database/connecting-to-postgres) ? [node-postgres TLS](https://node-postgres.com/features/ssl)
+
+## Migrate a fresh environment
+
+Point `.env` at the intended test or development database. The original H1 migration expects a Supabase environment with `auth.jwt()` and the `anon`, `authenticated`, and `service_role` roles already available. Use a fresh Supabase project or local Supabase stack whose nine application tables have yet to be created.
+
+```powershell
+npm run migrate
+npm run migrate
+```
+
+The second run reports `No pending migrations.` The runner discovers only regular `*.sql` files directly under `database/migrations/`, sorts by filename, and records committed files in `healthora_internal.schema_migrations` with a SHA-256 checksum. Checksums normalize Windows and Unix line endings. Keep applied files immutable, use ascending filenames, and keep migration SQL compatible with execution inside a transaction. The runner owns the transaction and uses an advisory lock to serialize concurrent invocations. For new migrations, the target role needs permission to create or alter the required database objects and write the ledger. [H1 data model and migration directories](../docs/backend/DATA_MODEL.md#u1-migration)
+
+## Baseline the existing hosted Healthora project
+
+The existing hosted database already contains the H1 v2 schema. Confirm that the target is the intended project and its recorded Supabase transition completed. With the migration role configured, run the baseline before using the runner for future migrations.
+
+```powershell
+npm run migrate -- --baseline
+```
+
+Baseline records only `001_v2_nine_table_schema.sql`. It checks for the nine RLS-enabled tables, the active-plan and weight indexes, and the validated check-in ownership foreign key before writing the ledger. These checks detect missing baseline objects and do not constitute a full schema comparison. Baseline skips the application DDL and is safe to repeat. The runner uses its own ledger. Supabase migration history remains managed separately.
+
+## Start and verify
+
+```powershell
+npm test
+npm start
+```
+
+In another terminal, using the port configured in `.env`:
+
+```powershell
+curl.exe -i http://127.0.0.1:3000/api/v1/health
+curl.exe -i http://127.0.0.1:3000/api/v1/ready
+```
+
+Health returns HTTP 200 when Express responds. Readiness returns HTTP 200 when PostgreSQL answers `SELECT 1` and HTTP 503 with the shared error envelope on connection or query failure. Readiness covers connectivity and does not require the application tables. To exercise unavailable-DB behavior, start the server with an unused local PostgreSQL port and repeat the requests. Stop the server with Ctrl+C. Shutdown drains HTTP connections and closes the database pool.
+
+Run the isolated missing-environment check from `backend/`:
+
+```powershell
+npm test -- --test-name-pattern "startup fails"
+```
+
+It starts the backend with an empty environment and verifies a nonzero exit and messages naming `PORT` and the database settings. Request logs record status and duration. Error responses use the shared API envelope with public messages. [Shared API contract](../docs/backend/API_CONTRACT.md)
+
+## Supabase access and H2 handoff
+
+The browser should use Express as the application API. Disable the Supabase Data API if no approved consumer needs it. If another approved consumer requires it, restrict the exposed schemas and effective grants. Keep the H1 RLS policies enabled and keep `healthora_internal` outside exposed schemas. Verify browser roles cannot reach application data through a separate Data API path unless that access is explicitly intended. Keep the migration credentials separate from runtime credentials where possible and grant the runtime role only the database permissions required by its operations. [Supabase Data API security](https://supabase.com/docs/guides/api/securing-your-api)
+
+A Firebase token sent to Express does not automatically set a role or JWT claims on a direct `pg` connection. The PostgreSQL role's grants and RLS behavior still apply, and a role with `BYPASSRLS` can bypass row policies. H2 must verify Firebase ID tokens on the server, resolve the verified UID through `app_users.firebase_uid`, and apply the resolved application user ID to ownership checks and parameterized repository queries. U1 exposes only the public health and readiness probes.
