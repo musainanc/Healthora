@@ -12,6 +12,14 @@ Healthora is a health and wellness web application being developed by **Group 5 
 
 Restart the development server after changing `.env.local`. Login and registration require Firebase Authentication with the Email/Password provider enabled. Without configuration, the app displays setup instructions.
 
+## English and Turkish interface
+
+Use the **Türkçe / English** selector on the login, registration, setup or Dashboard screen. The app first uses a saved `healthora.language` preference, then the first supported browser language, and otherwise Turkish. Only this language preference is persisted by the localization layer; blocked browser storage does not prevent using the app. Switching language keeps the current session and form values.
+
+Translations live in `src/services/translations.tr.js` and `src/services/translations.en.js`; initialization and locale selection are in `src/services/i18n.js`. For a new screen, add the same meaningful key to both resources, then use `const { t } = useTranslation()` and `t("section.key")` in the component. Use interpolation for dynamic sentences. Store translation keys for errors and statuses, not already translated strings. Format displayed numbers/dates with `getLocale(i18n.resolvedLanguage)` while retaining raw numbers, ISO data dates, physical units and the existing time zone.
+
+Run `npm run test:i18n`, `npm run lint` and `npm run build` to check the translation resources and implementation. Localization covers the existing React app, including placeholders and accessible labels; independent mockups under `docs/analysis/UI mockup` and project documents are outside this change. The future assistant should receive the selected `tr`/`en` response language through its agreed integration contract; no assistant or backend endpoint is implemented here.
+
 ## Planned technology
 
 React frontend, Node.js/Express REST API, PostgreSQL and Firebase Authentication, with an LLM service and retrieval-augmented generation (RAG) for personalized wellness assistance.

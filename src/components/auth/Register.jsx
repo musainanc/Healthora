@@ -1,8 +1,12 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import LanguageSwitcher from "../LanguageSwitcher";
+import { getAuthErrorKey } from "../../services/authMessages";
 import "./auth.css";
 import { registerWithEmail } from "../../services/firebase";
 
 export default function Register({ onSwitchToLogin, onAuthSuccess }) {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -23,22 +27,21 @@ export default function Register({ onSwitchToLogin, onAuthSuccess }) {
     const trimmedEmail = email.trim();
 
     if (!trimmedEmail) {
-      formErrors.email = "E-posta adresi gereklidir.";
+      formErrors.email = "validation.emailRequired";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      formErrors.email = "Lütfen geçerli bir e-posta adresi girin.";
+      formErrors.email = "validation.emailInvalid";
     }
 
     if (!password) {
-      formErrors.password = "Şifre gereklidir.";
+      formErrors.password = "validation.passwordRequired";
     } else if (password.length < 8) {
-      formErrors.password = "Şifre en az 8 karakter uzunluğunda olmalıdır.";
+      formErrors.password = "validation.passwordLength";
     } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password)) {
-      formErrors.password =
-        "Şifre en az bir büyük harf, bir küçük harf ve bir rakam içermelidir.";
+      formErrors.password = "validation.passwordStrength";
     }
 
     if (password !== confirmPassword) {
-      formErrors.confirmPassword = "Şifreler eşleşmiyor.";
+      formErrors.confirmPassword = "validation.passwordMismatch";
     }
 
     setErrors(formErrors);
@@ -48,15 +51,12 @@ export default function Register({ onSwitchToLogin, onAuthSuccess }) {
 
     try {
       const userCredential = await registerWithEmail(trimmedEmail, password);
-      setStatus({ type: "success", message: "Hesabınız oluşturuldu." });
+      setStatus({ type: "success", messageKey: "auth.accountCreated" });
       onAuthSuccess?.(userCredential.user);
     } catch (error) {
       setStatus({
         type: "error",
-        message:
-          error.code === "auth/email-already-in-use"
-            ? "Bu e-posta adresi zaten kullanımda."
-            : "Hesap oluşturulamadı. Lütfen tekrar deneyin.",
+        messageKey: getAuthErrorKey(error.code, "auth.registerFailed"),
       });
     } finally {
       setIsLoading(false);
@@ -66,11 +66,12 @@ export default function Register({ onSwitchToLogin, onAuthSuccess }) {
   return (
     <div className="auth-page-container">
       <div className="auth-card">
+        <div className="auth-language-toolbar"><LanguageSwitcher /></div>
         <div className="auth-header">
           <div className="brand-badge">Healthora</div>
-          <h1 className="auth-title">Hesap Oluşturun</h1>
+          <h1 className="auth-title">{t("auth.registerTitle")}</h1>
           <p className="auth-subtitle">
-            Veriye dayalı sağlıklı yaşam yolculuğunuza adım atın
+            {t("auth.registerSubtitle")}
           </p>
         </div>
 
@@ -79,65 +80,69 @@ export default function Register({ onSwitchToLogin, onAuthSuccess }) {
             className={`status-alert ${status.type}`}
             role={status.type === "error" ? "alert" : "status"}
           >
-            {status.message}
+            {t(status.messageKey)}
           </div>
         )}
 
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <div className="form-group">
             <label className="form-label" htmlFor="register-email">
-              E-posta
+              {t("common.email")}
             </label>
             <input
               id="register-email"
               type="email"
               autoComplete="email"
               className={`form-input ${errors.email ? "has-error" : ""}`}
-              placeholder="adiniz@healthora.com"
+              placeholder={t("auth.registerEmailPlaceholder")}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               disabled={isLoading}
             />
             {errors.email && (
-              <span className="error-message">{errors.email}</span>
+              <span className="error-message">{t(errors.email)}</span>
             )}
           </div>
 
           <div className="form-group">
             <label className="form-label" htmlFor="register-password">
-              Şifre
+              {t("common.password")}
             </label>
             <input
               id="register-password"
               type={passwordInputType}
               autoComplete="new-password"
+              aria-describedby="register-password-hint"
               className={`form-input ${errors.password ? "has-error" : ""}`}
-              placeholder="En az 8 karakter (Büyük, küçük harf ve rakam)"
+              placeholder={t("auth.passwordPlaceholder")}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               disabled={isLoading}
             />
+            <span id="register-password-hint" className="auth-subtitle">
+              {t("auth.passwordHint")}
+            </span>
             {errors.password && (
-              <span className="error-message">{errors.password}</span>
+              <span className="error-message">{t(errors.password)}</span>
             )}
           </div>
 
           <div className="form-group">
             <label className="form-label" htmlFor="register-confirm">
-              Şifre Tekrarı
+              {t("auth.confirmPassword")}
             </label>
             <input
               id="register-confirm"
               type={passwordInputType}
               autoComplete="new-password"
               className={`form-input ${errors.confirmPassword ? "has-error" : ""}`}
-              placeholder="Şifrenizi tekrar girin"
+              placeholder={t("auth.confirmPlaceholder")}
               value={confirmPassword}
               onChange={(event) => setConfirmPassword(event.target.value)}
               disabled={isLoading}
             />
             {errors.confirmPassword && (
-              <span className="error-message">{errors.confirmPassword}</span>
+              <span className="error-message">{t(errors.confirmPassword)}</span>
             )}
           </div>
 
@@ -146,23 +151,23 @@ export default function Register({ onSwitchToLogin, onAuthSuccess }) {
             className="switch-btn"
             onClick={() => setShowPasswords((visible) => !visible)}
           >
-            {showPasswords ? "Şifreleri gizle" : "Şifreleri göster"}
+            {t(showPasswords ? "auth.hidePasswords" : "auth.showPasswords")}
           </button>
 
           <button type="submit" className="auth-submit-btn" disabled={isLoading}>
-            {isLoading ? "Hesap Oluşturuluyor..." : "Kayıt Ol"}
+            {t(isLoading ? "auth.registering" : "auth.register")}
           </button>
         </form>
 
         <div className="auth-footer">
-          Zaten hesabınız var mı?
+          {t("auth.haveAccount")}
           <button
             type="button"
             className="switch-btn"
             onClick={onSwitchToLogin}
             disabled={isLoading}
           >
-            Giriş Yapın
+            {t("auth.loginLink")}
           </button>
         </div>
       </div>

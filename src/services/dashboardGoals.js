@@ -1,13 +1,13 @@
 export const goalOptions = [
-  { value: "lose", label: "Kilo ver", description: "Daha düşük bir hedef", icon: "trend-down" },
-  { value: "maintain", label: "Kilomu koru", description: "Mevcut dengeni sürdür", icon: "balance" },
-  { value: "gain", label: "Kilo al", description: "Daha yüksek bir hedef", icon: "trend-up" },
+  { value: "lose", labelKey: "goals.lose.label", descriptionKey: "goals.lose.description", icon: "trend-down" },
+  { value: "maintain", labelKey: "goals.maintain.label", descriptionKey: "goals.maintain.description", icon: "balance" },
+  { value: "gain", labelKey: "goals.gain.label", descriptionKey: "goals.gain.description", icon: "trend-up" },
 ];
 
 // Demo configuration, not a personalized nutrition recommendation.
 export const strategyOptions = [
-  { value: "gradual", label: "Kademeli", adjustmentKcal: 200 },
-  { value: "steady", label: "Standart", adjustmentKcal: 300 },
+  { value: "gradual", labelKey: "goals.gradual", adjustmentKcal: 200 },
+  { value: "steady", labelKey: "goals.steady", adjustmentKcal: 300 },
 ];
 
 export function getTargetCaloriesKcal(maintenanceCaloriesKcal, goalType, strategy) {
@@ -25,28 +25,28 @@ export function getTargetCaloriesKcal(maintenanceCaloriesKcal, goalType, strateg
 
 export function validateWeightGoal(weightKg, targetWeightKg, goalType) {
   if (!Number.isFinite(weightKg) || weightKg <= 0) {
-    return "Hedef belirlemek için geçerli bir mevcut kilo gereklidir.";
+    return "validation.currentWeight";
   }
   if (!goalOptions.some((option) => option.value === goalType)) {
-    return "Lütfen bir kilo hedefi seçin.";
+    return "validation.goalType";
   }
   if (!Number.isFinite(targetWeightKg) || targetWeightKg <= 0) {
-    return "Lütfen sıfırdan büyük, geçerli bir hedef kilo girin.";
+    return "validation.targetWeight";
   }
   if (goalType === "lose" && targetWeightKg >= weightKg) {
-    return "Kilo vermek için hedef kilo mevcut kilodan düşük olmalıdır.";
+    return "validation.loseWeight";
   }
   if (goalType === "gain" && targetWeightKg <= weightKg) {
-    return "Kilo almak için hedef kilo mevcut kilodan yüksek olmalıdır.";
+    return "validation.gainWeight";
   }
   if (goalType === "maintain" && targetWeightKg !== weightKg) {
-    return "Kiloyu koruma hedefinde hedef kilo mevcut kiloyla aynı olmalıdır.";
+    return "validation.maintainWeight";
   }
   return "";
 }
 
-export function formatDashboardNumber(value, maximumFractionDigits = 0) {
+export function formatDashboardNumber(value, maximumFractionDigits = 0, locale = "tr-TR") {
   return Number.isFinite(value)
-    ? new Intl.NumberFormat("tr-TR", { maximumFractionDigits }).format(value)
+    ? new Intl.NumberFormat(locale, { maximumFractionDigits }).format(value)
     : "—";
 }

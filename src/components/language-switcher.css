@@ -1,0 +1,33 @@
+.language-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  color: #334155;
+  font-family: inherit;
+  font-size: 0.75rem;
+}
+
+.language-switcher label { font-weight: 600; }
+
+.language-switcher select {
+  max-width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  color: #065f46;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.language-switcher select:focus-visible {
+  outline: 3px solid rgba(5, 150, 105, 0.3);
+  outline-offset: 2px;
+}
+
+.auth-language-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1.25rem;
+}
