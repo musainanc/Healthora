@@ -1,0 +1,28 @@
+@startuml
+title BP-12 - Controlled approved knowledge ingestion
+actor "Authorized operator/job" as Job
+participant IngestionService as Ingest
+participant EmbeddingGateway as Embed
+participant KnowledgeIndexGateway as Index
+Job -> Ingest : publishApproved(source, version)
+Ingest -> Ingest : Verify approval, provenance and content; chunk passages
+alt Unapproved / invalid source
+ Ingest --> Job : Rejected; no publication
+else Approved
+ Ingest -> Embed : embed(passages)
+ alt Embedding failure
+  Embed --> Ingest : unavailable
+  Ingest --> Job : Failed; previous published corpus remains active
+ else Embedded
+  Embed --> Ingest : vectors + model version
+  Ingest -> Index : publishVersion(passages, embeddings, provenance)
+  alt Index failure
+   Index --> Ingest : discard staged version; old version remains active
+   Ingest --> Job : Failed; new corpus not advertised
+  else Atomic publication
+   Index --> Ingest : published corpus version
+   Ingest --> Job : Success; retrieval can use published version
+  end
+ end
+end
+@enduml
