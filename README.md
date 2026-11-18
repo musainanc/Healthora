@@ -18,6 +18,8 @@ React frontend, Node.js/Express REST API, PostgreSQL and Firebase Authentication
 
 ## Documentation
 
+[Scrum workflow and GitHub Projects](docs/SCRUM.md) · [Bilingual sprint backlog](docs/SCRUM_BACKLOG.md)
+
 | Document | Purpose |
 |---|---|
 | [Project charter](docs/CHARTER.md) | Objectives, scope, team responsibilities and delivery constraints |
