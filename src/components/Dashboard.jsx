@@ -101,7 +101,7 @@ export default function Dashboard({ user, onLogout, data = mockDashboardData }) 
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const [today] = useState(() => new Date());
-  const userName = user?.displayName?.trim() || user?.email?.split("@")[0] || "Healthora üyesi";
+  const userName = user?.displayName?.trim() || "Healthora üyesi";
   const targetCaloriesKcal = getTargetCaloriesKcal(data.profile.maintenanceCaloriesKcal, goal.type, goal.strategy);
   const dateLabel = new Intl.DateTimeFormat("tr-TR", {
     day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul",
