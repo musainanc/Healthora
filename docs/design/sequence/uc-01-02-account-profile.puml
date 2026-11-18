@@ -1,0 +1,88 @@
+@startuml
+header Protected requests: RestController invokes AuthMiddleware.authenticate; reject 401 before service execution.
+title UC-01 / UC-02 - Authenticate and update profile
+actor User
+participant "React client" as UI
+participant "Firebase Auth" as Firebase
+participant RestController as API
+participant ProfileService as Service
+participant AuthMiddleware as Auth
+participant IdentityGateway as Identity
+participant AccountService as Account
+participant PostgresRepository as Repo
+User -> UI : Register / sign in
+UI -> Firebase : createUser / signIn(email, password)
+alt Invalid credentials
+  Firebase --> UI : authentication error
+  UI --> User : Explain failure; protected UI denied
+else Authenticated
+  Firebase --> UI : session + ID token
+  UI -> API : Bootstrap application identity (Bearer token)
+  API -> Auth : authenticate(idToken)
+  Auth -> Identity : verify(idToken)
+  Identity --> Auth : verified identity
+  Auth -> Account : bootstrap(verified identity)
+  Account -> Repo : bootstrapUser(verified UID)
+  Repo --> Account : application userId
+  Account --> Auth : Principal
+  Auth --> API : Principal
+  API --> UI : authenticated application identity
+  UI --> User : Open profile setup after registration
+  User -> UI : Submit profile including weight
+  UI -> API : PUT /api/users/profile + token + version
+  API -> API : Verify token; derive Principal; validate input
+  alt Invalid input / missing authentication
+    API --> UI : 400 / 401; no write
+  else Valid
+    API -> Service : update(Principal, input, version)
+    Service -> Repo : BEGIN; update profile with version check
+    alt Version conflict / write failure
+      Repo --> Service : conflict / failure; ROLLBACK
+      Service --> API : 409 / 503
+      API --> UI : Error; no success confirmation
+    else Profile update accepted
+      Service -> Repo : Insert dated WeightMeasurement; COMMIT
+      Repo --> Service : saved profile + current weight
+      Service --> API : success
+      API --> UI : 200; refresh dependent views
+      UI --> User : Saved confirmation
+    end
+  end
+end
+note over UI,API
+  Firebase owns credentials. Proposed bootstrap is idempotent.
+  Existing FT-01 registration facade compatibility is discussed in report.
+  Token verification also applies to each protected profile request.
+end note
+== FT-01 compatibility registration facade ==
+User -> UI : Register using facade
+UI -> API : POST /api/auth/register (email, password)
+API -> Account : register(email, password)
+Account -> Identity : register(email, password)
+alt Invalid credentials / identity unavailable
+ Identity --> Account : safe error
+ Account --> API : validation / dependency error
+ API --> UI : 400 / 503; no application bootstrap
+else Identity created
+ Identity --> Account : verified UID + ID token
+ Account -> Repo : bootstrapUser(verified UID)
+ Repo --> Account : application userId
+ Account --> API : userId + token
+ API --> UI : 201; profile setup
+end
+== Logout ==
+User -> UI : Sign out
+UI -> Firebase : SDK signOut()
+alt Sign-out succeeds
+ Firebase --> UI : session ended
+ UI -> UI : Clear token, private caches, pending responses and chat context
+ UI --> User : Login screen; protected navigation denied
+else Sign-out fails
+ Firebase --> UI : error
+ UI --> User : Show error; allow retry
+end
+note over UI,API
+ Baseline logout ends this client session. Already issued tokens remain
+ valid until expiry; global revocation is a separate open policy.
+end note
+@enduml

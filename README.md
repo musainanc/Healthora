@@ -4,6 +4,14 @@ Healthora is a health and wellness web application being developed by **Group 5 
 
 **Current stage:** requirements and analysis. This repository contains project documentation, models and test specifications; a standalone interactive design mockup is available under docs/analysis/UI mockup. Frontend implementation is also ongoing on `feat/Homepage-ui`; this checkout does not contain a complete integrated application. The data models are drafts, with remaining gaps documented in the analysis report.
 
+## Run the frontend locally
+
+1. Run `npm.cmd install`.
+2. Copy `.env.example` to `.env.local` and fill in the Firebase web app configuration from Firebase Console > Project settings > General > Your apps. Ask the project owner for the existing project's configuration if needed.
+3. Run `npm.cmd run dev` and open the URL printed in the terminal.
+
+Restart the development server after changing `.env.local`. Login and registration require Firebase Authentication with the Email/Password provider enabled. Without configuration, the app displays setup instructions.
+
 ## Planned technology
 
 React frontend, Node.js/Express REST API, PostgreSQL and Firebase Authentication, with an LLM service and retrieval-augmented generation (RAG) for personalized wellness assistance.
@@ -20,6 +28,9 @@ React frontend, Node.js/Express REST API, PostgreSQL and Firebase Authentication
 | [UI mockup](docs/analysis/UI%20mockup/index.html) and [design handoff](docs/analysis/UI%20mockup/README.md) | Interactive frontend design: calendar, meals, progress, blood results, assistant and plans |
 | [Domain model](docs/analysis/data/domain-model.puml) and [E-R diagram](docs/analysis/data/er-diagram.puml) | Draft concepts and data relationships; see also [constraints and assumptions](docs/analysis/data/er-diagram-notes.md) |
 | [Test specifications](docs/test_specifications.md) | Planned functional and non-functional verification |
+| [Software Design Report](docs/design/software_design_report.md) and [design diagrams](docs/design/README.md) | Proposed component architecture, domain/service class models, sequences for all ten use cases and non-functional design decisions |
+
+[Rendered project diagrams](docs/diagrams.md) include PNG previews and SVG images.
 
 Use-case diagrams: [system overview](docs/healthora-use-cases.puml) and [assistant detail](docs/healthora-assistant-use-cases.puml). Project planning: [WBS](docs/healthora-wbs.puml), [PERT](docs/healthora-pert.puml) and [Gantt](docs/healthora-gantt.puml).
 

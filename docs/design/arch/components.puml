@@ -1,0 +1,92 @@
+@startuml
+title Healthora - Layered component architecture
+!pragma layout smetana
+left to right direction
+actor User
+component "React client" as UI
+cloud Firebase
+package "Express modular monolith" {
+component RestController
+component AuthMiddleware
+component AccountService
+component ProfileService
+component MetricsService
+component GoalService
+component NutritionService
+component ProgressService
+component BloodService
+component DietPlanService
+component AssistantService
+component ContextBuilder
+interface IUserRepository
+interface IUnitOfWork
+interface IdentityGateway
+interface RetrievalGateway
+interface LLMGateway
+component PostgresRepository
+component FirebaseAdapter
+component KnowledgeIndexAdapter
+component InferenceAdapter
+}
+database PostgreSQL
+database "Approved knowledge index" as Index
+cloud "Inference service" as Model
+component "Controlled ingestion job" as Job
+component IngestionService
+interface EmbeddingGateway
+interface KnowledgeIndexGateway
+component EmbeddingAdapter
+cloud "Embedding service" as Embed
+artifact "Approved corpus" as Corpus
+User --> UI
+UI --> Firebase : SDK register / login / logout
+UI --> RestController : HTTPS JSON + Bearer token
+RestController --> AuthMiddleware : protected calls
+AuthMiddleware --> IdentityGateway : verify
+AuthMiddleware --> AccountService : bootstrap verified UID
+RestController --> AccountService : registration facade / bootstrap
+AccountService --> IdentityGateway : register
+AccountService --> IUserRepository
+RestController --> ProfileService
+RestController --> MetricsService
+RestController --> GoalService
+RestController --> NutritionService
+RestController --> ProgressService
+RestController --> BloodService
+RestController --> DietPlanService
+RestController --> AssistantService
+ProfileService --> IUserRepository
+MetricsService --> IUserRepository
+GoalService --> IUserRepository
+NutritionService --> IUserRepository
+ProgressService --> IUserRepository
+BloodService --> IUserRepository
+DietPlanService --> IUserRepository
+ProfileService --> IUnitOfWork
+GoalService --> IUnitOfWork
+NutritionService --> IUnitOfWork
+DietPlanService --> IUnitOfWork
+GoalService --> MetricsService
+BloodService --> AssistantService : explainResult
+DietPlanService --> AssistantService : generatePlan
+AssistantService --> ContextBuilder
+ContextBuilder --> IUserRepository
+AssistantService --> RetrievalGateway
+AssistantService --> LLMGateway
+PostgresRepository ..|> IUserRepository
+PostgresRepository ..|> IUnitOfWork
+PostgresRepository --> PostgreSQL
+FirebaseAdapter ..|> IdentityGateway
+FirebaseAdapter --> Firebase
+KnowledgeIndexAdapter ..|> RetrievalGateway
+KnowledgeIndexAdapter ..|> KnowledgeIndexGateway
+KnowledgeIndexAdapter --> Index
+InferenceAdapter ..|> LLMGateway
+InferenceAdapter --> Model
+Corpus --> Job
+Job --> IngestionService
+IngestionService --> EmbeddingGateway
+IngestionService --> KnowledgeIndexGateway
+EmbeddingAdapter ..|> EmbeddingGateway
+EmbeddingAdapter --> Embed
+@enduml
