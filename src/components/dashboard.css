@@ -160,10 +160,14 @@
   max-width: 1232px;
   margin: auto;
   padding: 2rem;
+  --dashboard-section-gap: 1.75rem;
+  outline: none;
+}
+.dashboard-main,
+[data-dashboard-view="dashboard-main"]:not([hidden]) {
   display: flex;
   flex-direction: column;
-  gap: 1.75rem;
-  outline: none;
+  gap: var(--dashboard-section-gap);
 }
 .dashboard-main > section, .dashboard-main > div {
   min-width: 0;
@@ -495,6 +499,26 @@
 .weight-goal-section > .dashboard-section-heading {
   margin-bottom: 1.5rem;
 }
+.height-form {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--dashboard-border);
+}
+
+.height-form-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.height-form-fields .form-group {
+  flex: 0 1 18rem;
+  min-width: 0;
+  margin: 0;
+}
+
 .weight-goal-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
@@ -588,7 +612,7 @@
 }
 .goal-input-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   gap: 1rem;
 }
 .goal-input-wrapper {
@@ -843,13 +867,14 @@
   .dashboard-nav {
     order: 3;
     flex-basis: 100%;
-    gap: 1.75rem;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
     border-top: 1px solid var(--dashboard-border);
     padding-top: 0.45rem;
   }
   .dashboard-main {
     padding: 1.25rem;
-    gap: 1.5rem;
+    --dashboard-section-gap: 1.5rem;
   }
   .dashboard-welcome {
     padding: 1.75rem;

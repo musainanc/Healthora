@@ -8,7 +8,7 @@ export default function HealthMetrics({ profile, targetCaloriesKcal }) {
       shortLabel: "BMI",
       value: formatDashboardNumber(profile.bmiKgPerM2, 1),
       unit: "kg/m²",
-      detail: `${formatDashboardNumber(profile.weightKg, 1)} kg · ${formatDashboardNumber(profile.heightCm)} cm`,
+      detail: `${formatDashboardNumber(profile.weightKg, 1)} kg · ${formatDashboardNumber(profile.heightCm, 1)} cm`,
       icon: "scale",
     },
     {
