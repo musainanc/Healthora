@@ -3,8 +3,9 @@ from pathlib import Path
 import re
 from datetime import date
 from math import isclose
+from urllib.parse import unquote
 
-root = Path(__file__).parent
+root = Path(__file__).resolve().parent.parent
 report = (root/'docs/requirement_specification_report.md').read_text(encoding='utf-8')
 tests = (root/'tests/functional.test.js').read_text(encoding='utf-8')
 spec = (root/'docs/test_specifications.md').read_text(encoding='utf-8')
@@ -20,7 +21,7 @@ for text, pattern, prefix in [(tests,r"test\('(FT-\d{2}):",'FT'),(spec,r'^### (F
     assert re.findall(pattern,text,re.M) == [f'{prefix}-{i:02}' for i in range(1,11)]
 for link in re.findall(r'\]\(([^)]+)\)', report):
     if not link.startswith('http'):
-        assert (root/'docs'/link).exists(),link
+        assert (root/'docs'/unquote(link)).exists(),link
 
 rows = re.findall(r'^\| ([A-Z]) \| [^\n]+? \| (2026-\d{2}-\d{2}) \| (2026-\d{2}-\d{2}) \| (\d+) \| ([^\n]+?) \|$',report,re.M)
 assert len(rows)==19
