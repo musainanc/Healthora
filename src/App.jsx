@@ -1,59 +1,90 @@
 import { useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import LanguageSwitcher from "./components/LanguageSwitcher";
 import Login from "./components/auth/Login";
 import Register from "./components/auth/Register";
+import Welcome from "./components/auth/Welcome";
 import Dashboard from "./components/Dashboard";
 import { auth, firebaseSetupError, missingFirebaseConfig, logoutUser, onAuthStateChanged } from "./services/firebase";
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState("login");
-  const [authenticatedUser, setAuthenticatedUser] = useState(null);
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const { t } = useTranslation();
+  const [activeScreen, setActiveScreen] = useState("welcome");
+  const [session, setSession] = useState(undefined);
 
   useEffect(() => {
     if (!auth) return;
     return onAuthStateChanged(auth, (user) => {
-      setAuthenticatedUser(user);
-      setIsCheckingAuth(false);
+      setSession(user ? { user, displayName: user.displayName?.trim() } : null);
     });
   }, []);
 
   const handleLogout = async () => {
     await logoutUser();
-    setActiveTab("login");
+    setActiveScreen("login");
   };
 
-  if (!auth) {
+  const handleProfileSaved = (user) => {
+    setSession((current) => current?.user.uid === user.uid
+      ? { user, displayName: user.displayName?.trim() }
+      : current);
+  };
+
+  if (auth && session === undefined) {
     return (
       <div className="auth-page-container">
         <main className="auth-card">
-          <div className="brand-badge">Healthora</div>
-          <h1 className="auth-title">Firebase setup required</h1>
-          <p>Copy <code>.env.example</code> to <code>.env.local</code> in the project folder and fill in your Firebase web app configuration.</p>
-          {missingFirebaseConfig.length > 0 && (
-            <p role="alert">Missing configuration: {missingFirebaseConfig.join(", ")}</p>
-          )}
-          {firebaseSetupError && <p role="alert">{firebaseSetupError}</p>}
-          <p>Restart the development server after saving: <code>npm.cmd run dev</code>.</p>
+          <div className="auth-language-toolbar"><LanguageSwitcher /></div>
+          <p role="status">{t("auth.checkingSession")}</p>
         </main>
       </div>
     );
   }
 
-  if (isCheckingAuth) {
-    return <p role="status">Oturum kontrol ediliyor…</p>;
+  if (session?.displayName) {
+    return <Dashboard user={session.user} onLogout={handleLogout} />;
   }
 
-  if (authenticatedUser) {
-    return <Dashboard user={authenticatedUser} onLogout={handleLogout} />;
+  if (!session && activeScreen === "welcome") {
+    return (
+      <Welcome
+        onLogin={() => setActiveScreen("login")}
+        onRegister={() => setActiveScreen("register")}
+      />
+    );
   }
 
-  return (
-    <div>
-      {activeTab === "login" ? (
-        <Login onSwitchToRegister={() => setActiveTab("register")} />
-      ) : (
-        <Register onSwitchToLogin={() => setActiveTab("login")} />
-      )}
-    </div>
-  );
+  if (!auth) {
+    return (
+      <div className="auth-page-container">
+        <main className="auth-card">
+          <div className="auth-language-toolbar"><LanguageSwitcher /></div>
+          <div className="brand-badge">Healthora</div>
+          <h1 className="auth-title">{t("setup.title")}</h1>
+          <p><Trans i18nKey="setup.instructions" components={{ example: <code />, local: <code /> }} /></p>
+          {missingFirebaseConfig.length > 0 && (
+            <p role="alert">{t("setup.missing", { fields: missingFirebaseConfig.join(", ") })}</p>
+          )}
+          {firebaseSetupError && <p role="alert">{t("setup.invalid")}</p>}
+          <p><Trans i18nKey="setup.restart" components={{ command: <code /> }} /></p>
+          <button type="button" className="switch-btn" onClick={() => setActiveScreen("welcome")}>
+            {t("common.backHome")}
+          </button>
+        </main>
+      </div>
+    );
+  }
+
+  if (session || activeScreen === "register") {
+    return (
+      <Register
+        user={session?.user}
+        onSwitchToLogin={() => setActiveScreen("login")}
+        onAuthSuccess={handleProfileSaved}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
+  return <Login onSwitchToRegister={() => setActiveScreen("register")} />;
 }
