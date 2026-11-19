@@ -1,146 +1,404 @@
 /**
- * Healthora - Requirements Functional Tests
- * Note: These tests are authored as part of the TDD requirement specification phase.
- * They require the implementation-backed Jest harness in docs/test_specifications.md.
- * No backend or test runner is supplied in this requirements-only repository.
+ * Revision 2 acceptance scenarios. See docs/diagrams/test_specifications.md
+ * for the implementation-backed harness and provisional endpoint bindings.
  */
 
-describe('Healthora Functional Test Suite (TDD - Specifications)', () => {
-  beforeEach(async () => {
-    if (!global.apiClient || !global.requirementsHarness) {
-      throw new Error('Configure the implementation-backed requirements harness described in docs/test_specifications.md');
+const localToday = '2026-11-19';
+const localYesterday = '2026-11-18';
+const testClock = '2026-11-18T21:30:00Z';
+const dateZone = 'Europe/Istanbul';
+const profile = {
+  birthDate: '2001-11-19',
+  heightCm: 180,
+  sexForCalculation: 'male',
+  activityLevel: 'moderately_active',
+  dietaryPreferences: { exclusions: ['peanuts'] },
+};
+const metrics = { bmi: 24.69, bmiCategory: 'Normal', bmrKcalPerDay: 1805 };
+const activeGoal = { goalType: 'weight_loss', targetWeightKg: 75 };
+const cycleDays = Array.from({ length: 21 }, (_, index) => index + 1);
+
+const routes = {
+  bootstrap: '/api/v1/auth/bootstrap',
+  profile: '/api/v1/profile',
+  metrics: '/api/v1/metrics',
+  weightGoal: '/api/v1/profile/weight-goal',
+  weights: '/api/v1/weights',
+  checkIn: '/api/v1/nutrition/check-ins',
+  progress: '/api/v1/progress',
+  proposal: '/api/v1/nutrition/plans/proposals',
+  plans: '/api/v1/nutrition/plans',
+  activate: '/api/v1/nutrition/plans/:planId/activate',
+  calendar: '/api/v1/nutrition/calendar',
+  pdf: '/api/v1/ai/conversations/:conversationId/pdf',
+  messages: '/api/v1/ai/conversations/:conversationId/messages',
+};
+
+let api;
+let harness;
+let fixtures;
+
+beforeEach(async () => {
+  api = globalThis.apiClient;
+  harness = globalThis.requirementsHarness;
+  if (!api || !harness) {
+    throw new Error('Configure the implementation-backed harness in docs/diagrams/test_specifications.md');
+  }
+  const id = expect.getState().currentTestName.match(/FT-\d{2}/)[0];
+  fixtures = await harness.resetAndSeed(id, { now: testClock, timeZone: dateZone });
+});
+
+describe('Healthora Revision 2 functional requirements', () => {
+  // US-01 / UC-01
+  test('FT-01: Account & Authentication', async () => {
+    const registered = await harness.firebase.register(fixtures.credentials);
+    expect(registered.idToken).toEqual(expect.any(String));
+
+    const initial = await api.post(routes.bootstrap, {}, { idToken: registered.idToken });
+    expect([200, 201]).toContain(initial.status);
+    expect(initial.body.userId).toMatch(/^\d+$/);
+    expect(await harness.readAppUsers(registered.uid)).toEqual([
+      expect.objectContaining({ id: initial.body.userId, firebaseUid: registered.uid }),
+    ]);
+
+    await harness.firebase.signOut();
+    const loggedIn = await harness.firebase.signIn(fixtures.credentials);
+    expect(loggedIn.uid).toBe(registered.uid);
+    const restored = await api.post(routes.bootstrap, {}, { idToken: loggedIn.idToken });
+    expect(restored.status).toBe(200);
+    expect(restored.body.userId).toBe(initial.body.userId);
+
+    const protectedRequest = await api.get(routes.profile, { idToken: loggedIn.idToken });
+    expect(protectedRequest.status).toBe(200);
+    await harness.firebase.signOut();
+    expect(await harness.firebase.currentSession()).toBeNull();
+    for (const idToken of [null, 'invalid-firebase-token']) {
+      const rejected = await api.get(routes.profile, { idToken });
+      expect(rejected.status).toBe(401);
     }
-    await global.requirementsHarness.resetAndSeed(expect.getState().currentTestName.match(/FT-\d{2}/)[0]);
+    expect(await harness.readAppUsers(registered.uid)).toHaveLength(1);
   });
 
-  // FT-01 (US-01)
-  test('FT-01: Should register a new user successfully with valid credentials', async () => {
-    const payload = { email: 'testuser@healthora.com', password: 'SecurePass123!' };
-    
-    // Exercise the real registration endpoint through the configured client.
-    const response = await global.apiClient?.post('/api/auth/register', payload);
-    
-    expect(response?.status).toBe(201);
-    expect(response?.body).toHaveProperty('userId');
-    expect(response?.body).toHaveProperty('token');
+  // US-02 / UC-02
+  test('FT-02: Health Profile', async () => {
+    const absent = await api.get(routes.profile);
+    expect(absent.status).toBe(200);
+    expect(absent.body).toMatchObject({ profile: null, onboardingComplete: false });
+    expect(await harness.readProfile()).toBeNull();
+
+    const { dietaryPreferences, activityLevel, ...partialProfile } = profile;
+    const created = await api.put(routes.profile, partialProfile);
+    expect([200, 201]).toContain(created.status);
+    expect(await harness.readProfile()).toMatchObject({
+      ...partialProfile,
+      activityLevel: null,
+      dietaryPreferences: null,
+    });
+
+    const updated = await api.put(routes.profile, { ...profile, heightCm: 181 });
+    expect(updated.status).toBe(200);
+    const reloaded = await api.get(routes.profile);
+    expect(reloaded.status).toBe(200);
+    expect(reloaded.body.profile).toMatchObject({ ...profile, heightCm: 181 });
+    expect(await harness.readProfile()).toMatchObject({ ...profile, heightCm: 181 });
   });
 
-  // FT-02 (US-02)
-  test('FT-02: Should update user physical profile attributes', async () => {
-    const profileUpdate = {
-      age: 25,
-      heightCm: 180,
-      weightKg: 75,
-      gender: 'male',
-      activityLevel: 'moderately_active'
+  // US-03 / UC-03
+  test('FT-03: Metabolic Metrics', async () => {
+    const incomplete = await api.get(routes.metrics);
+    expect(incomplete.status).toBe(200);
+    expect(incomplete.body).toMatchObject({ bmi: null, bmrKcalPerDay: null });
+
+    const updated = await api.put(routes.profile, profile);
+    expect(updated.status).toBe(200);
+    const current = await api.get(routes.metrics);
+    expect(current.status).toBe(200);
+    expect(current.body.bmi).toBeCloseTo(metrics.bmi, 2);
+    expect(current.body.bmiCategory).toBe(metrics.bmiCategory);
+    expect(current.body.bmrKcalPerDay).toBe(metrics.bmrKcalPerDay);
+
+    const nextWeight = { weightKg: 81, measuredAt: testClock };
+    const measurement = await api.post(routes.weights, nextWeight);
+    expect(measurement.status).toBe(201);
+    const recalculated = await api.get(routes.metrics);
+    expect(recalculated.status).toBe(200);
+    expect(recalculated.body.bmi).toBeCloseTo(25, 2);
+    expect(recalculated.body.bmrKcalPerDay).toBe(1815);
+  });
+
+  // US-04 / UC-04
+  test('FT-04: Weight Goal', async () => {
+    const setGoal = await api.put(routes.weightGoal, activeGoal);
+    expect(setGoal.status).toBe(200);
+    const initialGoal = await harness.readProfile();
+    expect(initialGoal).toMatchObject({ ...activeGoal, goalStartWeightKg: 80 });
+    expect(Date.parse(initialGoal.goalStartedAt)).toBe(Date.parse(testClock));
+
+    const newerWeight = await api.post(routes.weights, { weightKg: 79.8, measuredAt: testClock });
+    expect(newerWeight.status).toBe(201);
+
+    const updateTime = '2026-11-18T21:35:00Z';
+    await harness.setClock(updateTime);
+    const changedGoal = { goalType: 'maintenance', targetWeightKg: 80 };
+    const changed = await api.put(routes.weightGoal, changedGoal);
+    expect(changed.status).toBe(200);
+    const storedGoal = await harness.readProfile();
+    expect(storedGoal).toMatchObject({ ...changedGoal, goalStartWeightKg: 79.8 });
+    expect(Date.parse(storedGoal.goalStartedAt)).toBe(Date.parse(updateTime));
+
+    const routineTime = '2026-11-18T21:40:00Z';
+    await harness.setClock(routineTime);
+    const measured = await api.post(routes.weights, { weightKg: 79.5, measuredAt: routineTime });
+    expect(measured.status).toBe(201);
+    expect(await harness.readProfile()).toMatchObject({
+      ...changedGoal,
+      goalStartedAt: storedGoal.goalStartedAt,
+      goalStartWeightKg: storedGoal.goalStartWeightKg,
+    });
+  });
+
+  // US-05 / UC-05
+  test('FT-05: Weight History, Daily Adherence Check-in & Dynamic Streak', async () => {
+    const measurements = [
+      { weightKg: 80, measuredAt: '2026-11-18T21:05:00Z' },
+      { weightKg: 79.8, measuredAt: '2026-11-18T21:20:00Z' },
+    ];
+    for (const measurement of [...measurements].reverse()) {
+      const recorded = await api.post(routes.weights, measurement);
+      expect(recorded.status).toBe(201);
+    }
+    const weights = await api.get(routes.weights);
+    expect(weights.status).toBe(200);
+    expect(weights.body.measurements.map(({ weightKg, measuredAt }) => [weightKg, Date.parse(measuredAt)]))
+      .toEqual(measurements.map(({ weightKg, measuredAt }) => [weightKg, Date.parse(measuredAt)]));
+
+    const unanswered = await api.get(routes.progress);
+    expect(unanswered.status).toBe(200);
+    expect(unanswered.body).toMatchObject({
+      checkDate: localToday, todayStatus: 'unanswered', streakCount: 2,
+    });
+    const before = await harness.readCheckIns();
+    expect(before.map(({ checkDate, planId, followedPlan }) => [checkDate, planId, followedPlan]))
+      .toEqual([
+        ['2026-11-17', fixtures.archivedPlanId, true],
+        [localYesterday, fixtures.activePlanId, true],
+      ]);
+
+    const previousDay = await api.put(routes.checkIn, { checkDate: localYesterday, followedPlan: false });
+    expect(previousDay.status).toBe(422);
+
+    for (const [followedPlan, streakCount] of [[true, 3], [false, 0]]) {
+      const saved = await api.put(routes.checkIn, { checkDate: localToday, followedPlan });
+      expect([200, 201]).toContain(saved.status);
+      const checkIns = await harness.readCheckIns();
+      expect(checkIns.slice(0, -1)).toEqual(before);
+      expect(checkIns.filter(({ checkDate }) => checkDate === localToday)).toEqual([
+        expect.objectContaining({ planId: fixtures.activePlanId, planDayNumber: 2, followedPlan }),
+      ]);
+      const progress = await api.get(routes.progress);
+      expect(progress.status).toBe(200);
+      expect(progress.body).toMatchObject({
+        checkDate: localToday,
+        todayStatus: followedPlan ? 'yes' : 'no',
+        streakCount,
+      });
+    }
+  });
+
+  // US-06 / UC-06
+  test('FT-06: 21-Day Cyclic Diet Plan Generation & Management', async () => {
+    const existing = await harness.readPlans();
+    await harness.ai.setNextResult('invalidPlan');
+    const invalid = await api.post(routes.proposal, {});
+    expect(invalid.status).toBe(502);
+    expect(await harness.readPlans()).toEqual(existing);
+
+    const preview = await api.post(routes.proposal, {});
+    expect(preview.status).toBe(200);
+    const { proposal } = preview.body;
+    expect(proposal.repeatMode).toBe('cycle_21');
+    expect(proposal.days.map(({ dayNumber }) => dayNumber)).toEqual(cycleDays);
+    for (const day of proposal.days) {
+      expect(day.meals.length).toBeGreaterThan(0);
+    }
+    const missingNutrients = { calories: null, proteinG: null, carbsG: null, fatG: null };
+    expect(proposal.days[0].meals[0]).toMatchObject(missingNutrients);
+    const generationContext = {
+      bmrKcalPerDay: metrics.bmrKcalPerDay,
+      activityLevel: profile.activityLevel,
+      dietaryPreferences: profile.dietaryPreferences,
+      goal: activeGoal,
     };
+    expect((await harness.ai.lastInvocation()).context).toMatchObject(generationContext);
+    expect(await harness.readPlans()).toEqual(existing);
 
-    const response = await global.apiClient?.put('/api/users/profile', profileUpdate);
-    expect(response?.status).toBe(200);
-    expect(response?.body).toMatchObject(profileUpdate);
+    const newerWeight = await api.post(routes.weights, { weightKg: 81, measuredAt: testClock });
+    expect(newerWeight.status).toBe(201);
+    const current = await api.get(routes.metrics);
+    expect(current.status).toBe(200);
+    expect(current.body.bmrKcalPerDay).toBe(1815);
+
+    const approved = { proposal, clientRequestId: 'ft-06-save-01' };
+    await harness.failNextPlanWrite('save');
+    const failedSave = await api.post(routes.plans, approved);
+    expect(failedSave.status).toBeGreaterThanOrEqual(500);
+    expect(await harness.readPlans()).toEqual(existing);
+
+    const saved = await api.post(routes.plans, approved);
+    expect(saved.status).toBe(201);
+    const { planId } = saved.body;
+    expect(planId).toMatch(/^\d+$/);
+    const plansAfterSave = await harness.readPlans();
+    const stored = plansAfterSave.find(({ id }) => id === planId);
+    expect(stored).toMatchObject({
+      status: 'saved',
+      repeatMode: 'cycle_21',
+      clientRequestId: approved.clientRequestId,
+      generationContext,
+      days: proposal.days,
+    });
+    expect(stored.days[0].meals[0]).toMatchObject(missingNutrients);
+    expect(plansAfterSave).toHaveLength(existing.length + 1);
+    const retry = await api.post(routes.plans, approved);
+    expect([200, 201]).toContain(retry.status);
+    expect(retry.body.planId).toBe(planId);
+    expect(await harness.readPlans()).toEqual(plansAfterSave);
+
+    const activation = routes.activate.replace(':planId', planId);
+    await harness.failNextPlanWrite('activate');
+    const failedActivation = await api.post(activation, {});
+    expect(failedActivation.status).toBeGreaterThanOrEqual(500);
+    expect(await harness.readPlans()).toEqual(plansAfterSave);
+
+    const history = await harness.readCheckIns();
+    const activated = await api.post(activation, {});
+    expect(activated.status).toBe(200);
+    const plansAfterActivation = await harness.readPlans();
+    expect(plansAfterActivation.filter(({ status }) => status === 'active')).toEqual([
+      expect.objectContaining({ id: planId, startDate: localToday, activeFrom: localToday }),
+    ]);
+    expect(plansAfterActivation).toContainEqual(expect.objectContaining({
+      id: fixtures.activePlanId, status: 'archived', activeUntil: localToday,
+    }));
+    expect(await harness.readCheckIns()).toEqual(history);
+
+    for (const followedPlan of [true, false]) {
+      const checkIn = await api.put(routes.checkIn, { checkDate: localToday, followedPlan });
+      expect([200, 201]).toContain(checkIn.status);
+      const checkIns = await harness.readCheckIns();
+      const alternative = routes.activate.replace(':planId', fixtures.otherSavedPlanId);
+      const blocked = await api.post(alternative, {});
+      expect(blocked.status).toBe(409);
+      expect(await harness.readPlans()).toEqual(plansAfterActivation);
+      expect(await harness.readCheckIns()).toEqual(checkIns);
+    }
   });
 
-  // FT-03 (US-03)
-  test('FT-03: Should correctly compute BMI and BMR based on physical metrics', () => {
-    // Expected calculation logic test:
-    // BMI = weight (kg) / (height (m) ^ 2) -> 80 / (1.80 * 1.80) = 24.69
-    const metricsService = global.requirementsHarness.metricsService;
-
-    const bmi = metricsService.calculateBMI(80, 180);
-    expect(bmi).toBeCloseTo(24.69, 2);
-    expect(metricsService.calculateBMR(80, 180, 25, 'male')).toBe(1805);
-    expect(metricsService.classifyBMI(bmi)).toBe('Normal');
+  // US-07 / UC-07
+  test('FT-07: Cyclic Diet Calendar', async () => {
+    const cases = [
+      ['2026-10-01', 1, fixtures.dayOneMeals],
+      ['2026-10-21', 21, fixtures.dayTwentyOneMeals],
+      ['2026-10-22', 1, fixtures.dayOneMeals],
+    ];
+    for (const [date, dayNumber, meals] of cases) {
+      const result = await api.get(routes.calendar, { query: { date } });
+      expect(result.status).toBe(200);
+      expect(result.body).toMatchObject({ planId: fixtures.archivedPlanId, dayNumber });
+      expect(result.body.meals).toEqual(meals);
+    }
+    const replacement = await api.get(routes.calendar, { query: { date: '2026-10-23' } });
+    expect(replacement.status).toBe(200);
+    expect(replacement.body).toMatchObject({ planId: fixtures.activePlanId, dayNumber: 1 });
   });
 
-  // FT-04 (US-04)
-  test('FT-04: Should adjust daily calorie target according to selected weight goal', () => {
-    const calorieCalculator = global.requirementsHarness.calorieCalculator;
+  // US-08 / UC-08
+  test('FT-08: Transient Blood-Test PDF Interpretation', async () => {
+    const route = routes.pdf.replace(':conversationId', fixtures.conversationId);
+    const before = await harness.readMessages(fixtures.conversationId);
+    const response = await api.post(route, { pdf: fixtures.syntheticPdf }, { multipart: true });
+    expect(response.status).toBe(200);
+    // The controlled provider supplies this educational text and disclaimer.
+    const { explanation, disclaimer } = response.body;
+    expect(explanation).toBe(fixtures.educationalExplanation);
+    expect(disclaimer).toMatch(/does not replace professional medical advice/i);
+    const messages = await harness.readMessages(fixtures.conversationId);
+    expect(messages.slice(0, -1)).toEqual(before);
+    expect(messages).toHaveLength(before.length + 1);
+    expect(messages.at(-1)).toMatchObject({
+      role: 'assistant', conversationId: fixtures.conversationId,
+    });
+    const storedExplanation = messages.at(-1).content;
+    const normalizeText = (text) => text.trim().replace(/\s+/g, ' ');
+    expect(normalizeText(storedExplanation)).toBe(normalizeText([explanation, disclaimer].join(' ')));
+    expect(storedExplanation).not.toContain(fixtures.extractionMarker);
+    expect(await harness.readPdfProcessing()).toMatchObject({
+      extractedTextObserved: true,
+      backend: { pdfCopies: 0, extractedTextCopies: 0 },
+      upstream: { pdfCopies: 0, extractedTextCopies: 0 },
+    });
 
-    // FT-04 fixture: mild loss adjustment of -300 kcal/day
-    const targetCalories = calorieCalculator.calculateTarget(2400, 'weight_loss_mild');
-    expect(targetCalories).toBe(2100);
+    await harness.ai.setNextResult('unavailable');
+    const failure = await api.post(route, { pdf: fixtures.syntheticPdf }, { multipart: true });
+    expect(failure.status).toBe(502);
+    expect(await harness.readMessages(fixtures.conversationId)).toEqual(messages);
+    expect(await harness.readPdfProcessing()).toMatchObject({
+      extractedTextObserved: true,
+      backend: { pdfCopies: 0, extractedTextCopies: 0 },
+      upstream: { pdfCopies: 0, extractedTextCopies: 0 },
+    });
   });
 
-  // FT-05 (US-05)
-  test('FT-05: Should increment active tracking streak on daily log submission', async () => {
-    const response = await global.apiClient?.post('/api/progress/log-weight', { weightKg: 77.5, date: '2026-10-02' });
-    expect(response?.status).toBe(200);
-    expect(response?.body?.streakCount).toBe(5);
-    expect(response?.body?.lastLogDate).toBe('2026-10-02');
-  });
+  // US-09 / UC-09
+  test('FT-09: Conversational Wellness & Nutrition Assistant', async () => {
+    const route = routes.messages.replace(':conversationId', fixtures.conversationId);
+    const before = await harness.readMessages(fixtures.conversationId);
+    const message = { message: 'Suggest an afternoon snack', requestId: 'ft-09-chat-01' };
+    const sent = await api.post(route, message);
+    expect(sent.status).toBe(200);
+    expect(sent.body.reply.trim().length).toBeGreaterThan(0);
+    const invocation = await harness.ai.lastInvocation();
+    expect(invocation.context).toMatchObject({
+      profile,
+      metrics: { bmrKcalPerDay: metrics.bmrKcalPerDay },
+      goal: activeGoal,
+      activePlan: {
+        planId: fixtures.activePlanId,
+        repeatMode: 'cycle_21',
+        currentDay: { meals: expect.arrayContaining([expect.objectContaining({ title: fixtures.activePlanMealTitle })]) },
+      },
+      history: expect.arrayContaining([expect.objectContaining({ content: before.at(-1).content })]),
+    });
+    expect(invocation.context.metrics.bmi).toBeCloseTo(metrics.bmi, 2);
 
-  // FT-06 (US-06)
-  test('FT-06: Should log meal item and calculate remaining daily calories', async () => {
-    const mealPayload = {
-      mealType: 'lunch',
-      name: 'Oatmeal & Milk',
-      date: '2026-10-02',
-      quantity: 1,
-      portionUnit: 'serving',
-      calories: 450,
-      protein: 12,
-      carbs: 60,
-      fat: 6
-    };
+    const history = await harness.readMessages(fixtures.conversationId);
+    expect(history.slice(0, -2)).toEqual(before);
+    const [userMessage, reply] = history.slice(-2);
+    expect(userMessage).toMatchObject({
+      role: 'user', content: message.message, requestId: message.requestId,
+    });
+    expect(userMessage.sequenceNumber).toBeGreaterThan(before.at(-1).sequenceNumber);
+    expect(reply).toMatchObject({
+      role: 'assistant', content: sent.body.reply, requestId: message.requestId,
+      sourceReferences: fixtures.sourceReferences,
+    });
+    expect(reply.sequenceNumber).toBeGreaterThan(userMessage.sequenceNumber);
 
-    const response = await global.apiClient?.post('/api/nutrition/meals', mealPayload);
-    expect(response?.status).toBe(201);
-    expect(response?.body?.consumedCaloriesToday).toBe(450);
-    expect(response?.body?.remainingCaloriesToday).toBe(1550);
-  });
-
-  // FT-07 (US-07)
-  test('FT-07: Should retrieve calendar-based meal history for a specific past date', async () => {
-    const targetDate = '2026-10-01';
-    const response = await global.apiClient?.get(`/api/nutrition/calendar?date=${targetDate}`);
-
-    expect(response?.status).toBe(200);
-    expect(response?.body?.meals).toEqual([global.requirementsHarness.fixtures.historicalMeal]);
-    expect(response?.body?.totals).toEqual({ calories: 450, protein: 12, carbs: 60, fat: 6 });
-  });
-
-  // FT-08 (US-08)
-  test('FT-08: Should flag blood test biomarker as LOW/NORMAL/HIGH based on reference range', async () => {
-    const bloodEntry = {
-      marker: 'Vitamin D (25-OH)',
-      value: 14, // LOW against the configured test fixture, not clinical advice
-      unit: 'ng/mL',
-      testDate: '2026-09-15'
-    };
-
-    const response = await global.apiClient?.post('/api/health-metrics/blood-tests', bloodEntry);
-    expect(response?.status).toBe(201);
-    expect(response?.body?.flag).toBe('LOW');
-  });
-
-  // FT-09 (US-09)
-  test('FT-09: Should provide informational explanation with non-diagnostic disclaimer', async () => {
-    const testId = 'test_sample_123';
-    const response = await global.apiClient?.get(`/api/health-metrics/blood-tests/${testId}/insight`);
-
-    expect(response?.status).toBe(200);
-    expect(response?.body?.insightText).toEqual(expect.any(String));
-    expect(response.body.insightText.trim().length).toBeGreaterThan(0);
-    // Non-diagnostic compliance check
-    expect(response?.body?.disclaimer).toMatch(/does not provide medical diagnoses/i);
-    expect(response?.body?.disclaimer).toMatch(/consult a physician|professional medical advice/i);
-  });
-
-  // FT-10 (US-10)
-  test('FT-10: Should contextualize AI chat prompt with user nutrition remaining limits', async () => {
-    const chatPayload = {
-      message: 'Suggest an afternoon snack'
-    };
-
-    const response = await global.apiClient?.post('/api/ai/assistant/chat', chatPayload);
-    expect(response?.status).toBe(200);
-    expect(response?.body?.reply).toEqual(expect.any(String));
-    const invocation = await global.requirementsHarness.lastAssistantInvocation();
-    expect(invocation.context).toMatchObject({ remainingCalories: 220, goal: 'weight_loss' });
-    expect(response?.body?.recommendations.length).toBeGreaterThan(0);
-    for (const recommendation of response.body.recommendations) {
-      expect(recommendation.calories).toBeGreaterThan(0);
-      expect(recommendation.calories).toBeLessThanOrEqual(220);
+    for (const [outcome, status] of [['unavailable', 502], ['timeout', 504]]) {
+      await harness.ai.setNextResult(outcome);
+      const request = { message: message.message, requestId: 'ft-09-' + outcome };
+      const visible = await harness.chat.send(fixtures.conversationId, request);
+      expect(visible).toMatchObject({
+        status, retryable: true, conversationId: fixtures.conversationId,
+        visibleMessages: expect.arrayContaining([expect.objectContaining({ content: sent.body.reply })]),
+      });
+      expect(visible.errorMessage.trim().length).toBeGreaterThan(0);
+      const recovered = await harness.chat.retry(fixtures.conversationId, request.requestId);
+      expect(recovered).toMatchObject({ status: 200, retryable: false });
+      const persisted = await harness.readMessages(fixtures.conversationId);
+      const retriedMessages = persisted.filter(({ requestId }) => requestId === request.requestId);
+      expect(retriedMessages.map(({ role }) => role)).toEqual(['user', 'assistant']);
+      expect(retriedMessages[1].status).toBe('completed');
     }
   });
 });

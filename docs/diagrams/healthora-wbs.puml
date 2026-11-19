@@ -45,7 +45,7 @@ title Healthora - Project Work Breakdown Structure
 **** Educational LLM interpretation with non-diagnostic disclaimer persisted only in ai_messages
 ** AI assistant and RAG
 *** L - LLM gateway | Musa
-**** Integrate selected Gemma or Qwen endpoint and chat API
+**** Integrate external hosted LLM API endpoint and chat API
 **** Implement conversation handling, limits, timeouts and fallback
 *** R - RAG pipeline | Ufkun
 **** Ingest approved knowledge, chunk text and create embeddings

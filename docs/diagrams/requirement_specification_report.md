@@ -13,16 +13,16 @@ This report defines the required behavior, data, interfaces, quality attributes 
 
 | Source | Contribution |
 |---|---|
-| [Project charter](CHARTER.md) | Project boundaries, technology, team roles and delivery constraints |
+| [Project charter](../CHARTER.md) | Project boundaries, technology, team roles and delivery constraints |
 | [User stories](user_stories.md) | US-01–US-09, BDD acceptance criteria and business rules |
 | [Use-case overview](healthora-use-cases.puml) and [assistant detail](healthora-assistant-use-cases.puml) | Actors and UC-01–UC-09, with detail for UC-08 and UC-09 |
-| [Backend scope](backend/SCOPE.md) and [backend decisions](backend/DECISIONS.md) | Confirmed scope and behavior, suggested implementation defaults and open module decisions |
-| [Revision 2 data model](backend/DATA_MODEL.md) | Nine-table PostgreSQL schema, ownership, constraints and lifecycle rules, baselined 16 November 2026 |
-| [Shared API contract](backend/API_CONTRACT.md) and [AI service contract](backend/AI_CONTRACT.md) | Express API conventions, supported AI flows and pending endpoint-level agreements |
-| [Test specifications](test_specifications.md) and [functional fixtures](../tests/functional.test.js) | Existing verification artifacts, with Revision 2 updates tracked in Sections 11 and 15 |
+| [Backend scope](../backend/SCOPE.md) and [backend decisions](../backend/DECISIONS.md) | Confirmed scope and behavior, suggested implementation defaults and open module decisions |
+| [Revision 2 data model](../backend/DATA_MODEL.md) | Nine-table PostgreSQL schema, ownership, constraints and lifecycle rules, baselined 16 November 2026 |
+| [Shared API contract](../backend/API_CONTRACT.md) and [AI service contract](../backend/AI_CONTRACT.md) | Express API conventions, supported AI flows and pending endpoint-level agreements |
+| [Test specifications](test_specifications.md) and [functional fixtures](../../tests/functional.test.js) | Revision 2 acceptance scenarios and implementation-backed fixtures |
 | [WBS](healthora-wbs.puml), [Gantt](healthora-gantt.puml) and [PERT](healthora-pert.puml) | Work packages and ownership, scheduled dates, dependencies and three-point estimates |
 
-The confirmed backend decisions govern application data and interface behavior. WP-02 owns alignment of the Domain Model and E-R Diagram with the Revision 2 schema. The charter and README provide team background and repository information. [Project charter](CHARTER.md) · [README](../README.md)
+The confirmed backend decisions govern application data and interface behavior. WP-02 owns alignment of the Domain Model and E-R Diagram with the Revision 2 schema. The charter and README provide team background and repository information. [Project charter](../CHARTER.md) · [README](../../README.md)
 
 ## 2. Product overview and scope
 
@@ -44,7 +44,7 @@ Healthora is a web application for managing a private health profile, viewing me
 - Integration with hospitals, laboratories, pharmacies or electronic health record systems.
 - Medical diagnosis, disease confirmation, prescription, treatment recommendations and emergency services.
 
-The [backend scope](backend/SCOPE.md) defines the application data boundary. Blood-test PDF explanations are educational and shall state that they do not replace professional medical advice.
+The [backend scope](../backend/SCOPE.md) defines the application data boundary. Blood-test PDF explanations are educational and shall state that they do not replace professional medical advice.
 
 ## 3. System actors and implementation accountability
 
@@ -59,7 +59,7 @@ The [backend scope](backend/SCOPE.md) defines the application data boundary. Blo
 
 ### 3.2 Implementation accountability
 
-Section 11 maps requirements and verification to component owners. Section 13 retains task assignments and the WP-01–WP-06 responsibilities for research, design, requirements engineering, coverage and security analysis. Task assignments identify accountability across concurrent activities. [Charter role definitions](CHARTER.md)
+Section 11 maps requirements and verification to component owners. Section 13 retains task assignments and the WP-01–WP-06 responsibilities for research, design, requirements engineering, coverage and security analysis. Task assignments identify accountability across concurrent activities. [Charter role definitions](../CHARTER.md)
 
 ## 4. System context and architecture constraints
 
@@ -71,7 +71,7 @@ The React browser client shall use Firebase Authentication and communicate with 
 | ARC-02 | The backend shall use Node.js, Express.js and a REST API mounted under `/api/v1`. |
 | ARC-03 | Application persistence shall use the nine Revision 2 tables in the PostgreSQL `public` schema on Supabase, with versioned migrations and RLS. |
 | ARC-04 | Identity authentication shall use Firebase Authentication and link the verified Firebase subject to `app_users.firebase_uid`. |
-| ARC-05 | The AI gateway shall integrate the selected open-source model from the Gemma or Qwen families. Model selection remains open. |
+| ARC-05 | The AI gateway shall integrate an external hosted LLM API provider. Provider and model configuration remains managed by the AI module. |
 | ARC-06 | The external AI/RAG integration shall support grounding with approved health and nutrition knowledge. Adding application-owned RAG or vector tables requires explicit AI team approval. |
 | ARC-07 | Build, verification and cloud deployment shall use CI/CD and separate staging and production configuration. |
 
@@ -189,7 +189,7 @@ UC-01 covers visitor registration and login as well as session verification and 
 
 ## 8. Data requirements
 
-The Revision 2 schema consists of the following nine PostgreSQL tables in `public`. H1 defines the schema, and U1 runs the authoritative migrations for fresh or local Supabase installations from `database/migrations/`. The hosted project has its own migration history. [Revision 2 data model and U1 migration rules](backend/DATA_MODEL.md)
+The Revision 2 schema consists of the following nine PostgreSQL tables in `public`. H1 defines the schema, and U1 runs the authoritative migrations for fresh or local Supabase installations from `database/migrations/`. The hosted project has its own migration history. [Revision 2 data model and U1 migration rules](../backend/DATA_MODEL.md)
 
 | Table | Stored information | Ownership and integrity |
 |---|---|---|
@@ -205,7 +205,7 @@ The Revision 2 schema consists of the following nine PostgreSQL tables in `publi
 
 Eight tables use `BIGINT GENERATED ALWAYS AS IDENTITY` IDs. Profile identity uses its existing `BIGINT` application user ID. `birth_date`, `start_date`, `active_from`, `active_until` and `check_date` use `DATE`. Day-based behavior uses `Europe/Istanbul`. Event timestamps use `TIMESTAMPTZ`.
 
-All nine tables enable RLS. Hosted Supabase Third-Party Auth verifies Firebase tokens. The `healthora_firebase_subject()` helper derives the nonempty `sub` when the issuer matches the Firebase secure-token issuer for the token's audience. The `read_own_rows` policy grants authenticated users `SELECT` through the direct or inherited ownership paths in the table above. Table access for `PUBLIC` and `anon` is revoked. The trusted backend `service_role` has `SELECT`, `INSERT`, `UPDATE` and `DELETE` privileges, and Express shall scope its repository operations to the verified caller. Foreign keys, check constraints and triggers enforce the relationships and invariants, including validation of the complete plan at transaction commit. [Data model and RLS policies](backend/DATA_MODEL.md#row-level-security)
+All nine tables enable RLS. Hosted Supabase Third-Party Auth verifies Firebase tokens. The `healthora_firebase_subject()` helper derives the nonempty `sub` when the issuer matches the Firebase secure-token issuer for the token's audience. The `read_own_rows` policy grants authenticated users `SELECT` through the direct or inherited ownership paths in the table above. Table access for `PUBLIC` and `anon` is revoked. The trusted backend `service_role` has `SELECT`, `INSERT`, `UPDATE` and `DELETE` privileges, and Express shall scope its repository operations to the verified caller. Foreign keys, check constraints and triggers enforce the relationships and invariants, including validation of the complete plan at transaction commit. [Data model and RLS policies](../backend/DATA_MODEL.md#row-level-security)
 
 ## 9. External and internal interfaces
 
@@ -215,7 +215,7 @@ The frontend shall provide Firebase account screens, profile onboarding and sett
 
 ### 9.2 Shared REST contract
 
-The Express API is mounted under `/api/v1`. Protected requests use `Authorization: Bearer <FIREBASE_ID_TOKEN>`. Express verifies the token and resolves `app_users.firebase_uid` before enforcing ownership. PostgreSQL field names use snake_case and API JSON uses camelCase, such as `plan_id` and `planId`. Serialize all `BIGINT` identifiers and references as JSON strings. Serialize local calendar dates as `YYYY-MM-DD` and `TIMESTAMPTZ` values as ISO-8601 timestamps with `Z` or an explicit UTC offset. Day-based behavior uses `Europe/Istanbul`. [Shared API contract](backend/API_CONTRACT.md)
+The Express API is mounted under `/api/v1`. Protected requests use `Authorization: Bearer <FIREBASE_ID_TOKEN>`. Express verifies the token and resolves `app_users.firebase_uid` before enforcing ownership. PostgreSQL field names use snake_case and API JSON uses camelCase, such as `plan_id` and `planId`. Serialize all `BIGINT` identifiers and references as JSON strings. Serialize local calendar dates as `YYYY-MM-DD` and `TIMESTAMPTZ` values as ISO-8601 timestamps with `Z` or an explicit UTC offset. Day-based behavior uses `Europe/Istanbul`. [Shared API contract](../backend/API_CONTRACT.md)
 
 Failures use a JSON envelope with a stable `code`, a display-safe `message`, and safe structured `details` or `null`.
 
@@ -240,11 +240,11 @@ Failures use a JSON envelope with a stable `code`, a display-safe `message`, and
 | `502 Bad Gateway` | The upstream AI service failed, including an upstream `503`, or returned an unusable response. |
 | `504 Gateway Timeout` | The upstream AI service exceeded its configured deadline. |
 
-Hasan owns H1–H6 and Ufkun owns U1–U7. Before implementing a module, its owner shall specify the applicable methods, paths, authentication and ownership checks, request and response fields, and errors in the shared API contract. Infrastructure modules record whether they have an HTTP surface. H1 and U1 already have schema and migration contracts. U5's public routes and upstream details remain pending; U7's deployment and any operational routes depend on hosting. [Module contracts](backend/API_CONTRACT.md#module-ownership)
+Hasan owns H1–H6 and Ufkun owns U1–U7. Before implementing a module, its owner shall specify the applicable methods, paths, authentication and ownership checks, request and response fields, and errors in the shared API contract. Infrastructure modules record whether they have an HTTP surface. H1 and U1 already have schema and migration contracts. U5's public routes and upstream details remain pending; U7's deployment and any operational routes depend on hosting. [Module contracts](../backend/API_CONTRACT.md#module-ownership)
 
 ### 9.3 Service interfaces
 
-Firebase handles user authentication and token issuance. Express enforces ownership and persistence through PostgreSQL repositories and validates upstream AI responses before returning a plan proposal or storing generated content. The client-facing HTTP conventions apply independently of the upstream protocol. [AI service contract](backend/AI_CONTRACT.md)
+Firebase handles user authentication and token issuance. Express enforces ownership and persistence through PostgreSQL repositories and validates upstream AI responses before returning a plan proposal or storing generated content. The client-facing HTTP conventions apply independently of the upstream protocol. [AI service contract](../backend/AI_CONTRACT.md)
 
 | AI flow | Upstream exchange | Application behavior |
 |---|---|---|
@@ -272,25 +272,25 @@ The 300 ms target applies to non-AI requests. Section 12 tracks the upstream AI 
 
 ## 11. Traceability and verification
 
-US-01–US-09 and UC-01–UC-09 define the functional acceptance baseline. The following checks extend the BDD flows with data, error and integration cases tied to the confirmed backend contracts. The current test specifications and fixtures require reconciliation before they can provide Revision 2 release evidence. [User stories](user_stories.md) · [Existing test specifications](test_specifications.md) · [Functional fixtures](../tests/functional.test.js)
+FT-01–FT-09 map by numeric suffix to US-01–US-09 and UC-01–UC-09. The following checks extend the BDD flows with data, error and integration cases tied to the confirmed backend contracts. Release evidence requires running these scenarios against the implemented modules. [User stories](user_stories.md) · [Test specifications](test_specifications.md) · [Functional fixtures](../../tests/functional.test.js)
 
-| Story / use case or scope | Requirement IDs | Revision 2 verification | Implementation tasks / owners |
+| Test / story / use case or scope | Requirement IDs | Revision 2 verification | Implementation tasks / owners |
 |---|---|---|---|
-| US-01 / UC-01 Account & Authentication | FR-01–03 | Register and log in through Firebase, resolve the account by verified UID, verify a protected session, sign out and reject invalid tokens. | C — Musa, Ege, Hasan |
-| US-02 / UC-02 Health Profile | FR-04–05 | Create, update and reload the one-to-one profile, preserve unset fields and show incomplete onboarding for an absent profile. | C — Musa, Ege, Hasan |
-| US-03 / UC-03 Metabolic Metrics | FR-06–08, FR-12 | Verify both formulas and recomputation after a profile or latest-weight change. Exercise the timestamp and ID tie-breakers and missing inputs. | D/F — Saltuğ, Musa, Hasan |
-| US-04 / UC-04 Weight Goal | FR-09–10 | Set and change the active goal, capture the applicable starting values, and verify that a routine measurement preserves them. | D — Saltuğ, Hasan |
-| US-05 / UC-05 Weight History, Daily Adherence Check-in & Dynamic Streak | FR-10–13 | Record same-day and historical measurements. Verify Yes, No and unanswered states, same-day upsert, local midnight, missed days and a streak across plans. | F — Musa, Hasan |
-| US-06 / UC-06 21-Day Cyclic Diet Plan Generation & Management | FR-08, FR-14–15, FR-17–18 | Validate preview shape and nullable nutrients. Verify atomic save, generation snapshot, idempotent retry, single active plan, archived history and `409` after either answer. Exercise concurrent activation and check-in. | X/E — İlayda, Ufkun |
-| US-07 / UC-07 Cyclic Diet Calendar | FR-16–18 | Verify effective-period boundaries, historical plan selection and Days 1, 21 and 22 using the same stored cycle rows. | X/E — İlayda, Ufkun |
-| US-08 / UC-08 Transient Blood-Test PDF Interpretation | FR-19–22, FR-24, FR-26, FR-28–29 | Upload in the caller's conversation, verify extraction and disclaimer, inspect persisted assistant text and verify cleanup on success and failure. | V/L/G/H — Hasan, Ege, Musa, Ufkun |
-| US-09 / UC-09 Conversational Wellness & Nutrition Assistant | FR-23–29 | Verify available current context, ordered text messages, genuine source metadata, retry deduplication, ownership isolation and the `502` and `504` responses. | L/R/G/H — Musa, Ufkun, Hasan, Ege |
+| FT-01 / US-01 / UC-01 Account & Authentication | FR-01–03 | Register and log in through Firebase, resolve the account by verified UID, verify a protected session, sign out and reject invalid tokens. | C — Musa, Ege, Hasan |
+| FT-02 / US-02 / UC-02 Health Profile | FR-04–05 | Create, update and reload the one-to-one profile, preserve unset fields and show incomplete onboarding for an absent profile. | C — Musa, Ege, Hasan |
+| FT-03 / US-03 / UC-03 Metabolic Metrics | FR-06–08, FR-12 | Verify both formulas and recomputation after a profile or latest-weight change. Exercise the timestamp and ID tie-breakers and missing inputs. | D/F — Saltuğ, Musa, Hasan |
+| FT-04 / US-04 / UC-04 Weight Goal | FR-09–10 | Set and change the active goal, capture the applicable starting values, and verify that a routine measurement preserves them. | D — Saltuğ, Hasan |
+| FT-05 / US-05 / UC-05 Weight History, Daily Adherence Check-in & Dynamic Streak | FR-10–13 | Record same-day and historical measurements. Verify Yes, No and unanswered states, same-day upsert, local midnight, missed days and a streak across plans. | F — Musa, Hasan |
+| FT-06 / US-06 / UC-06 21-Day Cyclic Diet Plan Generation & Management | FR-08, FR-14–15, FR-17–18 | Validate preview shape and nullable nutrients. Verify atomic save, generation snapshot, idempotent retry, single active plan, archived history and `409` after either answer. Exercise concurrent activation and check-in. | X/E — İlayda, Ufkun |
+| FT-07 / US-07 / UC-07 Cyclic Diet Calendar | FR-16–18 | Verify effective-period boundaries, historical plan selection and Days 1, 21 and 22 using the same stored cycle rows. | X/E — İlayda, Ufkun |
+| FT-08 / US-08 / UC-08 Transient Blood-Test PDF Interpretation | FR-19–22, FR-24, FR-26, FR-28–29 | Upload in the caller's conversation, verify extraction and disclaimer, inspect persisted assistant text and verify cleanup on success and failure. | V/L/G/H — Hasan, Ege, Musa, Ufkun |
+| FT-09 / US-09 / UC-09 Conversational Wellness & Nutrition Assistant | FR-23–29 | Verify available current context, ordered text messages, genuine source metadata, retry deduplication, ownership isolation and the `502` and `504` responses. | L/R/G/H — Musa, Ufkun, Hasan, Ege |
 | Database and integration | FR-30, FR-32 | Verify the nine-table migration, direct and inherited ownership, constraints and the profile-to-goal-to-21-day-plan-to-check-in-to-AI journey. | B/I — Hasan, Ufkun, Musa and component owners |
 | UI foundation | FR-31, NFR-05 | Verify responsive navigation, accessible forms and state feedback. | U/X — Saltuğ, Ege, İlayda |
 | Delivery platform | FR-33–34, NFR-06–08 | Verify review and regression evidence, CI, staging migration, production smoke tests, backup and restore, and rollback. | A/B/Q/I/J/K/P/Z |
-| Performance | NFR-01 | Reconcile NFT-01 with the implemented non-AI routes and record the p95 benchmark conditions and results. | J/K — İlayda, Ufkun and component owners |
-| Security and privacy | NFR-02–03 | Reconcile NFT-02 and NFT-03 with the shared status codes, RLS ownership paths and sensitive telemetry checks. | C/G/J/K — Ege and backend/AI owners |
-| AI resilience | NFR-04 | Reconcile NFT-04 with upstream `503`, timeout, retry behavior and PDF cleanup. | L/H/J/K — Musa, Ege, Ufkun |
+| Performance | NFR-01 | Run NFT-01 against the implemented non-AI routes and record the p95 benchmark conditions and results. | J/K — İlayda, Ufkun and component owners |
+| Security and privacy | NFR-02–03 | Run NFT-02 and NFT-03 against the implemented ownership paths and inspect telemetry for sensitive data. | C/G/J/K — Ege and backend/AI owners |
+| AI resilience | NFR-04 | Run NFT-04 for upstream `503`, timeouts, retry behavior and PDF cleanup. | L/H/J/K — Musa, Ege, Ufkun |
 | Retrieval and context quality | NFR-09 | Evaluate grounding, source attribution, context isolation and the educational PDF disclaimer. | R/G/H/J |
 
 ## 12. Assumptions and decisions to confirm
@@ -303,12 +303,12 @@ US-01–US-09 and UC-01–UC-09 define the functional acceptance baseline. The f
 | U5 endpoint and authentication | Agree the external service URL, per-flow route and method, server-to-server authentication and exact exchange for transient PDF processing. |
 | U5 plan payload and source metadata | Agree the exact 21-day JSON schema, required and nullable fields, units and mapping of genuine source metadata to `ai_messages.source_references`. |
 | U5 PDF limits and deadlines | Agree maximum PDF size and page count, enforcement on both services and the upstream timeout for each flow. The shared `502` and `504` mappings apply. |
-| Runtime AI and retrieval | Select the Gemma or Qwen model, approved knowledge sources and context limits with the AI team. The external service owns retrieval design choices. |
+| Runtime AI and retrieval | Confirm the external hosted LLM API provider/model, approved knowledge sources, and context limits with the AI team. The external service owns retrieval design choices. |
 | U7 Express hosting | Select the hosting target and confirm deployment requirements and any operational endpoints. |
 | Performance and accessibility | Record the staging environment, request mix, concurrency, dataset and measurement boundaries for p95 verification. Confirm the formal accessibility target. |
 | Conversation retention and recovery | Confirm retention for persisted conversation text, backup frequency and recovery objectives. Immediate PDF and extraction cleanup is a confirmed requirement. |
 
-The implementation sequence follows the proposed dates in Section 13. Changes to scope or the final deadline require product-owner review. [Backend decisions](backend/DECISIONS.md) · [API contract](backend/API_CONTRACT.md) · [AI contract](backend/AI_CONTRACT.md)
+The implementation sequence follows the proposed dates in Section 13. Changes to scope or the final deadline require product-owner review. [Backend decisions](../backend/DECISIONS.md) · [API contract](../backend/API_CONTRACT.md) · [AI contract](../backend/AI_CONTRACT.md)
 
 ## 13. Implementation dependencies and delivery plan
 
@@ -413,5 +413,5 @@ The final release shall satisfy the following conditions:
 | User stories and use-case diagrams | The report follows the nine story and use-case pairs. UC-08 and UC-09 share the assistant interface, with distinct persistence rules for PDF interpretation and normal chat. |
 | Backend specifications | The nine-table data model and confirmed decisions govern persistence, date handling and plan lifecycle. The shared API and AI contracts govern interface conventions and identify pending module details. |
 | WBS, Gantt and PERT | Task E covers the 21-day cyclic diet and calendar. Task V is the blood-test PDF insight flow. The report carries forward owners, task dependencies, dates, durations and PERT estimates. |
-| Test specifications, executable fixtures and requirements validator | These artifacts still reflect the earlier baseline. Reconcile them with Section 11 before using them as Revision 2 release evidence. [Test specifications](test_specifications.md) · [Functional fixtures](../tests/functional.test.js) · [Requirements validator](../tests/validate_requirements.py) |
+| Test specifications, executable fixtures and requirements validator | Run the requirements validator for cross-document consistency. Collect release evidence by running the acceptance scenarios and executable fixtures against the implemented modules and their test harness. [Test specifications](test_specifications.md) · [Functional fixtures](../../tests/functional.test.js) · [Requirements validator](../../tests/validate_requirements.py) |
 | Requirement Analysis Report, Domain Model and E-R Diagram | Align these companion artifacts with the Revision 2 schema and story set under WP-01 and WP-02. The analysis report and design artifacts are absent from this checkout. |
