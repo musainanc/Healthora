@@ -1,25 +1,25 @@
 @startuml
-title Healthora - Use Cases UC-01 through UC-10
+title Healthora - Revision 2 Use Cases UC-01 through UC-09
 left to right direction
 actor Visitor
 actor "Authenticated user" as User
 actor "Firebase Authentication" as Firebase
-actor "LLM service" as LLM
+actor "External AI service" as AI
+
 rectangle "Healthora" {
-  usecase "UC-01 Register and authenticate" as UC01
-  usecase "UC-02 Manage health profile" as UC02
-  usecase "UC-03 View metabolic metrics" as UC03
-  usecase "UC-04 Set weight goal" as UC04
-  usecase "UC-05 Track progress" as UC05
-  usecase "UC-06 Log a meal" as UC06
-  usecase "UC-07 Review calendar history" as UC07
-  usecase "UC-08 Record blood values" as UC08
-  usecase "UC-09 Explain a blood result" as UC09
-  usecase "UC-10 Ask the assistant" as UC10
+  usecase "UC-01 Account & Authentication" as UC01
+  usecase "UC-02 Health Profile" as UC02
+  usecase "UC-03 Metabolic Metrics" as UC03
+  usecase "UC-04 Weight Goal" as UC04
+  usecase "UC-05 Weight History, Daily Adherence Check-in & Dynamic Streak" as UC05
+  usecase "UC-06 21-Day Cyclic Diet Plan Generation & Management" as UC06
+  usecase "UC-07 Cyclic Diet Calendar" as UC07
+  usecase "UC-08 Transient Blood-Test PDF Interpretation" as UC08
+  usecase "UC-09 Conversational Wellness & Nutrition Assistant" as UC09
 }
+
 Visitor -- UC01
 User -- UC01
-Firebase -- UC01
 User -- UC02
 User -- UC03
 User -- UC04
@@ -28,12 +28,30 @@ User -- UC06
 User -- UC07
 User -- UC08
 User -- UC09
-User -- UC10
-LLM -- UC09
-LLM -- UC10
-note bottom of UC10
-  Protected use cases require verified identity and record ownership.
-  Profile, goal and blood data are preconditions/context;
-  viewing or editing them is not a mandatory included use case.
+Firebase -- UC01
+AI -- UC06
+AI -- UC08
+AI -- UC09
+
+note bottom of UC01
+  Protected requests require a verified Firebase ID
+  token and ownership of the requested data.
+end note
+
+note bottom of UC05
+  Weight entries are optional. Upsert one Yes or No
+  check-in for today's applicable plan (Europe/Istanbul).
+  Derive the streak at read time across plan boundaries.
+end note
+
+note bottom of UC06
+  Review the proposal before saving. Activation archives
+  the previous plan in the same transaction.
+  A same-day switch after check-in returns 409 Conflict.
+end note
+
+note bottom of UC07
+  Planned meals repeat on a 21-day cycle.
+  Day 22 reuses Day 1.
 end note
 @enduml

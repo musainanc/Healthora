@@ -26,7 +26,7 @@ printscale weekly
 -- Core health features --
 [D BMI BMR calories and goals - Saltuğ, Hasan] as [D] starts 2026-10-27 and ends 2026-10-31
 [E Meal APIs diet plans and calendar - İlayda, Ufkun] as [E] starts 2026-11-01 and ends 2026-11-06
-[V Blood and micronutrients - Hasan, Ege] as [V] starts 2026-11-01 and ends 2026-11-06
+[V Blood-test PDF insight flow - Hasan, Ege] as [V] starts 2026-11-01 and ends 2026-11-06
 [F Weight history progress and streaks - Musa, Hasan] as [F] starts 2026-11-07 and ends 2026-11-11
 -- AI and integration --
 [G Personalized context and RAG integration - Ufkun, Hasan] as [G] starts 2026-11-12 and ends 2026-11-14

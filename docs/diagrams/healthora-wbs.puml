@@ -9,7 +9,7 @@ title Healthora - Project Work Breakdown Structure
 **** Maintain architecture decisions and integration coordination | Musa
 *** B - PostgreSQL implementation | Hasan, Ufkun
 **** Implement migrations, constraints, indexes and seed data
-**** Store profiles, goals, weight history, meals, nutrients and blood results
+**** Implement the 9-table v2 schema (app_users, user_profiles, weight_measurements, nutrition_plans, plan_days, plan_meals, plan_check_ins, ai_conversations, ai_messages) with RLS and user-scoped repositories
 **** Implement repositories, transactions and user-scoped queries
 *** U - React foundation | Saltuğ, Ege
 **** Implement responsive layout, routing and reusable components
@@ -29,43 +29,40 @@ title Healthora - Project Work Breakdown Structure
 **** Implement metrics dashboard and goal interface
 *** F - Progress tracking | Musa, Hasan
 **** Implement weight logging, historical aggregation and trend charts
-**** Implement goal indicators and meal/weight habit streaks
-**** Test missed days, duplicate logs and date boundaries
+**** Implement daily diet plan adherence check-ins (plan_check_ins) and dynamic read-time streak calculation
+**** Test missed days, same-day upserts, and Europe/Istanbul date boundaries
 ** Diet, nutrition and calendar
 *** X - Diet/calendar UI groundwork | İlayda
-**** Implement meal forms and calendar against API mocks
-**** Implement portion input, date selection and daily summaries
+**** Prototype review, save and activate flows for AI-generated 21-day cyclic diet plans against API mocks
+**** Implement date selection and cyclic calendar views against API mocks
 *** E - Complete nutrition and diet feature | İlayda, Ufkun
-**** Implement meal and portion CRUD and nutrient aggregation
-**** Calculate consumed and remaining daily calories
-**** Connect calendar and historical nutrition queries to live APIs
-**** Persist diet plans and show goal-aware recommendations
-** Blood tests and micronutrients
-*** V - Blood and micronutrient feature | Hasan, Ege
-**** Implement manual biomarker entry, units and test dates
-**** Store reference intervals and LOW / NORMAL / HIGH indicators
-**** Implement biomarker history, trends and micronutrient overview
-**** Display non-diagnostic explanations and medical disclaimer
+**** Generate 21-day cyclic diet plans with AI
+**** Connect plan review, save and activation to live APIs
+**** Map calendar dates to plan days using dayNumber = (calendarDaysSinceStart % 21) + 1
+** Blood-test PDF insights
+*** V - Blood-test PDF insight flow | Hasan, Ege
+**** Transient blood-test PDF upload and server-side text extraction (deleting PDFs after processing)
+**** Educational LLM interpretation with non-diagnostic disclaimer persisted only in ai_messages
 ** AI assistant and RAG
 *** L - LLM gateway | Musa
-**** Integrate selected Gemma or Qwen endpoint and chat API
+**** Integrate external hosted LLM API endpoint and chat API
 **** Implement conversation handling, limits, timeouts and fallback
 *** R - RAG pipeline | Ufkun
 **** Ingest approved knowledge, chunk text and create embeddings
 **** Implement vector indexing, retrieval and source metadata
 **** Test relevance and untrusted-content handling
 *** G - Personalized context integration | Ufkun, Hasan
-**** Retrieve authenticated metrics, goals, calories and blood records
+**** Retrieve the authenticated profile, computed on-demand BMR, active weight goal, active 21-day diet plan, and transient blood-test PDF text
 **** Build bounded context with strict user isolation
 **** Connect retrieval and source attribution
 *** H - Complete AI experience | Musa, Ege
 **** Connect chat UI to LLM, RAG and personalized context
-**** Implement contextual nutrition and biomarker explanations
+**** Generate contextual answers using the authenticated profile, computed on-demand BMR, active weight goal, active 21-day diet plan, and transient blood-test PDF text
 **** Evaluate grounding, disclaimer and fallback behavior
 ** Integration, verification and release
 *** I - Full application integration | Musa, all component owners
 **** Verify frontend/backend contracts, migrations and cross-feature refreshes
-**** Exercise profile-to-goal-to-meal-to-progress-to-AI journeys
+**** Exercise profile-to-goal-to-21-day-plan-to-check-in-to-AI journeys
 *** J - Integrated quality testing | İlayda, Ege, Ufkun
 **** Execute acceptance, regression, security and isolation tests
 **** Benchmark API p95 against 300 ms target
@@ -91,7 +88,7 @@ title Healthora - Project Work Breakdown Structure
 **** Contribute design artifacts to Software Design Report due 15 November, 23:59
 *** WP-03 - Calculation and nutrition research | Saltuğ, Hasan, İlayda
 **** Validate BMI/BMR/calorie policies | Saltuğ
-**** Document biomarker reference provenance and health metrics | Hasan
+**** Validate health metrics, 21-day cycle policy, and educational PDF disclaimer rules | Hasan
 **** Define diet/nutrition data and recommendation constraints | İlayda
 *** WP-04 - AI-assisted development pipeline | Musa; all contributors review
 **** Maintain prompt experiments and evaluations with Gemini
