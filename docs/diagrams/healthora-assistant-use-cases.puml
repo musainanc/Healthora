@@ -1,26 +1,39 @@
 @startuml
-title Healthora - Assistant and Blood Insight Detail
+title Healthora - Revision 2 Assistant Use Cases
 left to right direction
 actor "Authenticated user" as User
-actor "LLM service" as LLM
+actor "External AI service" as AI
+
 rectangle "Healthora" {
-  usecase "UC-09 Explain a blood result" as UC09
-  usecase "UC-10 Ask the assistant" as UC10
-  usecase "Verify identity and ownership\nFR-03, FR-29" as Access
-  usecase "Build personal context\nFR-24" as Context
-  usecase "Retrieve knowledge and sources\nFR-25, FR-26" as Retrieve
-  usecase "Display educational disclaimer\nFR-22" as Disclaimer
-  usecase "Show unavailable-service fallback\nFR-28" as Fallback
+  usecase "UC-08 Transient Blood-Test PDF Interpretation" as UC08
+  usecase "UC-09 Conversational Wellness & Nutrition Assistant" as UC09
 }
+
+User -- UC08
 User -- UC09
-User -- UC10
-LLM -- UC09
-LLM -- UC10
-UC09 ..> Access : <<include>>
-UC10 ..> Access : <<include>>
-UC10 ..> Context : <<include>>
-UC10 ..> Retrieve : <<include>>
-UC09 ..> Disclaimer : <<include>>
-Fallback ..> UC09 : <<extend>>\n[timeout or service unavailable]
-Fallback ..> UC10 : <<extend>>\n[timeout or service unavailable]
+AI -- UC08
+AI -- UC09
+
+note top of User
+  Verify the Firebase ID token and
+  enforce conversation ownership.
+end note
+
+note bottom of UC08
+  Extract PDF text during the request.
+  Delete temporary copies on success or failure.
+  Retain only the educational, non-diagnostic
+  assistant message with its medical disclaimer.
+end note
+
+note bottom of UC09
+  Use conversation history, profile, computed metrics,
+  active weight goal, and active 21-day plan as available.
+  Persist user and assistant messages in order.
+end note
+
+note right of AI
+  Handle upstream failure (including 503) as 502
+  and timeout as 504. Show a retryable chat message.
+end note
 @enduml

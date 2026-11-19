@@ -17,8 +17,8 @@ rectangle "X: Diet/calendar UI groundwork\nO/M/P=5/7/9 days | te=7.00\n7 planned
 rectangle "L: LLM gateway\nO/M/P=5/7/9 days | te=7.00\n7 planned days | 20-26 Oct\nMusa" as L
 rectangle "R: RAG pipeline\nO/M/P=8/10/12 days | te=10.00\n10 planned days | 20-29 Oct\nUfkun" as R
 rectangle "D: Metrics and weight goals\nO/M/P=3/5/7 days | te=5.00\n5 planned days | 27-31 Oct\nSaltuğ, Hasan" as D #FFE0E0
-rectangle "E: Nutrition, diet and calendar\nO/M/P=4/6/8 days | te=6.00\n6 planned days | 01-06 Nov\nİlayda, Ufkun" as E #FFE0E0
-rectangle "V: Blood and micronutrients\nO/M/P=4/6/8 days | te=6.00\n6 planned days | 01-06 Nov\nHasan, Ege" as V
+rectangle "E: 21-day cyclic diet and calendar\nO/M/P=4/6/8 days | te=6.00\n6 planned days | 01-06 Nov\nİlayda, Ufkun" as E #FFE0E0
+rectangle "V: Blood-test PDF insight flow\nO/M/P=4/6/8 days | te=6.00\n6 planned days | 01-06 Nov\nHasan, Ege" as V
 rectangle "F: Progress and streaks\nO/M/P=3/5/7 days | te=5.00\n5 planned days | 07-11 Nov\nMusa, Hasan" as F #FFE0E0
 rectangle "G: Personalized AI context\nO/M/P=1/3/5 days | te=3.00\n3 planned days | 12-14 Nov\nUfkun; Hasan supports" as G #FFE0E0
 rectangle "H: Complete AI experience\nO/M/P=1/3/5 days | te=3.00\n3 planned days | 15-17 Nov\nMusa, Ege" as H #FFE0E0

@@ -3,54 +3,48 @@
 | Document field | Value |
 |---|---|
 | Project | Healthora |
-| Version | 1.2 |
-| Date | 10 October 2026 |
-| Status | Revised requirements baseline for team review |
+| Version | 2.0 |
+| Date | 19 November 2026 |
+| Status | Revision 2 requirements baseline |
 
 ## 1. Purpose and source baseline
 
-This report specifies the behavior, data, interfaces, quality attributes and delivery constraints of the Healthora web application. It consolidates the project charter, implementation planning diagrams, user stories, acceptance criteria and test artifacts into a traceable development baseline. Requirements describe the software to be built; planning dates describe the proposed implementation sequence.
-
-The word **shall** identifies a requirement. Established requirements come from the linked project artifacts. Details introduced to make those requirements implementable are identified as proposed decisions or derived acceptance checks. This document does not assert that implementation or testing has already been completed.
+This report defines the required behavior, data, interfaces, quality attributes and delivery constraints of the Healthora web application. **Shall** identifies a requirement. Planning dates record the proposed implementation sequence. Section 11 defines the verification required for this baseline.
 
 | Source | Contribution |
 |---|---|
-| [Project charter](../CHARTER.md) | Product boundaries, mandated technology and delivery constraints relevant to requirements; authoritative source for team roles and project administration |
-| [User stories](user_stories.md) | US-01–US-10, BDD acceptance criteria and business rules |
-| [Test specifications](test_specifications.md) | FT-01–FT-10 and NFT-01–NFT-04 acceptance expectations |
-| [Functional test file](../../tests/functional.test.js) | Executable specification scenarios, example request paths and response fields |
-| [WBS](healthora-wbs.puml) | Component implementation scope and task ownership |
-| [PERT](healthora-pert.puml) | Three-point estimates, task dependencies, parallel branches and critical paths |
-| [Use-case overview](healthora-use-cases.puml) and [assistant detail](healthora-assistant-use-cases.puml) | Actors, UC-01–UC-10 and include/extend relationships |
-| [Gantt](healthora-gantt.puml) | Proposed dates, implementation handoffs and release sequence |
+| [Project charter](CHARTER.md) | Project boundaries, technology, team roles and delivery constraints |
+| [User stories](user_stories.md) | US-01–US-09, BDD acceptance criteria and business rules |
+| [Use-case overview](healthora-use-cases.puml) and [assistant detail](healthora-assistant-use-cases.puml) | Actors and UC-01–UC-09, with detail for UC-08 and UC-09 |
+| [Backend scope](backend/SCOPE.md) and [backend decisions](backend/DECISIONS.md) | Confirmed scope and behavior, suggested implementation defaults and open module decisions |
+| [Revision 2 data model](backend/DATA_MODEL.md) | Nine-table PostgreSQL schema, ownership, constraints and lifecycle rules, baselined 16 November 2026 |
+| [Shared API contract](backend/API_CONTRACT.md) and [AI service contract](backend/AI_CONTRACT.md) | Express API conventions, supported AI flows and pending endpoint-level agreements |
+| [Test specifications](test_specifications.md) and [functional fixtures](../tests/functional.test.js) | Existing verification artifacts, with Revision 2 updates tracked in Sections 11 and 15 |
+| [WBS](healthora-wbs.puml), [Gantt](healthora-gantt.puml) and [PERT](healthora-pert.puml) | Work packages and ownership, scheduled dates, dependencies and three-point estimates |
 
-The diagram baseline includes WBS, PERT, Gantt and two use-case diagrams derived from the user stories. Domain Model and E-R Diagram production is assigned to WP-02; partial draft models are now supplied under `docs/analysis/data`. Their coverage and remaining gaps are analyzed in the [Requirement Analysis Report](../analysis/requirement_analysis_report.md).
-
-Project background, team biographies, repository details and general project administration remain in the [charter](../CHARTER.md) and [README](../../README.md). This report retains charter content where it defines product scope, actors, architecture constraints or acceptance obligations. Diagram-derived planning and responsibility coverage remain in Section 13, and user-story/test details remain in Sections 5–12 and 14.
+The confirmed backend decisions govern application data and interface behavior. WP-02 owns alignment of the Domain Model and E-R Diagram with the Revision 2 schema. The charter and README provide team background and repository information. [Project charter](CHARTER.md) · [README](../README.md)
 
 ## 2. Product overview and scope
 
-Healthora shall provide a single web platform for users to manage health profiles, view calculated health metrics, set weight goals, log nutrition, monitor progress, record selected blood values and receive personalized educational wellness assistance.
+Healthora is a web application for managing a private health profile, viewing metabolic metrics and weight progress, following a cyclic diet plan and receiving personalized educational guidance through an AI assistant.
 
 ### 2.1 In scope
 
-- User registration, login, logout, authenticated sessions and private health profiles.
-- BMI, BMR, activity-adjusted calorie estimates and goal-specific calorie targets.
-- Weight loss, maintenance and gain goals, target weights, weight history, progress charts and habit streaks.
-- Meal and portion logging, calorie and nutrient totals, diet planning and calendar-based history.
-- Manual blood-test entry, reference-based flags, biomarker history and micronutrient tracking.
-- A conversational AI assistant using authenticated user context and retrieved health/nutrition knowledge.
-- React frontend, Express REST backend, PostgreSQL persistence, Firebase Authentication, integration, testing, CI/CD and cloud deployment.
+- Firebase account registration, sign-in, session verification and sign-out, with a private physical profile and dietary preferences.
+- Current BMI and Mifflin-St Jeor BMR, an active weight goal, and optional timestamped weight measurements and trends.
+- AI-generated 21-day diet plan proposals, user review, save, activation and archiving, and a cyclic calendar showing planned meals.
+- Daily Yes/No adherence check-ins for the applicable active plan and a streak computed from those answers.
+- User-owned assistant conversations with relevant personal context and a transient blood-test PDF interpretation flow.
+- React, Express, Supabase-hosted PostgreSQL, external AI/RAG integration, verification, CI/CD and cloud deployment.
 
 ### 2.2 Out of scope
 
-- Wearable-device integration and real-time sensor measurements.
+- Wearable devices and real-time sensor measurements.
 - Native iOS or Android applications.
-- Hospital, laboratory, pharmacy or electronic health record integration.
-- Medical diagnosis, disease confirmation, medication prescription or treatment recommendations.
-- Emergency monitoring or emergency medical services.
+- Integration with hospitals, laboratories, pharmacies or electronic health record systems.
+- Medical diagnosis, disease confirmation, prescription, treatment recommendations and emergency services.
 
-Blood-value explanations and AI recommendations shall remain educational and shall not replace professional medical advice.
+The [backend scope](backend/SCOPE.md) defines the application data boundary. Blood-test PDF explanations are educational and shall state that they do not replace professional medical advice.
 
 ## 3. System actors and implementation accountability
 
@@ -58,35 +52,30 @@ Blood-value explanations and AI recommendations shall remain educational and sha
 
 | Actor / participant | Role in the system |
 |---|---|
-| Visitor | Registers or signs in; cannot access private health records |
-| Authenticated user | Manages their own profile, goals, logs, plans, blood results and assistant conversations |
-| Firebase Authentication | Provides identity and authentication tokens |
-| LLM service | Generates assistant responses through the backend gateway |
-| Retrieval subsystem | Supplies relevant knowledge and source metadata to assistant context |
-
-No separate administrator-facing product module is specified in the current scope.
+| Visitor | Registers or signs in through Firebase Authentication. |
+| Authenticated user | Manages their own profile, goal, weight measurements, plans, adherence answers and assistant conversations. |
+| Firebase Authentication | Authenticates credentials, establishes sessions and issues ID tokens. |
+| External AI service | Generates structured 21-day proposals, contextual replies and educational PDF interpretations. It supplies retrieval and genuine source metadata where available. |
 
 ### 3.2 Implementation accountability
 
-Section 11 maps requirements and verification to component owners. Section 13 retains the WBS/Gantt task assignments and the WP-01–WP-06 responsibility coverage, including research, design diagrams, requirements engineering, code coverage and security analysis. The [charter's role definitions](../CHARTER.md) (Section 2) provide the full team roster and organizational roles.
-
-Task assignments identify accountability and collaboration; they do not imply full-time allocation to every concurrent task.
+Section 11 maps requirements and verification to component owners. Section 13 retains task assignments and the WP-01–WP-06 responsibilities for research, design, requirements engineering, coverage and security analysis. Task assignments identify accountability across concurrent activities. [Charter role definitions](CHARTER.md)
 
 ## 4. System context and architecture constraints
 
-The browser shall use a React application to communicate with an Express REST API. Firebase shall provide authentication; the backend shall verify identity before accessing user-owned PostgreSQL records. The backend shall integrate with the LLM gateway and RAG subsystem and shall construct assistant context from the authenticated user's records.
+The React browser client shall use Firebase Authentication and communicate with the Express REST API. Express shall verify the caller, enforce record ownership, use PostgreSQL repositories and call the external AI/RAG service with relevant context.
 
 | ID | Constraint |
 |---|---|
 | ARC-01 | The frontend shall use React, JavaScript and/or TypeScript, HTML5 and CSS3. |
-| ARC-02 | The backend shall use Node.js, Express.js and a REST API. |
-| ARC-03 | Persistent application records shall use PostgreSQL with versioned migrations. |
-| ARC-04 | Identity authentication shall use Firebase Authentication. |
-| ARC-05 | The assistant shall integrate an open-source model from the Gemma or Qwen families; the exact model remains to be selected. |
-| ARC-06 | RAG shall use embeddings, vector retrieval and context management; the embedding model and vector storage implementation remain to be selected. |
-| ARC-07 | Build, verification and cloud deployment shall use a CI/CD pipeline and separate staging/production configuration. |
+| ARC-02 | The backend shall use Node.js, Express.js and a REST API mounted under `/api/v1`. |
+| ARC-03 | Application persistence shall use the nine Revision 2 tables in the PostgreSQL `public` schema on Supabase, with versioned migrations and RLS. |
+| ARC-04 | Identity authentication shall use Firebase Authentication and link the verified Firebase subject to `app_users.firebase_uid`. |
+| ARC-05 | The AI gateway shall integrate the selected open-source model from the Gemma or Qwen families. Model selection remains open. |
+| ARC-06 | The external AI/RAG integration shall support grounding with approved health and nutrition knowledge. Adding application-owned RAG or vector tables requires explicit AI team approval. |
+| ARC-07 | Build, verification and cloud deployment shall use CI/CD and separate staging and production configuration. |
 
-Application AI is separate from the charter's AI-assisted development workflow. Gemini, Claude and ChatGPT support prompt development, coding, review and test creation; human team members shall review their contributions before acceptance into the codebase.
+Gemini, Claude and ChatGPT support the charter's development workflow. Human team members shall review their contributions before acceptance into the codebase.
 
 ## 5. Functional requirements
 
@@ -94,225 +83,232 @@ Application AI is separate from the charter's AI-assisted development workflow. 
 
 | ID | Requirement | Origin |
 |---|---|---|
-| FR-01 | The system shall register a user with valid email/password credentials, establish an authenticated session and redirect the user to profile setup. | US-01, FT-01, C |
-| FR-02 | The system shall allow login and logout, reject invalid credentials with an understandable error and restrict private functionality to authenticated users. | US-01, WBS C |
-| FR-03 | The backend shall verify authentication tokens and authorize access according to ownership of the requested record. | WBS C, NFT-02 |
-| FR-04 | Users shall be able to create, read and update their age, height, weight, gender and activity level through validated profile forms. | US-02, FT-02 |
-| FR-05 | A successful profile update shall persist the supplied values and display confirmation; dependent calculated views shall use the updated values. | US-02, WBS D/I |
+| FR-01 | The system shall support email/password registration and login through Firebase Authentication. When Firebase establishes an authenticated session, Healthora shall resolve or create the `app_users` row using the verified `firebase_uid`. | US-01, C |
+| FR-02 | The system shall sign users out through Firebase and return them to the signed-out view. The UI shall explain authentication failures. | US-01, C |
+| FR-03 | The backend shall verify the Firebase ID token on each protected request, resolve the caller and enforce ownership. It shall return `401 Unauthorized` when the token is missing, invalid or expired. | US-01, API contract, C |
+| FR-04 | A user shall be able to create, read and update their profile. The system shall validate supplied `birth_date`, `height_cm`, `sex_for_calculation`, `activity_level` and `dietary_preferences` in their one-to-one `user_profiles` row. Missing values shall remain unset. | US-02, data model, C |
+| FR-05 | Profile views shall show the saved values or indicate incomplete onboarding when the profile is absent. Dependent views shall use current profile values after a successful change. | US-02, D/I |
 
-### 5.2 Metrics, calorie calculations and goals
-
-| ID | Requirement | Origin |
-|---|---|---|
-| FR-06 | The system shall calculate BMI from weight in kilograms and height in metres and display the result and applicable classification. | US-03, FT-03 |
-| FR-07 | The system shall calculate BMR using the Mifflin-St Jeor formulas specified in Section 7 and display the estimate in kcal/day. | US-03, FT-03 |
-| FR-08 | The system shall estimate maintenance calorie requirements using BMR and the user's activity level. | Charter, US-04, D |
-| FR-09 | Users shall select a loss, maintenance or gain strategy and target weight; the system shall persist the active goal and calculate its daily calorie target. | US-04, FT-04 |
-| FR-10 | The metrics dashboard and goal interface shall display current metrics, goal settings and personalized calorie targets. | US-03/04, WBS D |
-
-### 5.3 Weight management and progress
+### 5.2 Metabolic metrics and weight goals
 
 | ID | Requirement | Origin |
 |---|---|---|
-| FR-11 | Users shall record dated weight entries and view their historical weight trend. | US-05, WBS F |
-| FR-12 | The system shall display progress toward the active weight goal using historical records and progress indicators. | Charter, WBS F |
-| FR-13 | The system shall track consistency from qualifying meal or weight logs, increment the streak on consecutive qualifying days and reset it after a missed full day. | US-05, FT-05 |
+| FR-06 | The system shall calculate current BMI on demand from the current height and latest weight measurement as defined in Section 7 and show the result. | US-03, D |
+| FR-07 | The system shall derive age from `birth_date` and calculate current Mifflin-St Jeor BMR on demand using the latest weight, current height and supported `sex_for_calculation` input. The estimate is in kcal/day. | US-03, data model, D |
+| FR-08 | Metric calculation shall use available, valid inputs and indicate when required inputs are missing. The current BMR shall be derived at read time. Plan generation shall capture the inputs and metrics used in `nutrition_plans.generation_context`. | US-03/06, data model, D/E |
+| FR-09 | A user with a profile shall be able to set or change a loss, maintenance or gain goal. The system shall update `goal_type`, `target_weight_kg`, `goal_started_at` and `goal_start_weight_kg` in `user_profiles`, taking the latest measurement as the start weight when available. | US-04, data model, D |
+| FR-10 | The goals and progress views shall show the active goal and available progress data. A routine weight measurement shall preserve the goal's start time and start weight. | US-04/05, D/F |
 
-### 5.4 Diet, nutrition and calendar
-
-| ID | Requirement | Origin |
-|---|---|---|
-| FR-14 | Users shall create, review, edit and delete dated meal entries containing meal category, food name, quantity/portion and calorie/nutrient values. | US-06, WBS E |
-| FR-15 | The system shall aggregate daily calories and macronutrients and calculate remaining calories against the active target when meal records change. | US-06, FT-06, WBS E |
-| FR-16 | Users shall select a calendar date and view only their meal records and aggregated nutrition for that date. | US-07, FT-07 |
-| FR-17 | The system shall persist diet plans and display personalized nutrition suggestions aligned with the user's active goal. | Charter, WBS E/H |
-| FR-18 | The system shall track available vitamin/mineral intake values and display a micronutrient overview; intake and blood concentrations shall remain distinct measures. | Charter, WBS E/V; derived data clarification |
-
-### 5.5 Blood tests and educational insights
+### 5.3 Weight history and daily plan adherence
 
 | ID | Requirement | Origin |
 |---|---|---|
-| FR-19 | Users shall manually record a supported biomarker name, numerical value, unit and test date and retrieve their recorded results. | US-08, FT-08 |
-| FR-20 | The system shall compare a recorded value with its configured, unit-compatible reference interval and show LOW, NORMAL or HIGH. | US-08, WBS V |
-| FR-21 | The system shall present biomarker history and trends without describing a reference flag as a medical diagnosis. | Charter, WBS V |
-| FR-22 | Users shall request an educational explanation of a blood result; the displayed explanation shall include an explicit non-diagnostic disclaimer and advice to seek professional guidance. | US-09, FT-09 |
+| FR-11 | Users shall be able to record optional weight measurements with a positive `weight_kg` and a current or historical `measured_at`. The system shall accept multiple measurements on the same day. | US-05, data model, F |
+| FR-12 | The system shall show the user's weight trend in chronological measurement order. The current weight shall come from the latest `weight_measurements` row using the ordering in Section 7. | US-03/05, data model, F |
+| FR-13 | The system shall accept a Yes or No check-in for today's applicable active plan in `Europe/Istanbul`. It shall upsert one `plan_check_ins` row per user and date, tied to the plan and cycle day, and derive the adherence streak at read time under BR-07. | US-05, backend decisions, F |
 
-### 5.6 AI assistant, RAG and personalization
+### 5.4 21-day cyclic diet plans and calendar
 
 | ID | Requirement | Origin |
 |---|---|---|
-| FR-23 | Authenticated users shall submit health, nutrition and wellness questions through a conversational assistant interface and receive a response. | US-10, FT-10, L/H |
-| FR-24 | The backend shall construct bounded assistant context from the user's available profile, metrics, goals, daily calorie balance, nutrition history and relevant blood records. | Charter, G |
-| FR-25 | RAG shall ingest approved health/nutrition knowledge, create retrievable embeddings and supply relevant passages and source metadata for assistant responses. | Charter, R |
-| FR-26 | The assistant interface shall display source references for retrieved information and educational disclaimers where applicable. | WBS G/H |
-| FR-27 | Calorie-constrained nutrition recommendations shall use the user's remaining daily allowance and active goal. | US-10, FT-10 |
-| FR-28 | AI timeouts and unavailable-service responses shall produce a friendly fallback without crashing or indefinitely blocking the interface. | NFT-04, WBS L/H |
-| FR-29 | Assistant processing shall preserve user-data isolation and handle retrieved content as information rather than authority to bypass application controls. | WBS R/G/J |
+| FR-14 | On explicit request, the system shall use the computed BMR, activity level, active goal and dietary preferences to request a personalized plan proposal. It shall validate exactly 21 numbered days and at least one planned meal per day, keep unsupplied nutrients `null` in the proposal and display a preview for review. | US-06, AI contract, X/E |
+| FR-15 | On explicit approval, the system shall save the plan as `saved`, with its generation context, all 21 cycle days and their meals in one transaction. At persistence, unsupplied nutrients shall be SQL `NULL`. A save retry with the same `client_request_id` for the user shall resolve to the same plan. | US-06, data model, E |
+| FR-16 | Users shall be able to select a local calendar date and see the applicable active or formerly active plan's meals, using the 21-day mapping in BR-05. The calendar shall reuse the stored cycle days as the plan repeats. | US-07, backend decisions, X/E |
+| FR-17 | Users shall explicitly activate a saved plan. Activation shall set the cycle and effective start dates, archive any previous active plan in the same transaction and maintain at most one active plan per user. A same-day switch after any check-in shall return `409 Conflict` and leave the current plan and its check-in intact. | US-06, backend decisions, E |
+| FR-18 | Users shall be able to archive an eligible plan while retaining its content, applicable historical calendar and check-ins. Changes to active or archived plan content shall be saved as a new plan version. | US-06, data model, E |
+
+### 5.5 Transient blood-test PDF interpretation
+
+| ID | Requirement | Origin |
+|---|---|---|
+| FR-19 | An authenticated user shall be able to upload a blood-test PDF in their assistant conversation. The backend shall enforce conversation ownership and extract text for interpretation within that request. | US-08, UC-08, V/H |
+| FR-20 | The backend and the external AI service shall immediately delete any temporary PDF copies they hold and discard temporary extraction data when processing succeeds or fails. | US-08, AI contract, V/L |
+| FR-21 | The assistant shall return an educational, non-diagnostic interpretation with an explicit disclaimer that it does not replace professional medical advice. | US-08, UC-08, V/H |
+| FR-22 | The system shall persist only the PDF interpretation and its disclaimer as an `assistant` text message in `ai_messages` within the user's `ai_conversations` thread. | US-08, data model, AI contract, V/H |
+
+### 5.6 Conversational assistant, retrieval and personalization
+
+| ID | Requirement | Origin |
+|---|---|---|
+| FR-23 | An authenticated user shall be able to ask wellness, nutrition and diet questions in a new or existing conversation they own. | US-09, UC-09, L/H |
+| FR-24 | The backend shall construct bounded context from relevant conversation history and available profile data, on-demand metrics, the active weight goal and the active 21-day plan. The PDF interpretation flow may use extracted PDF text within its request. | US-08/09, AI contract, G/H |
+| FR-25 | The external AI/RAG integration shall support retrieval of relevant approved health and nutrition knowledge for grounded replies. | Charter, AI contract, R/G |
+| FR-26 | The system shall retain and present genuine source metadata when supplied and display the applicable educational disclaimer. | US-08/09, G/H |
+| FR-27 | The system shall persist normal chat user and assistant messages in the caller's conversation in sequence order. When a request ID is supplied, a retry shall avoid duplicate messages for each role in that conversation. | US-09, data model, H |
+| FR-28 | The backend shall map an upstream failure, including an upstream `503`, to `502 Bad Gateway` and a deadline exceeded to `504 Gateway Timeout`. The chat UI shall preserve the conversation and show a retryable service-unavailable message. | US-09, API and AI contracts, L/H |
+| FR-29 | The assistant shall use only relevant data scoped to the authenticated user. Retrieved and uploaded content shall be treated as input and shall have no authority over access controls. | WBS R/G/J |
 
 ### 5.7 Platform, integration and deployment
 
 | ID | Requirement | Origin |
 |---|---|---|
-| FR-30 | The system shall provide persistent, user-scoped repositories, constraints and transactions for its core records. | B |
-| FR-31 | The frontend shall provide responsive navigation, reusable components, accessible forms and loading/error states for the supported features. | U/X |
-| FR-32 | The integrated application shall propagate relevant profile, goal and log changes into dependent dashboards and assistant context. | I |
-| FR-33 | CI/CD shall automate quality checks, tests and builds and support staging verification before production release. | Q |
-| FR-34 | Production release shall support migrations, secret configuration, HTTPS, health checks, sanitized logging, monitoring, backups and rollback. | Q/P/Z |
+| FR-30 | The system shall implement the nine-table schema, migrations, ownership constraints, RLS and user-scoped repositories with transactions for related writes. | Data model, B |
+| FR-31 | The frontend shall provide responsive navigation, reusable components, accessible forms and loading, empty and error states for supported features. | WBS U/X |
+| FR-32 | The integrated system shall reflect changes to the profile, goal, weight measurements, active plan and check-ins in dependent views and assistant context where applicable. | WBS I |
+| FR-33 | CI/CD shall automate quality checks, tests and builds and support staging verification before production release. | WBS Q |
+| FR-34 | Production release shall support migrations, secret configuration, HTTPS, health checks, sanitized logging, monitoring, backups and rollback. | WBS Q/P/Z |
 
 ## 6. Use cases and acceptance scenarios
 
 ### 6.1 Use-case diagrams
 
-[System overview (PlantUML)](healthora-use-cases.puml) shows all ten numbered use cases and external actors. [Assistant and blood insight detail (PlantUML)](healthora-assistant-use-cases.puml) shows mandatory included behavior and the conditional unavailable-service extension. Retrieval is internal to Healthora; Firebase and the LLM are external services.
+The system overview shows UC-01–UC-09 and their actors. The assistant detail shows UC-08 and UC-09, including conversation ownership, transient PDF processing and the upstream failure mapping. [System overview](healthora-use-cases.puml) · [Assistant detail](healthora-assistant-use-cases.puml)
 
 ### 6.2 Use-case flows
 
-The primary actor for UC-02–UC-10 is an authenticated user. Each operation shall enforce ownership, validate its input and report failures without claiming success. UC-01 begins with a visitor.
+UC-01 covers visitor registration and login as well as session verification and logout. UC-02–UC-09 require authentication and enforce record ownership. Each UC maps to the corresponding US by numeric suffix. [User stories and BDD scenarios](user_stories.md)
 
-| Use case | Preconditions and main flow | Successful result | Alternative / failure flow |
+| Use case | Preconditions and main flow | Successful result | Alternative or failure flow |
 |---|---|---|---|
-| UC-01 — Register and authenticate (US-01) | Visitor enters valid email/password; identity is created and session established. Existing user enters credentials to log in. | User identity is linked to application records; registration redirects to profile setup. FT-01 expects HTTP 201 with `userId` and `token`. | Invalid credentials deny access and show an error; logout ends access to protected UI. |
-| UC-02 — Manage health profile (US-02) | User opens profile, supplies biometric fields and saves. | Validated values persist; update returns HTTP 200 and the displayed profile matches the saved data. | Invalid fields are identified; unauthorized requests are rejected. |
-| UC-03 — View metabolic metrics (US-03) | A valid profile exists; user opens the metrics dashboard. | BMI, classification and BMR are displayed. For 80 kg, 180 cm, age 25, male: BMI approximately 24.69 and BMR 1805 kcal/day. | Missing or invalid inputs are identified before calculation. |
-| UC-04 — Set weight goal (US-04) | Profile and maintenance estimate exist; user selects strategy and target weight. | Goal and daily calorie target persist. A 2400 kcal maintenance value with a 300 kcal deficit gives 2100 kcal. | Invalid or unsupported goal parameters are rejected. |
-| UC-05 — Track progress (US-05) | User has a profile and tracking entries; user logs weight and opens progress. | Historical chart updates; a streak of 4 becomes 5 after the next consecutive qualifying day. | Duplicate same-day activity does not create multiple day increments; a missed full day resets the active streak under the proposed date policy. |
-| UC-06 — Log a meal (US-06) | Active target exists; user enters a meal with portions and nutrient values. | Entry persists and daily totals update. With a 2000 kcal target and only a 450 kcal meal, remaining calories are 1550. | Invalid portion/nutrient input is rejected; edits and deletions recalculate totals. |
-| UC-07 — Review calendar history (US-07) | User selects a date, such as 1 October 2026. | The interface displays that user's meals and calorie/macronutrient totals for that date. | A date without records shows an empty state and no unrelated records. |
-| UC-08 — Record blood values (US-08) | User selects a supported marker and supplies value, unit and test date. | Record persists with its reference flag. Vitamin D at 14 ng/mL against configured 30–100 ng/mL is LOW in FT-08. | Invalid measurements or incompatible units are rejected or identified for correction. |
-| UC-09 — Explain a blood result (US-09) | User owns a recorded result and requests insight. | Educational text appears with a non-diagnostic disclaimer. | Unavailable AI produces the defined fallback; another user's result cannot be accessed. |
-| UC-10 — Ask the assistant (US-10) | User has relevant profile/goal data and submits a wellness question. | Context and retrieved knowledge inform the response; a snack request with 220 kcal remaining receives a suggestion within that allowance. | Missing optional context is handled without invented personal facts; model timeout or HTTP 503 shows the fallback. |
-
-Examples in this section are acceptance fixtures from the project artifacts, not general clinical guidance. Alternative flows not explicitly stated in a user story are derived from the WBS and data/security requirements.
+| UC-01 — Account & Authentication (US-01) | A visitor registers or signs in with email and password through Firebase. The backend verifies the ID token on protected requests. | Firebase establishes a session. The verified UID resolves or creates the corresponding application user, and protected requests operate within that user's ownership. | Invalid credentials show an error. A missing, invalid or expired token returns `401`. Signing out returns the client to the signed-out view. |
+| UC-02 — Health Profile (US-02) | The user opens their profile or submits physical details and dietary preferences. | Supplied values are validated, stored and shown on reload. Omitted values remain unset. | An absent profile is shown as incomplete onboarding. Invalid input is identified for correction. |
+| UC-03 — Metabolic Metrics (US-03) | The user opens the metrics view with the profile and measurement inputs needed for each calculation. | The view shows current BMI and Mifflin-St Jeor BMR computed from the current profile and latest weight. With 80 kg, 180 cm, age 25 and the male calculation input, results are approximately 24.69 and 1,805 kcal/day. | A metric with missing calculation inputs is shown as unavailable. |
+| UC-04 — Weight Goal (US-04) | The user has a profile and sets or changes their goal type and target weight. | The active goal fields are updated. The goal start time and available starting weight are captured. | Invalid goal inputs are rejected. A routine weight entry preserves the goal's starting values. |
+| UC-05 — Weight History, Daily Adherence Check-in & Dynamic Streak (US-05) | The user can add an optional weight measurement or review trends. With an applicable active plan today, the user can answer or revise today's check-in. | Measurements are displayed in chronological order. One check-in is stored for today's local date and the streak is derived from consecutive Yes answers, including across successive plans. | Multiple weight entries on one date are allowed. Check-in writes for other dates are rejected. Today's No returns a zero streak. If today is unanswered, the count starts yesterday. |
+| UC-06 — 21-Day Cyclic Diet Plan Generation & Management (US-06) | The user requests a proposal using available generation inputs, reviews it and explicitly approves saving. They may subsequently activate a saved plan or archive an eligible plan. | The preview has 21 numbered days and valid meals. Approval saves the plan and children atomically and retries resolve to the same saved plan. Activation makes it the sole active plan and archives any previous plan in the same transaction. Archiving preserves content and history. | An invalid AI proposal is rejected. A switch after today's Yes or No check-in returns `409` and preserves the current plan and check-in. |
+| UC-07 — Cyclic Diet Calendar (US-07) | The user selects a date in the local calendar. | An applicable active or previously active plan supplies the meals for the calculated cycle day. Calendar day 22 displays the stored Day 1. | A date with no applicable plan shows an empty state. The user can explicitly request and activate a replacement subject to UC-06. |
+| UC-08 — Transient Blood-Test PDF Interpretation (US-08) | The user uploads a PDF in a conversation they own. The backend extracts text within the request and calls the AI service for interpretation. | The user receives an educational, non-diagnostic explanation with a medical disclaimer. Only that text is persisted as an assistant message for the PDF flow. | Temporary PDF copies and extraction data are deleted or discarded immediately on success or failure. Invalid uploads and upstream failures follow Section 9. |
+| UC-09 — Conversational Wellness & Nutrition Assistant (US-09) | The user submits a question in a new or existing conversation they own. | The reply uses relevant history and available profile, current metrics, active goal and active plan. Messages are stored in sequence with genuine sources when available. | Upstream failure, including `503`, returns `502`. A timeout returns `504`. The UI preserves the conversation and offers a retry. |
 
 ## 7. Business rules and calculation policies
 
 | ID | Rule |
 |---|---|
-| BR-01 | BMI = weightKg / (heightCm / 100)². Height shall be positive; invalid numerical values shall not be used in calculations. |
-| BR-02 | BMR for the existing male formula = 10 × weightKg + 6.25 × heightCm − 5 × ageYears + 5; for the existing female formula, replace +5 with −161. Handling of other or unspecified inputs requires a team decision. |
-| BR-03 | Maintenance calories = BMR × configured activity multiplier. Exact supported levels and multipliers remain to be confirmed. |
-| BR-04 | Goal target = maintenance calories + configured adjustment: negative for loss, zero for maintenance and positive for gain. Adjustment values shall be tied to an explicit strategy/intensity configuration. |
-| BR-05 | Daily consumed calories are the sum of that user's meal calories for the selected date. Remaining calories = applicable daily target − consumed calories. Over-target display and historical-target policy remain to be confirmed. |
-| BR-06 | Meal categories include breakfast, lunch, dinner and snacks. Quantities and nutrient values shall retain their units. |
-| BR-07 | At least one qualifying meal or weight log establishes activity for a day. Consecutive qualifying days increment the streak; a missed full day resets it. The proposed calendar-day interpretation in Section 12 resolves the source's mixed rolling-window/calendar-day wording. |
-| BR-08 | Blood-value flags use the configured reference interval for the marker and unit. Proposed boundary policy: below lower bound is LOW, above upper bound is HIGH and inclusive bounds are NORMAL. |
-| BR-09 | Reference flags and AI explanations are educational. Blood-result insight shall include the non-diagnostic disclaimer. |
-| BR-10 | User identity shall be derived from verified authentication; request-supplied IDs shall not override ownership authorization. |
-| BR-11 | Personalized recommendations shall use the authenticated user's actual available context and shall not substitute another user's data or invented measurements. |
-
-The source specifies example reference intervals but does not establish a complete marker catalogue. A supported catalogue, units and reference provenance must be configured before release.
+| BR-01 | `BMI = weightKg / (heightCm / 100)²`. Calculate from a positive height and the current positive weight. |
+| BR-02 | `BMR = 10 × weightKg + 6.25 × heightCm − 5 × ageYears + adjustment`. Mifflin-St Jeor uses `+5` for the male calculation input and `−161` for the female calculation input. Derive age from `birth_date` and calculate on demand. Stored generation-time BMR and its inputs belong in the plan's `generation_context` snapshot. |
+| BR-03 | Current weight is the first row for the user ordered by `measured_at DESC, created_at DESC, id DESC`. A measurement may be historical or current and shall have a positive weight. The database rejects `measured_at` later than the SQL statement's start. |
+| BR-04 | Setting or changing the active goal sets `goal_started_at` and records the latest measured weight as `goal_start_weight_kg` when available. Routine measurements leave those fields intact. |
+| BR-05 | Use `Europe/Istanbul` local calendar dates. A published plan applies on or after both `start_date` and `active_from`, and before `active_until` when set. For an applicable date, `dayNumber = (calendarDaysSinceStart % 21) + 1`, with `start_date` at offset zero. Day 22 reuses Day 1. Repeating uses the same 21 rows. New generation and activation each require explicit user action. |
+| BR-06 | Accept check-in writes only for today's local date and the caller's applicable active plan. Upsert on `(user_id, check_date)`, storing the plan and computed cycle day. Yes is `true`, No is `false`, and an absent row means `unanswered`. Historical answers remain readable. |
+| BR-07 | Derive the streak at read time from `plan_check_ins`. Start at today for a Yes answer or yesterday if today is unanswered. Return `0` if today's answer is No. Count consecutive `true` answers backward across plan boundaries and stop at the first No or missing date. |
+| BR-08 | Save begins in `saved` status. Activation assigns `start_date` and `active_from` to the replacement. In the same transaction, archive the previous active plan first and set its `active_until` to the first local date on which it ceases to apply. Reject a same-day switch if today's check-in exists, regardless of its answer. |
+| BR-09 | A plan stores each cycle day 1 through 21 once and at least one planned meal for each day. Plans in `active` or `archived` status retain their published content. A content revision is a new plan version. Unsupplied meal nutrient values remain `NULL`. |
+| BR-10 | Establish caller identity solely from the verified Firebase ID token. A body or query `userId` shall never determine identity or ownership. Use the same `404 Not Found` response for absent and foreign-owned resources. |
+| BR-11 | Use only relevant, available context from the authenticated user and genuine knowledge sources. AI output shall be validated before the application presents a proposal or persists generated content. |
+| BR-12 | PDF files and extracted text are request-scoped on both services. Retain the educational interpretation and its non-diagnostic disclaimer as assistant message text. |
 
 ## 8. Data requirements
 
-The following is a logical data specification, not a fixed physical schema. Hasan and Ufkun shall implement the schema and migrations through task B.
+The Revision 2 schema consists of the following nine PostgreSQL tables in `public`. H1 defines the schema, and U1 runs the authoritative migrations for fresh or local Supabase installations from `database/migrations/`. The hosted project has its own migration history. [Revision 2 data model and U1 migration rules](backend/DATA_MODEL.md)
 
-| Entity / record | Required information | Relationships and integrity |
+| Table | Stored information | Ownership and integrity |
 |---|---|---|
-| Application user | Internal identifier and Firebase identity link | Unique identity link; related records belong to one user |
-| Health profile | Age, height, weight, gender, activity level | Associated with its owner; valid calculation inputs |
-| Weight goal | Strategy, target weight and active calorie target | Owned by user; active goal drives current target |
-| Weight entry | Weight and recorded date/time | Owned by user; supports ordered historical queries |
-| Meal entry | Date, category, food, quantity/portion, calories and available nutrients | Owned by user; contributes to date-filtered totals |
-| Diet plan | Owner, planned dates/meals and goal association | Supports calendar and personalized diet views |
-| Biomarker definition | Marker, unit, reference bounds and reference metadata | Used for compatible result classification |
-| Blood-test result | Owner, marker, value, unit and test date | References a supported marker; supports trends |
-| Knowledge chunk | Content, source metadata and embedding/index reference | Supports RAG retrieval and attribution |
-| Conversation context | User question, bounded relevant records and retrieved passages | User-isolated; persistence and retention policy remain to be decided |
+| `app_users` | Application ID, unique `firebase_uid`, optional `display_name` and audit timestamps. | The verified Firebase subject matches `firebase_uid`. Firebase manages credentials and authentication tokens. |
+| `user_profiles` | `birth_date`, `height_cm`, `sex_for_calculation`, `activity_level`, JSONB `dietary_preferences`, `goal_type`, `target_weight_kg`, `goal_started_at`, `goal_start_weight_kg` and `updated_at`. | `user_id` is both PK and FK to `app_users`, allowing at most one profile per user. Missing optional inputs stay unset. |
+| `weight_measurements` | Positive `weight_kg`, `measured_at`, `created_at` and `updated_at`. | Owned by `user_id`. Supports multiple same-day entries and the latest-weight ordering in BR-03. |
+| `nutrition_plans` | Title, version, `status` (`saved`, `active`, `archived`), `start_date`, `repeat_mode` (`cycle_21`), `generation_context`, `client_request_id`, `active_from`, `active_until` and `created_at`. | Owned by `user_id`. Unique `(user_id, client_request_id)` makes saves idempotent. A partial unique index allows at most one active plan per user. Lifecycle constraints protect published content and history. |
+| `plan_days` | `day_number` 1–21 and nullable `calorie_target` and `protein_target_g`. | Inherits ownership from `nutrition_plans` through `plan_id`. A plan has exactly 21 unique cycle days. |
+| `plan_meals` | Meal type, order, title, optional description and portion description, optional calories, protein, carbs and fat. | Inherits ownership from `plan_days` through `plan_day_id`. Each day has at least one planned meal. Unsupplied nutrition values remain `NULL`. |
+| `plan_check_ins` | `plan_id`, `check_date`, `plan_day_number`, boolean `followed_plan` and audit timestamps. | Owned by `user_id`, unique per user and date. The composite `(plan_id, user_id)` FK enforces plan ownership and restricts deletion of referenced plans. A trigger verifies the effective dates and computed cycle day. |
+| `ai_conversations` | User-owned thread with optional title and audit timestamps. | Directly owned through `user_id`. |
+| `ai_messages` | `sequence_number`, `role` (`user` or `assistant`), text `content`, `status` (`pending`, `completed`, `failed`), optional `source_references` and `request_id`, and audit timestamps. | Inherits ownership through `conversation_id`. Sequences are unique within a conversation. Supplied request IDs are unique per conversation and role. Store PDF explanations as assistant message text. |
 
-The system shall preserve historical entries, enforce valid relationships and prevent unauthorized cross-user queries. Dates shall be stored and interpreted consistently. Cached or computed totals shall remain consistent with their underlying records. Nutrient intake units and laboratory concentration units shall not be aggregated together.
+Eight tables use `BIGINT GENERATED ALWAYS AS IDENTITY` IDs. Profile identity uses its existing `BIGINT` application user ID. `birth_date`, `start_date`, `active_from`, `active_until` and `check_date` use `DATE`. Day-based behavior uses `Europe/Istanbul`. Event timestamps use `TIMESTAMPTZ`.
+
+All nine tables enable RLS. Hosted Supabase Third-Party Auth verifies Firebase tokens. The `healthora_firebase_subject()` helper derives the nonempty `sub` when the issuer matches the Firebase secure-token issuer for the token's audience. The `read_own_rows` policy grants authenticated users `SELECT` through the direct or inherited ownership paths in the table above. Table access for `PUBLIC` and `anon` is revoked. The trusted backend `service_role` has `SELECT`, `INSERT`, `UPDATE` and `DELETE` privileges, and Express shall scope its repository operations to the verified caller. Foreign keys, check constraints and triggers enforce the relationships and invariants, including validation of the complete plan at transaction commit. [Data model and RLS policies](backend/DATA_MODEL.md#row-level-security)
 
 ## 9. External and internal interfaces
 
 ### 9.1 User interfaces
 
-The frontend shall provide registration/login, profile setup/settings, a metrics dashboard, goal selection, weight/progress views, meal entry, a diet calendar, blood-result entry/history, micronutrient overview and assistant chat. Forms shall present validation feedback; data-dependent views shall support loading, empty, success and error states. Navigation shall respect authentication state.
+The frontend shall provide Firebase account screens, profile onboarding and settings, metrics and goal views, weight history and daily adherence, plan proposal review and plan management, a cyclic calendar, and assistant chat with PDF upload. Forms and data views shall provide accessible validation, loading, empty, success and error states. Navigation shall reflect authentication state.
 
-### 9.2 Candidate REST contracts
+### 9.2 Shared REST contract
 
-The following candidate contracts are shared by the report and tests. Unit-bearing fields `heightCm`/`weightKg` and activity value `moderately_active` are canonical. Test identities come from verified sessions, not request-supplied ownership IDs. Full enums, validation ranges and contracts remain implementation decisions in Section 12.
+The Express API is mounted under `/api/v1`. Protected requests use `Authorization: Bearer <FIREBASE_ID_TOKEN>`. Express verifies the token and resolves `app_users.firebase_uid` before enforcing ownership. PostgreSQL field names use snake_case and API JSON uses camelCase, such as `plan_id` and `planId`. Serialize all `BIGINT` identifiers and references as JSON strings. Serialize local calendar dates as `YYYY-MM-DD` and `TIMESTAMPTZ` values as ISO-8601 timestamps with `Z` or an explicit UTC offset. Day-based behavior uses `Europe/Istanbul`. [Shared API contract](backend/API_CONTRACT.md)
 
-| Method and candidate path | Purpose | Specified result / fields |
-|---|---|---|
-| `POST /api/auth/register` | Register user | HTTP 201; `userId`, `token` |
-| `PUT /api/users/profile` | Update health profile | HTTP 200; saved fields including `weightKg` |
-| `POST /api/progress/log-weight` | Record weight | HTTP 200; `streakCount`, `lastLogDate`; request `weightKg`, `date` |
-| `POST /api/nutrition/meals` | Add meal | HTTP 201; `consumedCaloriesToday`, `remainingCaloriesToday` |
-| `GET /api/nutrition/calendar?date=YYYY-MM-DD` | Retrieve date-specific meals | HTTP 200; `meals` array and calorie/macronutrient `totals` |
-| `POST /api/health-metrics/blood-tests` | Record biomarker | HTTP 201; `flag` |
-| `GET /api/health-metrics/blood-tests/{id}/insight` | Generate educational insight | HTTP 200; `insightText`, `disclaimer` |
-| `POST /api/ai/assistant/chat` | Submit assistant question | HTTP 200; `reply`, structured `recommendations` with calories per complete suggested snack |
+Failures use a JSON envelope with a stable `code`, a display-safe `message`, and safe structured `details` or `null`.
 
-The candidate read-only metrics path is `GET /api/health-metrics/metrics`; NFT-01 benchmarks it alongside `/api/users/profile` and `/api/nutrition/meals`. Additional login/session, goal, history, meal-edit/delete and diet-plan contracts shall be defined during task A and implemented in their component tasks. API errors shall distinguish invalid input, absent authentication, denied ownership and unavailable dependencies. Firebase token verification shall govern protected calls; password authentication remains delegated to Firebase.
+```json
+{
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "The request contains an invalid value.",
+    "details": null
+  }
+}
+```
+
+| Status | Meaning |
+|---|---|
+| `401 Unauthorized` | The Firebase ID token is missing, invalid or expired. |
+| `404 Not Found` | The resource is absent or outside the caller's ownership. Both cases use the same response. |
+| `409 Conflict` | The request conflicts with current state, such as a same-day plan switch after check-in. |
+| `413 Content Too Large` | The request or upload exceeds the configured size limit. |
+| `415 Unsupported Media Type` | The request or upload has an unsupported media type. |
+| `422 Unprocessable Content` | The readable request fails field or domain validation. |
+| `502 Bad Gateway` | The upstream AI service failed, including an upstream `503`, or returned an unusable response. |
+| `504 Gateway Timeout` | The upstream AI service exceeded its configured deadline. |
+
+Hasan owns H1–H6 and Ufkun owns U1–U7. Before implementing a module, its owner shall specify the applicable methods, paths, authentication and ownership checks, request and response fields, and errors in the shared API contract. Infrastructure modules record whether they have an HTTP surface. H1 and U1 already have schema and migration contracts. U5's public routes and upstream details remain pending; U7's deployment and any operational routes depend on hosting. [Module contracts](backend/API_CONTRACT.md#module-ownership)
 
 ### 9.3 Service interfaces
 
-Firebase integration shall provide registration/session identity and token verification. PostgreSQL access shall occur through backend repositories. The LLM gateway shall handle request limits, timeouts and failures. Retrieval shall return relevant passages with source metadata. Cloud configuration shall keep secrets separate from client bundles and source-controlled configuration.
+Firebase handles user authentication and token issuance. Express enforces ownership and persistence through PostgreSQL repositories and validates upstream AI responses before returning a plan proposal or storing generated content. The client-facing HTTP conventions apply independently of the upstream protocol. [AI service contract](backend/AI_CONTRACT.md)
+
+| AI flow | Upstream exchange | Application behavior |
+|---|---|---|
+| Normal chat | Send the user message and relevant conversation and personal context. Receive assistant text and genuine source metadata when available. | Store the user and assistant messages in order in the caller's conversation. |
+| Structured 21-day plan proposal | Send relevant profile, computed metrics, goal and dietary context. Receive a structured proposal with 21 numbered days and at least one meal per day. | Validate and preview the proposal, preserving missing nutrient values as `null`. Persist the plan and its children on explicit approval. Activation is a separate action. |
+| Transient blood-test PDF explanation | Submit the PDF for transient upstream processing and receive assistant text. Express extracts text for interpretation within the same request. | Immediately delete temporary copies and discard extraction data on both sides after processing, including on failure. Store only the educational explanation with its disclaimer as an assistant message. |
+
+U5 shall coordinate the exact upstream integration details in Section 12. Cloud configuration shall keep secrets out of browser bundles and source-controlled application configuration.
 
 ## 10. Non-functional requirements
 
-| ID | Requirement | Verification / origin |
+| ID | Requirement | Verification |
 |---|---|---|
-| NFR-01 | Primary non-AI REST read/write requests shall achieve p95 response latency below 300 ms under the agreed test conditions. | NFT-01; benchmark environment, load and dataset to be recorded |
-| NFR-02 | Unauthenticated or cross-user attempts to access/modify private health records shall be rejected with HTTP 401 or 403 as appropriate. | NFT-02; authorization/security checks |
-| NFR-03 | Application logs, traces and monitoring shall not expose personally identifiable health data in plain text. | NFT-03; inspect logs and failure traces |
-| NFR-04 | LLM timeout or HTTP 503 shall display an understandable unavailable-service message without a crash or hanging interface. | NFT-04; controlled failure scenario |
-| NFR-05 | Forms and navigation shall support accessible interaction, readable feedback and responsive layouts. | WBS U; frontend review and interaction checks; formal conformance target remains open |
-| NFR-06 | Unit/component verification and human code review shall accompany implementation; integrated regression shall verify cross-feature behavior before release. | WBS A/I/J/K |
-| NFR-07 | Migrations and deployment configuration shall be reproducible through version control and CI/CD. | WBS B/Q/P |
-| NFR-08 | Production shall use HTTPS and protected secret configuration and provide monitoring, health checks, backups and a verified rollback/restore procedure. | WBS Q/P/Z |
-| NFR-09 | RAG and personal-context processing shall preserve data isolation, provide source metadata and be evaluated for relevance and educational safety. | WBS R/G/H/J |
+| NFR-01 | Primary non-AI REST read/write requests shall achieve p95 response latency below 300 ms under the agreed test conditions. | Benchmark the implemented `/api/v1` routes under recorded staging load and dataset conditions. |
+| NFR-02 | Protected requests with missing, invalid or expired authentication shall receive `401`. Absent and foreign-owned resources shall receive the same `404`. RLS and repository access shall enforce user isolation. | Verify token failures and direct and inherited ownership across private resources, including attempted ownership overrides. |
+| NFR-03 | Application logs, traces and monitoring shall redact authentication tokens and personally identifiable health data, including PDF contents and extracted text. | Inspect success and failure telemetry for profile, plan and AI operations. |
+| NFR-04 | AI failures and timeouts shall produce the responses in FR-28 and an understandable retryable message. The UI shall remain responsive and keep the conversation available. | Simulate upstream `503` and timeout, verify `502` and `504`, and retry the request. |
+| NFR-05 | Forms and navigation shall support accessible interaction, readable feedback and responsive layouts. | Review navigation, forms and state feedback. Formal conformance remains open. |
+| NFR-06 | Unit and component verification and human code review shall accompany implementation. Integrated regression shall verify cross-feature behavior before release. | Review changes and run integration and regression checks for the Revision 2 journeys. |
+| NFR-07 | Migrations and deployment configuration shall be reproducible through version control and CI/CD. | Verify fresh and local installation through the U1 migration boundary and inspect CI evidence. |
+| NFR-08 | Production shall use HTTPS and protected secrets and provide monitoring, health checks, backups and a verified rollback and restore procedure. | Verify deployment, smoke tests and recovery. |
+| NFR-09 | Retrieval and personal-context processing shall preserve user isolation, support genuine source attribution when available and be evaluated for relevance and educational safety. | Evaluate retrieval, context selection, source attribution and educational disclaimers. |
 
-AI generation latency is not assigned the non-AI 300 ms target. AI timeout values, throughput, deployment availability and backup recovery objectives are not quantified by the source baseline and remain open decisions.
+The 300 ms target applies to non-AI requests. Section 12 tracks the upstream AI deadlines and operational settings.
 
 ## 11. Traceability and verification
 
-FT identifiers refer to the acceptance scenarios in the test specification and their corresponding scenarios in the functional test file. NFT identifiers refer to documented non-functional scenarios. This report records expected verification, without asserting execution results. The functional file requires the implementation-backed Jest harness documented in the test specification; no backend or runnable test setup is currently present. Canonical fixtures now match the report. Negative flows and derived checks below still require implementation and evidence, so ten success-path tests alone are insufficient.
+US-01–US-09 and UC-01–UC-09 define the functional acceptance baseline. The following checks extend the BDD flows with data, error and integration cases tied to the confirmed backend contracts. The current test specifications and fixtures require reconciliation before they can provide Revision 2 release evidence. [User stories](user_stories.md) · [Existing test specifications](test_specifications.md) · [Functional fixtures](../tests/functional.test.js)
 
-| User story / scope | Requirement IDs | Existing verification reference | Implementation tasks / owners |
+| Story / use case or scope | Requirement IDs | Revision 2 verification | Implementation tasks / owners |
 |---|---|---|---|
-| US-01 Accounts | FR-01–03 | FT-01; NFT-02 | C — Musa, Ege, Hasan |
-| US-02 Profile | FR-04–05 | FT-02; NFT-02/03 | C — Musa, Ege, Hasan |
-| US-03 Metrics | FR-06–08, FR-10 | FT-03 | D — Saltuğ, Hasan |
-| US-04 Goals | FR-08–10 | FT-04 | D — Saltuğ, Hasan |
-| US-05 Progress | FR-11–13 | FT-05 | F — Musa, Hasan |
-| US-06 Meals | FR-14–15 | FT-06 | X/E — İlayda, Ufkun |
-| US-07 Calendar | FR-16 | FT-07 | X/E — İlayda, Ufkun |
-| US-08 Blood tracking | FR-19–21 | FT-08 | V — Hasan, Ege |
-| US-09 Blood insight | FR-22, FR-28 | FT-09; NFT-04 | V/L/G/H — Hasan, Ege, Musa, Ufkun |
-| US-10 Assistant | FR-23–29 | FT-10; NFT-02/04 | L/R/G/H — Musa, Ufkun, Hasan, Ege |
-| Diet planning and micronutrients | FR-17–18 | Derived acceptance: persist/reload plans; verify available nutrient totals and separate blood units | E/V/H |
-| Database and integration | FR-30, FR-32 | Derived acceptance: migrations, ownership, persistence and complete user journey | B/I — Hasan, Ufkun, Musa and component owners |
-| UI foundation | FR-31 | Derived acceptance: responsive forms, navigation and state feedback | U/X — Saltuğ, Ege, İlayda |
-| Delivery platform | FR-33–34 | Derived acceptance: CI build, staging release, migration, smoke, backup/restore and rollback | Q/P/Z — Ufkun, Musa, İlayda |
-| Performance | NFR-01 | NFT-01 | J/K — İlayda, Ufkun and affected component owners |
-| Security and privacy | NFR-02–03 | NFT-02/03 | C/G/J/K — Ege and backend/AI owners |
-| AI resilience | NFR-04 | NFT-04 | L/H/J/K — Musa, Ege, Ufkun |
-| UI quality | NFR-05 | Derived UI acceptance checks | U/X and feature frontend owners |
-| Verification and reproducibility | NFR-06–07 | Derived review, automated checks and clean-environment migration | A/B/Q/I/J/K |
-| Production operations | NFR-08 | Derived deployment, smoke and recovery checks | Q/P/Z |
-| Retrieval/context quality | NFR-09 | Derived retrieval, attribution and context-isolation evaluation | R/G/H/J |
-
-Derived checks identify acceptance work from the diagrams; they are not presented as additional test cases already existing in the repository.
+| US-01 / UC-01 Account & Authentication | FR-01–03 | Register and log in through Firebase, resolve the account by verified UID, verify a protected session, sign out and reject invalid tokens. | C — Musa, Ege, Hasan |
+| US-02 / UC-02 Health Profile | FR-04–05 | Create, update and reload the one-to-one profile, preserve unset fields and show incomplete onboarding for an absent profile. | C — Musa, Ege, Hasan |
+| US-03 / UC-03 Metabolic Metrics | FR-06–08, FR-12 | Verify both formulas and recomputation after a profile or latest-weight change. Exercise the timestamp and ID tie-breakers and missing inputs. | D/F — Saltuğ, Musa, Hasan |
+| US-04 / UC-04 Weight Goal | FR-09–10 | Set and change the active goal, capture the applicable starting values, and verify that a routine measurement preserves them. | D — Saltuğ, Hasan |
+| US-05 / UC-05 Weight History, Daily Adherence Check-in & Dynamic Streak | FR-10–13 | Record same-day and historical measurements. Verify Yes, No and unanswered states, same-day upsert, local midnight, missed days and a streak across plans. | F — Musa, Hasan |
+| US-06 / UC-06 21-Day Cyclic Diet Plan Generation & Management | FR-08, FR-14–15, FR-17–18 | Validate preview shape and nullable nutrients. Verify atomic save, generation snapshot, idempotent retry, single active plan, archived history and `409` after either answer. Exercise concurrent activation and check-in. | X/E — İlayda, Ufkun |
+| US-07 / UC-07 Cyclic Diet Calendar | FR-16–18 | Verify effective-period boundaries, historical plan selection and Days 1, 21 and 22 using the same stored cycle rows. | X/E — İlayda, Ufkun |
+| US-08 / UC-08 Transient Blood-Test PDF Interpretation | FR-19–22, FR-24, FR-26, FR-28–29 | Upload in the caller's conversation, verify extraction and disclaimer, inspect persisted assistant text and verify cleanup on success and failure. | V/L/G/H — Hasan, Ege, Musa, Ufkun |
+| US-09 / UC-09 Conversational Wellness & Nutrition Assistant | FR-23–29 | Verify available current context, ordered text messages, genuine source metadata, retry deduplication, ownership isolation and the `502` and `504` responses. | L/R/G/H — Musa, Ufkun, Hasan, Ege |
+| Database and integration | FR-30, FR-32 | Verify the nine-table migration, direct and inherited ownership, constraints and the profile-to-goal-to-21-day-plan-to-check-in-to-AI journey. | B/I — Hasan, Ufkun, Musa and component owners |
+| UI foundation | FR-31, NFR-05 | Verify responsive navigation, accessible forms and state feedback. | U/X — Saltuğ, Ege, İlayda |
+| Delivery platform | FR-33–34, NFR-06–08 | Verify review and regression evidence, CI, staging migration, production smoke tests, backup and restore, and rollback. | A/B/Q/I/J/K/P/Z |
+| Performance | NFR-01 | Reconcile NFT-01 with the implemented non-AI routes and record the p95 benchmark conditions and results. | J/K — İlayda, Ufkun and component owners |
+| Security and privacy | NFR-02–03 | Reconcile NFT-02 and NFT-03 with the shared status codes, RLS ownership paths and sensitive telemetry checks. | C/G/J/K — Ege and backend/AI owners |
+| AI resilience | NFR-04 | Reconcile NFT-04 with upstream `503`, timeout, retry behavior and PDF cleanup. | L/H/J/K — Musa, Ege, Ufkun |
+| Retrieval and context quality | NFR-09 | Evaluate grounding, source attribution, context isolation and the educational PDF disclaimer. | R/G/H/J |
 
 ## 12. Assumptions and decisions to confirm
 
-| Topic | Source context | Proposed handling / unresolved decision |
-|---|---|---|
-| Implementation dates | Gantt dates were proposed against the charter deadline. | Use Section 13 as the planning baseline, subject to team confirmation. |
-| Streak date policy | User stories mention both a rolling 24-hour window and calendar days. | Proposed: use calendar days in one configured user/application timezone, increment once per day and reset after a missed full day. Timezone selection remains open. |
-| Calorie adjustment | Canonical FT-04 fixture is 2400 − 300 = 2100 with `weight_loss_mild`. | Confirm the complete strategy/adjustment configuration and minimum-target policy. |
-| Activity naming | Canonical fixture uses `moderately_active`. | Confirm the full enumeration and multiplier table. |
-| Field naming and API paths | Section 9 and all tests now share unit-bearing fields and namespaced paths. | Complete remaining request/response schemas during A. |
-| Biomarker fixture | Canonical FT-08 input is 14 ng/mL against configured 30–100. | Fixture is educational test data; actual reference provenance requires confirmation. |
-| Blood references | Example intervals exist, but a complete catalogue and provenance do not. | Confirm markers, units, reference metadata and boundary policy before release. |
-| Historical calorie targets | Sources require historical meals but do not specify target versioning. | Decide whether date views use a stored historical target or the current target; label the chosen behavior. |
-| Diet planning | Scope includes plans and recommendations without a full editing workflow. | Proposed baseline: create, save and retrieve dated meal plans; confirm detailed editing behavior and recommendation constraints. |
-| Micronutrient input | Scope includes vitamins/minerals and blood values. | Confirm available dietary nutrient fields and catalogue; distinguish intake from concentration measurements. |
-| Runtime AI | Gemma/Qwen, RAG and vector retrieval are specified generally. | Select model, hosting, embedding model, vector store, knowledge sources, context limits and request timeout. |
-| Performance conditions | p95 < 300 ms is specified without load details. | Record staging hardware, request mix, concurrency, dataset and measurement boundaries before benchmarking. |
-| Retention and recovery | Backups and private records are included without retention/recovery targets. | Confirm record/conversation retention, backup frequency and recovery objectives. |
+| Topic | Pending decision or implementation detail |
+|---|---|
+| H4 calculation inputs | Mifflin-St Jeor is the Revision 2 BMR formula. Confirm the accepted input values, the handling and presentation of missing or unsupported inputs, and the supported activity levels and multipliers before finalizing calculation fields. |
+| Module REST contracts | Hasan and Ufkun shall complete method, path, ownership, payload and error details for their modules before implementation. Use the shared conventions in Section 9.2. |
+| Local-date and concurrency implementation | The day-based rules in Section 7 are confirmed. The suggested implementation defaults are to resolve the local date once per write and serialize activation and check-in writes for the same user before evaluating the rules inside their transactions. |
+| U5 endpoint and authentication | Agree the external service URL, per-flow route and method, server-to-server authentication and exact exchange for transient PDF processing. |
+| U5 plan payload and source metadata | Agree the exact 21-day JSON schema, required and nullable fields, units and mapping of genuine source metadata to `ai_messages.source_references`. |
+| U5 PDF limits and deadlines | Agree maximum PDF size and page count, enforcement on both services and the upstream timeout for each flow. The shared `502` and `504` mappings apply. |
+| Runtime AI and retrieval | Select the Gemma or Qwen model, approved knowledge sources and context limits with the AI team. The external service owns retrieval design choices. |
+| U7 Express hosting | Select the hosting target and confirm deployment requirements and any operational endpoints. |
+| Performance and accessibility | Record the staging environment, request mix, concurrency, dataset and measurement boundaries for p95 verification. Confirm the formal accessibility target. |
+| Conversation retention and recovery | Confirm retention for persisted conversation text, backup frequency and recovery objectives. Immediate PDF and extraction cleanup is a confirmed requirement. |
 
-These decisions refine implementation details without expanding the charter's product scope. Changes to scope or the final deadline require product-owner review.
+The implementation sequence follows the proposed dates in Section 13. Changes to scope or the final deadline require product-owner review. [Backend decisions](backend/DECISIONS.md) · [API contract](backend/API_CONTRACT.md) · [AI contract](backend/AI_CONTRACT.md)
 
 ## 13. Implementation dependencies and delivery plan
 
@@ -329,8 +325,8 @@ The WBS groups implementation by component and includes cross-cutting charter re
 | L | LLM gateway and fallback | Musa | 2026-10-20 | 2026-10-26 | 7 | B, Q |
 | R | Knowledge ingestion and RAG | Ufkun | 2026-10-20 | 2026-10-29 | 10 | B |
 | D | Metrics and weight goals | Saltuğ, Hasan | 2026-10-27 | 2026-10-31 | 5 | C |
-| E | Meals, nutrition, plans and calendar | İlayda, Ufkun | 2026-11-01 | 2026-11-06 | 6 | D, X, R |
-| V | Blood and micronutrient module | Hasan, Ege | 2026-11-01 | 2026-11-06 | 6 | D |
+| E | 21-day cyclic diet and calendar | İlayda, Ufkun | 2026-11-01 | 2026-11-06 | 6 | D, X, R |
+| V | Blood-test PDF insight flow | Hasan, Ege | 2026-11-01 | 2026-11-06 | 6 | D |
 | F | Weight history, progress and streaks | Musa, Hasan | 2026-11-07 | 2026-11-11 | 5 | E, D, V |
 | G | Personalized context and retrieval integration | Ufkun; Hasan supports | 2026-11-12 | 2026-11-14 | 3 | F, E, V, R |
 | H | Complete assistant experience | Musa, Ege | 2026-11-15 | 2026-11-17 | 3 | G, L, U |
@@ -389,7 +385,7 @@ Both critical paths in Section 13 remain critical using expected durations: 54.5
 |---|---|---|
 | WP-01 | Requirements engineering and functional scenarios — Saltuğ; Musa reviews | Definition report 11 October, analysis report 18 October; aligned IDs and acceptance baseline |
 | WP-02 / B | Domain Model, E-R Diagram, database — Hasan; Ufkun collaborates | Design models reviewed against schema/contracts; design report 15 November |
-| WP-03 / D / V / E | Calculations — Saltuğ; health metrics/references — Hasan; nutrition research — İlayda | Versioned formula, reference and nutrition decisions with sources recorded by owners |
+| WP-03 / D / V / E | Calculation policy (Saltuğ), health metrics and PDF disclaimer rules (Hasan), and nutrition research (İlayda) | Validate health metrics, the 21-day cycle policy and educational PDF disclaimer rules. Record diet and nutrition constraints. |
 | WP-04 / A | Architecture, AI development pipeline — Musa; human review by contributors | Prompt evaluations and reviewed AI-assisted code/tests in pull requests |
 | A / Q | Git branching/versioning, CI/CD and cloud — Ufkun | Branch/review policy, reproducible build and release tags |
 | J / WP-05 | Unit/functional testing, coverage, performance — İlayda | Coverage and benchmark evidence; testing report 22 November |
@@ -402,27 +398,20 @@ WP-01–WP-06 are part-time project activities shown in the Gantt, with componen
 
 The final release shall satisfy the following conditions:
 
-1. In-scope features are integrated across frontend, backend, persistence, authentication and AI services.
-2. The expected outcomes for US-01–US-10 and FT-01–FT-10 are verified against the implemented system.
-3. NFT-01–NFT-04 are verified, with performance conditions recorded and security/privacy controls confirmed.
-4. Diagram-derived features, including diet plans, micronutrient views, RAG, source attribution and deployment operations, meet their derived acceptance checks.
-5. Relevant corrections receive regression verification and the team produces a verified release candidate.
-6. Production migrations, HTTPS, configuration, health checks, monitoring, backups and rollback/restore checks succeed.
-7. Production smoke verification completes and the complete codebase is tagged/frozen by 30 November 2026, 23:59.
+1. Integrate the React client, Firebase authentication, Express API, nine-table PostgreSQL schema and external AI service. Verify the profile-to-goal-to-21-day-plan-to-check-in-to-AI journey.
+2. Verify the US-01–US-09 and UC-01–UC-09 outcomes against the implemented system. Include deterministic metrics, same-day check-in edits and streaks, atomic plan replacement, historical calendar rendering and Day 22 reuse of Day 1.
+3. Verify that the PDF flow discards temporary files and extracted text on success and failure and retains only the educational assistant interpretation with its disclaimer. Verify contextual chat persistence, genuine source attribution when available and retry after upstream failure or timeout.
+4. Reconcile the functional and non-functional verification artifacts with Section 11 and collect implementation-backed evidence for acceptance, non-AI p95, authentication and RLS isolation, sensitive-data redaction and AI fallback.
+5. Verify relevant corrections through regression and produce a verified release candidate.
+6. Verify production migrations, HTTPS, configuration, health checks, monitoring, backups and rollback/restore.
+7. Complete production smoke verification and tag and freeze the complete codebase by 30 November 2026, 23:59.
 
-No test execution result, completed deployment or team approval is asserted by this draft. Confirmation of the open decisions in Section 12 establishes the detailed implementation baseline.
+## 15. Reconciliation notes
 
-
-
-## 15. Analysis reconciliation - 16 October 2026
-
-The [Requirement Analysis Report](../analysis/requirement_analysis_report.md) and [behavioral model catalogue](../analysis/behavior/README.md) analyze UC-01-UC-10 and supporting diet-plan/knowledge-ingestion processes against the supplied [domain model](../analysis/data/domain-model.puml), [E-R diagram](../analysis/data/er-diagram.puml) and [constraints](../analysis/data/er-diagram-notes.md). Existing numbered requirements and acceptance fixtures are retained.
-
-The following refinements come from those data artifacts. A profile's current weight is represented by a dated WeightMeasurement, not a weight attribute in HealthProfile. HealthProfile stores birthDate, whereas the current API/story accepts age; the mapping remains unresolved and an exact birth date must not be inferred from integer age. ProgressTracker holds title/start/end dates only; weight trends and streaks use log history rather than invented tracker check-ins. FR-17 saved plans are explicitly requested AI-generated three-week plans: exactly 21 distinct week/day records (weeks 1-3, seven weekdays), at least one planned meal per day, older plans retained, and no automatic repetition/regeneration. Planned meals are intentions and never actual consumption merely because a plan was saved.
-
-The data diagrams do not yet represent Firebase identity links, actual meal/nutrient logs, blood-result/reference structures, persisted calorie-target policy or retrieval records. Diet-plan goal linkage, weekday/date mapping, required display-name handling and status vocabularies also need design decisions. These remain required follow-up work (analysis D-01-08), not evidence that those requirements were removed or implemented. The supplied diagrams are therefore a partial data baseline rather than complete schema coverage.
-
-
-### Analysis and design companion artifacts (17 October 2026)
-
-The [Requirement Analysis Report v1.1](../analysis/requirement_analysis_report.md) now includes [context and Level 1 DFDs](../analysis/behavior/dfd.md) alongside the activity diagrams, and links the [interactive frontend mockup](../analysis/UI%20mockup/index.html). These address instructor feedback and start iterative UI design independently of `feat/Homepage-ui` implementation. They do not change the v1.2 requirements baseline or constitute completed application acceptance tests. The existing PDF is the v1.2 specification snapshot; this appended companion-artifact index is maintained in Markdown.
+| Artifact | Revision 2 reconciliation |
+|---|---|
+| User stories and use-case diagrams | The report follows the nine story and use-case pairs. UC-08 and UC-09 share the assistant interface, with distinct persistence rules for PDF interpretation and normal chat. |
+| Backend specifications | The nine-table data model and confirmed decisions govern persistence, date handling and plan lifecycle. The shared API and AI contracts govern interface conventions and identify pending module details. |
+| WBS, Gantt and PERT | Task E covers the 21-day cyclic diet and calendar. Task V is the blood-test PDF insight flow. The report carries forward owners, task dependencies, dates, durations and PERT estimates. |
+| Test specifications, executable fixtures and requirements validator | These artifacts still reflect the earlier baseline. Reconcile them with Section 11 before using them as Revision 2 release evidence. [Test specifications](test_specifications.md) · [Functional fixtures](../tests/functional.test.js) · [Requirements validator](../tests/validate_requirements.py) |
+| Requirement Analysis Report, Domain Model and E-R Diagram | Align these companion artifacts with the Revision 2 schema and story set under WP-01 and WP-02. The analysis report and design artifacts are absent from this checkout. |
