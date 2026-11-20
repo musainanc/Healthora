@@ -2,160 +2,171 @@
 
 | Document field | Value |
 |---|---|
-| Version | 1.1 |
-| Date | 17 October 2026 |
-| Baseline | Requirement Specification Report v1.2 plus analysis reconciliation notes |
-| Status | Analysis draft for review; data-model completion and policy decisions remain open |
+| Version | 2.0 |
+| Date | 19 November 2026 |
+| Baseline | Requirement Specification Report v2.0 & Revision 2 Data Model |
+| Status | Revision 2 analysis baseline aligned with confirmed 9-table schema and behavioral models |
 
 ## 1. Purpose, scope and evidence
 
-This report analyzes how Healthora's requirements execute and how those flows relate to its conceptual and persistent data. It covers all ten existing use cases, explicit diet-plan generation/saving and knowledge ingestion. Healthora remains a web application for personal wellness tracking and educational assistance. Medical diagnosis, prescriptions, emergency monitoring, wearables and external laboratory integration remain outside scope.
+This report connects Healthora's requirements to execution flows, persistent data and acceptance checks. It covers nine use cases (UC-01–UC-09) and one supporting pipeline (BP-10). Healthora supports personal wellness tracking, cyclic nutrition planning and educational assistance. Clinical diagnosis, treatment and laboratory integration are outside the product scope.
 
-The sources are the [Requirement Specification Report](../diagrams/requirement_specification_report.md), [user stories](../diagrams/user_stories.md), [system use cases](../diagrams/healthora-use-cases.puml), [assistant detail](../diagrams/healthora-assistant-use-cases.puml), [test specifications](../diagrams/test_specifications.md), [domain model](data/domain-model.puml), [E-R diagram](data/er-diagram.puml) and [E-R constraints](data/er-diagram-notes.md). The [behavioral model catalogue](behavior/README.md) supplies execution-flow analysis, supplemented by [context and Level 1 DFDs](behavior/dfd.md). A separate [interactive frontend mockup](UI%20mockup/index.html) and [design handoff](UI%20mockup/README.md) begin the UI/UX design deliverable.
+The Version 2.0 specification defines the FR, NFR, BR and UC identifiers. The user stories and test specifications define the expected outcomes and acceptance scenarios. [Requirement specification](../diagrams/requirement_specification_report.md) · [User stories](../diagrams/user_stories.md) · [System use cases](../diagrams/healthora-use-cases.puml) · [Assistant use cases](../diagrams/healthora-assistant-use-cases.puml) · [Test specifications](../diagrams/test_specifications.md)
 
-The requirements report governs existing FR, NFR, BR and UC identifiers. The supplied domain and E-R diagrams are partial draft data models: their concrete structures are analyzed as supplied, and missing coverage is identified rather than described as already modeled. The reconciliation appendix in the requirements report distinguishes data-derived refinements from unresolved changes. No implementation, schema migration, clinical-reference approval or successful application test execution is asserted.
+The confirmed nine-table PostgreSQL schema is represented by the conceptual domain model, physical/logical E-R diagram and E-R notes. The backend contracts define data ownership, business rules, API conventions and the external AI boundary. [Domain model](data/domain-model.puml) · [E-R diagram](data/er-diagram.puml) · [E-R notes](data/er-diagram-notes.md) · [Backend data model](../backend/DATA_MODEL.md) · [Backend decisions](../backend/DECISIONS.md) · [API contract](../backend/API_CONTRACT.md) · [AI contract](../backend/AI_CONTRACT.md)
+
+The behavior catalogue describes each action sequence and failure outcome. The DFDs show the data exchanged across system and process boundaries. [Behavior catalogue](behavior/README.md) · [Data-flow diagrams](behavior/dfd.md)
 
 ## 2. Behavioral modeling choice and system boundaries
 
-PlantUML activity diagrams describe action order, validation decisions, conditional outcomes and service failures. In response to instructor feedback, a separate logical data-flow model is now included: a context diagram (process 0) and a balanced Level 1 decomposition with five processes and five logical stores. Activity diagrams are not presented as a substitute for BPM or DFD notation. The [DFD source and traceability](behavior/dfd.md), [context view](behavior/dfd-context.svg) and [Level 1 view](behavior/dfd-level-1.svg) complement the existing use-case, domain and E-R diagrams. The DFD distinguishes external entities, transformations, named data flows and internal stores, including proposed stores needed to close existing schema gaps.
+The PlantUML activity diagrams capture action order, decisions and error paths. The logical DFDs add a context view (process 0) and a balanced Level 1 decomposition. They show external entities, five processes, named data exchanges and five logical stores. [DFD source and traceability](behavior/dfd.md) · [Context SVG](behavior/dfd-context.svg) · [Level 1 SVG](behavior/dfd-level-1.svg)
 
-UC-01 begins with a visitor or an existing user. UC-02-UC-10 and BP-11 require an authenticated user. The backend verifies Firebase identity, derives the application user and enforces ownership on every protected read/write. Firebase Authentication and the LLM service are external participants. PostgreSQL repositories, retrieval, context construction and the ingestion pipeline are internal responsibilities. BP-12 represents internal ingestion of approved sources; it does not add an administrator UI or a new actor requirement.
+UC-01 covers Firebase registration, sign-in, protected request verification and sign-out. UC-02–UC-09 require an authenticated caller and ownership checks on resolved records. Express resolves caller identity from a verified Firebase ID token. BP-10 is a supporting operation that ingests approved sources into the external AI/RAG retrieval index.
 
-Each model includes its initiating action, principal processing and meaningful alternatives. Protected diagrams share an access guard. Record-specific authorization is checked when resolving records. Invalid input is rejected before mutation. A failed database operation returns an understandable error without claiming success; related writes and dependent aggregate changes must be atomic. This common failure convention applies to every persistence action even where the diagram omits a repeated branch.
+| Store | Logical data | Location |
+|---|---|---|
+| D1 | Users, profiles and weight goals | `app_users`, `user_profiles` |
+| D2 | Weight measurements | `weight_measurements` |
+| D3 | 21-day cyclic plans and check-ins | `nutrition_plans`, `plan_days`, `plan_meals`, `plan_check_ins` |
+| D4 | Assistant conversations and messages | `ai_conversations`, `ai_messages` |
+| D5 | Approved knowledge retrieval index | External AI/RAG service |
+
+D1–D4 group the nine Healthora PostgreSQL tables. Firebase Authentication, the AI/RAG service that hosts D5, and approved knowledge sources cross the application boundary. Express validates inputs before writing and validates AI output before presenting a proposal or storing generated content. A failed aggregate write rolls back and returns an error.
 
 ## 3. Requirement-to-behavior-to-data traceability
 
-UC, US and FT numerical suffixes correspond for UC-01-UC-10. BP identifiers are supplemental business processes and do not renumber the existing baseline. Existing FT references are acceptance specifications, not evidence that all modeled alternatives have executable tests.
+UC, US and FT numbers correspond for UC-01–UC-09. BP-10 is the supporting ingestion flow for retrieval and context quality under ARC-06 and NFR-09. [Activity diagrams and traceability](behavior/README.md)
 
-| Model | Requirement coverage | Data dependency and supplied coverage | Verification reference |
+| Model | Requirements | Data dependency | Verification |
 |---|---|---|---|
-| [UC-01: Register and authenticate](behavior/uc-01-authentication.puml) | FR-01-03 | User / users; identity link missing | FT-01; NFT-02 |
-| [UC-02: Manage health profile](behavior/uc-02-profile.puml) | FR-04-05, FR-32 | HealthProfile / health_profiles; WeightMeasurement / weight_measurements | FT-02 |
-| [UC-03: View metabolic metrics](behavior/uc-03-metrics.puml) | FR-06-08, FR-10 | HealthProfile and WeightMeasurement; computed metrics | FT-03 |
-| [UC-04: Set weight goal](behavior/uc-04-weight-goal.puml) | FR-08-10, FR-32 | WeightGoal / weight_goals; target storage incomplete | FT-04 |
-| [UC-05: Track progress and streaks](behavior/uc-05-progress.puml) | FR-11-13 | WeightMeasurement, WeightGoal, ProgressTracker; meal log missing | FT-05 |
-| [UC-06: Log and maintain meals](behavior/uc-06-meals.puml) | FR-13-15, FR-18, FR-32 | Actual meal/nutrient entities missing | FT-06 |
-| [UC-07: Review calendar history](behavior/uc-07-calendar.puml) | FR-16 | Actual meal entities missing; not PlannedMeal | FT-07 |
-| [UC-08: Record blood values](behavior/uc-08-blood-values.puml) | FR-19-21 | Biomarker and blood-result entities missing | FT-08 |
-| [UC-09: Explain a blood result](behavior/uc-09-blood-insight.puml) | FR-22, FR-28-29 | Owned blood result missing; transient insight | FT-09; NFT-02/04 |
-| [UC-10: Ask the assistant](behavior/uc-10-assistant.puml) | FR-23-29 | Available owned records plus proposed missing records; retrieval index | FT-10; NFT-02/04 |
-| [BP-11: Generate and save diet plan](behavior/bp-11-diet-plan.puml) | FR-17, FR-27-30 | DietPlan / diet_plans; DietPlanDay / diet_plan_days; PlannedMeal / planned_meals | Derived plan acceptance |
-| [BP-12: Ingest approved knowledge](behavior/bp-12-knowledge-ingestion.puml) | FR-25, FR-29 | Knowledge passages, sources and index missing | Derived retrieval acceptance |
+| [UC-01 — Account & Authentication](behavior/uc-01-authentication.puml) | FR-01–03 | `app_users` (`firebase_uid`) | FT-01; NFT-02 |
+| [UC-02 — Health Profile](behavior/uc-02-profile.puml) | FR-04–05, FR-32 | `user_profiles` | FT-02 |
+| [UC-03 — Metabolic Metrics](behavior/uc-03-metrics.puml) | FR-06–08, FR-12 | `user_profiles`, `weight_measurements` for on-demand BMI and Mifflin-St Jeor BMR | FT-03 |
+| [UC-04 — Weight Goal](behavior/uc-04-weight-goal.puml) | FR-09–10, FR-32 | Active goal fields in `user_profiles` | FT-04 |
+| [UC-05 — Weight History, Daily Adherence Check-in & Dynamic Streak](behavior/uc-05-progress.puml) | FR-10–13 | `weight_measurements`, `plan_check_ins` for a read-time streak | FT-05 |
+| [UC-06 — 21-Day Cyclic Diet Plan Generation & Management](behavior/uc-06-diet-plan.puml) | FR-08, FR-14–15, FR-17–18 | `nutrition_plans`, `plan_days`, `plan_meals` | FT-06 |
+| [UC-07 — Cyclic Diet Calendar](behavior/uc-07-calendar.puml) | FR-16–18 | `nutrition_plans`, `plan_days`, `plan_meals` for 21-day cycle mapping | FT-07 |
+| [UC-08 — Transient Blood-Test PDF Interpretation](behavior/uc-08-blood-pdf-insight.puml) | FR-19–22, FR-24, FR-26, FR-28–29 | `ai_conversations`, `ai_messages` with request-scoped extraction and zero PDF retention | FT-08; NFT-02–04 |
+| [UC-09 — Conversational Wellness & Nutrition Assistant](behavior/uc-09-assistant.puml) | FR-23–29 | `ai_conversations`, `ai_messages` plus owned profile, derived metrics, active goal and active plan context | FT-09; NFT-02/04 |
+| [BP-10 — Approved Knowledge Ingestion](behavior/bp-10-knowledge-ingestion.puml) | FR-25, FR-29 | External AI/RAG retrieval store | Derived retrieval acceptance |
 
-FR-30 and FR-32 also apply across persistence and dependent views. FR-31 applies to validation, loading, empty and error states in all interactive models. FR-33-34 concern build/release operations; they are retained in the requirements report and are outside the user-process diagram set. No numbered use case is omitted. NFR-01 performance is cross-cutting, NFR-02-03 govern access and logging, NFR-04 governs AI failure paths, NFR-05 governs UI feedback, NFR-06-08 govern verification and delivery, and NFR-09 governs retrieval and context isolation.
+FR-30 and FR-32 apply across schema integrity, ownership and dependent views. FR-31 governs interactive UI where applicable. FR-33–34 cover integration and release operations. [Specification traceability and verification](../diagrams/requirement_specification_report.md#11-traceability-and-verification)
 
 ## 4. Execution-flow analysis
 
-### 4.1 Accounts and profile: UC-01-UC-02
+### 4.1 Accounts and profile (UC-01–UC-02)
 
-Registration creates a Firebase identity, resolves its application user, establishes a session and redirects to profile setup. Login authenticates an existing identity. Invalid credentials deny access; application-account setup failure cannot be reported as successful registration. Logout ends local session access; server-side revocation policy remains unspecified. Registration spans two systems, so identity-link uniqueness, idempotent retries and reconciliation after partial setup require design work (D-01).
+Firebase establishes the session for email/password registration or sign-in. Healthora resolves or creates the account using the verified `app_users.firebase_uid`. Express verifies the Firebase ID token on each protected request and derives ownership from the resolved account. Missing, invalid or expired tokens return `401 Unauthorized`. Absent and foreign-owned resources return the same `404 Not Found`. Signing out through Firebase returns the user to the signed-out view.
 
-Profile reads combine the user's HealthProfile with their applicable WeightMeasurement. The requirements/API accept age and weight, while the supplied model stores birthDate in HealthProfile and dated weight separately. A profile save must preserve the external contract while applying a confirmed age/date mapping and atomically storing the measurement. Success refreshes metrics, goal-derived targets and assistant context. Invalid input leaves saved data intact. The age mapping is unresolved; an integer age alone does not uniquely determine a birth date (D-02).
+Each user has at most one `user_profiles` row. The profile stores `birth_date`, `height_cm`, `sex_for_calculation`, `activity_level` and `dietary_preferences`. Using a birth date lets age be derived for the relevant date. Validate supplied values, leave missing values unset and show incomplete onboarding when the profile is absent. Dependent views use the updated profile after a successful save.
 
-### 4.2 Metrics, goals and progress: UC-03-UC-05
+### 4.2 Metrics, active goal and check-in streaks (UC-03–UC-05)
 
-Metrics require valid height, weight, age and a supported formula input. BMI uses weightKg / (heightCm / 100)^2. BMR follows specification BR-02; maintenance calories apply the configured activity multiplier. Missing inputs lead to profile correction instead of fabricated estimates. Classification thresholds, unsupported gender/formula handling and full activity multipliers require confirmation.
+Current weight comes from the first owned measurement ordered by `measured_at DESC, created_at DESC, id DESC`. BMI is calculated on demand as weight in kilograms divided by height in meters squared. Mifflin-St Jeor BMR in kcal/day is `10 × weightKg + 6.25 × heightCm − 5 × ageYears + adjustment`. Derive age from `birth_date` and use `+5` for the male calculation input or `−161` for the female calculation input. Report each metric as unavailable when its required inputs are missing or invalid.
 
-Goal setting validates the loss/maintenance/gain strategy and target, computes maintenance plus configured adjustment, and saves the active goal/target while retaining older goals. The current E-R model has no calorie-target, adjustment or effective-date attributes, so reproducible target persistence and historical comparisons remain a schema gap (D-03). A current target should be refreshed when relevant profile inputs change; how historical targets behave remains open.
+Setting or changing a goal writes `goal_type`, `target_weight_kg`, `goal_started_at` and `goal_start_weight_kg` directly to `user_profiles`, capturing the latest weight when available. Routine measurements preserve the goal's start time and start weight. Weight entries are optional and accept positive weights at current or historical timestamps, including several on one local day. Trends use chronological measurement order.
 
-Progress reads dated weights and the active goal. Streaks derive from qualifying meal or weight dates under the proposed configured-timezone calendar policy: one increment per day, no increment merely from opening a dashboard, and reset after a missed full day. Empty histories require an empty state. ProgressTracker stores only a user-defined title and date interval. It does not contain numeric targets, check-ins or streak state; these must not be inferred from that entity. Its optional creation path validates endDate >= startDate (D-04).
+For today's applicable active plan in `Europe/Istanbul`, upsert one `plan_check_ins` row on `(user_id, check_date)` with its plan ID and computed cycle day. Yes stores `true`, No stores `false`, and absence means `unanswered`. Derive the streak at read time across plans. Today's No returns zero. Start at today for Yes or at yesterday for an unanswered day, and count consecutive Yes answers backward until a No or missing date.
 
-### 4.3 Actual nutrition and calendar: UC-06-UC-07
+### 4.3 21-day cyclic diet plans and calendar (UC-06–UC-07)
 
-Meal creation/editing validates date, meal category, food, positive portion and nutrient values; deletion applies only to an owned entry. Each successful mutation recalculates calories and available nutrients for the affected day, then refreshes relevant views/context. Editing an entry's date affects both its old and new day. Remaining calories equal the applicable target minus consumption. Negative balances and historical-target presentation require an explicit policy.
+An explicit proposal request sends current BMR, activity level, active goal and dietary preferences to the external AI service. Validate that the result has exactly one of each `day_number` from 1 through 21 and at least one meal per day. Show a preview with unsupplied nutrients as `null`. On explicit approval, save the plan as `saved` in one transaction with all days and meals, SQL `NULL` for unsupplied nutrients, and a `generation_context` snapshot of the inputs and metrics used for generation. A retry with the same `client_request_id` for that user resolves to the same saved plan.
 
-Calendar reads filter by both authenticated owner and selected date. A day without entries yields an empty list and zero consumed totals, never another day's records. Available dietary vitamins/minerals contribute to an intake overview; blood concentrations are different quantities. These flows require actual consumption records that do not exist in the supplied models (D-05). PlannedMeal describes intended food and cannot substitute for a logged meal or contribute to consumption totals by itself.
+Activation is a separate action. It sets the replacement's cycle and effective start dates and makes it the sole `active` plan. In that transaction, archive any prior active plan first, setting `active_until` to its first inapplicable local date. A same-day switch after either Yes or No returns `409 Conflict` with both the current plan and check-in intact. Archiving retains applicable history and check-ins. Changes to published content create a new plan version.
 
-### 4.4 Blood results and explanations: UC-08-UC-09
+The calendar uses `Europe/Istanbul` dates to select the caller's applicable active or formerly active plan. A date must be on or after both `start_date` and `active_from` and strictly before `active_until` when set. The cycle uses `dayNumber = (calendarDaysSinceStart % 21) + 1`, with `start_date` at offset zero. Day 22 reuses Day 1's stored meals. If no plan applies, show the empty state.
 
-A blood entry requires a supported marker, numeric value, compatible unit and test date. Classification compares against a configured compatible reference interval under an approved boundary policy. Unsupported units or absent reference configuration must prompt correction rather than produce a fabricated LOW/NORMAL/HIGH flag. Persisted results support dated history and educational trends; a flag is not a diagnosis. Neither marker definitions nor results are present in the supplied models (D-06).
+### 4.4 Transient blood-test PDF interpretation (UC-08)
 
-A requested explanation resolves an owned recorded result before calling the LLM. A usable explanation includes a non-diagnostic disclaimer and advice to seek professional guidance. Missing/denied records cause no model call. Timeout, unavailable service or unusable output clears the loading state and displays the fallback. Explanations do not alter the measurement or its reference flag.
+Accept a PDF within an owned `ai_conversations` thread and extract text within the request for educational interpretation. The external AI service returns a non-diagnostic explanation with an explicit disclaimer that it does not replace professional medical advice. Both processing services immediately delete temporary PDF copies and discard extracted text after success or failure. The only persisted PDF-derived content is the validated interpretation and disclaimer as an assistant message in `ai_messages`.
 
-### 4.5 Assistant, diet plans and retrieval: UC-10, BP-11-BP-12
+### 4.5 Conversational assistant and knowledge ingestion (UC-09, BP-10)
 
-Assistant processing validates the question and builds bounded context from the authenticated user's available records. Missing optional facts are marked absent. Retrieval supplies approved passages and source metadata; retrieved text cannot override authorization or application controls. Applicable nutrition suggestions must fit the remaining allowance and active goal. Unusable service output or failed response checks produce a fallback. Context/index storage and conversation retention are not specified by the supplied data diagrams (D-07).
+For a question in an owned conversation, build bounded context from relevant conversation history, current profile, on-demand metrics, active goal and the applicable active 21-day plan. Retrieve relevant approved knowledge and retain genuine `source_references` when supplied. Treat retrieved and uploaded content as input subject to the same access controls.
 
-Diet generation occurs only on an explicit user request. Generated content is presented for review; a rejected proposal is not saved. Saving validates exactly 21 distinct day combinations across weeks 1-3 and the seven weekdays, with at least one PlannedMeal per day, and persists the aggregate atomically. Older plans remain history; reaching the end does not automatically repeat or regenerate the plan. Generation failure and incomplete output do not create partial saved plans.
+Persist user and assistant messages in sequence in `ai_messages`. A supplied `request_id` deduplicates retries within the same conversation and role. Express maps upstream failure, including `503 Service Unavailable`, or unusable output to `502 Bad Gateway` and exceeded deadlines to `504 Gateway Timeout`. The UI keeps the thread available and offers a retry.
 
-BP-12 validates an approved knowledge source, retains provenance, chunks content, generates embeddings and publishes successfully indexed passages with source metadata. Invalid input and embedding/index failure do not become advertised retrieval content. Source approval procedure, ingestion triggers, index technology and update/versioning policy remain design decisions.
+BP-10 validates approved health and nutrition sources, preserves provenance, prepares passages and embeddings, and publishes successfully indexed content to the external AI/RAG retrieval store.
 
-## 5. Structural data analysis and consistency decisions
+## 5. Structural data analysis and reconciliation
 
-### 5.1 Supplied conceptual and E-R correspondence
+### 5.1 Conceptual and E-R correspondence
 
-| Domain concept | E-R representation | Cardinality / interpretation |
+| Domain class | PostgreSQL table | Cardinality and integrity |
 |---|---|---|
-| User | users | Owns profile, measurements, goals, trackers and plans; display name only in supplied model |
-| HealthProfile | health_profiles | User 1 to profile 0..1; user_id is both PK and FK |
-| WeightMeasurement | weight_measurements | User 1 to measurements 0..*; each measurement has weightKg and measuredAt |
-| WeightGoal | weight_goals | User 1 to goals 0..*; goalType, targetWeightKg and status |
-| ProgressTracker | progress_trackers | User 1 to trackers 0..*; title and date interval only |
-| DietPlan | diet_plans | User 1 to plans 0..*; name, startDate, status and createdAt |
-| DietPlanDay | diet_plan_days | Each plan contains exactly 21 days; each day belongs to one plan |
-| PlannedMeal | planned_meals | Each day contains 1..* planned meals; each belongs to one day |
+| `User` | `app_users` | One application account per verified `firebase_uid`. |
+| `UserProfile` | `user_profiles` | Zero or one per user. `user_id` is both PK and FK. Stores the active goal. |
+| `WeightMeasurement` | `weight_measurements` | Zero or more per user. Each has a positive weight and a measurement timestamp. |
+| `NutritionPlan` | `nutrition_plans` | Zero or more per user. The partial unique index `UNIQUE (user_id) WHERE status = 'active'` permits at most one active plan. |
+| `PlanDay` | `plan_days` | Exactly 21 per plan. `(plan_id, day_number)` is unique. |
+| `PlanMeal` | `plan_meals` | One or more per plan day. Unspecified nutrients are nullable. |
+| `PlanCheckIn` | `plan_check_ins` | Zero or more per user and plan, with `UNIQUE (user_id, check_date)`. The composite FK `(plan_id, user_id)` references `nutrition_plans(id, user_id)` and restricts deletion of referenced plans. |
+| `AiConversation` | `ai_conversations` | Zero or more per user. |
+| `AiMessage` | `ai_messages` | Zero or more per conversation. Sequence is unique per conversation and supplied request IDs are unique per conversation and role. |
 
-The conceptual model's exact 21-day multiplicity is represented in the E-R diagram by a mandatory-many relationship plus its label. The relationship symbol alone does not enforce exactly 21. Required columns and foreign keys enforce ownership links, but plan completeness requires aggregate validation in addition to range and uniqueness constraints.
+The deferred `validate_new_plan`, `validate_plan_days` and `validate_plan_meals` constraint triggers verify at commit that each affected plan contains exactly 21 days and at least one meal per day. A check-in trigger verifies the plan's effective date and computed cycle day.
 
-The E-R notes require week_number in 1-3, a seven-value day_of_week enumeration and uniqueness of (diet_plan_id, week_number, day_of_week). These permit at most 21 combinations; saving must ensure all 21 exist. Each day must have at least one planned meal. A plan covers start_date through start_date + 20 days inclusive. The supplied assumption allows a non-Monday start; mapping week/day labels onto actual dates needs confirmation so implementations do not silently assume Monday alignment.
+All nine tables enable RLS. `healthora_firebase_subject()` extracts the Firebase subject from the verified claims. The `read_own_rows` policies match the subject to `app_users.firebase_uid` and grant authenticated users read access through direct ownership or the visible parent plan, plan day or conversation. Application writes use the trusted backend role with caller ownership checks. [Schema rules and RLS](../backend/DATA_MODEL.md#row-level-security) · [E-R constraints](data/er-diagram-notes.md)
 
-### 5.2 Reconciliation and remaining gaps
+### 5.2 Revision 2 gap closure summary
 
-| ID | Finding | Analysis disposition / required follow-up |
-|---|---|---|
-| D-01 | users has no Firebase UID; display_name is required, but registration specifies only email/password. | Add a unique verified Firebase-to-user mapping in design and decide how required display names are obtained/defaulted. Do not derive ownership from an unverified request ID. |
-| D-02 | Profile API/story uses age and weight; HealthProfile stores birthDate and no weight. | Treat weight as a dated WeightMeasurement. Confirm an age/birthDate contract before implementation; do not fabricate an exact birth date from age. Define latest/applicable measurement selection and tie handling. |
-| D-03 | WeightGoal lacks persisted calorie target, adjustment/effective-date policy and active-goal uniqueness. | Extend schema/contracts for FR-09 or document an approved equivalent; enforce at most one active goal per user while keeping history. Decide target versioning and profile-change recalculation. |
-| D-04 | ProgressTracker is a title/date container, while US-05 requires trends/streaks. | Keep tracker metadata distinct; derive trends from weights and streaks from qualifying log dates. No additional tracker check-in feature is implied. |
-| D-05 | Actual meal logs, portions and nutrient values are absent. | Add user-owned actual-consumption structures and nutrient representation for FR-14-16/18. PlannedMeal remains plan text and does not count as consumption. |
-| D-06 | Biomarker definitions, reference provenance and owned blood results are absent. | Add structures for FR-19-22, compatible units, reference metadata and result history. Confirm boundary rules and approved catalogue. |
-| D-07 | Knowledge passages, sources, embeddings/index references and conversation policy are absent. | Define retrieval storage and context interfaces for FR-23-29. Context may be transient; do not assume stored conversations until retention is decided. |
-| D-08 | Diet plan has no goal FK, calorie/nutrient fields or explicit date for each day. | Use available goal as generation context; goal linkage and structured nutrient validation need design decisions. Confirm weekday/date mapping; no unsupported stored goal association is claimed. |
-
-These are explicit incompleteness findings, not removed requirements. The supplied data diagrams are retained unchanged so their draft scope and provenance remain reviewable. Completing D-01-03 and D-05-08 is necessary before claiming that the data models cover the final software. The report and behavioral models consistently mark these dependencies as unresolved rather than substituting unrelated entities.
+| Former v1.1 gap | Revision 2 disposition |
+|---|---|
+| D-01 — Firebase identity mapping | Closed by the required, unique `app_users.firebase_uid`. `display_name` is optional. |
+| D-02 — Profile age and current weight | Closed by `user_profiles.birth_date` and separately timestamped `weight_measurements` with deterministic latest-weight ordering. |
+| D-03 — Active goal representation | Closed by the four active goal fields on the user's single `user_profiles` row. |
+| D-04 — Progress and streaks | Closed by chronological weight measurements, `plan_check_ins` and a cross-plan streak derived at read time. |
+| D-05 — Nutrition logging model | Superseded by user-approved cyclic 21-day plans and the planned-meal calendar. |
+| D-06 — Blood-result data model | Superseded by request-scoped PDF interpretation and assistant-text persistence. |
+| D-07 — Conversation and retrieval storage | Closed by `ai_conversations`, `ai_messages` and the external AI/RAG retrieval store. Conversation-text retention remains an operational decision. |
+| D-08 — Plan context, cycle dates and nutrients | Closed by `generation_context`, `day_number` 1–21, effective dates and nullable meal nutrients. |
 
 ## 6. Business rules and acceptance checks
 
-Existing rules and example values remain governed by specification Section 7. The following checks connect those definitions to the new flows. They are verification obligations, not executed application results.
+The following checks connect BR-01–BR-12 to FT-01–FT-09. They describe expected application behavior for release verification. [Business rules](../diagrams/requirement_specification_report.md#7-business-rules-and-calculation-policies) · [Acceptance scenarios](../diagrams/test_specifications.md)
 
-| Check | Expected observation |
-|---|---|
-| Metabolic fixture | 80 kg, 180 cm, age 25, male produces BMI about 24.69 and BMR 1805 kcal/day. |
-| Goal fixture | Maintenance 2400 kcal with configured -300 adjustment produces 2100 kcal/day. |
-| Nutrition fixture | Target 2000 kcal with one 450 kcal meal produces 450 consumed and 1550 remaining. Edit/delete recalculates affected dates. |
-| Streak fixture | Four qualifying consecutive days followed by a fifth produce 5; another log on day 5 and repeated dashboard visits do not produce 6. Missed full days reset under the proposed date policy. |
-| Calendar isolation | Selecting 2026-10-01 returns only the authenticated user's actual meals for that day; absent records yield an empty list. |
-| Blood fixture | 14 ng/mL against the configured example 30-100 ng/mL interval produces LOW; incompatible units are rejected. This is a test fixture, not approved clinical guidance. |
-| Insight safety | An owned result produces educational text with disclaimer; cross-user access is denied before generation. |
-| Assistant fixture | A snack request with 220 kcal remaining produces a complete suggestion within 220 kcal; absent optional facts are not invented. |
-| Plan completeness | Save/reload preserves all 21 distinct days and their meals. Missing/duplicate day or meal-free day is rejected without partial writes. Historical plans remain accessible to their owner. |
-| Plan scheduling | Starting a plan never logs consumption; completing day 21 never triggers automatic regeneration. |
-| Resilience and privacy | LLM timeout/503 clears loading and shows fallback. Unauthorized operations do not mutate records. Error logs do not expose personal health context. |
-| Persistence failure | Failed profile aggregate or plan save shows no success and leaves no partial aggregate; retries avoid duplicate identity links or plan fragments. |
+| Acceptance check | Business rules | Expected observation |
+|---|---|---|
+| FT-01 — Account and authentication | BR-10 | Registration and later sign-in resolve the same account via the verified UID. Missing or invalid tokens return `401`. NFT-02 verifies ownership and matching `404` responses. |
+| FT-02 — Health profile | — | An absent profile shows incomplete onboarding. Saving and reloading preserves supplied fields and leaves omitted fields unset. |
+| FT-03 — Metabolic metrics | BR-01–03 | Missing inputs produce unavailable metrics. At 80 kg, 180 cm and age 25 with the male calculation input, BMI is about 24.69 and BMR is 1,805 kcal/day. Check measurement-time precedence and tie-breakers, then verify recomputation after an input changes. |
+| FT-04 — Weight goal | BR-03–04 | A goal change captures the current time and latest available weight. Subsequent routine measurements preserve both start values. |
+| FT-05 — Weight history and check-in | BR-03, BR-05–07 | Multiple measurements on one local day appear in chronological order. Reject check-in writes for another day. A Yes followed by a No for today updates one row. Test streaks across a plan boundary, including a start at yesterday if today is unanswered and a zero result if today is No. |
+| FT-06 — Plan generation and management | BR-05, BR-08–09, BR-11 | Validate the 21-day preview with nullable nutrients and retain its original generation context through save. A mid-save or mid-activation failure rolls back the entire operation. Retry by the same save ID. Verify one active plan, archived history and a `409` for a same-day switch after either answer. Exercise concurrent activation and check-in writes. |
+| FT-07 — Cyclic diet calendar | BR-05, BR-08–09 | Verify Days 1 and 21, Day 22 reusing Day 1, and the exclusive `active_until` boundary when a replacement takes effect. |
+| FT-08 — PDF interpretation | BR-10–12 | Verify owned upload, in-request extraction, educational text and disclaimer. The transcript retains only the assistant explanation and disclaimer from the PDF flow. Check that both services retain zero PDF and extracted-text copies after success or failure. |
+| FT-09 — Conversational assistant | BR-10–11 | Verify bounded owned context, ordered messages and genuine sources. Simulate upstream `503` and timeout to verify `502` and `504`, retryable UI feedback and no duplicate messages on retry with the same request ID. |
 
 ## 7. Quality and design implications
 
-Token verification and owner filtering apply before personal data enters calculations, responses or LLM context. Sensitive health data must not appear in plain-text logs. Approved sources and retrieved references require provenance and isolation; this cannot be guaranteed by prompt wording alone. Loading/error/empty states and responsive accessible forms are acceptance obligations across the processes.
-
-NFR-01's p95 below 300 ms applies to agreed non-AI REST conditions, not AI generation. Workload, hardware, dataset and measurement boundaries remain unconfirmed. Gateway timeouts must be bounded but have no approved numeric value yet. Persistence requires transactions for aggregate writes and reliable recalculation or invalidation of dependent views. CI/CD, migrations, HTTPS, backups, rollback and staging verification remain governed by FR-33-34 and NFR-06-08; these processes are not new user use cases.
+- **Performance and accessibility.** NFR-01 targets p95 below 300 ms for primary non-AI REST reads and writes under agreed staging conditions. NFT-01 records the workload and result. NFR-05 covers responsive layouts, accessible forms and clear feedback for loading, empty and error states.
+- **Access and privacy.** NFR-02 and NFT-02 exercise token validation and direct and inherited ownership. NFR-03 and NFT-03 require redaction of tokens, personal health data, raw PDFs and extracted PDF text in logs, traces and monitoring.
+- **AI resilience and retrieval.** NFR-04 and NFT-04 cover `502` and `504` mappings, retry UI and PDF cleanup on failure. NFR-09 evaluates retrieval relevance, genuine attribution, educational safety and isolation of user context.
+- **Delivery and recovery.** NFR-06–08 and FR-33–34 cover review, regression checks, reproducible migrations and deployment, HTTPS, protected secrets, monitoring, backups and verified recovery.
 
 ## 8. Open decisions and readiness
 
-In addition to D-01-08, the team must confirm supported formula inputs, BMI classifications, activity multipliers, strategy adjustments and calorie minimums; timezone/backdating/streak rules; target history and negative-balance presentation; biomarker units, provenance and inclusive boundaries; diet weekday/date mapping and status vocabularies; AI model, timeout, context limits and source approval; conversation retention; performance conditions and recovery objectives. These are inherited or data-derived decisions, not silently selected implementation values.
+The schema and modeled business rules form the Revision 2 baseline. These implementation details require confirmation. [Specification Section 12](../diagrams/requirement_specification_report.md#12-assumptions-and-decisions-to-confirm)
 
-The behavioral set covers all current numbered use cases and the two meaningful supporting flows. Structural model coverage is partial, with the missing persistence requirements explicitly traceable above. Analysis can be reviewed now; complete data-design readiness requires closure of the listed schema and contract gaps. Product scope changes require team review; this document does not claim that such review has occurred.
+| Topic | Pending detail |
+|---|---|
+| H4 calculation inputs | Confirm accepted inputs, how to present missing or unsupported values, and supported activity levels and multipliers. Mifflin-St Jeor is the baseline formula. |
+| Module REST contracts | Finalize methods, paths, authorization, payloads and errors before module implementation. |
+| Local date and concurrency | Confirm implementation wiring for the suggested defaults of resolving the local date once per write and serializing same-user activation and check-in transactions. |
+| U5 endpoint and authentication | Agree on the service URL, per-flow routes and methods, server-to-server authentication and the transient PDF exchange. |
+| U5 plan payload and source metadata | Agree on the exact 21-day JSON shape, required and nullable fields, units, and mapping to `ai_messages.source_references`. |
+| U5 PDF limits and deadlines | Agree on file size and page limits, enforcement on both services and per-flow upstream deadlines. The shared `502` and `504` mappings apply. |
+| Runtime AI and retrieval | Confirm the external hosted LLM API provider and model, runtime configuration, approved sources and context limits with the AI team. The external service owns retrieval design. |
+| U7 Express hosting | Select the hosting target and define deployment requirements and any operational endpoints. |
+| Staging p95 and accessibility | Record the staging environment, dataset, request mix, concurrency and measurement window. Confirm the formal accessibility target. |
+| Conversation retention and recovery | Finalize retention for persisted conversation text, backup frequency and recovery objectives. Immediate PDF and extraction cleanup is already required. |
 
 ## 9. Artifact verification
 
-Repository checks verify that all ten UC models and both supporting models exist, their PlantUML blocks and decision/partition delimiters are balanced, report links resolve and referenced FR/US/FT identifiers exist in the baseline. The supplied domain and E-R sources remain unchanged. After correcting premature action terminators in seven behavioral models, all 12 behavioral diagrams were successfully rendered to SVG with the local PlantUML engine bundled with the VS Code PlantUML extension, using the Java runtime bundled with Android Studio. The original UC-04 source reproduced a syntax error before the correction. Rendering verifies parser acceptance; it does not establish runtime correctness or team approval of the modeled behavior. Application acceptance tests require the future implementation-backed harness; static artifact checks do not establish runtime correctness.
+The conceptual and E-R diagrams show all nine classes and tables. The activity set contains all ten models (UC-01–UC-09 and BP-10), and the context and Level 1 DFDs match their Mermaid sources. The checked-in diagrams have locally rendered SVG and PNG previews. [Domain SVG](data/domain-model.svg) · [Domain PNG](data/domain-model.png) · [E-R SVG](data/er-diagram.svg) · [E-R PNG](data/er-diagram.png) · [Activity previews](behavior/README.md#activity-diagram-previews) · [DFD previews](behavior/dfd.md)
 
+Artifact verification covers links, traceability, schema correspondence and rendering. Application acceptance results require separate execution of the Revision 2 functional and non-functional scenarios.
 
-## 10. Frontend mockup and instructor-review response
+## 10. Frontend mockup note
 
-The 17 October instructor review requested BPM or DFD in addition to the activity diagrams and identified the absent UI mockup deliverable. Version 1.1 adds context and Level 1 DFDs (Section 2) and a separate, inspectable [HTML/CSS/JavaScript UI mockup](UI%20mockup/index.html). An ongoing implementation branch, `feat/Homepage-ui`, does not substitute for the explicit design artifact. The mockup is maintained independently for iterative review and later frontend handoff; it is linked here without requiring all design screens to be embedded in the analysis document.
-
-The design uses a mint/emerald palette, white rounded surfaces and Turkish copy, with sign-in, greeting, metrics and goal-setting screens. It includes a large Monday-first monthly calendar with date selection, navigation, dated meal history, daily totals and empty states. Four modules have interactive design screens: nutrition and meals (UC-06), weight progress (UC-05), blood results and educational explanations (UC-08–09), and the assistant with a 21-day plan-review flow (UC-10 / BP-11). Account/profile/goal screens cover UC-01–04. Calendar coverage maps to UC-07. Detailed route-to-requirement mapping and review steps are in the [mockup handoff](UI%20mockup/README.md).
-
-This is a local prototype with fictional, in-memory data. Meal mutations refresh date-specific totals; planned meals remain distinct from consumption. AI replies, reference flags, calorie strategies, metabolic metrics and streaks are explicitly illustrative, with their limitations labeled. No real authentication, persistence, medical approval or AI integration is claimed. Water tracking is not introduced as an approved requirement. Open data/policy decisions in Sections 5 and 8 remain unresolved.
-
-DFD Mermaid sources were converted reproducibly to PlantUML using `behavior/render_dfd.py`; both diagrams rendered successfully to SVG and PNG with the local PlantUML engine. The 7 context flows and 34 Level 1 flows preserve the same external boundary exchanges. PNG review confirmed the diagrams rendered; use the SVG at full size for the dense Level 1 model. Mockup JavaScript passed syntax and interaction smoke checks. No browser automation surface was available for visual/mobile verification, so responsive rendering and accessibility remain review obligations rather than completed application tests.
+The [UI mockup](UI%20mockup/index.html) is preserved as an early v1.1 concept prototype for reference. Active frontend implementation follows the Revision 2 baseline.
