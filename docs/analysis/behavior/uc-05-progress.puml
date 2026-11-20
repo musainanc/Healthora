@@ -1,39 +1,37 @@
 @startuml
-title UC-05 - Track progress and streaks
-caption US-05 | FR-11-13 | FT-05
+title UC-05 - Weight History, Daily Adherence Check-in & Dynamic Streak
+caption US-05 | FR-10–13 | FT-05
 skinparam shadowing false
 start
-partition "Healthora backend" {
-:Verify Firebase token and derive user identity;
-if (Valid identity and authorized scope?) then (yes)
-else (no)
-  :Return 401 or 403; show access error;
-  stop
-endif
-}
-if (New weight log requested?) then (yes)
-  :Validate positive weight and measurement date;
-  if (Valid?) then (yes)
-    :Persist owned WeightMeasurement;
+:Verify Firebase ID token and resolve caller (UC-01);
+if (Adding an optional weight measurement?) then (yes)
+  :Validate positive weight_kg and current or historical measured_at;
+  if (Measurement valid?) then (yes)
+    :Insert weight_measurements row for the caller\n(same-day entries allowed, goal start values preserved);
   else (no)
-    :Show validation error;
+    :Return validation errors;
     stop
   endif
 endif
-:Read own weight history, active WeightGoal
-and qualifying meal/weight log dates;
-:Derive streak using proposed configured-timezone calendar-day policy;
-:Count each qualifying day once; reset after missed full day
-do not increment for dashboard visits;
-:Display weight trend, goal progress and streak;
-if (User requests a custom tracker?) then (yes)
-  :Validate title and start/end dates;
-  if (End date on or after start date?) then (yes)
-    :Save owned ProgressTracker as date-bounded metadata;
+:Determine today's date in Europe/Istanbul;
+if (Answering or revising a check-in?) then (yes)
+  :Resolve the caller's applicable active plan for today;
+  if (Today's date, applicable active plan and Yes or No answer?) then (yes)
+    :Compute the plan's cycle day from its start_date;
+    :Upsert plan_check_ins by (user_id, check_date)\nwith plan_id, plan_day_number and followed_plan (Yes=true, No=false);
   else (no)
-    :Show date error;
+    :Reject check-in for an invalid answer, date or plan;
+    stop
   endif
 endif
-:No numeric check-ins or tracker-specific streak implied (D-04);
+:Load active goal and weight trend in chronological measurement order;
+:Read today's check-in (missing row means unanswered);
+if (Today's answer is No?) then (yes)
+  :Set displayed streak to zero;
+else (Yes or unanswered)
+  :Start at today for Yes or yesterday if unanswered;
+  :Count consecutive true check-ins backward across plans\nuntil the first No or missing date;
+endif
+:Display goal, weight trend, today's check-in state and read-time streak;
 stop
 @enduml

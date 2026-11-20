@@ -7,21 +7,21 @@ skinparam defaultFontSize 14
 skinparam ArrowColor #42645A
 skinparam nodesep 65
 skinparam ranksep 100
-title Healthora DFD · context
+title Healthora Revision 2 DFD · context
 rectangle "Visitor / authenticated user" as U
 rectangle "Firebase Authentication" as F
-rectangle "External LLM service" as L
+rectangle "External AI service" as L
 rectangle "Approved knowledge sources" as K
 usecase "0\nHealthora" as H
-U --> H : Credentials; profile and goal inputs;\ndated meals, weights and blood\nvalues; history queries; questions;\nplan approval
-H --> U : Session status; validation errors;\nmetrics; dated history; educational\nanswers; plan proposals and save\nstatus
-H --> F : Authentication request; identity\ntoken for verification
-F --> H : Identity token; verified identity or\nrejection
-H --> L : Bounded owned context, retrieved\npassages and generation request
-L --> H : Generated answer / plan or service\nfailure
-K --> H : Approved documents and provenance
+U --> H : Credentials, sign-out request, ID token,\nprofile and goal inputs, metric and weight\nrequests, plan requests and approvals,\ncalendar dates, check-in answers,\nquestions and PDF upload
+H --> U : Session or access outcome, profile and\nmetrics, weight trend and goal progress,\nplan preview and status, planned meals,\ncheck-in and streak, assistant replies,\nerrors and retry status
+H --> F : Registration or sign-in credentials, token\nfor verification, sign-out request
+F --> H : ID token, verified identity or\nauthentication error, sign-out outcome
+H --> L : AI requests with bounded owned context,\nrequest-scoped PDF text, retrieval queries\nand approved index content
+L --> H : Plan proposals, PDF interpretations, chat\nreplies, approved passages and genuine\nsource metadata, or service failure
+K --> H : Approved health and nutrition documents\nand provenance
 legend bottom
 Rectangle: external entity | Oval: process | Cylinder: logical data store
-Arrow labels describe data. Proposed stores do not assert implemented tables.
+D1-D4 group PostgreSQL tables. D5 is the external AI retrieval index.
 endlegend
 @enduml

@@ -1,27 +1,26 @@
 @startuml
-title UC-04 - Set weight goal
-caption US-04 | FR-08-10, FR-32 | FT-04
+title UC-04 - Weight Goal
+caption US-04 | FR-09–10, FR-32 | FT-04
 skinparam shadowing false
 start
-partition "Healthora backend" {
-:Verify Firebase token and derive user identity;
-if (Valid identity and authorized scope?) then (yes)
+:Verify Firebase ID token and resolve caller (UC-01);
+:Load the caller's user_profiles row;
+if (Profile exists?) then (yes)
+  :Validate goal type (loss, maintenance or gain) and target weight;
+  if (Goal valid?) then (yes)
+    :Load the latest weight measurement, if available;
+    :Set goal_type and target_weight_kg on user_profiles;
+    :Set goal_started_at to the change time and\ngoal_start_weight_kg to the latest weight or NULL if absent;
+    :Display the active goal and refresh progress views;
+    note right
+      Routine weight entries preserve the goal start
+      time and start weight.
+    end note
+  else (no)
+    :Return validation errors;
+  endif
 else (no)
-  :Return 401 or 403; show access error;
-  stop
-endif
-}
-:Load profile, latest weight and maintenance estimate;
-:User selects loss, maintenance or gain and target weight;
-:Validate strategy, target and configured calorie adjustment;
-if (Valid inputs and calculation policy available?) then (yes)
-  :Calculate daily target = maintenance + adjustment;
-  :Atomically save WeightGoal and active target (D-03)
-retain historical goals and replace active designation;
-  :Refresh dashboard and assistant context;
-  :Display goal and daily calorie target;
-else (no)
-  :Show input or configuration error; preserve prior active goal;
+  :Prompt for profile setup;
 endif
 stop
 @enduml

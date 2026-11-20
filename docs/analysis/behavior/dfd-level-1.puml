@@ -1,5 +1,5 @@
 @startuml
-left to right direction
+top to bottom direction
 skinparam backgroundColor #FFFFFF
 skinparam shadowing false
 skinparam defaultFontName Segoe UI
@@ -7,57 +7,57 @@ skinparam defaultFontSize 14
 skinparam ArrowColor #42645A
 skinparam nodesep 65
 skinparam ranksep 100
-title Healthora DFD · level-1
+title Healthora Revision 2 DFD · level-1
 rectangle "Visitor / authenticated user" as U
 rectangle "Firebase Authentication" as F
-rectangle "External LLM service" as L
+rectangle "External AI service" as L
 rectangle "Approved knowledge sources" as K
-usecase "1.0\nEstablish identity and\naccess" as P1
-usecase "2.0\nManage profile, goals and\nmetrics" as P2
-usecase "3.0\nMaintain logs and\nreview history" as P3
-usecase "4.0\nGenerate educational assistance and\nplans" as P4
+usecase "1.0\nEstablish identity and access" as P1
+usecase "2.0\nManage profile, active goal and\non-demand metrics" as P2
+usecase "3.0\nManage 21-day cyclic plans,\ncalendar and adherence check-ins" as P3
+usecase "4.0\nGenerate AI plans, transient PDF\ninsights and chat replies" as P4
 usecase "5.0\nIngest approved knowledge" as P5
-database "D1\nIdentity links, profiles and\ngoals" as D1
-database "D2\nActual meals, nutrients and\ndated weights" as D2
-database "D3\nBlood results and\nreference metadata" as D3
-database "D4\nSaved 21-day diet plans" as D4
-database "D5\nApproved passages, provenance and\nretrieval index" as D5
-U --> P1 : Credentials / session token
-P1 --> F : Authentication request / verification\ntoken
-F --> P1 : Identity token / verified identity /\nrejection
-P1 --> D1 : Verified identity link
-D1 --> P1 : Existing identity link
-P1 --> U : Session status / access error
-P1 --> P2 : Verified principal
-P1 --> P3 : Verified principal
-P1 --> P4 : Verified principal
-U --> P2 : Profile, goal inputs; metric query
-P2 --> D1 : Validated profile and goal
+database "D1\nUsers, profiles & weight goals" as D1
+database "D2\nWeight measurements" as D2
+database "D3\n21-day cyclic plans & check-ins" as D3
+database "D4\nAssistant conversations &\nmessages" as D4
+database "D5\nApproved knowledge retrieval\nindex" as D5
+U --> P1 : Credentials, sign-out request or\nprotected-request ID token
+P1 --> F : Registration or sign-in credentials, token\nfor verification, sign-out request
+F --> P1 : ID token, verified identity or\nauthentication error, sign-out outcome
+P1 --> D1 : Application account keyed by verified\nFirebase UID
+D1 --> P1 : Caller account and application user ID
+P1 --> U : Session or access outcome
+P1 --> P2 : Verified caller
+P1 --> P3 : Verified caller
+P1 --> P4 : Verified caller
+U --> P2 : Profile and goal inputs, metric query,\noptional timestamped weight and trend\nquery
+P2 --> D1 : Validated profile and active goal with\nstarting values
 D1 --> P2 : Owned profile and active goal
-P2 --> D2 : Dated profile weight
-D2 --> P2 : Applicable owned weight
-P2 --> U : Metrics, target, validation / save\nstatus
-U --> P3 : Meal mutations; weights; blood\nentries; date / progress queries
-P3 --> D2 : Validated actual meals, nutrients and\nweights
-D2 --> P3 : Owned dated logs
-P3 --> D3 : Validated owned blood result
-D3 --> P3 : Owned results and compatible\nreference metadata
-D1 --> P3 : Owned profile and applicable goal
-P3 --> U : Calendar history, totals, trends,\nflags; validation / save status
-U --> P4 : Question; result explanation query;\nplan request / approval
-D1 --> P4 : Owned profile and goal context
-D2 --> P4 : Owned nutrition totals and weight\nhistory
-D3 --> P4 : Selected owned result and reference\nmetadata
-D5 --> P4 : Relevant approved passages and source\nmetadata
-D4 --> P4 : Owned saved plan history
-P4 --> L : Bounded context, passages and\ngeneration request
-L --> P4 : Generated answer / plan or service\nfailure
-P4 --> D4 : Explicitly approved, validated\ncomplete plan
-P4 --> U : Educational response, plan proposal /\nhistory, save status or fallback
-K --> P5 : Approved documents and provenance
-P5 --> D5 : Validated chunks, embeddings and\nsource metadata
+P2 --> D2 : Validated weight measurement
+D2 --> P2 : Owned latest weight and chronological\nmeasurements
+P2 --> U : Profile or onboarding state, current\nmetrics, goal progress, weight trend or\nvalidation errors
+U --> P3 : Proposal approval, save request ID,\nactivation or archive request, calendar\ndate, Yes or No check-in
+D1 --> P3 : Caller ownership and active goal context
+P3 --> D3 : Approved plan, generation snapshot, 21\ndays and meals, lifecycle updates and\ndaily check-in upsert
+D3 --> P3 : Owned effective plan, planned meals and\ndated check-ins across plans
+P3 --> U : Plan save or lifecycle status, planned\nmeals, check-in state, read-time streak or\nconflict
+U --> P4 : Plan proposal request, chat question or\nPDF upload in owned conversation
+D1 --> P4 : Owned profile, preferences and active goal
+D2 --> P4 : Latest owned weight for on-demand metrics
+D3 --> P4 : Applicable active plan context
+D4 --> P4 : Owned thread, relevant ordered history and\nprior request messages
+P4 --> D4 : Owned conversation and ordered chat\nmessages, or PDF interpretation and\ndisclaimer as assistant text
+P4 --> D5 : Approved knowledge retrieval query
+D5 --> P4 : Relevant approved passages and genuine\nsource metadata
+P4 --> L : AI request, bounded owned context,\nrelevant passages and transient extracted\nPDF text
+L --> P4 : Plan proposal, educational PDF\ninterpretation or chat reply with genuine\nsources when supplied, or service failure
+P4 --> P3 : Validated proposal and generation snapshot\nfor an approved save
+P4 --> U : Validated proposal preview, assistant\nreply or retryable upstream error
+K --> P5 : Approved health and nutrition documents\nand provenance
+P5 --> D5 : Validated passages, embeddings and source\nmetadata
 legend bottom
 Rectangle: external entity | Oval: process | Cylinder: logical data store
-Arrow labels describe data. Proposed stores do not assert implemented tables.
+D1-D4 group PostgreSQL tables. D5 is the external AI retrieval index.
 endlegend
 @enduml

@@ -1,24 +1,21 @@
 @startuml
-title UC-03 - View metabolic metrics
-caption US-03 | FR-06-08, FR-10 | FT-03
+title UC-03 - Metabolic Metrics
+caption US-03 | FR-06–08, FR-12 | FT-03
 skinparam shadowing false
 start
-partition "Healthora backend" {
-:Verify Firebase token and derive user identity;
-if (Valid identity and authorized scope?) then (yes)
+:Verify Firebase ID token and resolve caller (UC-01);
+:Load the caller's user_profiles and latest weight_measurements row\nby measured_at DESC, created_at DESC, id DESC;
+if (Positive height and weight available?) then (yes)
+  :Calculate BMI from weight in kg and height in meters squared;
 else (no)
-  :Return 401 or 403; show access error;
-  stop
+  :Mark BMI unavailable;
 endif
-}
-:Load own HealthProfile and applicable WeightMeasurement;
-if (Valid height, weight, age and supported formula input?) then (yes)
-  :Calculate BMI = weightKg / (heightCm / 100)^2;
-  :Calculate Mifflin-St Jeor BMR under BR-02;
-  :Apply configured activity multiplier for maintenance estimate;
-  :Display BMI, configured classification and BMR kcal/day;
+if (Valid height, weight, birth date and supported calculation sex?) then (yes)
+  :Derive age in years from birth_date;
+  :Calculate Mifflin-St Jeor BMR on demand in kcal/day;
 else (no)
-  :Identify missing or unsupported input; request profile correction;
+  :Mark BMR unavailable;
 endif
+:Display current metrics or their missing-input states;
 stop
 @enduml

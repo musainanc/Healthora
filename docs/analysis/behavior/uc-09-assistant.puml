@@ -1,0 +1,29 @@
+@startuml
+title UC-09 - Conversational Wellness & Nutrition Assistant
+caption US-09 | FR-23–29 | FT-09; NFT-02/04
+skinparam shadowing false
+start
+:Verify Firebase ID token and resolve caller (UC-01);
+:Submit a wellness or nutrition question;
+:Create an owned ai_conversations thread or resolve the existing owned thread;
+:Resolve ai_messages by request_id and role within the conversation\nwhen a request ID is supplied;
+if (Completed reply already exists for this request?) then (yes)
+  :Return the existing ordered messages;
+  stop
+endif
+:Persist or reuse the user message in sequence;
+:Build bounded context from relevant conversation history, user_profiles,\non-demand metrics, active goal and active 21-day nutrition_plans;
+:Request external AI/RAG reply with relevant approved knowledge retrieval;
+if (Reply valid and within deadline?) then (yes)
+  :Persist or update the ordered assistant message in ai_messages\nwith genuine source_references when supplied and deduplication\nby conversation, request_id and role when a request ID is supplied;
+  :Display reply, available sources and applicable educational disclaimer;
+else (no)
+  if (Deadline exceeded?) then (yes)
+    :Return 504 Gateway Timeout;
+  else (upstream failure or unusable response)
+    :Return 502 Bad Gateway (including upstream 503);
+  endif
+  :Preserve the conversation and show retryable fallback;
+endif
+stop
+@enduml

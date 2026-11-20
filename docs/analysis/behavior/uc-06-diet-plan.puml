@@ -1,0 +1,45 @@
+@startuml
+title UC-06 - 21-Day Cyclic Diet Plan Generation & Management
+caption US-06 | FR-08, FR-14–15, FR-17–18 | FT-06
+skinparam shadowing false
+start
+:Verify Firebase ID token and resolve caller (UC-01);
+switch (User action?)
+case (Request proposal)
+  :Load computed BMR, activity level, active goal and dietary preferences;
+  :Request personalized proposal from external AI service\nand capture the generation context used;
+  :Validate exactly 21 distinct day_number values (1..21)\nand at least one meal per day;
+  if (Valid proposal received?) then (yes)
+    :Preview plan and leave missing nutrients null;
+    if (User explicitly approves saving?) then (yes)
+      :Resolve a retry by (user_id, client_request_id) or atomically save\nnutrition_plans as saved with generation_context,\nall 21 plan_days and plan_meals (missing nutrients are SQL NULL);
+      :Return the saved plan;
+    else (no)
+      :Leave the proposal unsaved;
+    endif
+  else (no)
+    :Return upstream failure, deadline or invalid proposal error;
+  endif
+case (Activate saved plan)
+  :Resolve caller-owned saved plan and today's Europe/Istanbul date;
+  :Begin transaction and serialize activation with check-in writes for the user;
+  if (Switching plans after today's Yes or No check-in?) then (yes)
+    :End transaction and return 409 Conflict\nwith the current plan and check-in intact;
+  else (no)
+    if (Previous active plan exists?) then (yes)
+      :Archive the previous plan and set active_until\nto the first local date it ceases to apply;
+    endif
+    :Set replacement start_date and active_from\nand mark it as the sole active plan;
+    :Commit and return activation status;
+  endif
+case (Archive plan)
+  :Resolve caller-owned eligible plan;
+  :Set status to archived and close its effective window if active;
+  :Retain planned content, historical calendar and check-ins;
+endswitch
+note right
+  A content revision of an active or archived
+  plan is saved as a new plan version.
+end note
+stop
+@enduml
