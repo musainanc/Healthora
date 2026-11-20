@@ -4,9 +4,19 @@ from urllib.parse import unquote
 import re
 
 root = Path(__file__).resolve().parents[2]
-paths = [root / 'README.md', root / 'docs/analysis/requirement_analysis_report.md',
-         root / 'docs/requirement_specification_report.md', root / 'docs/analysis/behavior/README.md',
-         root / 'docs/analysis/behavior/dfd.md', root / 'docs/analysis/UI mockup/README.md']
+paths = [
+    root / 'README.md',
+    root / 'docs/analysis/requirement_analysis_report.md',
+    root / 'docs/diagrams/requirement_specification_report.md',
+    root / 'docs/diagrams/user_stories.md',
+    root / 'docs/diagrams/test_specifications.md',
+    root / 'docs/analysis/behavior/README.md',
+    root / 'docs/analysis/behavior/dfd.md',
+]
+mockup_handoff = root / 'docs/analysis/UI mockup/README.md'
+if mockup_handoff.exists():
+    paths.append(mockup_handoff)
+
 for p in paths:
     text = p.read_text(encoding='utf-8')
     assert not any(ord(c) < 32 and c not in '\n\r\t' for c in text), p

@@ -1,5 +1,5 @@
 @startuml
-title Healthora - PERT Development Dependency Network
+title Healthora - Revision 2 PERT Development Dependency Network
 left to right direction
 skinparam shadowing false
 skinparam defaultTextAlignment center
@@ -7,73 +7,166 @@ skinparam rectangle {
   BackgroundColor #EAF2F8
   BorderColor #39749B
 }
-rectangle "Start\n08 Oct 2026" as START
-rectangle "A: Architecture / bootstrap\nO/M/P=3/5/7 days | te=5.00\n5 planned days | 08-12 Oct\nMusa, Ufkun" as A #FFE0E0
-rectangle "B: PostgreSQL implementation\nO/M/P=5/7/9 days | te=7.00\n7 planned days | 13-19 Oct\nHasan; Ufkun reviews" as B #FFE0E0
-rectangle "U: React foundation\nO/M/P=5/7/9 days | te=7.00\n7 planned days | 13-19 Oct\nSaltuğ, Ege" as U #FFE0E0
-rectangle "Q: CI/CD and staging\nO/M/P=2/4/6 days | te=4.00\n4 planned days | 13-16 Oct\nUfkun" as Q
-rectangle "C: Auth and health profiles\nO/M/P=5/7/9 days | te=7.00\n7 planned days | 20-26 Oct\nMusa, Ege, Hasan" as C #FFE0E0
-rectangle "X: Diet/calendar UI groundwork\nO/M/P=5/7/9 days | te=7.00\n7 planned days | 20-26 Oct\nİlayda" as X
-rectangle "L: LLM gateway\nO/M/P=5/7/9 days | te=7.00\n7 planned days | 20-26 Oct\nMusa" as L
-rectangle "R: RAG pipeline\nO/M/P=8/10/12 days | te=10.00\n10 planned days | 20-29 Oct\nUfkun" as R
-rectangle "D: Metrics and weight goals\nO/M/P=3/5/7 days | te=5.00\n5 planned days | 27-31 Oct\nSaltuğ, Hasan" as D #FFE0E0
-rectangle "E: 21-day cyclic diet and calendar\nO/M/P=4/6/8 days | te=6.00\n6 planned days | 01-06 Nov\nİlayda, Ufkun" as E #FFE0E0
-rectangle "V: Blood-test PDF insight flow\nO/M/P=4/6/8 days | te=6.00\n6 planned days | 01-06 Nov\nHasan, Ege" as V
-rectangle "F: Progress and streaks\nO/M/P=3/5/7 days | te=5.00\n5 planned days | 07-11 Nov\nMusa, Hasan" as F #FFE0E0
-rectangle "G: Personalized AI context\nO/M/P=1/3/5 days | te=3.00\n3 planned days | 12-14 Nov\nUfkun; Hasan supports" as G #FFE0E0
-rectangle "H: Complete AI experience\nO/M/P=1/3/5 days | te=3.00\n3 planned days | 15-17 Nov\nMusa, Ege" as H #FFE0E0
-rectangle "I: Full application integration\nO/M/P=1/3/5 days | te=3.00\n3 planned days | 18-20 Nov\nMusa + component owners" as I #FFE0E0
-rectangle "J: Acceptance / security / performance\nO/M/P=1/2/4 days | te=2.17\n2 planned days | 21-22 Nov\nİlayda, Ege, Ufkun" as J #FFE0E0
-rectangle "K: Fixes and hardening\nO/M/P=2/4/6 days | te=4.00\n4 planned days | 23-26 Nov\nAll; Musa coordinates" as K #FFE0E0
-rectangle "P: Production deployment\nO/M/P=1/2/4 days | te=2.17\n2 planned days | 27-28 Nov\nUfkun, Musa" as P #FFE0E0
-rectangle "Z: Production verification / freeze\nO/M/P=1/2/4 days | te=2.17\n2 planned days | 29-30 Nov\nMusa, Ufkun, İlayda" as Z #FFE0E0
-rectangle "Finish\n30 Nov 2026, 23:59" as FINISH
-START -[#C62828,bold]-> A
-A -[#C62828,bold]-> B
-A -[#C62828,bold]-> U
-A --> Q
-B -[#C62828,bold]-> C
-U -[#C62828,bold]-> C
-U --> X
-B --> L
-Q --> L : staging available
-B --> R
-C -[#C62828,bold]-> D
-D -[#C62828,bold]-> E
-X --> E
-R --> E : Ufkun available
-D --> V
-E -[#C62828,bold]-> F
-D --> F
-V --> F : Hasan available
-F -[#C62828,bold]-> G
-E --> G
-V --> G
-R --> G
-G -[#C62828,bold]-> H
-L --> H
-U --> H
-H -[#C62828,bold]-> I
-F --> I
-E --> I
-V --> I
-Q --> I
-I -[#C62828,bold]-> J
-J -[#C62828,bold]-> K
-K -[#C62828,bold]-> P
-P -[#C62828,bold]-> Z
-Z -[#C62828,bold]-> FINISH
+
+' Completed foundation
+rectangle "H1 9-table PostgreSQL schema and\nmigrations\nHasan (lead), Ufkun\nCompleted baseline" as H1 #FFE0E0
+rectangle "U1 Express health and readiness\nskeleton\nUfkun (lead), Hasan\nCompleted baseline" as U1 #FFE0E0
+
+' Phase 1 — Shared Infrastructure & Quality Baseline
+rectangle "G01 Verify repository, database and\nhealth endpoints\nHasan, Ufkun\n1 planned day" as G01 #FFE0E0
+rectangle "G02 Define API and integration rules\nHasan, Ufkun\n2 planned days" as G02 #FFE0E0
+rectangle "G06 Set up Railway preview\nHasan, Ufkun\n4 planned days" as G06
+rectangle "G07 Remove dashboard mock data\nİlayda, Saltuğ\n3 planned days" as G07
+rectangle "T01 Audit tests, adapt\ntests/functional.test.js and\ncreate TEST_PLAN.md\nSaltuğ\n2 planned days" as T01
+rectangle "T02 GitHub Actions CI for frontend\nand backend\nSaltuğ\n2 planned days" as T02
+rectangle "T03 Protect main and require status\nchecks\nSaltuğ\n1 planned day" as T03
+rectangle "T04 SonarQube Cloud analysis and\nQuality Gate\nEge\n3 planned days" as T04
+rectangle "T05 Isolated SQL integration tests\nSaltuğ; Hasan, Ufkun (DB support)\n4 planned days" as T05
+
+' Phase 2 — Core User, Plan & Chat Backend + Auth UI
+rectangle "G03 H2 Firebase Auth and user\nbootstrap\nHasan, Ufkun\n4 planned days" as G03 #FFE0E0
+rectangle "G04 Shared apiClient.js with Firebase\nID token\nİlayda, Saltuğ\n3 planned days" as G04
+rectangle "G05 BMR and goal rules, chat and\n21-day plan JSON, and PDF limits\nHasan, Ufkun, Musa\n3 planned days" as G05
+rectangle "G08 H3 Profile and weight history\nAPIs\nHasan, Ufkun\n4 planned days" as G08 #FFE0E0
+rectangle "G09 U2 Save, activate and archive\n21-day plans\nHasan, Ufkun\n4 planned days" as G09 #FFE0E0
+rectangle "G10 U4 AI conversation and message\nhistory\nHasan, Ufkun\n3 planned days" as G10 #FFE0E0
+rectangle "G11 Firebase Auth and onboarding UI\nİlayda, Saltuğ\n3 planned days" as G11
+rectangle "G12 H4 Active goal and on-demand\nBMI/BMR metrics\nHasan, Ufkun\n3 planned days" as G12 #FFE0E0
+rectangle "G13 U3 21-day cyclic calendar API\nHasan, Ufkun\n3 planned days" as G13 #FFE0E0
+rectangle "G14 Profile, weight and goal UI\nİlayda, Saltuğ\n2 planned days" as G14
+rectangle "G15 U5 Chat AI adapter and AI/RAG\nintegration\nHasan, Ufkun, Musa\n4 planned days" as G15 #FFE0E0
+rectangle "G16 H5 Daily Yes/No check-in API\nHasan, Ufkun\n2 planned days" as G16 #FFE0E0
+rectangle "T06 Playwright E2E browser tests\nSaltuğ\n5 planned days" as T06
+
+' Phase 3 — Core Frontend Features & AI Plan Generation
+rectangle "G17 Dynamic monthly cyclic calendar\nUI\nİlayda, Saltuğ\n3 planned days" as G17
+rectangle "G18 U5 AI 21-day nutrition plan\nproposal endpoint\nHasan, Ufkun, Musa\n3 planned days" as G18 #FFE0E0
+rectangle "G19 AI chat UI\nİlayda, Saltuğ\n3 planned days" as G19
+rectangle "G20 21-day plan preview, save and\nactivate UI\nİlayda, Saltuğ\n2 planned days" as G20
+rectangle "G21 Calendar daily Yes/No check-in UI\nİlayda, Saltuğ\n2 planned days" as G21
+
+' Phase 4 — Progress Tracking, Dashboard & Transient PDF
+rectangle "G22 H6 Dynamic streak and weight\nprogress\nHasan, Ufkun\n4 planned days" as G22 #FFE0E0
+rectangle "G23 U6 Unified dashboard API\nHasan, Ufkun\n3 planned days" as G23 #FFE0E0
+rectangle "G24 Integrate dashboard with live\nbackend\nİlayda, Saltuğ\n2 planned days" as G24 #FFE0E0
+rectangle "G25 Visual progress tracker and\nweight chart\nİlayda, Saltuğ\n3 planned days" as G25 #FFE0E0
+rectangle "G26 U5 Transient blood-test PDF\neducational insight\nHasan, Ufkun, Musa\n6 planned days" as G26 #FFE0E0
+rectangle "G27 Chat PDF upload UI\nİlayda, Saltuğ\n3 planned days" as G27 #FFE0E0
+rectangle "G28 AI safety, prompt-injection tests\nand medical-disclaimer controls\nMusa, Ege\n5 planned days" as G28 #FFE0E0
+rectangle "T07 k6 backend performance tests on\npreview\nSaltuğ\n3 planned days" as T07
+rectangle "T08 Lighthouse CI frontend checks\nSaltuğ\n3 planned days" as T08
+
+' Phase 5 — Full-Stack Integration & System/Security Verification
+rectangle "G29 Consolidate Express app\nHasan, Ufkun\n2 planned days" as G29 #FFE0E0
+rectangle "G30 Unify frontend app\nİlayda, Saltuğ\n2 planned days" as G30 #FFE0E0
+rectangle "G31 Backend edge cases, transactions,\nauthorization and data isolation\nHasan, Ufkun, Ege\n2 planned days" as G31 #FFE0E0
+rectangle "G32 Full E2E user testing\nSaltuğ\n2 planned days" as G32 #FFE0E0
+rectangle "G33 Mobile responsiveness and\naccessibility\nİlayda, Saltuğ\n2 planned days" as G33 #FFE0E0
+rectangle "T09 Application security and\nSECURITY_REPORT.md\nEge\n2 planned days" as T09 #FFE0E0
+
+' Phase 6 — Release Quality Gate & Railway Production Delivery
+rectangle "T10 Release Quality Gate and\nRELEASE_CHECKLIST.md\nSaltuğ\n4 planned days" as T10 #FFE0E0
+rectangle "G34 U7 Railway production deployment\nHasan, Ufkun\n2 planned days" as G34 #FFE0E0
+rectangle "G35 Verify live Railway E2E\nSaltuğ\n1 planned day" as G35 #FFE0E0
+rectangle "G36 Verify final delivery and\nhandover\nSaltuğ\n1 planned day" as G36 #FFE0E0
+
+H1 -[#C62828,bold]-> G01
+U1 -[#C62828,bold]-> G01
+G01 -[#C62828,bold]-> G02
+G02 -[#C62828,bold]-> G03
+G02 --> G04
+G02 --> G05
+G02 --> G06
+G01 --> G07
+G03 -[#C62828,bold]-> G08
+G03 -[#C62828,bold]-> G09
+G03 -[#C62828,bold]-> G10
+G03 --> G11
+G04 --> G11
+G05 --> G12
+G08 -[#C62828,bold]-> G12
+G09 -[#C62828,bold]-> G13
+G11 --> G14
+G12 --> G14
+G05 --> G15
+G10 -[#C62828,bold]-> G15
+G13 -[#C62828,bold]-> G16
+G11 --> G17
+G13 --> G17
+G05 --> G18
+G12 -[#C62828,bold]-> G18
+G15 -[#C62828,bold]-> G18
+G11 --> G19
+G15 --> G19
+G09 --> G20
+G11 --> G20
+G18 --> G20
+G11 --> G21
+G16 --> G21
+G17 --> G21
+G12 --> G22
+G16 -[#C62828,bold]-> G22
+G22 -[#C62828,bold]-> G23
+G07 --> G24
+G14 --> G24
+G17 --> G24
+G19 --> G24
+G20 --> G24
+G21 --> G24
+G23 -[#C62828,bold]-> G24
+G24 -[#C62828,bold]-> G25
+G05 --> G26
+G18 -[#C62828,bold]-> G26
+G24 -[#C62828,bold]-> G27
+G26 --> G27
+G15 --> G28
+G18 --> G28
+G26 -[#C62828,bold]-> G28
+G23 --> G29
+G28 -[#C62828,bold]-> G29
+G25 -[#C62828,bold]-> G30
+G27 -[#C62828,bold]-> G30
+G29 --> G31
+G30 --> G31
+T09 -[#C62828,bold]-> G31
+G29 --> G32
+G30 --> G32
+T09 -[#C62828,bold]-> G32
+G29 --> G33
+G30 --> G33
+T09 -[#C62828,bold]-> G33
+T10 -[#C62828,bold]-> G34
+G34 -[#C62828,bold]-> G35
+G35 -[#C62828,bold]-> G36
+G01 --> T01
+T01 --> T02
+T02 --> T03
+T02 --> T04
+T02 --> T05
+G11 --> T06
+G06 --> T07
+G23 --> T07
+G24 --> T08
+G29 -[#C62828,bold]-> T09
+G30 -[#C62828,bold]-> T09
+T04 --> T09
+T05 --> T09
+T06 --> T09
+T07 --> T09
+T08 --> T09
+G31 -[#C62828,bold]-> T10
+G32 -[#C62828,bold]-> T10
+G33 -[#C62828,bold]-> T10
+T03 --> T10
+
+' Layout guides keep the early CI and security checks near the start of the network.
+T03 -[hidden]-> G12
+T04 -[hidden]-> G12
+T05 -[hidden]-> G12
+
 legend bottom
-  Red = critical activities and dependencies.
-  Critical paths: A -> B/U -> C -> D -> E -> F -> G -> H -> I -> J -> K -> P -> Z
-  Duration: 54 elapsed calendar days, including production verification.
-  O = optimistic; M = most likely; P = pessimistic (calendar days).
-  te = (O + 4M + P) / 6; variance = ((P - O) / 6)^2.
-  Estimates are proposed planning assumptions, not measured team velocity.
-  Scheduled dates use M; expected critical-path duration is 54.50 days.
-  Expected finish exceeds the 54-day baseline by 0.50 day; no contingency buffer.
-  Dates are proposed and inclusive. Component tests are included in each task.
-  Dependencies include technical prerequisites and resource handoffs.
-  Parallel branches: B/U/Q; C/X/L/R; E/V.
+  Red nodes and edges = critical paths through the planned calendar-day durations.
+  The post-foundation critical paths total 42 calendar days (20 Oct through 30 Nov 2026).
+  H1 and U1 are completed milestones. T10 is the release gate before production deployment.
 endlegend
 @enduml

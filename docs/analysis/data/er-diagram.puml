@@ -1,5 +1,5 @@
 @startuml
-title Healthora - Draft E-R Diagram
+title Healthora - Revision 2 E-R Diagram
 top to bottom direction
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -15,73 +15,126 @@ skinparam class {
 }
 hide methods
 
-entity users {
+entity app_users {
   * id : BIGINT <<PK>>
   --
-  * display_name : TEXT
+  * firebase_uid : TEXT <<UK>>
+    display_name : TEXT
+  * created_at : TIMESTAMPTZ
+  * updated_at : TIMESTAMPTZ
 }
-entity health_profiles {
+entity user_profiles {
   * user_id : BIGINT <<PK, FK>>
   --
-  * birth_date : DATE
-  * height_cm : NUMERIC(5,2)
-  * gender : VARCHAR(32)
-  * activity_level : VARCHAR(32)
+    birth_date : DATE
+    height_cm : NUMERIC(5,2)
+    sex_for_calculation : TEXT
+    activity_level : TEXT
+    goal_type : TEXT
+    target_weight_kg : NUMERIC(5,2)
+    goal_started_at : TIMESTAMPTZ
+    goal_start_weight_kg : NUMERIC(5,2)
+    dietary_preferences : JSONB
+  * updated_at : TIMESTAMPTZ
 }
 entity weight_measurements {
   * id : BIGINT <<PK>>
   --
   * user_id : BIGINT <<FK>>
-  * weight_kg : NUMERIC(6,2)
+  * weight_kg : NUMERIC(5,2)
   * measured_at : TIMESTAMPTZ
-}
-entity weight_goals {
-  * id : BIGINT <<PK>>
-  --
-  * user_id : BIGINT <<FK>>
-  * goal_type : VARCHAR(16)
-  * target_weight_kg : NUMERIC(6,2)
-  * status : VARCHAR(32)
-}
-entity progress_trackers {
-  * id : BIGINT <<PK>>
-  --
-  * user_id : BIGINT <<FK>>
-  * title : TEXT
-  * start_date : DATE
-  * end_date : DATE
-}
-entity diet_plans {
-  * id : BIGINT <<PK>>
-  --
-  * user_id : BIGINT <<FK>>
-  * name : TEXT
-  * start_date : DATE
-  * status : VARCHAR(32)
   * created_at : TIMESTAMPTZ
+  * updated_at : TIMESTAMPTZ
 }
-entity diet_plan_days {
+entity nutrition_plans {
   * id : BIGINT <<PK>>
   --
-  * diet_plan_id : BIGINT <<FK>>
-  * week_number : SMALLINT
-  * day_of_week : VARCHAR(9)
-}
-entity planned_meals {
-  * id : BIGINT <<PK>>
-  --
-  * diet_plan_day_id : BIGINT <<FK>>
-  * meal_type : VARCHAR(32)
+  * user_id : BIGINT <<FK>>
   * title : TEXT
-  * description : TEXT
+  * version : INTEGER
+  * status : TEXT
+    start_date : DATE
+  * repeat_mode : TEXT
+    generation_context : JSONB
+  * client_request_id : TEXT
+    active_from : DATE
+    active_until : DATE
+  * created_at : TIMESTAMPTZ
+  --
+  {field} UNIQUE (user_id, client_request_id)
+  {field} UNIQUE (id, user_id)
+  {field} UNIQUE (user_id) WHERE status = 'active'
+}
+entity plan_days {
+  * id : BIGINT <<PK>>
+  --
+  * plan_id : BIGINT <<FK>>
+  * day_number : INTEGER
+    calorie_target : NUMERIC(7,2)
+    protein_target_g : NUMERIC(6,2)
+  --
+  {field} UNIQUE (plan_id, day_number)
+}
+entity plan_meals {
+  * id : BIGINT <<PK>>
+  --
+  * plan_day_id : BIGINT <<FK>>
+  * meal_type : TEXT
+  * sort_order : INTEGER
+  * title : TEXT
+    description : TEXT
+    portion_description : TEXT
+    calories : NUMERIC(7,2)
+    protein_g : NUMERIC(6,2)
+    carbs_g : NUMERIC(6,2)
+    fat_g : NUMERIC(6,2)
+}
+entity plan_check_ins {
+  * id : BIGINT <<PK>>
+  --
+  * user_id : BIGINT <<FK>>
+  * plan_id : BIGINT <<FK>>
+  * check_date : DATE
+  * plan_day_number : INTEGER
+  * followed_plan : BOOLEAN
+  * created_at : TIMESTAMPTZ
+  * updated_at : TIMESTAMPTZ
+  --
+  {field} UNIQUE (user_id, check_date)
+}
+entity ai_conversations {
+  * id : BIGINT <<PK>>
+  --
+  * user_id : BIGINT <<FK>>
+    title : TEXT
+  * created_at : TIMESTAMPTZ
+  * updated_at : TIMESTAMPTZ
+}
+entity ai_messages {
+  * id : BIGINT <<PK>>
+  --
+  * conversation_id : BIGINT <<FK>>
+  * sequence_number : INTEGER
+  * role : TEXT
+  * content : TEXT
+  * status : TEXT
+    source_references : JSONB
+    request_id : TEXT
+  * created_at : TIMESTAMPTZ
+  * updated_at : TIMESTAMPTZ
+  --
+  {field} UNIQUE (conversation_id, sequence_number)
+  {field} UNIQUE (conversation_id, request_id, role)
 }
 
-users ||--o| health_profiles : "has / user_id"
-users ||--o{ weight_measurements : "records / user_id"
-users ||--o{ weight_goals : "sets / user_id"
-users ||--o{ progress_trackers : "creates / user_id"
-users ||--o{ diet_plans : "saves / user_id"
-diet_plans ||--|{ diet_plan_days : "contains exactly 21 / diet_plan_id"
-diet_plan_days ||--|{ planned_meals : "contains / diet_plan_day_id"
+app_users ||--o| user_profiles : "user_id"
+app_users ||--o{ weight_measurements : "user_id"
+app_users ||--o{ nutrition_plans : "user_id"
+nutrition_plans ||--|{ plan_days : "plan_id (exactly 21 days)"
+plan_days ||--|{ plan_meals : "plan_day_id"
+app_users ||--o{ plan_check_ins : "user_id"
+nutrition_plans ||--o{ plan_check_ins : "(plan_id, user_id) references (id, user_id)"
+app_users ||--o{ ai_conversations : "user_id"
+ai_conversations ||--o{ ai_messages : "conversation_id"
 
 @enduml

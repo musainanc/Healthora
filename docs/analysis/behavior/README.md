@@ -1,108 +1,93 @@
-# Healthora behavioral models
+# Healthora Revision 2 behavioral models
 
-The behavioral set includes [context and Level 1 data-flow diagrams](dfd.md) in addition to activity models. View the DFD [context SVG](dfd-context.svg) and [Level 1 SVG](dfd-level-1.svg), or their PNG equivalents. The DFD explains data movement across external entities, five processes and five logical stores.
+The nine use-case activity models follow the Revision 2 stories and requirements. BP-10 documents internal ingestion of approved knowledge into the external AI/RAG retrieval index. [User stories](../../diagrams/user_stories.md) · [Use-case diagram](../../diagrams/healthora-use-cases.puml) · [Requirement specification Version 2.0](../../diagrams/requirement_specification_report.md)
 
-The PlantUML activity diagrams describe execution processes, including decisions, user actions, backend processing and failure outcomes. UC-01-UC-10 retain the existing use-case identifiers. BP-11 and BP-12 cover supporting requirements without inventing new numbered use cases. See the [Requirement Analysis Report](../requirement_analysis_report.md) for interpretation, data-model gaps and verification obligations.
+Each protected flow uses UC-01 to verify the Firebase ID token, resolve the caller and enforce ownership. The API uses `401 Unauthorized` for a missing, invalid or expired token and `404 Not Found` for an absent or foreign-owned resource. A failed aggregate write rolls back and returns an error.
 
-Protected diagrams begin with a shared token/scope guard. Record ownership is also required when records are resolved; caller-supplied user IDs never establish ownership. Activity actions that persist data are successful-path actions: any repository failure ends with an error, no success confirmation and no partial aggregate write. This common convention avoids repeating the same database-error branch on every diagram.
+## Activity models and verification
 
-| Model | Process | Requirements | Verification |
-|---|---|---|---|
-| [UC-01](uc-01-authentication.puml) | Register and authenticate | FR-01-03 | FT-01; NFT-02 |
-| [UC-02](uc-02-profile.puml) | Manage health profile | FR-04-05, FR-32 | FT-02 |
-| [UC-03](uc-03-metrics.puml) | View metabolic metrics | FR-06-08, FR-10 | FT-03 |
-| [UC-04](uc-04-weight-goal.puml) | Set weight goal | FR-08-10, FR-32 | FT-04 |
-| [UC-05](uc-05-progress.puml) | Track progress and streaks | FR-11-13 | FT-05 |
-| [UC-06](uc-06-meals.puml) | Log and maintain meals | FR-13-15, FR-18, FR-32 | FT-06 |
-| [UC-07](uc-07-calendar.puml) | Review calendar history | FR-16 | FT-07 |
-| [UC-08](uc-08-blood-values.puml) | Record blood values | FR-19-21 | FT-08 |
-| [UC-09](uc-09-blood-insight.puml) | Explain a blood result | FR-22, FR-28-29 | FT-09; NFT-02/04 |
-| [UC-10](uc-10-assistant.puml) | Ask the assistant | FR-23-29 | FT-10; NFT-02/04 |
-| [BP-11](bp-11-diet-plan.puml) | Generate and save diet plan | FR-17, FR-27-30 | Derived plan acceptance |
-| [BP-12](bp-12-knowledge-ingestion.puml) | Ingest approved knowledge | FR-25, FR-29 | Derived retrieval acceptance |
+| Model | Process | User story | Requirements | Verification |
+| --- | --- | --- | --- | --- |
+| [UC-01](uc-01-authentication.puml) | Account & Authentication | US-01 | FR-01–03 | FT-01; NFT-02 |
+| [UC-02](uc-02-profile.puml) | Health Profile | US-02 | FR-04–05, FR-32 | FT-02 |
+| [UC-03](uc-03-metrics.puml) | Metabolic Metrics | US-03 | FR-06–08, FR-12 | FT-03 |
+| [UC-04](uc-04-weight-goal.puml) | Weight Goal | US-04 | FR-09–10, FR-32 | FT-04 |
+| [UC-05](uc-05-progress.puml) | Weight History, Daily Adherence Check-in & Dynamic Streak | US-05 | FR-10–13 | FT-05 |
+| [UC-06](uc-06-diet-plan.puml) | 21-Day Cyclic Diet Plan Generation & Management | US-06 | FR-08, FR-14–15, FR-17–18 | FT-06 |
+| [UC-07](uc-07-calendar.puml) | Cyclic Diet Calendar | US-07 | FR-16–18 | FT-07 |
+| [UC-08](uc-08-blood-pdf-insight.puml) | Transient Blood-Test PDF Interpretation | US-08 | FR-19–22, FR-24, FR-26, FR-28–29 | FT-08; NFT-02–04 |
+| [UC-09](uc-09-assistant.puml) | Conversational Wellness & Nutrition Assistant | US-09 | FR-23–29 | FT-09; NFT-02/04 |
+| [BP-10](bp-10-knowledge-ingestion.puml) | Approved Knowledge Ingestion | — | FR-25, FR-29 | ARC-06; NFR-09 |
 
-## Reading and rendering
+## Data-flow diagrams
 
-Open any `.puml` with a PlantUML-compatible viewer, or render locally with `java -jar <plantuml.jar> -tsvg docs/analysis/behavior/*.puml` once Java and PlantUML are installed. Editable sources and locally rendered PNG/SVG images are included. The previews below display the activity diagrams without a PlantUML extension. Do not send private health records to public renderers.
+The [DFD source and store mapping](dfd.md) describe the context and Level 1 flows. [Context SVG](dfd-context.svg) · [Context PNG](dfd-context.png) · [Level 1 SVG](dfd-level-1.svg) · [Level 1 PNG](dfd-level-1.png)
 
-A model describes expected behavior, not implemented or executed functionality. Policy-dependent actions use the specification's configured rules; unresolved decisions are listed in the analysis report. BP-12 is an internal pipeline, not an administrator-facing product module. Database and external-service error handling must be verified during implementation.
+Edit the Mermaid blocks in `dfd.md` and run `python docs/analysis/behavior/render_dfd.py` from the repository root to regenerate both DFD PlantUML sources. Use local PlantUML to regenerate both preview formats for the activity diagrams and DFDs.
 
-PlantUML action labels begin with `:` and end with `;`. For a multiline label, place the terminating semicolon on its final line; otherwise the continuation text can be interpreted as an invalid command. All 12 activity models are rendered locally as PNG and SVG using PlantUML 1.2026.2. Regenerate both formats with the command above, using `-tpng` for PNG.
-
-## DFD maintenance
-
-Edit the Mermaid blocks in dfd.md, run python docs/analysis/behavior/render_dfd.py, then render the generated dfd-context.puml and dfd-level-1.puml with local PlantUML (-tsvg and -tpng). Both DFDs have been rendered locally. The activity models retain their UC/BP identifiers; the DFD uses separate process numbers 0 and 1.0–5.0. Logical stores include proposed data missing from the draft schema.
+```sh
+java -jar <plantuml.jar> -charset UTF-8 -tpng docs/analysis/behavior/*.puml
+java -jar <plantuml.jar> -charset UTF-8 -tsvg docs/analysis/behavior/*.puml
+```
 
 ## Activity diagram previews
 
-### bp-11-diet-plan
+### UC-01 — Account & Authentication
 
-![bp-11-diet-plan](bp-11-diet-plan.png)
+![UC-01 Account & Authentication](uc-01-authentication.png)
 
-[SVG](bp-11-diet-plan.svg) | [PlantUML source](bp-11-diet-plan.puml)
+[SVG](uc-01-authentication.svg) · [PlantUML source](uc-01-authentication.puml)
 
-### bp-12-knowledge-ingestion
+### UC-02 — Health Profile
 
-![bp-12-knowledge-ingestion](bp-12-knowledge-ingestion.png)
+![UC-02 Health Profile](uc-02-profile.png)
 
-[SVG](bp-12-knowledge-ingestion.svg) | [PlantUML source](bp-12-knowledge-ingestion.puml)
+[SVG](uc-02-profile.svg) · [PlantUML source](uc-02-profile.puml)
 
-### uc-01-authentication
+### UC-03 — Metabolic Metrics
 
-![uc-01-authentication](uc-01-authentication.png)
+![UC-03 Metabolic Metrics](uc-03-metrics.png)
 
-[SVG](uc-01-authentication.svg) | [PlantUML source](uc-01-authentication.puml)
+[SVG](uc-03-metrics.svg) · [PlantUML source](uc-03-metrics.puml)
 
-### uc-02-profile
+### UC-04 — Weight Goal
 
-![uc-02-profile](uc-02-profile.png)
+![UC-04 Weight Goal](uc-04-weight-goal.png)
 
-[SVG](uc-02-profile.svg) | [PlantUML source](uc-02-profile.puml)
+[SVG](uc-04-weight-goal.svg) · [PlantUML source](uc-04-weight-goal.puml)
 
-### uc-03-metrics
+### UC-05 — Weight History, Daily Adherence Check-in & Dynamic Streak
 
-![uc-03-metrics](uc-03-metrics.png)
+![UC-05 Weight History, Daily Adherence Check-in & Dynamic Streak](uc-05-progress.png)
 
-[SVG](uc-03-metrics.svg) | [PlantUML source](uc-03-metrics.puml)
+[SVG](uc-05-progress.svg) · [PlantUML source](uc-05-progress.puml)
 
-### uc-04-weight-goal
+### UC-06 — 21-Day Cyclic Diet Plan Generation & Management
 
-![uc-04-weight-goal](uc-04-weight-goal.png)
+![UC-06 21-Day Cyclic Diet Plan Generation & Management](uc-06-diet-plan.png)
 
-[SVG](uc-04-weight-goal.svg) | [PlantUML source](uc-04-weight-goal.puml)
+[SVG](uc-06-diet-plan.svg) · [PlantUML source](uc-06-diet-plan.puml)
 
-### uc-05-progress
+### UC-07 — Cyclic Diet Calendar
 
-![uc-05-progress](uc-05-progress.png)
+![UC-07 Cyclic Diet Calendar](uc-07-calendar.png)
 
-[SVG](uc-05-progress.svg) | [PlantUML source](uc-05-progress.puml)
+[SVG](uc-07-calendar.svg) · [PlantUML source](uc-07-calendar.puml)
 
-### uc-06-meals
+### UC-08 — Transient Blood-Test PDF Interpretation
 
-![uc-06-meals](uc-06-meals.png)
+![UC-08 Transient Blood-Test PDF Interpretation](uc-08-blood-pdf-insight.png)
 
-[SVG](uc-06-meals.svg) | [PlantUML source](uc-06-meals.puml)
+[SVG](uc-08-blood-pdf-insight.svg) · [PlantUML source](uc-08-blood-pdf-insight.puml)
 
-### uc-07-calendar
+### UC-09 — Conversational Wellness & Nutrition Assistant
 
-![uc-07-calendar](uc-07-calendar.png)
+![UC-09 Conversational Wellness & Nutrition Assistant](uc-09-assistant.png)
 
-[SVG](uc-07-calendar.svg) | [PlantUML source](uc-07-calendar.puml)
+[SVG](uc-09-assistant.svg) · [PlantUML source](uc-09-assistant.puml)
 
-### uc-08-blood-values
+### BP-10 — Approved Knowledge Ingestion
 
-![uc-08-blood-values](uc-08-blood-values.png)
+![BP-10 Approved Knowledge Ingestion](bp-10-knowledge-ingestion.png)
 
-[SVG](uc-08-blood-values.svg) | [PlantUML source](uc-08-blood-values.puml)
-
-### uc-09-blood-insight
-
-![uc-09-blood-insight](uc-09-blood-insight.png)
-
-[SVG](uc-09-blood-insight.svg) | [PlantUML source](uc-09-blood-insight.puml)
-
-### uc-10-assistant
-
-![uc-10-assistant](uc-10-assistant.png)
-
-[SVG](uc-10-assistant.svg) | [PlantUML source](uc-10-assistant.puml)
+[SVG](bp-10-knowledge-ingestion.svg) · [PlantUML source](bp-10-knowledge-ingestion.puml)

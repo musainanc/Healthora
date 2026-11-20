@@ -35,7 +35,7 @@ React frontend, Node.js/Express REST API, PostgreSQL and Firebase Authentication
 | [User stories](docs/diagrams/user_stories.md) | User needs and acceptance scenarios |
 | [Requirement Analysis Report](docs/analysis/requirement_analysis_report.md) | Behavioral analysis, requirement traceability and data-model gaps |
 | [Behavioral models](docs/analysis/behavior/README.md) | Activity flows for all ten use cases and supporting processes, plus context and Level 1 DFDs |
-| [UI mockup](docs/analysis/UI%20mockup/index.html) and [design handoff](docs/analysis/UI%20mockup/README.md) | Interactive frontend design: calendar, meals, progress, blood results, assistant and plans |
+| [UI mockup](docs/analysis/UI%20mockup/index.html) | Interactive frontend design: calendar, meals, progress, blood results, assistant and plans |
 | [Domain model](docs/analysis/data/domain-model.puml) and [E-R diagram](docs/analysis/data/er-diagram.puml) | Draft concepts and data relationships; see also [constraints and assumptions](docs/analysis/data/er-diagram-notes.md) |
 | [Test specifications](docs/diagrams/test_specifications.md) | Planned functional and non-functional verification |
 | [Software Design Report](docs/design/software_design_report.md) and [design diagrams](docs/design/README.md) | Proposed component architecture, domain/service class models, sequences for all ten use cases and non-functional design decisions |

@@ -5,7 +5,7 @@
 **Tracking Path:** `docs/user_stories.md`  
 **Baseline:** Revision 2
 
-[Data model](backend/DATA_MODEL.md) · [Decisions](backend/DECISIONS.md) · [Scope](backend/SCOPE.md) · [API contract](backend/API_CONTRACT.md) · [AI contract](backend/AI_CONTRACT.md)
+[Data model](../backend/DATA_MODEL.md) · [Decisions](../backend/DECISIONS.md) · [Scope](../backend/SCOPE.md) · [API contract](../backend/API_CONTRACT.md) · [AI contract](../backend/AI_CONTRACT.md)
 
 ---
 

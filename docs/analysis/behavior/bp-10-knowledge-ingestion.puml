@@ -1,0 +1,21 @@
+@startuml
+title BP-10 - Approved Knowledge Ingestion
+caption FR-25, FR-29 | ARC-06; NFR-09
+skinparam shadowing false
+start
+:Receive approved health and nutrition source documents and provenance;
+:Validate source, content and provenance;
+if (Approved source and valid content?) then (yes)
+  :Split content into retrievable passages;
+  :Generate embeddings with the configured model;
+  if (Embedding and indexing succeed?) then (yes)
+    :Publish passages, embeddings and genuine source metadata\nto the external AI service retrieval index;
+    :Make indexed passages available for grounded replies;
+  else (no)
+    :Report ingestion failure without publishing failed content;
+  endif
+else (no)
+  :Reject source and report validation errors;
+endif
+stop
+@enduml

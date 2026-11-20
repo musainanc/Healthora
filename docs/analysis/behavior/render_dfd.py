@@ -1,51 +1,84 @@
-"""Generate matching PlantUML sources from the maintained Mermaid DFD blocks.
+"""Generate the PlantUML DFDs from the constrained Mermaid blocks in dfd.md."""
 
-Run from any directory with Python; render the resulting .puml files using PlantUML.
-Only the small, intentionally constrained DFD notation in dfd.md is supported.
-"""
-from pathlib import Path
 import re
+from pathlib import Path
+from textwrap import wrap
 
 ROOT = Path(__file__).resolve().parent
-blocks = re.findall(r'```mermaid\n(.*?)```', (ROOT / 'dfd.md').read_text(encoding='utf-8'), re.S)
-assert len(blocks) == 2
-for name, block in zip(('context', 'level-1'), blocks):
-    lines = ['@startuml', 'left to right direction', 'skinparam backgroundColor #FFFFFF',
-             'skinparam shadowing false', 'skinparam defaultFontName Segoe UI',
-             'skinparam defaultFontSize 14', 'skinparam ArrowColor #42645A',
-             'skinparam nodesep 65', 'skinparam ranksep 100',
-             f'title Healthora DFD · {name}']
-    for raw in block.splitlines()[1:]:
-        raw = raw.strip()
-        if not raw:
+BLOCK = re.compile(r"^```mermaid\n(.*?)^```$", re.MULTILINE | re.DOTALL)
+EDGE = re.compile(r"(\w+) -->\|([^|]+)\| (\w+)")
+NODE_SHAPES = (
+    (re.compile(r"(\w+)\(\[(.+)\]\)"), "usecase"),
+    (re.compile(r"(\w+)\[\((.+)\)\]"), "database"),
+    (re.compile(r"(\w+)\[(.+)\]"), "rectangle"),
+)
+DIRECTIONS = {"flowchart LR": "left to right direction", "flowchart TB": "top to bottom direction"}
+STYLE = [
+    "skinparam backgroundColor #FFFFFF",
+    "skinparam shadowing false",
+    "skinparam defaultFontName Segoe UI",
+    "skinparam defaultFontSize 14",
+    "skinparam ArrowColor #42645A",
+    "skinparam nodesep 65",
+    "skinparam ranksep 100",
+]
+
+
+def render(name, block):
+    """Translate each Mermaid declaration while preserving its shape and label."""
+    direction, *statements = block.strip().splitlines()
+    if direction not in DIRECTIONS:
+        raise ValueError(f"Unsupported Mermaid direction: {direction}")
+
+    lines = ["@startuml", DIRECTIONS[direction], *STYLE, f"title Healthora Revision 2 DFD · {name}"]
+    edge_count = 0
+    for statement in statements:
+        statement = statement.strip()
+        if not statement:
             continue
-        edge = re.fullmatch(r'(\w+) -->\|(.+?)\| (\w+)', raw)
+
+        edge = EDGE.fullmatch(statement)
         if edge:
-            source, label, dest = edge.groups()
-            words, wrapped, current = label.split(), [], ''
-            for word in words:
-                if len(current) + len(word) > 36:
-                    wrapped.append(current)
-                    current = word
-                else:
-                    current = (current + ' ' + word).strip()
-            if current:
-                wrapped.append(current)
-            label = '\\n'.join(wrapped)
-            lines.append(f'{source} --> {dest} : {label}')
+            source, label, destination = edge.groups()
+            wrapped = "\\n".join(wrap(label, width=42, break_long_words=False, break_on_hyphens=False))
+            lines.append(f"{source} --> {destination} : {wrapped}")
+            edge_count += 1
             continue
-        node = re.fullmatch(r'(\w+)(\(\[.+\]\)|\[.+\])', raw)
-        assert node, raw
-        ident, token = node.groups()
-        if token.startswith('(['):
-            label, shape = token[2:-2], 'usecase'
-        elif token.startswith('[('):
-            label, shape = token[2:-2], 'database'
+
+        for pattern, shape in NODE_SHAPES:
+            node = pattern.fullmatch(statement)
+            if node:
+                identifier, label = node.groups()
+                if shape != "rectangle":
+                    prefix, separator, description = label.partition(" · ")
+                    if separator:
+                        label = prefix + "\\n" + "\\n".join(wrap(description, width=32, break_on_hyphens=False))
+                lines.append(f'{shape} "{label}" as {identifier}')
+                break
         else:
-            label, shape = token[1:-1], 'rectangle'
-        label = label.replace(' · ', '\\n').replace(' and ', ' and\\n')
-        lines.append(f'{shape} "{label}" as {ident}')
-    lines += ['legend bottom', 'Rectangle: external entity | Oval: process | Cylinder: logical data store',
-              'Arrow labels describe data. Proposed stores do not assert implemented tables.', 'endlegend', '@enduml']
-    (ROOT / f'dfd-{name}.puml').write_text('\n'.join(lines) + '\n', encoding='utf-8')
-    print(f'dfd-{name}.puml: {sum(" --> " in l for l in lines)} labeled data flows')
+            raise ValueError(f"Unsupported Mermaid statement: {statement}")
+
+    lines += [
+        "legend bottom",
+        "Rectangle: external entity | Oval: process | Cylinder: logical data store",
+        "D1-D4 group PostgreSQL tables. D5 is the external AI retrieval index.",
+        "endlegend",
+        "@enduml",
+    ]
+    return "\n".join(lines) + "\n", edge_count
+
+
+def main():
+    blocks = BLOCK.findall((ROOT / "dfd.md").read_text(encoding="utf-8"))
+    if len(blocks) != 2:
+        raise ValueError("Expected exactly two Mermaid DFD blocks in dfd.md")
+
+    for name, block in zip(("context", "level-1"), blocks):
+        diagram, edge_count = render(name, block)
+        filename = f"dfd-{name}.puml"
+        (ROOT / filename).write_text(diagram, encoding="utf-8", newline="\n")
+        print(f"{filename}: {edge_count} labeled data flows")
+
+
+if __name__ == "__main__":
+    main()

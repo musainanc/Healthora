@@ -1,101 +1,171 @@
 @startgantt
-title Healthora - Implementation Schedule and Team Ownership
+title Healthora - Revision 2 Implementation Schedule and Team Ownership
 Project starts 2026-10-08
-printscale weekly
--- Charter work packages and report milestones --
-[WP-01 Requirements baseline - Saltuğ, Musa] as [WP01] starts 2026-10-08 and ends 2026-10-18
+printscale weekly zoom 3
+Label on first column and left aligned
+
+-- Course deadlines and completed foundation --
 [Requirements Definition Report - 23:59] happens 2026-10-11
 [Requirement Analysis Report - 23:59] happens 2026-10-18
-[WP-02 Domain Model and E-R Diagram - Hasan] as [WP02] starts 2026-10-13 and ends 2026-11-15
-[WP-03 Calculation and nutrition research - Saltuğ, Hasan, İlayda] as [WP03] starts 2026-10-08 and ends 2026-10-31
-[WP-04 AI development workflow - Musa and contributors] as [WP04] starts 2026-10-08 and ends 2026-11-26
-[WP-05 Verification evidence and testing report - İlayda, Ege, Ufkun] as [WP05] starts 2026-10-13 and ends 2026-11-22
-[WP-06 Management and delivery - Musa and team] as [WP06] starts 2026-10-08 and ends 2026-11-30
+[H1 9-table PostgreSQL schema and migrations (completed) - Hasan (lead), Ufkun] as [H1] happens 2026-10-19
+[U1 Express health and readiness skeleton (completed) - Ufkun (lead), Hasan] as [U1] happens 2026-10-19
 [Software Design Report - 23:59] happens 2026-11-15
 [Software Testing Report - 23:59] happens 2026-11-22
--- Architecture and foundations --
-[A Architecture and bootstrap - Musa, Ufkun] as [A] starts 2026-10-08 and ends 2026-10-12
-[B PostgreSQL migrations and repositories - Hasan, Ufkun] as [B] starts 2026-10-13 and ends 2026-10-19
-[U React shell and API client - Saltuğ, Ege] as [U] starts 2026-10-13 and ends 2026-10-19
-[Q CI/CD and staging - Ufkun] as [Q] starts 2026-10-13 and ends 2026-10-16
--- Authentication and parallel groundwork --
-[C Firebase auth and profiles - Musa, Ege, Hasan] as [C] starts 2026-10-20 and ends 2026-10-26
-[X Diet and calendar UI groundwork - İlayda] as [X] starts 2026-10-20 and ends 2026-10-26
-[L LLM gateway and fallback - Musa] as [L] starts 2026-10-20 and ends 2026-10-26
-[R Knowledge ingestion and RAG - Ufkun] as [R] starts 2026-10-20 and ends 2026-10-29
--- Core health features --
-[D BMI BMR calories and goals - Saltuğ, Hasan] as [D] starts 2026-10-27 and ends 2026-10-31
-[E Meal APIs diet plans and calendar - İlayda, Ufkun] as [E] starts 2026-11-01 and ends 2026-11-06
-[V Blood-test PDF insight flow - Hasan, Ege] as [V] starts 2026-11-01 and ends 2026-11-06
-[F Weight history progress and streaks - Musa, Hasan] as [F] starts 2026-11-07 and ends 2026-11-11
--- AI and integration --
-[G Personalized context and RAG integration - Ufkun, Hasan] as [G] starts 2026-11-12 and ends 2026-11-14
-[H Chat UI contextual answers and evaluation - Musa, Ege] as [H] starts 2026-11-15 and ends 2026-11-17
-[I Full application integration - Musa and component owners] as [I] starts 2026-11-18 and ends 2026-11-20
-[Integrated application ready] happens 2026-11-20
--- Verification and release --
-[J Acceptance security and performance - İlayda, Ege, Ufkun] as [J] starts 2026-11-21 and ends 2026-11-22
-[Integrated testing complete] happens 2026-11-22
-[K Fixes hardening and regression - All; Musa coordinates] as [K] starts 2026-11-23 and ends 2026-11-26
-[Verified release candidate] happens 2026-11-26
-[P Production deployment - Ufkun, Musa] as [P] starts 2026-11-27 and ends 2026-11-28
-[Z Production verification and freeze - Musa, Ufkun, İlayda] as [Z] starts 2026-11-29 and ends 2026-11-30
 [Final codebase deadline - 23:59] happens 2026-11-30
-[A] -> [B]
-[A] -> [U]
-[A] -> [Q]
-[B] -> [C]
-[U] -> [C]
-[U] -> [X]
-[B] -> [L]
-[Q] -> [L]
-[B] -> [R]
-[C] -> [D]
-[D] -> [E]
-[X] -> [E]
-[R] -> [E]
-[D] -> [V]
-[E] -> [F]
-[D] -> [F]
-[V] -> [F]
-[F] -> [G]
-[E] -> [G]
-[V] -> [G]
-[R] -> [G]
-[G] -> [H]
-[L] -> [H]
-[U] -> [H]
-[H] -> [I]
-[F] -> [I]
-[E] -> [I]
-[V] -> [I]
-[Q] -> [I]
-[I] -> [J]
-[J] -> [K]
-[K] -> [P]
-[P] -> [Z]
-[A] is colored in MistyRose/FireBrick
-[B] is colored in MistyRose/FireBrick
-[U] is colored in MistyRose/FireBrick
-[C] is colored in MistyRose/FireBrick
-[D] is colored in MistyRose/FireBrick
-[E] is colored in MistyRose/FireBrick
-[F] is colored in MistyRose/FireBrick
-[G] is colored in MistyRose/FireBrick
-[H] is colored in MistyRose/FireBrick
-[I] is colored in MistyRose/FireBrick
-[J] is colored in MistyRose/FireBrick
-[K] is colored in MistyRose/FireBrick
-[P] is colored in MistyRose/FireBrick
-[Z] is colored in MistyRose/FireBrick
+
+-- Implementation & quality phases --
+[Phase 1 — Shared Infrastructure & Quality Baseline] as [P1] starts 2026-10-20 and ends 2026-10-28
+[Phase 2 — Core User, Plan & Chat Backend + Auth UI] as [P2] starts 2026-10-23 and ends 2026-11-04
+[Phase 3 — Core Frontend Features & AI Plan Generation] as [P3] starts 2026-11-03 and ends 2026-11-07
+[Phase 4 — Progress Tracking, Dashboard & Transient PDF] as [P4] starts 2026-11-05 and ends 2026-11-16
+[Phase 5 — Full-Stack Integration & System/Security Verification] as [P5] starts 2026-11-17 and ends 2026-11-22
+[Phase 6 — Release Quality Gate & Railway Production Delivery] as [P6] starts 2026-11-23 and ends 2026-11-30
+
+-- Backend & Database — Hasan, Ufkun --
+[G01 Verify repository, database and health endpoints - Hasan, Ufkun] as [G01] starts 2026-10-20 and ends 2026-10-20
+[G02 Define API and integration rules - Hasan, Ufkun] as [G02] starts 2026-10-21 and ends 2026-10-22
+[G03 H2 Firebase Auth and user bootstrap - Hasan, Ufkun] as [G03] starts 2026-10-23 and ends 2026-10-26
+[G05 BMR/goal rules and AI contracts - Hasan, Ufkun, Musa] as [G05] starts 2026-10-23 and ends 2026-10-25
+[G06 Set up Railway preview - Hasan, Ufkun] as [G06] starts 2026-10-23 and ends 2026-10-26
+[G08 H3 Profile and weight history APIs - Hasan, Ufkun] as [G08] starts 2026-10-27 and ends 2026-10-30
+[G09 U2 Save, activate and archive 21-day plans - Hasan, Ufkun] as [G09] starts 2026-10-27 and ends 2026-10-30
+[G10 U4 AI conversation and message history - Hasan, Ufkun] as [G10] starts 2026-10-27 and ends 2026-10-29
+[G12 H4 Active goal and on-demand BMI/BMR metrics - Hasan, Ufkun] as [G12] starts 2026-10-31 and ends 2026-11-02
+[G13 U3 21-day cyclic calendar API - Hasan, Ufkun] as [G13] starts 2026-10-31 and ends 2026-11-02
+[G16 H5 Daily Yes/No check-in API - Hasan, Ufkun] as [G16] starts 2026-11-03 and ends 2026-11-04
+[G22 H6 Dynamic streak and weight progress - Hasan, Ufkun] as [G22] starts 2026-11-05 and ends 2026-11-08
+[G23 U6 Unified dashboard API - Hasan, Ufkun] as [G23] starts 2026-11-09 and ends 2026-11-11
+[G29 Consolidate Express app - Hasan, Ufkun] as [G29] starts 2026-11-17 and ends 2026-11-18
+[G31 Backend transactions and authorization - Hasan, Ufkun, Ege] as [G31] starts 2026-11-21 and ends 2026-11-22
+[G34 U7 Railway production deployment - Hasan, Ufkun] as [G34] starts 2026-11-27 and ends 2026-11-28
+
+-- AI Integration — Musa --
+[G15 U5 Chat AI adapter and AI/RAG integration - Hasan, Ufkun, Musa] as [G15] starts 2026-10-30 and ends 2026-11-02
+[G18 U5 AI 21-day nutrition plan proposal endpoint - Hasan, Ufkun, Musa] as [G18] starts 2026-11-03 and ends 2026-11-05
+[G26 U5 Transient PDF educational insight - Hasan, Ufkun, Musa] as [G26] starts 2026-11-06 and ends 2026-11-11
+[G28 AI safety and disclaimer controls - Musa, Ege] as [G28] starts 2026-11-12 and ends 2026-11-16
+
+-- Frontend — İlayda, Saltuğ --
+[G04 Shared apiClient.js with Firebase ID token - İlayda, Saltuğ] as [G04] starts 2026-10-23 and ends 2026-10-25
+[G07 Remove dashboard mock data - İlayda, Saltuğ] as [G07] starts 2026-10-23 and ends 2026-10-25
+[G11 Firebase Auth and onboarding UI - İlayda, Saltuğ] as [G11] starts 2026-10-27 and ends 2026-10-29
+[G14 Profile, weight and goal UI - İlayda, Saltuğ] as [G14] starts 2026-11-03 and ends 2026-11-04
+[G17 Dynamic monthly cyclic calendar UI - İlayda, Saltuğ] as [G17] starts 2026-11-03 and ends 2026-11-05
+[G19 AI chat UI - İlayda, Saltuğ] as [G19] starts 2026-11-03 and ends 2026-11-05
+[G20 21-day plan preview, save and activate UI - İlayda, Saltuğ] as [G20] starts 2026-11-06 and ends 2026-11-07
+[G21 Calendar daily Yes/No check-in UI - İlayda, Saltuğ] as [G21] starts 2026-11-06 and ends 2026-11-07
+[G24 Integrate dashboard with live backend - İlayda, Saltuğ] as [G24] starts 2026-11-12 and ends 2026-11-13
+[G25 Visual progress tracker and weight chart - İlayda, Saltuğ] as [G25] starts 2026-11-14 and ends 2026-11-16
+[G27 Chat PDF upload UI - İlayda, Saltuğ] as [G27] starts 2026-11-14 and ends 2026-11-16
+[G30 Unify frontend app - İlayda, Saltuğ] as [G30] starts 2026-11-17 and ends 2026-11-18
+[G33 Mobile responsiveness and accessibility - İlayda, Saltuğ] as [G33] starts 2026-11-21 and ends 2026-11-22
+
+-- QA & CI — Saltuğ --
+[T01 Audit functional tests and write TEST_PLAN.md - Saltuğ] as [T01] starts 2026-10-21 and ends 2026-10-22
+[T02 GitHub Actions CI for frontend and backend - Saltuğ] as [T02] starts 2026-10-23 and ends 2026-10-24
+[T03 Protect main and require status checks - Saltuğ] as [T03] starts 2026-10-25 and ends 2026-10-25
+[T05 Isolated SQL integration tests - Saltuğ; Hasan, Ufkun (DB support)] as [T05] starts 2026-10-25 and ends 2026-10-28
+[T06 Playwright E2E browser tests - Saltuğ] as [T06] starts 2026-10-30 and ends 2026-11-03
+[T07 k6 backend performance tests on preview - Saltuğ] as [T07] starts 2026-11-12 and ends 2026-11-14
+[T08 Lighthouse CI frontend checks - Saltuğ] as [T08] starts 2026-11-14 and ends 2026-11-16
+[G32 Full E2E user testing - Saltuğ] as [G32] starts 2026-11-21 and ends 2026-11-22
+[T10 Release Quality Gate and checklist - Saltuğ] as [T10] starts 2026-11-23 and ends 2026-11-26
+[G35 Verify live Railway E2E - Saltuğ] as [G35] happens 2026-11-29
+[G36 Verify final delivery and handover - Saltuğ] as [G36] happens 2026-11-30
+
+-- Security & SonarQube — Ege --
+[T04 SonarQube Cloud analysis and Quality Gate - Ege] as [T04] starts 2026-10-25 and ends 2026-10-27
+[T09 App security and SECURITY_REPORT.md - Ege] as [T09] starts 2026-11-19 and ends 2026-11-20
+
+-- Release checkpoints --
+[Integrated application ready] happens 2026-11-20
+[Integrated testing complete] happens 2026-11-22
+[T10 sign-off / verified release candidate] as [GATE] happens 2026-11-26
+
+' Selected finish-to-start links. The PERT shows the full dependency network.
+[H1] -> [G01]
+[U1] -> [G01]
+[G01] -> [G02]
+[G02] -> [G03]
+[G03] -> [G08]
+[G03] -> [G09]
+[G03] -> [G10]
+[G08] -> [G12]
+[G09] -> [G13]
+[G10] -> [G15]
+[G13] -> [G16]
+[G12] -> [G18]
+[G15] -> [G18]
+[G16] -> [G22]
+[G22] -> [G23]
+[G23] -> [G24]
+[G24] -> [G25]
+[G18] -> [G26]
+[G24] -> [G27]
+[G26] -> [G28]
+[G28] -> [G29]
+[G25] -> [G30]
+[G27] -> [G30]
+[G29] -> [G31]
+[G30] -> [G31]
+[T09] -> [G31]
+[G29] -> [G32]
+[G30] -> [G32]
+[T09] -> [G32]
+[G29] -> [G33]
+[G30] -> [G33]
+[T09] -> [G33]
+[T10] -> [G34]
+[G34] -> [G35]
+[G35] -> [G36]
+[G01] -> [T01]
+[T01] -> [T02]
+[T02] -> [T03]
+[T02] -> [T04]
+[T02] -> [T05]
+[G11] -> [T06]
+[G24] -> [T08]
+[G29] -> [T09]
+[G30] -> [T09]
+[G31] -> [T10]
+[G32] -> [T10]
+[G33] -> [T10]
+
+[H1] is colored in MistyRose/FireBrick
+[U1] is colored in MistyRose/FireBrick
+[G01] is colored in MistyRose/FireBrick
+[G02] is colored in MistyRose/FireBrick
+[G03] is colored in MistyRose/FireBrick
+[G08] is colored in MistyRose/FireBrick
+[G09] is colored in MistyRose/FireBrick
+[G10] is colored in MistyRose/FireBrick
+[G12] is colored in MistyRose/FireBrick
+[G13] is colored in MistyRose/FireBrick
+[G15] is colored in MistyRose/FireBrick
+[G16] is colored in MistyRose/FireBrick
+[G18] is colored in MistyRose/FireBrick
+[G22] is colored in MistyRose/FireBrick
+[G23] is colored in MistyRose/FireBrick
+[G24] is colored in MistyRose/FireBrick
+[G25] is colored in MistyRose/FireBrick
+[G26] is colored in MistyRose/FireBrick
+[G27] is colored in MistyRose/FireBrick
+[G28] is colored in MistyRose/FireBrick
+[G29] is colored in MistyRose/FireBrick
+[G30] is colored in MistyRose/FireBrick
+[G31] is colored in MistyRose/FireBrick
+[G32] is colored in MistyRose/FireBrick
+[G33] is colored in MistyRose/FireBrick
+[G34] is colored in MistyRose/FireBrick
+[G35] is colored in MistyRose/FireBrick
+[G36] is colored in MistyRose/FireBrick
+[T09] is colored in MistyRose/FireBrick
+[T10] is colored in MistyRose/FireBrick
+[GATE] is colored in MistyRose/FireBrick
 legend bottom
-  WP-01 through WP-06 are part-time cross-cutting work; presentation date remains TBA.
-  Red bars = critical implementation activities. Dates are proposed, inclusive calendar dates.
-  Arrows are finish-to-start dependencies; successors start the next day or later.
-  Owners indicate responsibility, not full-time allocation.
-  Hasan leads B; Ufkun reviews B while implementing Q.
-  Musa shares time between C and L. Each implementation task includes tests and review.
-  Checkpoints: scope/API contracts 11 Oct; schema/data contracts 18 Oct;
-  architecture baseline 15 Nov; integrated tests 22 Nov; code freeze 30 Nov, 23:59.
+  Red = critical tasks and milestones. T10 sign-off is required before G34 deployment.
+  Dates are inclusive calendar planning allocations. H1/U1 use the existing foundation cutoff.
+  Arrows show selected finish-to-start dependencies. The PERT shows every prerequisite.
+  Owners show accountability across parallel tracks. Saltuğ contributes to Frontend and QA/CI.
 endlegend
 @endgantt
