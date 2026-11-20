@@ -1,5 +1,5 @@
 @startuml
-title Healthora - Conceptual Domain Model
+title Healthora - Revision 2 Conceptual Domain Model
 top to bottom direction
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -16,50 +16,73 @@ skinparam class {
 hide methods
 
 class User {
+  firebaseUid
   displayName
 }
-class HealthProfile {
+class UserProfile {
   birthDate
   heightCm
-  gender
+  sexForCalculation
   activityLevel
+  dietaryPreferences
+  goalType
+  targetWeightKg
+  goalStartedAt
+  goalStartWeightKg
 }
 class WeightMeasurement {
   weightKg
   measuredAt
 }
-class WeightGoal {
-  goalType
-  targetWeightKg
-  status
-}
-class ProgressTracker {
+class NutritionPlan {
   title
-  startDate
-  endDate
-}
-class DietPlan {
-  name
-  startDate
+  version
   status
-  createdAt
+  startDate
+  repeatMode
+  activeFrom
+  activeUntil
 }
-class DietPlanDay {
-  weekNumber
-  dayOfWeek
+class PlanDay {
+  dayNumber
+  calorieTarget
+  proteinTargetG
 }
-class PlannedMeal {
+class PlanMeal {
   mealType
+  sortOrder
   title
   description
+  portionDescription
+  calories
+  proteinG
+  carbsG
+  fatG
+}
+class PlanCheckIn {
+  checkDate
+  planDayNumber
+  followedPlan
+}
+class AiConversation {
+  title
+}
+class AiMessage {
+  sequenceNumber
+  role
+  content
+  status
+  sourceReferences
 }
 
-User "1" -- "0..1" HealthProfile : has
+User "1" -- "0..1" UserProfile : has
 User "1" -- "0..*" WeightMeasurement : records
-User "1" -- "0..*" WeightGoal : sets
-User "1" -- "0..*" ProgressTracker : creates
-User "1" -- "0..*" DietPlan : saves
-DietPlan "1" *-- "21" DietPlanDay : contains
-DietPlanDay "1" *-- "1..*" PlannedMeal : contains
+User "1" -- "0..*" NutritionPlan : owns
+NutritionPlan "1" *-- "21" PlanDay : contains
+PlanDay "1" *-- "1..*" PlanMeal : contains
+User "1" -- "0..*" PlanCheckIn : submits
+NutritionPlan "1" -- "0..*" PlanCheckIn : tracks
+User "1" -- "0..*" AiConversation : owns
+AiConversation "1" *-- "0..*" AiMessage : contains
 
 @enduml
