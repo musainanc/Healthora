@@ -1,103 +1,59 @@
 @startwbs
-title Healthora - Project Work Breakdown Structure
-* Healthora production-ready web application
-** Platform and system foundations
-*** A - Architecture and bootstrap | Musa, Ufkun
-**** Bootstrap React / Express services and REST contracts
-**** Configure local environments, test harness and access boundaries
-**** Define Git branching, pull-request review and versioning | Ufkun
-**** Maintain architecture decisions and integration coordination | Musa
-*** B - PostgreSQL implementation | Hasan, Ufkun
-**** Implement migrations, constraints, indexes and seed data
-**** Implement the 9-table v2 schema (app_users, user_profiles, weight_measurements, nutrition_plans, plan_days, plan_meals, plan_check_ins, ai_conversations, ai_messages) with RLS and user-scoped repositories
-**** Implement repositories, transactions and user-scoped queries
-*** U - React foundation | Saltuğ, Ege
-**** Implement responsive layout, routing and reusable components
-**** Implement API client, validation, accessibility and error states
-*** Q - CI/CD and staging | Ufkun
-**** Automate linting, builds, tests and quality checks
-**** Configure secrets, migrations, health checks and rollback
-** Accounts and health profiles
-*** C - Authentication and profiles | Musa, Ege, Hasan
-**** Implement Firebase registration, login, logout and sessions
-**** Verify tokens and enforce private-record ownership
-**** Implement validated profile forms and CRUD
-** Health metrics and weight management
-*** D - Metrics and goals | Saltuğ, Hasan
-**** Implement BMI, Mifflin-St Jeor BMR and activity-adjusted calories
-**** Persist loss, maintenance and gain goals and target weight
-**** Implement metrics dashboard and goal interface
-*** F - Progress tracking | Musa, Hasan
-**** Implement weight logging, historical aggregation and trend charts
-**** Implement daily diet plan adherence check-ins (plan_check_ins) and dynamic read-time streak calculation
-**** Test missed days, same-day upserts, and Europe/Istanbul date boundaries
-** Diet, nutrition and calendar
-*** X - Diet/calendar UI groundwork | İlayda
-**** Prototype review, save and activate flows for AI-generated 21-day cyclic diet plans against API mocks
-**** Implement date selection and cyclic calendar views against API mocks
-*** E - Complete nutrition and diet feature | İlayda, Ufkun
-**** Generate 21-day cyclic diet plans with AI
-**** Connect plan review, save and activation to live APIs
-**** Map calendar dates to plan days using dayNumber = (calendarDaysSinceStart % 21) + 1
-** Blood-test PDF insights
-*** V - Blood-test PDF insight flow | Hasan, Ege
-**** Transient blood-test PDF upload and server-side text extraction (deleting PDFs after processing)
-**** Educational LLM interpretation with non-diagnostic disclaimer persisted only in ai_messages
-** AI assistant and RAG
-*** L - LLM gateway | Musa
-**** Integrate external hosted LLM API endpoint and chat API
-**** Implement conversation handling, limits, timeouts and fallback
-*** R - RAG pipeline | Ufkun
-**** Ingest approved knowledge, chunk text and create embeddings
-**** Implement vector indexing, retrieval and source metadata
-**** Test relevance and untrusted-content handling
-*** G - Personalized context integration | Ufkun, Hasan
-**** Retrieve the authenticated profile, computed on-demand BMR, active weight goal, active 21-day diet plan, and transient blood-test PDF text
-**** Build bounded context with strict user isolation
-**** Connect retrieval and source attribution
-*** H - Complete AI experience | Musa, Ege
-**** Connect chat UI to LLM, RAG and personalized context
-**** Generate contextual answers using the authenticated profile, computed on-demand BMR, active weight goal, active 21-day diet plan, and transient blood-test PDF text
-**** Evaluate grounding, disclaimer and fallback behavior
-** Integration, verification and release
-*** I - Full application integration | Musa, all component owners
-**** Verify frontend/backend contracts, migrations and cross-feature refreshes
-**** Exercise profile-to-goal-to-21-day-plan-to-check-in-to-AI journeys
-*** J - Integrated quality testing | İlayda, Ege, Ufkun
-**** Execute acceptance, regression, security and isolation tests
-**** Benchmark API p95 against 300 ms target
-**** Verify sanitized logging, AI timeouts and context isolation
-**** Measure unit/functional code coverage and publish results | İlayda
-**** Run SonarQube analysis and authorized staging penetration tests | Ege
-*** K - Defect correction and hardening | All; Musa coordinates
-**** Correct functional, security, performance and AI defects
-**** Rerun regression and produce verified release candidate
-*** P - Production deployment | Ufkun, Musa
-**** Deploy frontend, backend, database and AI services
-**** Verify migrations, HTTPS, secrets, monitoring and rollback
-*** Z - Production verification and code freeze | Musa, Ufkun, İlayda
-**** Run production smoke tests and backup/restore checks
-**** Resolve release blockers and tag final code by 30 November
-** Cross-cutting charter responsibilities and course deliverables
-*** WP-01 - Requirements and acceptance baseline | Saltuğ; Musa reviews
-**** Maintain requirements specification, user stories and functional scenarios
-**** Requirements Definition Report due 11 October, 23:59
-**** Requirement Analysis Report due 18 October, 23:59
-*** WP-02 - Domain and data design | Hasan
-**** Produce Domain Model and E-R Diagram; align schema and API contracts
-**** Contribute design artifacts to Software Design Report due 15 November, 23:59
-*** WP-03 - Calculation and nutrition research | Saltuğ, Hasan, İlayda
-**** Validate BMI/BMR/calorie policies | Saltuğ
-**** Validate health metrics, 21-day cycle policy, and educational PDF disclaimer rules | Hasan
-**** Define diet/nutrition data and recommendation constraints | İlayda
-*** WP-04 - AI-assisted development pipeline | Musa; all contributors review
-**** Maintain prompt experiments and evaluations with Gemini
-**** Review Claude-generated implementation and ChatGPT-assisted tests/reviews
-**** Record human acceptance of AI contributions in pull requests
-*** WP-05 - Verification evidence and reporting | İlayda, Ege, Ufkun
-**** Consolidate functional/unit, coverage, performance and security evidence
-**** Software Testing Report due 22 November, 23:59
-*** WP-06 - Project management and final delivery | Musa; all members contribute
-**** Maintain charter, risks, dependencies, decisions and milestone status
-**** Coordinate code freeze by 30 November, 23:59 and presentation when scheduled
+title Healthora - Revision 2 Work Breakdown Structure
+* Healthora production-ready web application\n6 people | 46 completion tasks
+**> Completed Foundation
+***> H1 — 9-table PostgreSQL schema and migrations\nHasan (lead), Ufkun
+***> U1 — Express health and readiness skeleton\nUfkun (lead), Hasan
+**> Phase 1 — Shared Infrastructure & Quality\nBaseline
+***> G01 — Verify repository, database and health\nendpoints\nHasan, Ufkun
+***> G02 — Define API and integration rules\nHasan, Ufkun
+***> G06 — Set up Railway preview\nHasan, Ufkun
+***> G07 — Remove dashboard mock data\nİlayda, Saltuğ
+***> T01 — Audit tests, adapt tests/functional.test.js\nand create TEST_PLAN.md\nSaltuğ
+***> T02 — GitHub Actions CI for frontend and backend\nSaltuğ
+***> T03 — Protect main and require status checks\nSaltuğ
+***> T04 — SonarQube Cloud analysis and Quality Gate\nEge
+***> T05 — Isolated SQL integration tests\nSaltuğ; Hasan, Ufkun (DB support)
+**> Phase 2 — Core User, Plan & Chat Backend + Auth\nUI
+***> G03 — H2 Firebase Auth and user bootstrap\nHasan, Ufkun
+***> G04 — Shared apiClient.js with Firebase ID token\nİlayda, Saltuğ
+***> G05 — BMR and goal rules, chat and 21-day plan\nJSON, and PDF limits\nHasan, Ufkun, Musa
+***> G08 — H3 Profile and weight history APIs\nHasan, Ufkun
+***> G09 — U2 Save, activate and archive 21-day plans\nHasan, Ufkun
+***> G10 — U4 AI conversation and message history\nHasan, Ufkun
+***> G11 — Firebase Auth and onboarding UI\nİlayda, Saltuğ
+***> G12 — H4 Active goal and on-demand BMI/BMR\nmetrics\nHasan, Ufkun
+***> G13 — U3 21-day cyclic calendar API\nHasan, Ufkun
+***> G14 — Profile, weight and goal UI\nİlayda, Saltuğ
+***> G15 — U5 Chat AI adapter and AI/RAG integration\nHasan, Ufkun, Musa
+***> G16 — H5 Daily Yes/No check-in API\nHasan, Ufkun
+***> T06 — Playwright E2E browser tests\nSaltuğ
+**> Phase 3 — Core Frontend Features & AI Plan\nGeneration
+***> G17 — Dynamic monthly cyclic calendar UI\nİlayda, Saltuğ
+***> G18 — U5 AI 21-day nutrition plan proposal\nendpoint\nHasan, Ufkun, Musa
+***> G19 — AI chat UI\nİlayda, Saltuğ
+***> G20 — 21-day plan preview, save and activate UI\nİlayda, Saltuğ
+***> G21 — Calendar daily Yes/No check-in UI\nİlayda, Saltuğ
+**> Phase 4 — Progress Tracking, Dashboard &\nTransient PDF
+***> G22 — H6 Dynamic streak and weight progress\nHasan, Ufkun
+***> G23 — U6 Unified dashboard API\nHasan, Ufkun
+***> G24 — Integrate dashboard with live backend\nİlayda, Saltuğ
+***> G25 — Visual progress tracker and weight chart\nİlayda, Saltuğ
+***> G26 — U5 Transient blood-test PDF educational\ninsight\nHasan, Ufkun, Musa
+***> G27 — Chat PDF upload UI\nİlayda, Saltuğ
+***> G28 — AI safety, prompt-injection tests and\nmedical-disclaimer controls\nMusa, Ege
+***> T07 — k6 backend performance tests on preview\nSaltuğ
+***> T08 — Lighthouse CI frontend checks\nSaltuğ
+**> Phase 5 — Full-Stack Integration &\nSystem/Security Verification
+***> G29 — Consolidate Express app\nHasan, Ufkun
+***> G30 — Unify frontend app\nİlayda, Saltuğ
+***> G31 — Backend edge cases, transactions,\nauthorization and data isolation\nHasan, Ufkun, Ege
+***> G32 — Full E2E user testing\nSaltuğ
+***> G33 — Mobile responsiveness and accessibility\nİlayda, Saltuğ
+***> T09 — App security, IDOR/ownership tests, npm\naudit, secret scanning, passive staging\nOWASP ZAP and SECURITY_REPORT.md\nEge
+**> Phase 6 — Release Quality Gate & Railway\nProduction Delivery
+***> T10 — Release Quality Gate and\nRELEASE_CHECKLIST.md\nSaltuğ
+***> G34 — U7 Railway production deployment\nHasan, Ufkun
+***> G35 — Verify live Railway E2E\nSaltuğ
+***> G36 — Verify final delivery and handover\nSaltuğ
 @endwbs
