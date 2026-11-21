@@ -96,8 +96,9 @@ export default {
     "welcome": "Welcome to your wellness journey.",
     "subtitle": "Keep track of your daily balance and take small steps towards your goals.",
     "artCaption": "A more balanced you.",
-    "mockTitle": "Preview with sample data.",
-    "mockDescription": "The health measurements and daily records are not yours. Height, weight and goal changes apply only to this session.",
+    "loading": "Loading your dashboard…",
+    "loadError": "Your dashboard data could not be loaded.",
+    "profileIncomplete": "Your health profile is incomplete.",
     "futureTitle": "The next steps in your journey",
     "futureSubtitle": "More from Healthora is coming soon.",
     "growing": "Growing together",
@@ -123,19 +124,16 @@ export default {
     }
   },
   "summary": {
-    "title": "Daily Summary",
-    "subtitle": "Small steps, sustainable habits",
-    "calories": "Daily calories",
-    "water": "Water intake",
-    "dailyTarget": "{{target}} {{unit}} daily target",
-    "remaining": "{{value}} {{unit}} remaining",
-    "overTarget": "{{value}} {{unit}} above target",
-    "waterComplete": "Daily water target reached",
-    "completed": "complete",
-    "progressLabel": "Progress towards your {{title}} target",
-    "progressValue": "{{percent}} complete; {{value}} of {{target}} {{unit}}"
+    "title": "Health Summary",
+    "latestWeight": "Current weight",
+    "noWeight": "No weight measurement yet.",
+    "activePlan": "Nutrition plan",
+    "planActive": "Active nutrition plan",
+    "noPlan": "No active nutrition plan.",
+    "streak": "Current streak: {{streak}}"
   },
   "metrics": {
+    "bmiMissing": "Requires a height and weight measurement.",
     "title": "Health Metrics",
     "subtitle": "Your overview at a glance",
     "bmi": "Body mass index",
@@ -180,7 +178,6 @@ export default {
     "sessionOnly": "For this session only",
     "saved": "Your goal was applied to this session. It has not been saved permanently and will reset when you reload the page.",
     "preview": "Goal preview",
-    "mockPreview": "Sample goal preview",
     "previewTitle": "One step closer to your goal, every day.",
     "maintenance": "Maintenance calories",
     "adjustment": "Strategy adjustment",
@@ -192,8 +189,7 @@ export default {
     "targetPlaceholder": "Enter your target weight",
     "targetFollowsCurrent": "When maintaining weight, the target follows your current weight.",
     "applyMeasurements": "Apply Weight and Goal",
-    "measurementsSaved": "Your weight and goal were updated for this session. Changes will reset when you reload the page.",
-    "maintenanceSample": "{{value}} kcal · sample"
+    "measurementsSaved": "Your weight and goal were updated for this session. Changes will reset when you reload the page."
   },
   "welcome": {
     "title": "Start your healthier life with small steps",
@@ -216,14 +212,12 @@ export default {
     "nextMonth": "Next month",
     "daySelection": "Day selection",
     "legend": "Calendar markers",
-    "sampleRecord": "Sample record",
+    "record": "Weight recorded",
     "todayLegend": "Today is underlined",
     "selectedDay": "Selected day",
     "summary": "Daily summary",
-    "sampleNotice": "Calendar records are sample data.",
     "empty": "No records for this day.",
-    "recordDate": "{{date}}, sample record available",
-    "calories": "Calories",
+    "recordDate": "{{date}}, weight recorded",
     "weight": "Weight"
   }
 };

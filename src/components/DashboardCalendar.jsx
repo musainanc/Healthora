@@ -3,17 +3,10 @@ import { useTranslation } from "react-i18next";
 import { getLocale } from "../services/i18n";
 import DashboardIcon from "./DashboardIcon";
 import { getMonthDays, shiftMonth } from "./calendarDates";
-import { getMockCalendarSummaries } from "../services/dashboardData";
 import { formatDashboardNumber } from "../services/dashboardGoals";
 import "./dashboardCalendar.css";
 
-const summaryMetrics = [
-  { field: "waterIntakeMl", labelKey: "summary.water", unit: "ml", icon: "water" },
-  { field: "consumedCaloriesKcal", labelKey: "calendar.calories", unit: "kcal", icon: "flame" },
-  { field: "weightKg", labelKey: "calendar.weight", unit: "kg", icon: "scale", fractionDigits: 1 },
-];
-
-export default function DashboardCalendar({ today, onRefreshToday }) {
+export default function DashboardCalendar({ today, onRefreshToday, summaries }) {
   const { t, i18n } = useTranslation();
   const locale = getLocale(i18n.resolvedLanguage);
   const monthFormat = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" });
@@ -22,11 +15,11 @@ export default function DashboardCalendar({ today, onRefreshToday }) {
   const weekdays = Array.from({ length: 7 }, (_, index) => weekdayFormat.format(new Date(Date.UTC(2024, 0, 1 + index))));
   const [chosenDay, setChosenDay] = useState(null);
   const [chosenMonth, setChosenMonth] = useState(null);
-  const [summaries] = useState(() => getMockCalendarSummaries(today));
   const selectedDay = chosenDay ?? today;
   const visibleMonth = chosenMonth ?? today;
   const selectedDate = selectedDay.toISOString().slice(0, 10);
-  const summary = summaries.get(selectedDate);
+  const weightKg = summaries?.[selectedDate]?.weightKg;
+  const hasRecords = summaries && Object.values(summaries).some((summary) => Number.isFinite(summary?.weightKg));
 
   function returnToToday() {
     onRefreshToday();
@@ -63,7 +56,7 @@ export default function DashboardCalendar({ today, onRefreshToday }) {
               if (!day) return <span key={index} aria-hidden="true" />;
 
               const date = day.toISOString().slice(0, 10);
-              const hasSummary = summaries.has(date);
+              const hasSummary = Number.isFinite(summaries?.[date]?.weightKg);
 
               return (
                 <button
@@ -84,24 +77,21 @@ export default function DashboardCalendar({ today, onRefreshToday }) {
             })}
           </div>
           <ul className="dashboard-calendar-legend dashboard-muted" aria-label={t("calendar.legend")}>
-            <li><span className="dashboard-calendar-record-dot" aria-hidden="true" />{t("calendar.sampleRecord")}</li>
+            {hasRecords && <li><span className="dashboard-calendar-record-dot" aria-hidden="true" />{t("calendar.record")}</li>}
             <li className="dashboard-calendar-legend-today">{t("calendar.todayLegend")}</li>
             <li><span className="dashboard-calendar-legend-selected" aria-hidden="true" />{t("calendar.selectedDay")}</li>
           </ul>
         </div>
         <section className="dashboard-card dashboard-calendar-selection" aria-labelledby="calendar-summary-title">
           <h3 id="calendar-summary-title">{t("calendar.summary")}</h3>
-          <p className="dashboard-muted">{t("calendar.sampleNotice")}</p>
           <div aria-live="polite" aria-atomic="true">
             <time dateTime={selectedDate}>{dayFormat.format(selectedDay)}</time>
-            {summary ? (
+            {Number.isFinite(weightKg) ? (
               <dl className="dashboard-calendar-metrics">
-                {summaryMetrics.map(({ field, labelKey, unit, icon, fractionDigits }) => (
-                  <div key={field}>
-                    <dt><DashboardIcon name={icon} />{t(labelKey)}</dt>
-                    <dd>{formatDashboardNumber(summary[field], fractionDigits, locale)} {unit}</dd>
-                  </div>
-                ))}
+                <div>
+                  <dt><DashboardIcon name="scale" />{t("calendar.weight")}</dt>
+                  <dd>{formatDashboardNumber(weightKg, 1, locale)} kg</dd>
+                </div>
               </dl>
             ) : (
               <p className="dashboard-calendar-empty">{t("calendar.empty")}</p>

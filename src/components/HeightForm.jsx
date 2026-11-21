@@ -4,10 +4,9 @@ import { heightRangeCm, isMeasurementInRange, parsePositiveDecimal } from "../se
 
 export default function HeightForm({ savedHeightCm, onApplyHeight }) {
   const { t } = useTranslation();
-  const [heightInput, setHeightInput] = useState(() =>
-    isMeasurementInRange(savedHeightCm, heightRangeCm) ? String(savedHeightCm) : ""
-  );
+  const [draftHeight, setHeightInput] = useState(null);
   const [feedback, setFeedback] = useState(null);
+  const heightInput = draftHeight ?? (isMeasurementInRange(savedHeightCm, heightRangeCm) ? String(savedHeightCm) : "");
 
   function handleSubmit(event) {
     event.preventDefault();

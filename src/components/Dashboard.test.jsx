@@ -1,0 +1,95 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import i18n from "../services/i18n";
+import Dashboard from "./Dashboard";
+import DashboardCalendar from "./DashboardCalendar";
+
+beforeEach(async () => {
+  window.history.replaceState(null, "", "/");
+  await i18n.changeLanguage("en");
+});
+
+afterEach(cleanup);
+
+test("a new user sees empty states without sample measurements or consumption cards", () => {
+  const { container } = render(<Dashboard user={{ uid: "new-user", displayName: "Test User" }} />);
+
+  expect(screen.getByText("Your health profile is incomplete.")).toBeTruthy();
+  expect(screen.getByText("No weight measurement yet.")).toBeTruthy();
+  expect(screen.getByText("No active nutrition plan.")).toBeTruthy();
+  expect(container.textContent).not.toMatch(/72 kg|1,420|2,300|sample data|water intake|calories remaining/i);
+  expect(screen.queryByText(/current streak/i)).toBeNull();
+  expect(within(container.querySelector("#calendar")).queryByText("Sample record")).toBeNull();
+  expect(container.querySelector(".dashboard-calendar-grid .dashboard-calendar-record-dot")).toBeNull();
+});
+
+test("loading and failed requests do not render previously supplied health data", () => {
+  const data = { profile: { weightKg: 83 }, activePlan: { title: "Synthetic plan" }, streakDays: 2 };
+  const { rerender } = render(<Dashboard data={data} />);
+  expect(screen.getByText("Synthetic plan")).toBeTruthy();
+
+  rerender(<Dashboard data={data} status="loading" />);
+  expect(screen.getByRole("status").textContent).toBe("Loading your dashboard…");
+  expect(screen.queryByText("Synthetic plan")).toBeNull();
+
+  rerender(<Dashboard data={data} status="error" />);
+  expect(screen.getByRole("alert").textContent).toBe("Your dashboard data could not be loaded.");
+  expect(screen.queryByText("Synthetic plan")).toBeNull();
+});
+
+test("a populated profile can have no weight or active plan, and a supplied zero streak is shown", () => {
+  const { rerender } = render(<Dashboard data={{ profile: { heightCm: 181, weightKg: null } }} />);
+  expect(screen.queryByText("Your health profile is incomplete.")).toBeNull();
+  expect(screen.getByText("No weight measurement yet.")).toBeTruthy();
+  expect(screen.getByText("No active nutrition plan.")).toBeTruthy();
+
+  rerender(<Dashboard data={{ profile: { heightCm: 181, weightKg: 83 }, activePlan: { title: "Synthetic plan" }, streakDays: 0 }} />);
+  expect(screen.getByText("Synthetic plan")).toBeTruthy();
+  expect(screen.getByText("Current streak: 0 days")).toBeTruthy();
+  expect(screen.queryByText("No weight measurement yet.")).toBeNull();
+});
+
+test("calendar marks only supplied dates and shows an empty day on selection", () => {
+  render(<DashboardCalendar
+    today={new Date("2026-11-21T00:00:00Z")}
+    onRefreshToday={() => {}}
+    summaries={{ "2026-11-21": { weightKg: 83.5 } }}
+  />);
+
+  expect(screen.getByRole("button", { name: /november 21, 2026, weight recorded/i })).toBeTruthy();
+  expect(screen.getByText("83.5 kg")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /november 20, 2026/i }));
+  expect(screen.getByText("No records for this day.")).toBeTruthy();
+  expect(screen.queryByText("83.5 kg")).toBeNull();
+});
+
+test("session-only measurements can be applied without a calorie baseline and reset when the user changes", () => {
+  const { rerender } = render(<Dashboard user={{ uid: "first-user" }} />);
+  fireEvent.click(screen.getByRole("radio", { name: /maintain weight/i, hidden: true }));
+  fireEvent.change(screen.getByLabelText("Current weight (kg)"), { target: { value: "83" } });
+  fireEvent.click(screen.getByText("Apply Weight and Goal"));
+  expect(screen.getByText("83 kg")).toBeTruthy();
+
+  rerender(<Dashboard user={{ uid: "second-user" }} />);
+  expect(screen.queryByText("83 kg")).toBeNull();
+  expect(screen.getByLabelText("Current weight (kg)").value).toBe("");
+});
+
+test("a refresh preserves same-user drafts and fills untouched inputs from the response", () => {
+  const user = { uid: "draft-user" };
+  const { rerender } = render(<Dashboard user={user} />);
+  fireEvent.change(screen.getByLabelText("Current weight (kg)"), { target: { value: "83" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Height (cm)", hidden: true }), { target: { value: "180" } });
+
+  rerender(<Dashboard user={user} status="loading" />);
+  rerender(<Dashboard user={user} status="error" />);
+  rerender(<Dashboard user={user} data={{
+    profile: { weightKg: 81, heightCm: 181 },
+    goal: { type: "lose", targetWeightKg: 75 },
+  }} />);
+
+  expect(screen.getByLabelText("Current weight (kg)").value).toBe("83");
+  expect(screen.getByRole("textbox", { name: "Height (cm)", hidden: true }).value).toBe("180");
+  expect(screen.getByLabelText("Target weight (kg)").value).toBe("75");
+});

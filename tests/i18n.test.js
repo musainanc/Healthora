@@ -126,7 +126,7 @@ test("literal translation keys referenced by current screens exist in both langu
 test("calendar dates and measurement feedback are available in the active language", () => {
   const english = i18n.getFixedT("en");
   const turkish = i18n.getFixedT("tr");
-  assert.equal(english("calendar.recordDate", { date: "November 18, 2026" }), "November 18, 2026, sample record available");
+  assert.equal(english("calendar.recordDate", { date: "November 18, 2026" }), "November 18, 2026, weight recorded");
   assert.equal(turkish("validation.currentWeightRange", { min: 20, max: 500 }), "Mevcut kilo için 20–500 kg arasında bir değer girin.");
   assert.equal(english("height.applied"), "Your height was updated for this session.");
 });
