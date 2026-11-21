@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Blocked |
 | --- | --- | --- | --- | --- |
-| G05 | — | T01, T02, G03, G04, G07, G08 | H1, U1, G01, G02, G06 | See the dependency queue |
+| G05 | — | T01, T02, G03, G04, G07, G08, G11 | H1, U1, G01, G02, G06 | See the dependency queue |
 
 ## Done
 
@@ -38,6 +38,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | 9 | G04 | Frontend için ortak API istemcisini oluştur | `G02` | 285 | @EgeTimor · [#31](https://github.com/musainanc/Healthora/issues/31) | In Review · `task/issue-31-g04` · [PR #74](https://github.com/musainanc/Healthora/pull/74). Session-isolation review fixes submitted. 70 frontend and 12 backend tests passed. Build and requirements traceability passed. Lint exited 0 with two existing warnings. |
 | 12 | G07 | Dashboard'un örnek verilere bağımlılığını kaldır | `G01` | 352 | @tahaufkun · [#34](https://github.com/musainanc/Healthora/issues/34) | In Review · `task/issue-34-g07` · [PR #71](https://github.com/musainanc/Healthora/pull/71). 37 frontend, 2 Chromium, and 3 backend tests passed. Build passed and lint exited 0 with two existing warnings. Await review. |
 | 13 | G08 | Profil ve kilo geçmişi API'larını geliştir (H3) | `G03` | 374 | @tahaufkun · [#35](https://github.com/musainanc/Healthora/issues/35) | In Review · `task/issue-35-g08` · [PR #75](https://github.com/musainanc/Healthora/pull/75). Passed 38 frontend, 15 backend and 2 isolated PostgreSQL tests. Build passed and lint exited 0 with two existing warnings. Review feedback addressed in 7bd5b0a. Await re-review. |
+| 16 | G11 | Firebase girişini ve profil tamamlama ekranını backend'e bağla | `G03`, `G04`, `G08` | 444 | @EgeTimor · [#38](https://github.com/musainanc/Healthora/issues/38) | In Review · `task/issue-38-g11` · [PR #79](https://github.com/musainanc/Healthora/pull/79). 72 frontend, 15 backend, 5 Chromium and 2 isolated PostgreSQL tests passed. Lint, build and requirements traceability passed. The task owner confirmed profile save, sign-in after sign-out and the saved height in the browser. Await review. |
 
 ## Blocked by dependencies
 
@@ -48,7 +49,6 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | 7 | T05 | Gerçek SQL ile izole backend entegrasyon testleri oluştur (Yeni: Database Integration Testing) | `G01`, `T02` | 238 |
 | 14 | G09 | 21 günlük planı kaydetme ve etkinleştirme sistemini geliştir (U2) | `G03`, `G05/plan JSON` | 397 |
 | 15 | G10 | AI sohbet ve mesaj geçmişi backend'ini geliştir (U4) | `G03` | 421 |
-| 16 | G11 | Firebase girişini ve profil tamamlama ekranını backend'e bağla | `G03`, `G04`, `G08` | 444 |
 | 17 | T06 | Playwright ile gerçek tarayıcıdan otomatik E2E testi kur (Yeni: End-to-End Testing) | `G11`, `T02` | 466 |
 | 18 | G12 | Güncel hedef ve sağlık metrikleri backend'ini geliştir (H4) | `G08`, `G05/calculation` | 498 |
 | 19 | G13 | 21 günlük döngü ve takvim API'sini geliştir (U3) | `G09` | 522 |
