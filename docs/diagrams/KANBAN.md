@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Blocked |
 | --- | --- | --- | --- | --- |
-| G03, G04, G05 | T01, G06 | G07 | H1, U1, G01, G02 | See the dependency queue |
+| G03, G04, G05 | G06 | T01, G07 | H1, U1, G01, G02 | See the dependency queue |
 
 ## Done
 
@@ -33,7 +33,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2 | T01 | Mevcut testleri çalıştır, eski test kapsamını ayıkla ve test planını oluştur (Yeni: Automated Testing) | `G01` | 44 | @EgeTimor · [#24](https://github.com/musainanc/Healthora/issues/24) | In Progress · `task/issue-24-t01` · Verify the existing suites and document the test plan. |
+| 2 | T01 | Mevcut testleri çalıştır, eski test kapsamını ayıkla ve test planını oluştur (Yeni: Automated Testing) | `G01` | 44 | @EgeTimor · [#24](https://github.com/musainanc/Healthora/issues/24) | In Review · `task/issue-24-t01` · [PR #72](https://github.com/musainanc/Healthora/pull/72). 34 frontend and 3 backend tests passed. Lint, build and requirements traceability passed. Local browser smoke check confirmed. |
 | 11 | G06 | İlk Railway önizleme ortamını hazırla | `G01` | 330 | @musainanc · [#33](https://github.com/musainanc/Healthora/issues/33) | In Progress · `task/issue-33-g06` · The project owner confirmed staging creation and GitHub access. Obtain the Railway project URL to configure the services and verify preview health and readiness. |
 | 12 | G07 | Dashboard'un örnek verilere bağımlılığını kaldır | `G01` | 352 | @tahaufkun · [#34](https://github.com/musainanc/Healthora/issues/34) | In Review · `task/issue-34-g07` · [PR #71](https://github.com/musainanc/Healthora/pull/71). 37 frontend, 2 Chromium, and 3 backend tests passed. Build passed and lint exited 0 with two existing warnings. Await review. |
 
