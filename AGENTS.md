@@ -23,7 +23,7 @@ Work on the selected task in the existing repository. Inspect the actual impleme
 
 Implement the applicable original actions and test/CI acceptance criteria within the task scope. Add or update unit tests for business logic, isolated SQL tests for persistence and ownership, and browser coverage for relevant UI flows as required by the task and existing test setup. Use synthetic fixtures and deterministic AI stubs in routine CI. Keep real health records, credentials and production Firebase/Supabase out of test runs. Preserve shared files unless the task requires a coordinated edit. Run relevant checks and report the real results. Keep failing or unavailable checks visible and document external settings that still require access.
 
-At handoff, record the task ID, changed behavior and files, commands and results, review readiness, and pending dependencies. Link the existing issue and PR. Use those links for live progress and keep the local Kanban as the dependency reference. Recheck newly eligible cards when a prerequisite is accepted.
+At handoff, record the task ID, changed behavior and files, commands and results, review readiness, and pending dependencies. Link the existing issue and PR. Update [KANBAN.md](docs/diagrams/KANBAN.md) during authorized roadmap delivery and acceptance work as described in the [GitHub task workflow](docs/diagrams/GITHUB_TASK_WORKFLOW.md#start-and-deliver-one-task). Use GitHub for live status and keep the local Kanban as the dependency reference.
 
 
 
