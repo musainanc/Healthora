@@ -6,19 +6,19 @@ Healthora is a comprehensive health and wellness web application designed to hel
 ## 2. Stakeholders & Roles
 ### Customers and Key Users
 * **Health-conscious individuals:** Users who want to monitor and improve their general health and wellness.
-* **Fitness and weight-management users:** Individuals aiming to lose, gain, or maintain weight while tracking calories, nutrition, and progress.
+* **Fitness and weight-management users:** Individuals aiming to lose, gain, or maintain weight while tracking calories and progress.
 * **Users interested in nutrition tracking:** Individuals who want to monitor their diet, micronutrient intake, and eating habits.
-* **Users monitoring health metrics:** Individuals who want to record blood test values and receive understandable, non-diagnostic health insights.
+* **Users monitoring health metrics:** Individuals who want to analyze blood test values and receive understandable, non-diagnostic health insights(diet change).
 
 ### Roles
 * **Product Owner:** Musa İnanç
 * **Software Engineering Team:**
-    * **Musa İnanç — Project Manager & AI/Frontend Developer:** AI Chat Companion & API integration, authentication, progress tracker, system architecture, and AI development pipeline.
-    * **Saltuğ Şamcı — Frontend Developer & Requirements Engineer:** Main UI, weight goal system, BMR/BMI and calorie calculation research, requirements specification, and functional test scenarios.
-    * **Hasan Gündüz — Backend & Database Developer:** Database development, blood values module, health metrics research, Domain Model, and E-R Diagram.
-    * **Taha Ufkun Özer — Backend/AI & DevOps Developer:** RAG and context management, database development, cloud deployment, CI/CD pipeline, and Git branching/versioning.
-    * **İlayda Şen — Frontend Developer & Test Engineer:** Calendar and diet tracking interfaces, diet/nutrition research, unit and functional testing, code coverage, and performance testing.
-    * **Ege Timor — Frontend & Security Developer:** Authentication, registration/login interfaces, user health data input, security testing, SonarQube analysis, and penetration testing.
+    * **Musa İnanç — Project Manager & AI Developer:** AI Chat Companion & API integration, system architecture, and AI development pipeline.
+    * **Saltuğ Şamcı — Frontend Developer & Test Engineer:** Main UI, weight goal system, BMR/BMI and calorie calculation research, requirements specification, and functional test scenarios.
+    * **Hasan Gündüz — Backend & Database Developer:** Backend and Database development, blood values module, health metrics research
+    * **Taha Ufkun Özer — Backend & Database Developer:** Backend and Database development, cloud deployment
+    * **İlayda Şen — Frontend Developer & Field Researcher:** Calendar and diet tracking interfaces, diet/nutrition research, unit and functional testing, code coverage, and performance testing.
+    * **Ege Timor — DevOps Developer & Security Developer:** Authentication, registration/login interfaces, user health data input, security testing, SonarQube analysis, and penetration testing, git management.
 * **GH Repo/Project URL:** https://github.com/musainanc/Healthora
 
 ## 3. Project Scope
@@ -44,7 +44,6 @@ Healthora operates in the **health, wellness, nutrition, and fitness** domain. I
 
 * **Diet and Nutrition Tracking**
   * Calendar-based diet tracking.
-  * Meal and calorie logging.
   * Diet planning and personalized nutrition recommendations.
 
 * **AI Health Assistant**
@@ -54,7 +53,6 @@ Healthora operates in the **health, wellness, nutrition, and fitness** domain. I
 
 * **Blood Test and Micronutrient Tracking**
   * Manual entry and tracking of selected blood test values.
-  * Presentation of reference-based information related to selected biomarkers.
   * Tracking of micronutrients such as vitamins and minerals.
   * AI-assisted explanations of recorded values and general wellness-oriented insights, with appropriate medical disclaimers.
 
@@ -86,7 +84,6 @@ Healthora operates in the **health, wellness, nutrition, and fitness** domain. I
 ### AI Stack
 
 #### Application AI
-* **Open-source LLMs (Gemma / Qwen model families):** Used as the underlying models for Healthora's AI health assistant.
 * **Retrieval-Augmented Generation (RAG):** Used to retrieve relevant health and nutrition information and provide it as context to the AI assistant.
 * **Context Management:** Used to incorporate relevant user data, such as health metrics, goals, nutrition records, and tracked values, when generating personalized responses.
 * **Embeddings and Vector Retrieval:** Used to retrieve relevant information for the RAG pipeline.
@@ -104,6 +101,6 @@ Healthora operates in the **health, wellness, nutrition, and fitness** domain. I
 | Requirements Definition Report    | 11.10.2026 23:59  |
 | Requirement Analysis Report       | 18.10.2026 23:59  |
 | Software Design Report            | 15.11.2026 23:59  |
-| Software Testing Report           | 22.11.2026 23:59  |
+| Software Testing Report           | 28.11.2026 23:59  |
 | Codebase                          | 30.11.2026 23:59  |
-| Presentation                      | TBA (see sched.)  |
+| Presentation                      | 02.12.2026 10:10  |
