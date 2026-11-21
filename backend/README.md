@@ -15,7 +15,7 @@ notepad .env
 
 Set `PORT` and either `DATABASE_URL` or `PGHOST`, `PGDATABASE`, `PGUSER`, and `PGPASSWORD`. `PGPORT` defaults to `5432`. `HOST` defaults to `127.0.0.1`. Set `HOST=0.0.0.0` when a hosting environment must reach the process on a container interface. `CORS_ALLOWED_ORIGINS` is a comma-separated list of exact HTTP(S) origins. An empty list grants no browser origins cross-origin access. Process environment variables take precedence over the local `.env` file. Set `HEALTHORA_ENV_FILE` to load another file for a specific command.
 
-Set the backend `FIREBASE_PROJECT_ID` to the Firebase **Project ID** shown under **Project settings → General** in the project used by the frontend. The Admin SDK verifies Firebase ID tokens for this project using Google's public signing certificates. Leave `FIREBASE_AUTH_EMULATOR_HOST` unset for the deployed backend. The migration CLI requires only database configuration. [Firebase ID token verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens)
+Set the backend `FIREBASE_PROJECT_ID` to the Firebase **Project ID** shown under **Project settings → General** in the project used by the frontend. The Admin SDK verifies signed Firebase ID tokens for this project using Google's public signing certificates. The HTTP server refuses to start when `FIREBASE_AUTH_EMULATOR_HOST` is set to a nonempty value. The migration CLI requires only database configuration. [Firebase ID token verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens)
 
 Use the PostgreSQL connection URI from Supabase Connect. Direct connections or the session pooler are suitable for this persistent server and the migration runner. Use `PGSSL_MODE=verify-full` for Supabase, which is also the default if omitted. If the server CA is outside Node's trust store, download the trusted CA from the provider and set `PGSSL_CA_FILE` to its PEM path. The backend enforces its TLS settings even when the URI includes `sslmode=require`. Set `PGSSL_MODE=disable` only for local PostgreSQL without TLS. Keep database credentials in backend runtime configuration. [Supabase connections](https://supabase.com/docs/guides/database/connecting-to-postgres) ? [node-postgres TLS](https://node-postgres.com/features/ssl)
 
@@ -72,7 +72,7 @@ A Firebase token sent to Express does not automatically set a role or JWT claims
 
 ## Test H2 with isolated PostgreSQL
 
-The default backend suite exercises Firebase verification failures and trusted UID handling with an injected verifier. The integration command exercises concurrent bootstrap and per-user lookup against the real migration. Use a disposable local PostgreSQL database and connect as its setup role, which must be able to assume `service_role` and `authenticated`.
+The default backend suite exercises Firebase verification failures and trusted UID handling with an injected verifier. The integration command exercises concurrent bootstrap and per-user lookup against the real migration. Use a disposable local PostgreSQL database and connect as its setup role, which must be able to assume `service_role` and `authenticated`. Include the test database name and user in `TEST_DATABASE_URL`. Use `127.0.0.1`, `[::1]`, or `localhost`, which resolves to `127.0.0.1` for this test. The test requires a connection URL without query parameters.
 
 On a fresh local test cluster, create the Supabase-compatible roles and the JWT function in the test database before running the migration.
 

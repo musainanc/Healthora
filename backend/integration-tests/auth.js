@@ -5,14 +5,10 @@ import { test } from 'node:test';
 import pg from 'pg';
 import apiContract from '../../tests/fixtures/api-contract.json' with { type: 'json' };
 import { createApp } from '../src/app.js';
+import { localTestConnectionString } from './local-database.js';
 
 test('H2 bootstraps accounts once and resolves ownership using real PostgreSQL', async (t) => {
-  const connectionString = process.env.TEST_DATABASE_URL;
-  assert.ok(connectionString, 'Set TEST_DATABASE_URL to a disposable PostgreSQL database with the Healthora migrations.');
-  const database = new URL(connectionString);
-  assert.ok(['postgres:', 'postgresql:'].includes(database.protocol) &&
-    ['localhost', '127.0.0.1', '[::1]'].includes(database.hostname), 'Use a local PostgreSQL test database.');
-
+  const connectionString = localTestConnectionString(process.env.TEST_DATABASE_URL);
   const suffix = randomUUID();
   const alice = { uid: `g03-alice-${suffix}`, name: 'Synthetic Alice' };
   const bob = { uid: `g03-bob-${suffix}` };
