@@ -95,7 +95,9 @@ export function readWeight(body, { partial }) {
   const parts = typeof measuredAt === 'string' && instantPattern.exec(measuredAt);
   const time = parts ? Date.parse(measuredAt) : NaN;
   if (!parts || !validDate(parts[1]) || !Number.isFinite(time) || time > Date.now()) invalid('measuredAt');
-  return { weightKg: weight, measuredAt: new Date(time).toISOString() };
+  const instant = new Date(time);
+  if (instant.getUTCFullYear() < 1) invalid('measuredAt');
+  return { weightKg: weight, measuredAt: instant.toISOString() };
 }
 
 export function readWeightId(value) {

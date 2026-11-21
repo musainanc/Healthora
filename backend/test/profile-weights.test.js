@@ -43,6 +43,8 @@ test('all profile and weight methods require Firebase before looking up an accou
 test('validation rejects invalid weights, dates, identifiers and caller-supplied ownership before writes', async (t) => {
   const { request, query } = await startApp(t);
   const invalidWrites = [
+    ['PUT', '/profile', null],
+    ['POST', '/weights', 42],
     ['PUT', '/profile', { birthDate: '2001-02-29' }],
     ['PUT', '/profile', { birthDate: '2999-01-01' }],
     ['PUT', '/profile', { heightCm: 0 }],
@@ -54,6 +56,7 @@ test('validation rejects invalid weights, dates, identifiers and caller-supplied
     ['POST', '/weights', { weightKg: 72.001 }],
     ['POST', '/weights', { weightKg: 1000 }],
     ['POST', '/weights', { weightKg: 72, measuredAt: '2001-02-29T00:00:00Z' }],
+    ['POST', '/weights', { weightKg: 72, measuredAt: '0001-01-01T00:00:00+01:00' }],
     ['POST', '/weights', { weightKg: 72, measuredAt: '2025-12-31T24:00:00Z' }],
     ['POST', '/weights', { weightKg: 72, measuredAt: '2025-12-31T00:00:00' }],
     ['POST', '/weights', { weightKg: 72, measuredAt: '2999-01-01T00:00:00Z' }],
