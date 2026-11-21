@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Blocked |
 | --- | --- | --- | --- | --- |
-| T05, G05, G10 | — | G11 | H1, U1, G01, G02, G06, T02, T01, G03, G04, G07, G08 | See the dependency queue |
+| T05, G05, G10, T06 | — | — | H1, U1, G01, G02, G06, T02, T01, G03, G04, G07, G08, G11 | See the dependency queue |
 
 ## Done
 
@@ -25,6 +25,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | G04 | Issue [#31](https://github.com/musainanc/Healthora/issues/31) closed as completed after [PR #74](https://github.com/musainanc/Healthora/pull/74) merged into `main` on 2026-11-21. Session-isolation review fixes submitted. 70 frontend and 12 backend tests passed. Build and requirements traceability passed. Lint exited 0 with two existing warnings. |
 | G07 | Issue [#34](https://github.com/musainanc/Healthora/issues/34) closed as completed after [PR #71](https://github.com/musainanc/Healthora/pull/71) merged into `main` on 2026-11-21. 37 frontend, 2 Chromium, and 3 backend tests passed. Build passed and lint exited 0 with two existing warnings. |
 | G08 | Issue [#35](https://github.com/musainanc/Healthora/issues/35) closed as completed after [PR #75](https://github.com/musainanc/Healthora/pull/75) merged into `main` on 2026-11-21. Passed 38 frontend, 15 backend and 2 isolated PostgreSQL tests. Build passed and lint exited 0 with two existing warnings. Review feedback addressed in 7bd5b0a. |
+| G11 | [Issue #38](https://github.com/musainanc/Healthora/issues/38) closed as completed after [PR #79](https://github.com/musainanc/Healthora/pull/79) merged into main on 2026-11-21. [Frontend and backend CI](https://github.com/musainanc/Healthora/actions/runs/44940459619) passed. Independent local verification passed 72 frontend, 15 backend and 5 Chromium tests, including 2 onboarding scenarios. |
 
 ## Ready
 
@@ -33,6 +34,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | 7 | T05 | Gerçek SQL ile izole backend entegrasyon testleri oluştur (Yeni: Database Integration Testing) | `G01`, `T02` | 238 | [#29](https://github.com/musainanc/Healthora/issues/29) |
 | 10 | G05 | Hesaplama ve AI servisi sözleşmelerindeki açık kararları tamamla | `G02` | 306 | [#32](https://github.com/musainanc/Healthora/issues/32) |
 | 15 | G10 | AI sohbet ve mesaj geçmişi backend'ini geliştir (U4) | `G03` | 421 | [#37](https://github.com/musainanc/Healthora/issues/37) |
+| 17 | T06 | Playwright ile gerçek tarayıcıdan otomatik E2E testi kur (Yeni: End-to-End Testing) | `G11`, `T02` | 466 | [#39](https://github.com/musainanc/Healthora/issues/39) |
 
 ## In Progress and In Review
 
@@ -40,7 +42,6 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 16 | G11 | Firebase girişini ve profil tamamlama ekranını backend'e bağla | `G03`, `G04`, `G08` | 444 | @EgeTimor · [#38](https://github.com/musainanc/Healthora/issues/38) | In Review · `task/issue-38-g11` · [PR #79](https://github.com/musainanc/Healthora/pull/79). 72 frontend, 15 backend, 5 Chromium and 2 isolated PostgreSQL tests passed. Lint, build and requirements traceability passed. The task owner confirmed profile save, sign-in after sign-out and the saved height in the browser. Await review. |
 
 ## Blocked by dependencies or access
 
@@ -52,7 +53,6 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | 5 | T03 | Pull request kalite kapısını zorunlu kıl ve branch koruması kur (Yeni: CI Enforcement) | `T02` | 160 |
 | 6 | T04 | SonarQube Cloud ile statik kod analizi, güvenlik ve Quality Gate kur (Yeni: Security/Code Quality) | `T02` | 182 |
 | 14 | G09 | 21 günlük planı kaydetme ve etkinleştirme sistemini geliştir (U2) | `G03`, `G05/plan JSON` | 397 |
-| 17 | T06 | Playwright ile gerçek tarayıcıdan otomatik E2E testi kur (Yeni: End-to-End Testing) | `G11`, `T02` | 466 |
 | 18 | G12 | Güncel hedef ve sağlık metrikleri backend'ini geliştir (H4) | `G08`, `G05/calculation` | 498 |
 | 19 | G13 | 21 günlük döngü ve takvim API'sini geliştir (U3) | `G09` | 522 |
 | 20 | G14 | Profil, kilo, hedef ve beslenme tercihleri ekranlarını backend'e bağla | `G04`, `G08`, `G12` | 544 |
