@@ -73,9 +73,16 @@ Complete each placeholder using the integration rules above. Infrastructure modu
 
 Schema contract established by the completed H1 deliverable. Record an HTTP surface here only if one is required. [Data model](DATA_MODEL.md)
 
-### H2
+### H2 — Firebase identity and application account
 
-Endpoint contract pending module implementation.
+Both endpoints require a verified Firebase Bearer ID token and return `Cache-Control: no-store`. Authentication runs before JSON parsing. A `401` response includes `WWW-Authenticate: Bearer`. Extra fields in the request body or query have no effect on the caller or the account. The shared `400` and `413` rules apply to malformed or oversized JSON after authentication.
+
+| Method and path | Request | Success | Errors |
+| --- | --- | --- | --- |
+| `POST /api/v1/auth/bootstrap` | No body required. An empty JSON object is also accepted. | `200` with `{ "userId": "9007199254740993" }` on first use and on repeat. Creates the application account for the verified Firebase UID if absent. | `401 UNAUTHORIZED` for a missing, invalid, or expired token. `500 INTERNAL_ERROR` for unexpected verification or database failures. |
+| `GET /api/v1/users/me` | No body or query parameters. | `200` with `{ "user": { "id": "9007199254740993", "firebaseUid": "synthetic-firebase-uid", "displayName": "Synthetic User" } }`. | The same `401` and `500` rules apply. `404 NOT_FOUND` when the verified UID has no application account. |
+
+Bootstrap uses the unique `app_users.firebase_uid` and preserves the existing row on retries and concurrent calls. A new account stores the verified token's `name` claim when supplied and nonblank. `displayName` is `null` when absent. Both `userId` and `user.id` are string representations of the same PostgreSQL ID. Other protected modules can reuse `authenticateFirebase` to get `req.auth.firebaseUid` and `requireAppUser` to get the resolved `req.appUser.id`.
 
 ### H3
 

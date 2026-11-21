@@ -12,6 +12,7 @@
     "test:i18n": "node --test tests/i18n.test.js",
     "preview": "vite preview",
     "test:dashboard": "node --test tests/calendar.test.js tests/dashboardGoals.test.js tests/dashboardNavigation.test.js",
+    "test:dashboard:browser": "playwright test --config tests/browser/playwright.config.js",
     "test:auth": "vitest run src tests/functional.test.js"
   },
   "dependencies": {
@@ -22,6 +23,7 @@
     "react-i18next": "^16.6.6"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.2.18",

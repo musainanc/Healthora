@@ -12,7 +12,7 @@ async function assertJsonResponse(response, expected) {
   assert.deepEqual(await response.json(), expected.body);
 }
 
-test('startup fails before listening when PORT and database settings are missing', () => {
+test('startup fails before listening when PORT, database or Firebase settings are missing', () => {
   const result = spawnSync(process.execPath, ['src/server.js'], {
     cwd: backend,
     env: { SystemRoot: process.env.SystemRoot, HEALTHORA_ENV_FILE: 'missing-test.env' },
@@ -22,6 +22,28 @@ test('startup fails before listening when PORT and database settings are missing
   assert.equal(result.status, 1);
   assert.match(result.stderr, /PORT/);
   assert.match(result.stderr, /DATABASE_URL/);
+  assert.match(result.stderr, /FIREBASE_PROJECT_ID/);
+});
+
+test('HTTP startup rejects Firebase Auth Emulator even with the other settings present', () => {
+  const result = spawnSync(process.execPath, [
+    '--input-type=module', '--eval', "import { loadConfig } from './src/config/env.js'; loadConfig();",
+  ], {
+    cwd: backend,
+    env: {
+      SystemRoot: process.env.SystemRoot,
+      HEALTHORA_ENV_FILE: 'missing-test.env',
+      PORT: '3000',
+      DATABASE_URL: 'postgresql://auth_test:test-only@127.0.0.1:5432/healthora_auth_test',
+      PGSSL_MODE: 'disable',
+      FIREBASE_PROJECT_ID: 'healthora-auth-test',
+      FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
+    },
+    encoding: 'utf8',
+  });
+
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /FIREBASE_AUTH_EMULATOR_HOST/);
 });
 
 test('operational endpoints and errors follow the v1 JSON contract', async (t) => {

@@ -13,13 +13,14 @@ export default function HealthMetrics({ profile, targetCaloriesKcal }) {
   };
   const classificationKey = classificationKeys[profile.bmiClassification];
   const classification = classificationKey ? t(classificationKey) : profile.bmiClassification || t("common.unavailable");
+  const hasMeasurements = Number.isFinite(profile.weightKg) && Number.isFinite(profile.heightCm);
   const metrics = [
     {
       label: t("metrics.bmi"),
       shortLabel: "BMI",
       value: formatNumber(profile.bmiKgPerM2, 1),
-      unit: "kg/m²",
-      detail: `${formatNumber(profile.weightKg, 1)} kg · ${formatNumber(profile.heightCm, 1)} cm`,
+      unit: Number.isFinite(profile.bmiKgPerM2) ? "kg/m²" : null,
+      detail: hasMeasurements ? `${formatNumber(profile.weightKg, 1)} kg · ${formatNumber(profile.heightCm, 1)} cm` : t("metrics.bmiMissing"),
       icon: "scale",
     },
     {
@@ -33,14 +34,14 @@ export default function HealthMetrics({ profile, targetCaloriesKcal }) {
       label: t("metrics.bmr"),
       shortLabel: "BMR",
       value: formatNumber(profile.bmrKcal),
-      unit: t("common.kcalPerDay"),
+      unit: Number.isFinite(profile.bmrKcal) ? t("common.kcalPerDay") : null,
       detail: t("metrics.bmrDetail"),
       icon: "flame",
     },
     {
       label: t("metrics.calorieTarget"),
       value: formatNumber(targetCaloriesKcal),
-      unit: t("common.kcalPerDay"),
+      unit: Number.isFinite(targetCaloriesKcal) ? t("common.kcalPerDay") : null,
       detail: t("metrics.calorieDetail"),
       icon: "target",
     },

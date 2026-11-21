@@ -96,8 +96,9 @@ export default {
     "welcome": "Sağlıklı yaşam yolculuğuna hoş geldin.",
     "subtitle": "Günlük dengeni takip et, hedeflerine küçük adımlarla yaklaş.",
     "artCaption": "Daha dengeli bir sen.",
-    "mockTitle": "Örnek verilerle önizleme.",
-    "mockDescription": "Sağlık ölçümleri ve günlük kayıtlar sana ait değildir. Boy, kilo ve hedef değişiklikleri yalnızca bu oturumda uygulanır.",
+    "loading": "Panelin yükleniyor…",
+    "loadError": "Panel verilerin yüklenemedi.",
+    "profileIncomplete": "Sağlık profilin eksik.",
     "futureTitle": "Yolculuğunun sıradaki adımları",
     "futureSubtitle": "Healthora ile daha fazlası yakında burada.",
     "growing": "Birlikte büyüyoruz",
@@ -123,19 +124,16 @@ export default {
     }
   },
   "summary": {
-    "title": "Bugünün özeti",
-    "subtitle": "Küçük adımlar, sürdürülebilir alışkanlıklar",
-    "calories": "Günlük kalori",
-    "water": "Su tüketimi",
-    "dailyTarget": "{{target}} {{unit}} günlük hedef",
-    "remaining": "{{value}} {{unit}} hedefe kalan",
-    "overTarget": "{{value}} {{unit}} hedefin üzerinde",
-    "waterComplete": "Günlük su hedefine ulaşıldı",
-    "completed": "tamamlandı",
-    "progressLabel": "{{title}} hedefinin tamamlanması",
-    "progressValue": "{{percent}} tamamlandı; {{value}} / {{target}} {{unit}}"
+    "title": "Sağlık özeti",
+    "latestWeight": "Mevcut kilo",
+    "noWeight": "Henüz kilo ölçümü yok.",
+    "activePlan": "Beslenme planı",
+    "planActive": "Aktif beslenme planı",
+    "noPlan": "Aktif beslenme planın yok.",
+    "streak": "Güncel uyum serisi: {{streak}}"
   },
   "metrics": {
+    "bmiMissing": "Boy ve kilo ölçümü gerekli.",
     "title": "Sağlık göstergeleri",
     "subtitle": "Bir bakışta genel görünüm",
     "bmi": "Vücut kitle indeksi",
@@ -145,7 +143,7 @@ export default {
     "bmr": "Bazal metabolizma",
     "bmrDetail": "Dinlenme durumundaki enerji",
     "calorieTarget": "Günlük kalori hedefi",
-    "calorieDetail": "Bu oturumdaki kilo hedefi",
+    "calorieDetail": "Kayıtlı kilo hedefine göre",
     "underweight": "Düşük kilolu",
     "overweight": "Fazla kilolu",
     "obesityRange": "Obezite aralığı"
@@ -173,17 +171,12 @@ export default {
     "gradual": "Kademeli",
     "steady": "Standart",
     "balance": "Denge",
-    "strategyOption": "{{label}} · {{adjustment}} {{unit}}",
-    "maintainHint": "Kiloyu korurken enerji farkı uygulanmaz.",
-    "strategyHint": "Strateji değerleri yalnızca arayüz önizlemesi içindir.",
     "save": "Hedefi Kaydet",
     "sessionOnly": "Yalnızca bu oturum için",
     "saved": "Hedef bu oturumda uygulandı. Kalıcı olarak kaydedilmedi; sayfa yenilendiğinde sıfırlanır.",
     "preview": "Hedef önizlemesi",
-    "mockPreview": "Örnek hedef önizlemesi",
     "previewTitle": "Her gün, hedefine bir adım daha.",
     "maintenance": "Koruma değeri",
-    "adjustment": "Strateji farkı",
     "selectedGoal": "Seçilen hedef",
     "selectedStrategy": "Strateji",
     "disclaimer": "Bu önizleme kişisel beslenme önerisi veya tıbbi teşhis değildir.",
@@ -192,8 +185,7 @@ export default {
     "targetPlaceholder": "Hedef kilonuzu girin",
     "targetFollowsCurrent": "Kiloyu koruma modunda hedef kilo, mevcut kiloyu izler.",
     "applyMeasurements": "Kiloyu ve Hedefi Uygula",
-    "measurementsSaved": "Kilo ve hedef bu oturum için güncellendi. Sayfa yenilendiğinde değişiklikler sıfırlanır.",
-    "maintenanceSample": "{{value}} kcal · örnek"
+    "measurementsSaved": "Kilo ve hedef bu oturum için güncellendi. Sayfa yenilendiğinde değişiklikler sıfırlanır."
   },
   "welcome": {
     "title": "Sağlıklı yaşamına küçük adımlarla başla",
@@ -216,14 +208,12 @@ export default {
     "nextMonth": "Sonraki ay",
     "daySelection": "Gün seçimi",
     "legend": "Takvim işaretleri",
-    "sampleRecord": "Örnek kayıt",
+    "record": "Kilo kaydı var",
     "todayLegend": "Altı çizili gün bugün",
     "selectedDay": "Seçili gün",
     "summary": "Günlük özet",
-    "sampleNotice": "Takvimdeki kayıtlar örnek veridir.",
     "empty": "Bu güne ait kayıt bulunmuyor.",
-    "recordDate": "{{date}}, örnek kayıt var",
-    "calories": "Kalori",
+    "recordDate": "{{date}}, kilo kaydı var",
     "weight": "Kilo"
   }
 };

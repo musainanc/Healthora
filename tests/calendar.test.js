@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getCalendarToday, getMonthDays, shiftMonth, watchCalendarDay } from "../src/components/calendarDates.js";
-import { getMockCalendarSummaries } from "../src/services/dashboardData.js";
 import apiContract from "./fixtures/api-contract.json" with { type: "json" };
 
 test("uses the Istanbul calendar date on both sides of local midnight", () => {
@@ -30,20 +29,6 @@ test("changes months across year boundaries without day overflow", () => {
   assert.equal(january.toISOString(), "2026-01-01T00:00:00.000Z");
   assert.equal(shiftMonth(january, -1).toISOString(), "2025-12-01T00:00:00.000Z");
   assert.equal(shiftMonth(new Date("2026-01-31T00:00:00Z"), 1).getUTCMonth(), 1);
-});
-
-test("provides sample summaries for today and earlier dates across a year boundary", () => {
-  const summaries = getMockCalendarSummaries(new Date("2027-01-01T00:00:00Z"));
-
-  assert.deepEqual([...summaries.keys()], ["2027-01-01", "2026-12-30", "2026-12-27"]);
-  assert.deepEqual(summaries.get("2027-01-01"), {
-    waterIntakeMl: 1500,
-    consumedCaloriesKcal: 1420,
-    weightKg: 72,
-  });
-  assert.ok(summaries.get("2026-12-30").weightKg > 0);
-  assert.equal(summaries.get("2026-12-31"), undefined);
-  assert.equal(summaries.get("2027-01-02"), undefined);
 });
 
 test("refreshes the Istanbul day at midnight and when returning to the page", () => {
