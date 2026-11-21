@@ -9,6 +9,7 @@ import {
 } from "firebase/auth";
 import { createElement } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { bindTestAuth, createAccountApiFetch } from "./fixtures/account-session.js";
 
 vi.mock("firebase/app", () => ({ initializeApp: vi.fn() }));
 vi.mock("firebase/auth", () => ({
@@ -22,12 +23,14 @@ const auth = {};
 let notifyAuthState;
 
 beforeEach(async () => {
+  vi.stubEnv("VITE_API_BASE_URL", "http://127.0.0.1:3000");
+  vi.stubGlobal("fetch", createAccountApiFetch({ profileComplete: false }));
   for (const key of ["API_KEY", "AUTH_DOMAIN", "PROJECT_ID", "STORAGE_BUCKET", "MESSAGING_SENDER_ID", "APP_ID"]) {
     vi.stubEnv(`VITE_FIREBASE_${key}`, "synthetic-test-value");
   }
   getAuth.mockReturnValue(auth);
   onAuthStateChanged.mockImplementation((_auth, callback) => {
-    notifyAuthState = callback;
+    notifyAuthState = bindTestAuth(auth, callback);
     return vi.fn();
   });
 
@@ -40,6 +43,7 @@ afterEach(() => {
   vi.resetAllMocks();
   vi.resetModules();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 async function renderApp(user) {
@@ -48,7 +52,7 @@ async function renderApp(user) {
   act(() => notifyAuthState(user));
 }
 
-test("FT-01 client: registers an account, saves its display name and opens the dashboard", async () => {
+test("FT-01 client: registers an account, saves its display name and opens health profile onboarding", async () => {
   const email = "registration@example.test";
   const password = "SyntheticPassword123";
   const account = { uid: "synthetic-new-account", email, displayName: null };
@@ -66,7 +70,8 @@ test("FT-01 client: registers an account, saves its display name and opens the d
   fireEvent.change(screen.getByLabelText("Confirm Password"), { target: { value: password } });
   fireEvent.click(screen.getByRole("button", { name: "Sign Up", exact: true }));
 
-  expect(await screen.findByRole("heading", { name: "Hello, Synthetic User" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Complete your health profile" })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Hello, Synthetic User" })).toBeNull();
   expect(createUserWithEmailAndPassword).toHaveBeenCalledExactlyOnceWith(auth, email, password);
   expect(updateProfile).toHaveBeenCalledExactlyOnceWith(account, { displayName: "Synthetic User" });
 });
@@ -88,7 +93,7 @@ test("FT-01 client: an existing account can retry display-name onboarding after 
   expect(save.disabled).toBe(false);
   fireEvent.click(save);
 
-  expect(await screen.findByRole("heading", { name: "Hello, Returning User" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Complete your health profile" })).toBeTruthy();
   expect(updateProfile).toHaveBeenCalledTimes(2);
   expect(updateProfile).toHaveBeenLastCalledWith(account, { displayName: "Returning User" });
   expect(createUserWithEmailAndPassword).not.toHaveBeenCalled();
