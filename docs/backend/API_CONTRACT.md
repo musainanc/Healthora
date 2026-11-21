@@ -1,15 +1,29 @@
 ﻿# Shared API Contract
 
-**CMPE 331 / Healthora · Task 00**
+**CMPE 331 / Healthora · Task 00 and G02**
 
-These conventions apply to the Express API. H1 schema work and U1 migration runner work can proceed using the shared conventions. Module owners define endpoint-level contracts immediately before implementing their modules.
+These conventions govern the public interface between the frontend and the Express API. The [scope](SCOPE.md), [decisions](DECISIONS.md), [data model](DATA_MODEL.md), and [AI service contract](AI_CONTRACT.md) define the underlying behavior.
 
 ## Request and response conventions
 
-- Mount application endpoints under `/api/v1`.
-- Protected requests use `Authorization: Bearer <FIREBASE_ID_TOKEN>`. Verify the Firebase ID token on the server and resolve the verified UID through `app_users.firebase_uid`. Derive the caller's identity solely from the verified token. Never use a body or query `userId` to establish identity or ownership.
-- Use snake_case in PostgreSQL and camelCase in API JSON. For example, `plan_id` maps to `planId`. Serialize every `BIGINT` identifier and identifier reference as a JSON string to preserve precision.
-- Serialize calendar dates as `YYYY-MM-DD`. Day-based behavior uses `Europe/Istanbul`. Serialize PostgreSQL `TIMESTAMPTZ` values as ISO-8601 timestamps with an explicit UTC offset or `Z`.
+- Mount application endpoints under `/api/v1`. Use `Content-Type: application/json` for JSON request bodies and responses. Document non-JSON requests, such as PDF uploads, in the owning module's endpoint contract.
+- Protected requests use `Authorization: Bearer <FIREBASE_ID_TOKEN>`. Verify the Firebase ID token on the server, resolve its UID through `app_users.firebase_uid`, and use the resulting `app_users.id` for ownership checks. Treat any caller-supplied `userId` as untrusted data. Return the same `404` for an absent resource and a resource outside the caller's ownership.
+- Use snake_case in PostgreSQL and camelCase in API JSON. Map fields explicitly at the API boundary and preserve units in names such as `weightKg` and `heightCm`.
+- Keep every PostgreSQL `BIGINT` identifier and reference as a decimal string in JSON and in client state. Carry path and query identifiers as strings as well. Converting an ID to a JavaScript `Number` can lose precision even before the response is serialized. Firebase UIDs and client request IDs are separate string identifiers.
+- Serialize calendar dates as `YYYY-MM-DD`. Preserve stored `DATE` values. To derive a day from an instant, resolve it in `Europe/Istanbul`. For day-based writes, resolve the local day once per operation. Serialize `TIMESTAMPTZ` values as ISO-8601 timestamps with an explicit UTC offset or `Z`.
+
+Use these field names wherever an endpoint exposes the corresponding data. Each endpoint defines the fields it accepts and returns.
+
+| PostgreSQL fields | API JSON fields |
+| --- | --- |
+| `id`, `user_id`, `plan_id`, `plan_day_id`, `conversation_id` | `id`, `userId`, `planId`, `planDayId`, `conversationId` |
+| `firebase_uid`, `display_name`, `client_request_id` | `firebaseUid`, `displayName`, `clientRequestId` |
+| `birth_date`, `start_date`, `active_from`, `active_until`, `check_date` | `birthDate`, `startDate`, `activeFrom`, `activeUntil`, `checkDate` |
+| `created_at`, `updated_at`, `measured_at`, `goal_started_at` | `createdAt`, `updatedAt`, `measuredAt`, `goalStartedAt` |
+| `height_cm`, `weight_kg`, `target_weight_kg`, `dietary_preferences` | `heightCm`, `weightKg`, `targetWeightKg`, `dietaryPreferences` |
+| `day_number`, `plan_day_number`, `followed_plan` | `dayNumber`, `planDayNumber`, `followedPlan` |
+
+For example, a measurement timestamp of `2026-12-31T21:00:00Z` corresponds to the Istanbul calendar date `2027-01-01`. The timestamp and the date keep their respective representations on the wire.
 
 ## Errors
 
@@ -27,14 +41,24 @@ Return failures as JSON using this envelope. `code` is a stable machine-readable
 
 | HTTP status | Shared meaning |
 | --- | --- |
+| `400 Bad Request` | A JSON request body could not be parsed. |
 | `401 Unauthorized` | The Firebase ID token is missing, invalid, or expired. |
 | `404 Not Found` | The resource is absent or outside the caller's ownership. Use the same response for both cases. |
 | `409 Conflict` | The request conflicts with current state, such as switching plans after today's check-in. |
 | `413 Content Too Large` | The request or upload exceeds the configured size limit. |
 | `415 Unsupported Media Type` | The request or upload has an unsupported media type. |
 | `422 Unprocessable Content` | The request is readable but fails field or domain validation. |
+| `500 Internal Server Error` | An unexpected server error occurred. Return a generic client-safe message. |
 | `502 Bad Gateway` | The upstream AI service failed or returned an unusable response. |
+| `503 Service Unavailable` | The database readiness check failed. |
 | `504 Gateway Timeout` | The upstream AI service did not respond within the configured deadline. |
+
+## Integration points and contract tests
+
+- Register feature routers in [`backend/src/app.js`](../../backend/src/app.js), the shared Express composition point. Keep route definitions in their owning modules and use [`ApiError` and `handleError`](../../backend/src/middleware/errors.js) for the common error envelope. When multiple branches need the app entry point, agree on the integration owner and coordinate the order of router registrations.
+- Route frontend feature requests through the shared `src/services/apiClient.js` introduced by G04. It owns base URL, Firebase token forwarding, and common error handling. Keep feature-specific response handling in the consuming module.
+- Reuse the synthetic [API contract fixtures](../../tests/fixtures/api-contract.json) in backend and frontend tests. The operational responses are checked against Express, the measurement example demonstrates camelCase and lossless IDs, and the date cases cover the Istanbul midnight boundary. The measurement example illustrates serialization for future endpoint contracts.
+- Define or update an endpoint's contract immediately before implementing it. Record method, path, authentication, ownership, query or body fields, nullability, response status and payload, and applicable errors. Update the contract and its test data in the same PR as the endpoint change.
 
 ## Module ownership
 
@@ -43,7 +67,7 @@ Return failures as JSON using this envelope. `code` is a stable machine-readable
 | Hasan | H1–H6 |
 | Ufkun | U1–U7 |
 
-Each placeholder is completed just before implementation with the applicable method, path, authentication and ownership checks, request and response fields, and errors. Infrastructure modules with no HTTP surface record that fact in their section.
+Complete each placeholder using the integration rules above. Infrastructure modules with no HTTP surface record that fact in their section.
 
 ### H1 — Data model
 
@@ -69,9 +93,16 @@ Endpoint contract pending module implementation.
 
 Endpoint contract pending module implementation.
 
-### U1 — Migration runner
+### U1 — Operational endpoints and migration runner
 
-Runner input and directory boundaries are defined in the data model. Record an HTTP surface here only if one is required. [U1 migration](DATA_MODEL.md#u1-migration)
+The migration runner is a CLI. Its inputs and directory boundaries are defined in the [data model](DATA_MODEL.md#u1-migration).
+
+Both operational endpoints are public, take no request body or query parameters, and return JSON with `Cache-Control: no-store`.
+
+| Method and path | Success | Failure |
+| --- | --- | --- |
+| `GET /api/v1/health` | `200` with `{ "status": "ok" }` when Express responds. It performs no database query. | Standard error envelope for unexpected server errors. |
+| `GET /api/v1/ready` | `200` with `{ "status": "ready" }` when PostgreSQL answers `SELECT 1`. | `503 DATABASE_UNAVAILABLE` if the database check fails, with `details: null`. |
 
 ### U2
 

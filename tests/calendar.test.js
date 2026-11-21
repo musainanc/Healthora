@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { getCalendarToday, getMonthDays, shiftMonth, watchCalendarDay } from "../src/components/calendarDates.js";
 import { getMockCalendarSummaries } from "../src/services/dashboardData.js";
+import apiContract from "./fixtures/api-contract.json" with { type: "json" };
 
-test("uses the Istanbul date when it differs from the UTC date", () => {
-  const now = new Date("2026-12-31T21:00:00Z");
-  assert.equal(getCalendarToday(now).toISOString(), "2027-01-01T00:00:00.000Z");
+test("uses the Istanbul calendar date on both sides of local midnight", () => {
+  for (const { timestamp, date } of apiContract.istanbulMidnight) {
+    assert.equal(getCalendarToday(new Date(timestamp)).toISOString(), `${date}T00:00:00.000Z`, timestamp);
+  }
 });
 
 test("starts weeks on Monday and includes leap day", () => {
