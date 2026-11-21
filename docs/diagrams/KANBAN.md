@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Blocked |
 | --- | --- | --- | --- | --- |
-| G05 | T02 | T01, G03, G04, G07, G08 | H1, U1, G01, G02, G06 | See the dependency queue |
+| G05 | — | T01, T02, G03, G04, G07, G08 | H1, U1, G01, G02, G06 | See the dependency queue |
 
 ## Done
 
@@ -33,7 +33,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2 | T01 | Mevcut testleri çalıştır, eski test kapsamını ayıkla ve test planını oluştur (Yeni: Automated Testing) | `G01` | 44 | @EgeTimor · [#24](https://github.com/musainanc/Healthora/issues/24) | In Review · `task/issue-24-t01` · [PR #72](https://github.com/musainanc/Healthora/pull/72). Resolved the package.json conflict. 40 frontend, 12 backend and 3 Playwright tests passed. Lint, build and requirements traceability passed. |
-| 3 | T02 | Her push ve pull request'te otomatik çalışan GitHub Actions CI kur (Yeni: CI) | `T01` | 77 | @EgeTimor · [#25](https://github.com/musainanc/Healthora/issues/25) | In Progress · `task/issue-25-t02` · T01 merged. Publish the Node.js 22 workflow and verify its first push and PR runs. |
+| 3 | T02 | Her push ve pull request'te otomatik çalışan GitHub Actions CI kur (Yeni: CI) | `T01` | 77 | @EgeTimor · [#25](https://github.com/musainanc/Healthora/issues/25) | In Review · `task/issue-25-t02` · [PR #78](https://github.com/musainanc/Healthora/pull/78). Both checks passed on the first [push run](https://github.com/musainanc/Healthora/actions/runs/44927772576) and [pull request run](https://github.com/musainanc/Healthora/actions/runs/44927775212). Local verification passed 72 frontend and 15 backend tests, actionlint, lint, build and requirements traceability. |
 | 8 | G03 | Firebase kullanıcı doğrulamasını backend'e ekle (H2) | `G02` | 263 | @Sathiyat96 · [#30](https://github.com/musainanc/Healthora/issues/30) | In Review · `task/issue-30-g03` · [PR #73](https://github.com/musainanc/Healthora/pull/73). 38 frontend and 9 backend tests passed, plus an isolated PostgreSQL 18 integration test. Build passed and lint exited 0 with two existing warnings. Await review. |
 | 9 | G04 | Frontend için ortak API istemcisini oluştur | `G02` | 285 | @EgeTimor · [#31](https://github.com/musainanc/Healthora/issues/31) | In Review · `task/issue-31-g04` · [PR #74](https://github.com/musainanc/Healthora/pull/74). Session-isolation review fixes submitted. 70 frontend and 12 backend tests passed. Build and requirements traceability passed. Lint exited 0 with two existing warnings. |
 | 12 | G07 | Dashboard'un örnek verilere bağımlılığını kaldır | `G01` | 352 | @tahaufkun · [#34](https://github.com/musainanc/Healthora/issues/34) | In Review · `task/issue-34-g07` · [PR #71](https://github.com/musainanc/Healthora/pull/71). 37 frontend, 2 Chromium, and 3 backend tests passed. Build passed and lint exited 0 with two existing warnings. Await review. |
