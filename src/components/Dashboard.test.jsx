@@ -93,3 +93,31 @@ test("a refresh preserves same-user drafts and fills untouched inputs from the r
   expect(screen.getByRole("textbox", { name: "Height (cm)", hidden: true }).value).toBe("180");
   expect(screen.getByLabelText("Target weight (kg)").value).toBe("75");
 });
+
+test("both views use the saved calorie target and goal drafts wait for a matching server value", () => {
+  const data = {
+    profile: { weightKg: 83, heightCm: 181, maintenanceCaloriesKcal: 2300 },
+    goal: { type: "lose", targetWeightKg: 75, strategy: "gradual" },
+    targetCaloriesKcal: 2050,
+  };
+  const { container, rerender } = render(<Dashboard data={data} />);
+  const preview = container.querySelector(".goal-preview-calories output");
+  const overview = within(container.querySelector('[data-dashboard-view="dashboard-main"]'));
+  const targetWeight = screen.getByLabelText("Target weight (kg)");
+
+  expect(overview.getByText("2,050")).toBeTruthy();
+  expect(preview.textContent).toBe("2,050");
+  fireEvent.change(screen.getByLabelText("Goal strategy"), { target: { value: "steady" } });
+  expect(preview.textContent).toBe("—");
+  fireEvent.change(screen.getByLabelText("Goal strategy"), { target: { value: "gradual" } });
+  expect(preview.textContent).toBe("2,050");
+
+  fireEvent.change(targetWeight, { target: { value: "74" } });
+  expect(preview.textContent).toBe("—");
+  fireEvent.click(screen.getByText("Apply Weight and Goal"));
+  expect(preview.textContent).toBe("—");
+  expect(overview.getByText("2,050")).toBeTruthy();
+
+  rerender(<Dashboard data={{ ...data, goal: { ...data.goal, targetWeightKg: 74 }, targetCaloriesKcal: 2000 }} />);
+  expect(preview.textContent).toBe("2,000");
+});

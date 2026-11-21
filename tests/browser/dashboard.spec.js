@@ -25,3 +25,17 @@ test("loading and error messages are accessible without presenting empty data as
   await expect(page.getByRole("alert")).toHaveText("Your dashboard data could not be loaded.");
   await expect(page.getByText("No weight measurement yet.")).toHaveCount(0);
 });
+
+test("the goal preview uses the saved calorie target until the form changes", async ({ page }) => {
+  await page.goto("/tests/browser/dashboard.html?savedGoal");
+  const calorieCard = page.getByRole("article").filter({
+    has: page.getByRole("heading", { name: "Daily calorie target" }),
+  });
+  await expect(calorieCard).toContainText("2,050");
+
+  await page.getByRole("link", { name: "My Goal" }).click();
+  const preview = page.getByRole("complementary", { name: "Goal preview" }).getByRole("status");
+  await expect(preview).toHaveText("2,050");
+  await page.getByLabel("Target weight (kg)").fill("74");
+  await expect(preview).toHaveText("—");
+});

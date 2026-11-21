@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { getTargetCaloriesKcal, parsePositiveDecimal, validateWeightGoal, withUpdatedMeasurements } from "../src/services/dashboardGoals.js";
+import { parsePositiveDecimal, validateWeightGoal, withUpdatedMeasurements } from "../src/services/dashboardGoals.js";
 
 test("accepts Turkish and dot decimals and rejects invalid weight inputs", () => {
   assert.equal(parsePositiveDecimal(" 72,5 "), 72.5);
@@ -15,7 +15,6 @@ test("validates a goal against the newly entered current weight", () => {
   assert.equal(validateWeightGoal(75, 76, "lose"), "validation.loseWeight");
   assert.equal(validateWeightGoal(75, 76, "maintain"), "validation.maintainWeight");
   assert.equal(validateWeightGoal(75, 75, "maintain"), "");
-  assert.equal(getTargetCaloriesKcal(2300, "lose", "gradual"), 2100);
 });
 
 test("refreshes BMI and classification while keeping the configured calorie baseline", () => {

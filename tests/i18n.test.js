@@ -5,7 +5,7 @@ import tr from "../src/services/translations.tr.js";
 import en from "../src/services/translations.en.js";
 import i18n, { getLocale, languageStorageKey, normalizeLanguage, resolveLanguage } from "../src/services/i18n.js";
 import { getAuthErrorKey } from "../src/services/authMessages.js";
-import { formatDashboardNumber, getTargetCaloriesKcal, goalOptions, strategyOptions, validateWeightGoal } from "../src/services/dashboardGoals.js";
+import { formatDashboardNumber, goalOptions, strategyOptions, validateWeightGoal } from "../src/services/dashboardGoals.js";
 
 function flatten(resource, prefix = "") {
   return Object.fromEntries(Object.entries(resource).flatMap(([key, value]) => {
@@ -71,11 +71,7 @@ test("changing language updates document language and stores only a language pre
   }
 });
 
-test("goal validation returns translatable keys and keeps the calculation rules unchanged", () => {
-  assert.equal(getTargetCaloriesKcal(2400, "lose", "steady"), 2100);
-  assert.equal(getTargetCaloriesKcal(2300, "maintain", "gradual"), 2300);
-  assert.equal(getTargetCaloriesKcal(2300, "gain", "gradual"), 2500);
-  assert.equal(getTargetCaloriesKcal(NaN, "lose", "steady"), null);
+test("goal validation returns translatable keys", () => {
   assert.equal(validateWeightGoal(72, 68.5, "lose"), "");
   assert.equal(validateWeightGoal(72, 75, "gain"), "");
   assert.equal(validateWeightGoal(72, 72, "maintain"), "");

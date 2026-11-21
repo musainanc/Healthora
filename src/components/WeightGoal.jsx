@@ -5,7 +5,6 @@ import HeightForm from "./HeightForm";
 import DashboardIcon from "./DashboardIcon";
 import {
   formatDashboardNumber,
-  getTargetCaloriesKcal,
   goalOptions,
   isMeasurementInRange,
   parsePositiveDecimal,
@@ -18,7 +17,7 @@ function initialWeightInput(weightKg) {
   return isMeasurementInRange(weightKg, weightRangeKg) ? String(weightKg) : "";
 }
 
-export default function WeightGoal({ profile, goal, onApplyGoal, savedHeightCm, onApplyHeight }) {
+export default function WeightGoal({ profile, goal, savedTargetCaloriesKcal, onApplyWeight, savedHeightCm, onApplyHeight }) {
   const { t, i18n } = useTranslation();
   const formatNumber = (value, digits = 0) => formatDashboardNumber(value, digits, getLocale(i18n.resolvedLanguage));
   const [draftWeightKg, setWeightKgInput] = useState(null);
@@ -30,16 +29,23 @@ export default function WeightGoal({ profile, goal, onApplyGoal, savedHeightCm, 
   const weightKgInput = draftWeightKg ?? initialWeightInput(profile.weightKg);
   const goalType = draftGoalType ?? (goalOptions.some(({ value }) => value === goal?.type) ? goal.type : "");
   const targetWeightKgInput = draftTargetWeightKg ?? initialWeightInput(goal?.targetWeightKg);
-  const strategy = draftStrategy ?? goal?.strategy ?? strategyOptions[0].value;
+  const savedStrategy = goal?.strategy ?? strategyOptions[0].value;
+  const strategy = draftStrategy ?? savedStrategy;
   const isMaintaining = goalType === "maintain";
   const goalInvalid = error?.field === "goal";
   const currentWeightInvalid = error?.field === "current";
   const targetWeightInvalid = error?.field === "target";
   const hasMaintenance = Number.isFinite(profile.maintenanceCaloriesKcal) && profile.maintenanceCaloriesKcal > 0;
-  const targetCaloriesKcal = getTargetCaloriesKcal(profile.maintenanceCaloriesKcal, goalType, strategy);
   const selectedGoal = goalOptions.find((option) => option.value === goalType);
   const selectedStrategy = strategyOptions.find((option) => option.value === strategy);
-  const calorieAdjustmentKcal = targetCaloriesKcal === null ? null : targetCaloriesKcal - profile.maintenanceCaloriesKcal;
+  const matchesSavedGoal = selectedGoal && goalType === goal?.type
+    && (draftWeightKg === null || parsePositiveDecimal(draftWeightKg) === profile.weightKg)
+    && savedHeightCm === profile.heightCm
+    && (isMaintaining || (strategy === savedStrategy
+      && (draftTargetWeightKg === null || parsePositiveDecimal(draftTargetWeightKg) === goal.targetWeightKg)));
+  const targetCaloriesKcal = matchesSavedGoal && Number.isFinite(savedTargetCaloriesKcal)
+    ? savedTargetCaloriesKcal
+    : null;
 
   const clearFeedback = () => {
     setError(null);
@@ -66,13 +72,13 @@ export default function WeightGoal({ profile, goal, onApplyGoal, savedHeightCm, 
       setError({ field: isMeasurementInRange(weightKg, weightRangeKg) ? "target" : "current", messageKey: validationError });
       return;
     }
-    if (!selectedStrategy || (hasMaintenance && targetCaloriesKcal === null)) {
+    if (!selectedStrategy) {
       setError({ field: "strategy", messageKey: "validation.strategy" });
       return;
     }
 
     setError(null);
-    onApplyGoal({ weightKg, goal: { type: goalType, targetWeightKg, strategy } });
+    onApplyWeight(weightKg);
     setStatus("goals.measurementsSaved");
   };
 
@@ -188,15 +194,10 @@ export default function WeightGoal({ profile, goal, onApplyGoal, savedHeightCm, 
             >
               {strategyOptions.map((option) => (
                 <option key={option.value} value={option.value}>
-                  {hasMaintenance
-                    ? t("goals.strategyOption", { label: t(option.labelKey), adjustment: formatNumber(option.adjustmentKcal), unit: t("common.kcalPerDay") })
-                    : t(option.labelKey)}
+                  {t(option.labelKey)}
                 </option>
               ))}
             </select>
-            <span className="dashboard-muted goal-field-hint">
-              {hasMaintenance && t(isMaintaining ? "goals.maintainHint" : "goals.strategyHint")}
-            </span>
           </div>
           {error && !goalInvalid && <p id="weight-goal-error" className="error-message" role="alert">{t(error.messageKey, { min: weightRangeKg.min, max: weightRangeKg.max })}</p>}
           <div className="goal-save-row">
@@ -228,14 +229,6 @@ export default function WeightGoal({ profile, goal, onApplyGoal, savedHeightCm, 
             <div>
               <dt>{t("goals.maintenance")}</dt>
               <dd>{hasMaintenance ? `${formatNumber(profile.maintenanceCaloriesKcal)} kcal` : t("common.unavailable")}</dd>
-            </div>
-            <div>
-              <dt>{t("goals.adjustment")}</dt>
-              <dd>
-                {calorieAdjustmentKcal === null
-                  ? t("common.unavailable")
-                  : `${calorieAdjustmentKcal > 0 ? "+" : ""}${formatNumber(calorieAdjustmentKcal)} kcal`}
-              </dd>
             </div>
             <div><dt>{t("goals.selectedGoal")}</dt><dd>{selectedGoal ? t(selectedGoal.labelKey) : "—"}</dd></div>
             <div><dt>{t("goals.selectedStrategy")}</dt><dd>{isMaintaining ? t("goals.balance") : selectedStrategy ? t(selectedStrategy.labelKey) : "—"}</dd></div>

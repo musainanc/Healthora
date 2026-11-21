@@ -106,12 +106,11 @@ function DashboardSession({ user, onLogout, data, status = "ready" }) {
   const [hash, setHash] = useState(() => globalThis.window?.location.hash ?? "");
   const mainRef = useRef(null);
   const activeView = dashboardLinks.find(({ id }) => hash === `#${id}`)?.id ?? "dashboard-main";
-  const [appliedWeightGoal, setWeightGoal] = useState(null);
+  const [appliedWeightKg, setWeightKg] = useState(null);
   const [appliedHeightCm, setHeightCm] = useState(null);
   const suppliedProfile = data?.profile ?? {};
   const savedHeightCm = appliedHeightCm ?? suppliedProfile.heightCm;
-  const savedGoal = appliedWeightGoal?.goal ?? data?.goal;
-  const weightKg = appliedWeightGoal?.weightKg ?? suppliedProfile.weightKg;
+  const weightKg = appliedWeightKg ?? suppliedProfile.weightKg;
   const profile = {
     ...withUpdatedMeasurements(suppliedProfile, weightKg, savedHeightCm),
     weightKg,
@@ -218,9 +217,10 @@ function DashboardSession({ user, onLogout, data, status = "ready" }) {
         </div>
         <div data-dashboard-view="weight-goal" hidden={!ready || activeView !== "weight-goal"}>
           <WeightGoal
-            profile={ready ? profile : {}}
-            goal={ready ? savedGoal : null}
-            onApplyGoal={setWeightGoal}
+            profile={ready ? suppliedProfile : {}}
+            goal={ready ? data?.goal : null}
+            savedTargetCaloriesKcal={ready ? data?.targetCaloriesKcal : null}
+            onApplyWeight={setWeightKg}
             savedHeightCm={ready ? savedHeightCm : null}
             onApplyHeight={setHeightCm}
           />
