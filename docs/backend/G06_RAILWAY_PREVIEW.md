@@ -11,6 +11,10 @@ Use the `staging` environment with two services sourced from `musainanc/Healthor
 
 Generate separate Railway domains and use each service's detected target port. Railway supplies `PORT`. On the frontend, set `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` to the generated hostname and supply the six `VITE_FIREBASE_*` web settings if testing sign-in with a test account.
 
+Set `VITE_API_BASE_URL` on the frontend service before `npm run build`. Use the staging backend HTTPS origin, `https://healthora-backend-staging-staging.up.railway.app`, without `/api/v1`. Vite embeds the value at build time.
+
+Set `FIREBASE_PROJECT_ID` on the backend service to the Firebase Authentication project used by the staging frontend (`VITE_FIREBASE_PROJECT_ID`). The backend requires this value at startup. Leave `FIREBASE_AUTH_EMULATOR_HOST` unset on the deployed service.
+
 On the backend, set `HOST=0.0.0.0`, `CORS_ALLOWED_ORIGINS` to the frontend HTTPS origin, and `DATABASE_URL` to the authorized development database connection string. Copy the Session pooler URI from Supabase and percent-encode reserved characters in the password once. Paste the Supabase CA certificate in `SUPABASE_CA_PEM` as multiline PEM. Keep TLS certificate verification enabled. Use this start command to give the existing backend configuration a certificate file on every deploy:
 
 ```sh
