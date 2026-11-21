@@ -28,9 +28,9 @@ The tracked checkout served as the implementation source for this review. The re
 
 Root scripts are `dev`, `build`, `preview`, `lint`, `test`, `test:dashboard`, `test:auth`, `test:i18n` and `test:requirements`. Backend scripts are `start`, `dev`, `migrate` and `test`. The default test command excludes the legacy functional file and Python traceability check. No tracked GitHub Actions workflow was present.
 
-## Open checks and follow-up
+## Hosted schema verification
 
-- **G01 hosted schema evidence.** The contribution guide records deployment, and the hosted migration is tracked. A current hosted catalog check is still pending. A project member with access can open the Supabase dashboard, select Healthora, open **SQL Editor → New query**, and run the metadata-only query below. Attach the nine table names and their RLS and policy counts to #23. Keep tests and migration execution on disposable PostgreSQL.
+A project member reported that the metadata-only query below returned nine rows in the live Healthora Supabase project. Each row had `rowsecurity = true` and `read_own_rows_policies = 1`. This records the reported catalog result. Tests and migrations ran against disposable PostgreSQL.
 
 ```sql
 SELECT t.tablename, t.rowsecurity, count(p.policyname) AS read_own_rows_policies
@@ -46,6 +46,8 @@ WHERE t.schemaname = 'public'
 GROUP BY t.tablename, t.rowsecurity
 ORDER BY t.tablename;
 ```
+
+## Follow-up
 
 - **[T01, #24](https://github.com/musainanc/Healthora/issues/24).** Reconcile legacy functional tests and Python traceability with Revision 2. Record supported Node and Python versions, and triage the frontend install audit findings.
 - **[T05, #29](https://github.com/musainanc/Healthora/issues/29).** Automate isolated migrations and check synthetic persistence, RLS visibility for distinct users, cross-owner write rejection, and the readiness path with a real local pool.

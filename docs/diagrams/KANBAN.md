@@ -8,7 +8,7 @@ Initial snapshot from local revision `8e62612`. The GitHub connector could not r
 
 | Ready | In Progress | In Review | Done | Blocked |
 | --- | --- | --- | --- | --- |
-| — | G01 (hosted schema evidence pending) | No verified review items | H1, U1 (foundations) | See the dependency queue |
+| — | — | G01 ([PR #69](https://github.com/musainanc/Healthora/pull/69)) | H1, U1 (foundations) | See the dependency queue |
 
 ## Done
 
@@ -31,7 +31,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | G01 | Mevcut proje altyapısını doğrula | — | 23 | musainanc, [#23](https://github.com/musainanc/Healthora/issues/23), `task/issue-23-g01` | [Local baseline](../backend/G01_BASELINE.md) recorded. Collect hosted Supabase catalog evidence before marking the work ready for review. |
+| 1 | G01 | Mevcut proje altyapısını doğrula | — | 23 | musainanc, [#23](https://github.com/musainanc/Healthora/issues/23), [PR #69](https://github.com/musainanc/Healthora/pull/69), `task/issue-23-g01` | In Review. [Baseline report](../backend/G01_BASELINE.md) records passing local checks and the team-confirmed hosted catalog result. |
 
 ## Blocked by dependencies
 
