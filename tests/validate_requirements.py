@@ -8,7 +8,7 @@ from urllib.parse import unquote, urlsplit
 root = Path(__file__).resolve().parent.parent
 diagrams = root / 'docs/diagrams'
 report = (diagrams / 'requirement_specification_report.md').read_text(encoding='utf-8')
-tests = (root / 'tests/functional.test.js').read_text(encoding='utf-8')
+tests = (root / 'tests/acceptance/functional.scenarios.js').read_text(encoding='utf-8')
 spec = (diagrams / 'test_specifications.md').read_text(encoding='utf-8')
 stories = (diagrams / 'user_stories.md').read_text(encoding='utf-8')
 pert = (diagrams / 'healthora-pert.puml').read_text(encoding='utf-8')

@@ -68,7 +68,7 @@ Simulate an upstream 503 and an exceeded deadline for `/api/v1/ai/conversations/
 
 ## 3. Implementation-backed acceptance harness
 
-[Functional acceptance fixtures](../../tests/functional.test.js) use Jest-style globals. Run them against the implemented application with isolated storage, Firebase Authentication backed by a test project or emulator, and a controlled upstream AI service. Use synthetic data only. The normal frontend unit test command does not configure this harness.
+[Planned functional acceptance scenarios](../../tests/acceptance/functional.scenarios.js) require the integration harness described below. Run them against the implemented application with isolated storage, a Firebase Auth emulator or dedicated test project, and a deterministic upstream AI stub. Use synthetic data only. The [current automated test plan](../testing/TEST_PLAN.md) identifies the executable client coverage and remaining release tests.
 
 The test paths below follow the `/api/v1` namespace and shared conventions in [report Section 9.2](requirement_specification_report.md#92-shared-rest-contract). Where module contracts are pending, the paths, success codes and response field names are provisional fixture bindings. Keep the executable fixtures and this route table synchronized with approved module contracts.
 

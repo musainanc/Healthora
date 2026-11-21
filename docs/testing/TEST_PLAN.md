@@ -1,0 +1,50 @@
+# Healthora test plan
+
+T01 establishes the executable baseline for Revision 2 and identifies the coverage that later roadmap tasks need to add. The frontend and backend each use their own npm lockfile. Run the commands from the repository root.
+
+## Automated checks and CI triggers
+
+| Check | Command | Test or source directory | Roadmap coverage | CI trigger |
+| --- | --- | --- | --- | --- |
+| Dashboard unit and component tests | `npm run test:dashboard` via `npm test` | `tests/calendar.test.js`, `tests/dashboardGoals.test.js`, `tests/dashboardNavigation.test.js` | T01 covers Istanbul dates, dashboard navigation, BMI from edited measurements and local weight-goal validation. G07 and G24 extend dashboard data coverage. | Every push and PR when T02 adds `frontend-checks`. |
+| Authentication client and onboarding | `npm run test:auth` via `npm test` | `src/App.test.jsx`, `tests/functional.test.js` | T01 covers sign-in, sign-out, validation, session restoration, account creation with a display name and retry after an onboarding save failure. G03 and G11 add server identity and API integration. | Every push and PR when T02 adds `frontend-checks`. |
+| Localization | `npm run test:i18n` via `npm test` | `tests/i18n.test.js`, `src/services/` | T01 covers translation keys, language preference, formatting and localized validation. G33 extends UI acceptance. | Every push and PR when T02 adds `frontend-checks`. |
+| Express smoke and contract tests | `npm test --prefix backend` | `backend/test/server.test.js`, `tests/fixtures/api-contract.json` | U1 establishes startup and smoke checks. G02 covers both readiness outcomes with an injected pool, response envelopes and BIGINT identifier serialization. A `200` from `/api/v1/health` confirms HTTP liveness. Database readiness is checked separately at `/api/v1/ready`. | Every push and PR when T02 adds `backend-checks`. |
+| Static lint and frontend build | `npm run lint`, `npm run build` | Root lint inputs and Vite frontend | T01 establishes the baseline. T03 enforces the CI checks and T04 adds SonarQube. | Every push and PR when T02 adds `frontend-checks`. |
+| Requirements traceability | `npm run test:requirements` | `tests/validate_requirements.py`, `docs/diagrams/`, `tests/acceptance/` | T01 checks identifiers, scenario links, fixtures and roadmap consistency. The validator reads the scenario source as text. | Run locally when requirements or acceptance scenarios change. |
+| SQL integration and ownership | Command to be defined in T05 | Planned `backend/test/integration/` | T05 covers schema migration, ownership and RLS, uniqueness, rollback and real database readiness. Subsequent backend tasks add endpoint cases. | Every push and PR once the T05 job is available. |
+| Browser end-to-end | Planned `npx playwright test` | Planned `tests/e2e/` | T06 covers browser flows starting with sign-in and profile persistence. G32 runs broader frontend acceptance. | Every push and PR once the T06 job is available. |
+| Performance, security and release | Commands defined by T07–T10 | Test directories and workflows delivered by each task | T07 covers API performance, T08 covers frontend performance and accessibility, T09 covers security controls, and T10 collects release evidence. | Per task. Release approval is required before production deployment. |
+
+## Revision 2 acceptance status
+
+[Test specifications](../diagrams/test_specifications.md) and the [requirements report](../diagrams/requirement_specification_report.md#11-traceability-and-verification) define the release scenarios. The nine scenario bodies from the former Jest-style specification remain under [planned acceptance scenarios](../../tests/acceptance/functional.scenarios.js) for the integration harness. The baseline already aligned them with Revision 2. They exercise plan adherence from check-ins, planned meals, nullable nutrients and transient PDF explanations. Actual meal logging, consumed or remaining calorie totals, weight-entry streaks and biomarker classification are outside the Revision 2 scope.
+
+| Release scenario | Executable T01 coverage | Pending acceptance work |
+| --- | --- | --- |
+| FT-01 · Account and authentication | React registration, display-name onboarding, log-in and log-out with a stubbed Firebase SDK. | Verify signed tokens, application ID resolution, protected routes and ownership in G03, G11, T05 and T06. |
+| FT-02 · Health profile | Firebase display-name onboarding. | Verify application profile reads and writes, persistence and incomplete profile state in G08, G11 and G14. |
+| FT-03 · Metabolic metrics | Dashboard BMI from local height and weight inputs. | Verify backend inputs, latest-weight selection, BMR and missing values in G08 and G12. |
+| FT-04 · Weight goal | Dashboard goal validation and rendered inputs. | Verify goal persistence and preservation of its baseline in G08 and G14. |
+| FT-05 · Weight history, adherence and streak | Pending. | Verify dated measurements, today-only check-ins and streaks across plans in G08, G16 and G22. |
+| FT-06 · 21-day plan generation and management | Pending. | Verify preview shape, explicit save, idempotency, activation and archival in G09, G18 and G20. |
+| FT-07 · Cyclic calendar | Dashboard Istanbul date boundaries and month navigation. | Verify effective plan history and the Day 1/21/22 cycle against persisted meals in G13 and G17. |
+| FT-08 · Transient PDF explanation | Pending. | Verify ownership, synthetic PDFs, text-only persistence and cleanup in G26–G28. |
+| FT-09 · Wellness assistant | Pending. | Verify owned conversations, ordering, upstream failure handling and retries in G10, G15 and G19. |
+
+Use an isolated checkout for routine checks. Keep developer env files, production Firebase and Supabase credentials, real identities and real health data outside that checkout. The executable baseline uses reserved `example.test` identities and synthetic SDK responses. Express tests inject a pool and bind to loopback. Plan, chat and PDF integration should use deterministic AI stubs, a separate test database and generated data.
+
+## Verification results
+
+The baseline ran against `2033564`. The T01 delivery checks ran with the changes applied to `afe8f55`, which includes the merged G02 contract tests. Both runs used Node.js `v24.21.0` and npm `11.19.0` in isolated macOS checkouts without developer configuration files or certificates.
+
+| Command | Baseline result | T01 result |
+| --- | --- | --- |
+| `node --version`, `npm --version` | Exit 0. Node `v24.21.0`, npm `11.19.0`. | Same runtime. |
+| `npm ci` | Exit 0. Added 178 packages. npm reported install-script notices for `@firebase/util`, `fsevents` and `protobufjs`. | Exit 0. Added 178 packages with the same notices. |
+| `npm test` | Exit 0. 32 passed, 0 failed, 0 skipped. The planned acceptance scenarios were outside this command. | Exit 0. 34 passed, 0 failed, 0 skipped across 13 dashboard, 12 authentication and 9 localization tests. |
+| `npm run lint` | Exit 0. Two unused-variable warnings in the legacy functional fixture. | Exit 0. No warnings. |
+| `npm run build` | Exit 0. Vite 8.3.4 transformed 78 modules and created `dist/`. | Exit 0. Vite transformed 78 modules and created `dist/`. |
+| `npm ci --prefix backend` | Initial exit 1 with `ENOTFOUND registry.npmjs.org`. The network-enabled retry exited 0 and installed 83 packages. | Exit 0. Added 83 packages. |
+| `npm test --prefix backend` | Initial exit 1 because the failed install left `cors` unavailable. After installation, exit 0 with both smoke tests passing. | The first sandboxed run reported `ERR_SERVER_NOT_RUNNING`. A bind probe confirmed `EPERM listen` on loopback. With loopback access, the initial T01 run passed 2 tests. The delivery run passed all 3 tests on the updated G02 baseline. |
+| `npm run test:requirements` | Exit 0. The validator reported its Revision 2 consistency checks passed. | Exit 0. The same checks passed with the updated fixture paths. |

@@ -13,7 +13,7 @@
     "preview": "vite preview",
     "test:dashboard": "node --test tests/calendar.test.js tests/dashboardGoals.test.js tests/dashboardNavigation.test.js",
     "test:dashboard:browser": "playwright test --config tests/browser/playwright.config.js",
-    "test:auth": "vitest run src"
+    "test:auth": "vitest run src tests/functional.test.js"
   },
   "dependencies": {
     "firebase": "^13.0.0",
