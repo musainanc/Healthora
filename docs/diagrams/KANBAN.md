@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Blocked |
 | --- | --- | --- | --- | --- |
-| T01, G07 | G02 | — | H1, U1, G01 | G06 (Railway access), remaining dependency queue |
+| T01, G07 | — | G02 | H1, U1, G01 | G06 (Railway access), remaining dependency queue |
 
 ## Done
 
@@ -31,7 +31,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 4 | G02 | Ortak API ve entegrasyon kurallarını netleştir | `G01` | 139 | @Sathiyat96 · [#26](https://github.com/musainanc/Healthora/issues/26) | `task/issue-26-g02` · Implement the shared API contract and contract fixtures. |
+| 4 | G02 | Ortak API ve entegrasyon kurallarını netleştir | `G01` | 139 | @Sathiyat96 · [#26](https://github.com/musainanc/Healthora/issues/26) | In Review · `task/issue-26-g02` · [PR #70](https://github.com/musainanc/Healthora/pull/70). 32 frontend and 3 backend tests passed. Lint exited 0 with two legacy warnings, and the build passed. Await review. |
 
 ## Blocked by external access
 
