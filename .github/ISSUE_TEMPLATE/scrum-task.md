@@ -9,6 +9,10 @@ title: "[H-XX] English title / Türkçe başlık"
 - EN:
 - TR:
 
+## Roadmap tasks / Yol haritası görevleri
+
+<!-- List the G/T IDs implemented by this issue, e.g. G03 or T01. / Bu issue'nun uyguladığı G/T kodlarını yazın. -->
+
 ## Acceptance criteria / Kabul ölçütleri
 
 - [ ] EN:

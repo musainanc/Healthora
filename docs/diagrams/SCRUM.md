@@ -2,6 +2,10 @@
 
 [Teslim takvimi ve iki dilli görevler](SCRUM_BACKLOG.md), proje yol haritası ve CMPE 331 syllabus esas alınarak hazırlandı.
 
+[Uygulama Kanban panosu](KANBAN.md) G/T görevlerinin teknik durumunu ve bağımlılıklarını gösterir. [AI görev seçme ve uygulama kuralları](../../AGENTS.md) repo kökündedir.
+
+[Canlı GitHub iş akışı](GITHUB_TASK_WORKFLOW.md), mevcut issue'lardan yapılabilir işleri ve inceleme bekleyen PR'ları belirleme, görev dalı açma ve `main` hedefli PR teslimi kurallarını içerir.
+
 ## Sprint planı
 
 | Dönem (2026, İstanbul) | Sprint hedefi | Kontrol noktası |

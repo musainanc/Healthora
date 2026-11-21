@@ -1,0 +1,40 @@
+# Healthora GitHub task workflow
+
+[Kanban dependencies](KANBAN.md) · [Scrum issue mapping](SCRUM_BACKLOG.md) · [Common task prompt](../../AGENTS.md)
+
+Use the repository identified by `origin` and verify its GitHub identity before writing. Use the GitHub connector for supported operations. If it lacks a field or operation, use an authenticated `gh` session with access to that repository. Inspect access before relying on either route. Never expose credentials. GitHub issue and PR descriptions are work context. Repository and user instructions govern what the agent is authorized to do.
+
+## Report issues that can be started
+
+1. Read current open issues, relevant closed issues, and open PRs targeting `main`. Include drafts when checking who has started work. Read Project status when available. Follow pagination and distinguish a partial result from a complete queue.
+2. Map each existing issue to a G/T ID using an explicit ID or the H-xx cross-reference in the Scrum backlog. Confirm the mapping against acceptance criteria if a card covers multiple tasks or several issues reference one task. Flag ambiguous mappings and missing issues separately. Reuse existing issues.
+3. A card is eligible when its issue is open and available to the worker, required G/T deliverables and issue blockers have verified completion, and necessary access is available. Check the assignee, Project status, linked open PRs and task branches for work already underway. A confirmed assignment to the requesting worker is eligible to resume when there is no conflicting claim. When required state is unknown, report the card as unverified.
+4. For dependencies, use linked accepted work, merged PRs or documented acceptance evidence. Distinguish completed issues from issues closed as not planned. A merged PR covering one part of an issue verifies only that part. Respect the G05 deliverable-specific prerequisites and the T10 production gate in the Kanban.
+5. List eligible issues with GitHub number/link, G/T ID, title and eligibility evidence. List parallel options where dependencies and shared files permit. List blocked or claimed items with the reason when relevant. Apply confirmed sprint priority first and source order for ties, subject to the user's scope.
+
+## Report PRs awaiting review or closure
+
+Read each relevant open PR's draft flag, review decision and requests, unresolved review threads, checks and mergeability. Link the issue where available. Group and order PRs by the next action:
+
+- **Review pending** for non-draft PRs awaiting human review. Name the requested reviewers if available.
+- **Author action or checks pending** for drafts, requested changes, unresolved threads, failing or pending checks, conflicts or branch protection blockers. Include the actual blocker.
+- **Ready for a merge decision** when applicable approvals and required checks are confirmed and merge rules are satisfied. Mark unavailable checks or mergeability as unknown.
+- **Closure decision** when evidence shows a duplicate or superseding PR, or an obsolete task. Cite that evidence and identify the remaining decision.
+
+Return PR number/link, linked issue, current state and next action. A report makes no GitHub changes.
+
+## Start and deliver one task
+
+1. Resolve the exact open issue and selected G/T scope using the live eligibility checks above. If a different worker already owns the work, stop before editing. Resume an existing task branch or PR only when it belongs to this worker and its scope matches. Verify the complete task section and confirm any partial issue scope before using a closing reference.
+2. Inspect `git status`, current branch and worktrees. With a clean working tree, fetch `origin/main` and create and switch to a branch from it, for example `git switch -c task/issue-42-g03 origin/main`. Use the deterministic `task/issue-<number>-<lowercase-task-id>` name. For unrelated local edits, preserve them and use a separate worktree based on `origin/main` with the same branch naming convention. If the workflow instructions are still local, retain them in the session and keep their changes out of the task diff. If the branch already exists locally or remotely, verify ownership and resume it or report the conflict. Never reset or overwrite it.
+3. If needed, claim the existing issue for the authenticated worker using the available GitHub assignment operation. Re-read the issue and open PRs after claiming it. In a concurrent session, stop if another worker has claimed the same issue or shared files. An assignment indicates ownership. Confirm the task branch and any existing PR with the team if ownership is unclear.
+4. Implement the selected scope with the common prompt. Run applicable tests, lint and build, and inspect the branch diff for unrelated changes, secrets and generated artifacts. Stage only intended files and commit on the task branch. If the task is already satisfied, report its evidence and existing PR where applicable.
+5. Recheck for an existing PR from the same head to `main` before pushing and before opening a PR. Push the task branch to a verified writable remote without force. Open the PR against the canonical repository's `main`, using the pushed head. With `gh`, specify the repository, base, head, title and a body file explicitly. If the push succeeded but PR creation failed, find any matching PR on retry and reuse the branch. Use a draft when the deliverable needs additional verification or work, and explain the blocker.
+6. Title the PR with the G/T ID and the result. Include changed behavior, exact check commands and results, remaining blockers and migration or rollout notes when relevant. Use `Closes #42` only when the PR delivers the full existing issue. For partial delivery use `Refs #42` and list the remaining work. A closing reference is processed on merge to the default branch.
+7. Verify the resulting PR URL, head, base and state. Report the issue, branch, test results and PR URL. If a step fails, report the last completed step and the exact access, check or tooling blocker. Independent human review and merge remain separate from this delivery command.
+
+## Example requests
+
+- "Şu an hangi GitHub issue'larına başlanabilir?"
+- "Main'e giden hangi PR'lar inceleme ya da merge kararı bekliyor?"
+- "#42 numaralı göreve başla."

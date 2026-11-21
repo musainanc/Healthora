@@ -1,0 +1,95 @@
+# Healthora implementation Kanban
+
+[Full G/T task definitions](../../g%C3%B6rev%20listesi%20testli.md) · [Scrum workflow](SCRUM.md) · [Sprint backlog and G/T mappings](SCRUM_BACKLOG.md)
+
+Use the [live GitHub workflow](GITHUB_TASK_WORKFLOW.md) when reporting or claiming work. This file supplies dependency and ordering information. Issues and PRs carry current execution status.
+
+Initial snapshot from local revision `8e62612`. The GitHub connector could not read current issues. Reconcile active branches, issues and PRs when available. Status reflects the evidence recorded here. Ready means technically eligible to pull. Use the Scrum backlog for sprint, priority and ownership. G/T order below breaks ties among eligible tasks in the same requested scope and priority.
+
+| Ready | In Progress | In Review | Done | Blocked |
+| --- | --- | --- | --- | --- |
+| G01 | No verified claims | No verified review items | H1, U1 (foundations) | See the dependency queue |
+
+## Done
+
+| Foundation | Evidence |
+| --- | --- |
+| H1 | The [agent contribution guide](../../.AGENTS/AGENTS.md) records schema deployment. The migration is present under `database/migrations/`. |
+| U1 | The same guide records Express/DB startup and health/readiness verification. The server, migration runner and smoke tests are present under `backend/`. |
+
+G01 is the broader baseline verification task. The foundation evidence covers existing pieces of it. Root Firebase UI and dashboard mock data exist, and the repository revision contains backend smoke tests. The full G01 acceptance evidence and a CI workflow were not found in this revision.
+
+## Ready
+
+| Order | Task | Title | Prerequisites | Source line |
+| --- | --- | --- | --- | --- |
+| 1 | G01 | Mevcut proje altyapısını doğrula | — | 23 |
+
+## In Progress and In Review
+
+Record the task ID, owner, branch or PR, shared files and the next step here when work enters either state.
+
+## Blocked by dependencies
+
+| Order | Task | Title | Prerequisites | Source line |
+| --- | --- | --- | --- | --- |
+| 2 | T01 | Mevcut testleri çalıştır, eski test kapsamını ayıkla ve test planını oluştur (Yeni: Automated Testing) | `G01` | 44 |
+| 3 | T02 | Her push ve pull request'te otomatik çalışan GitHub Actions CI kur (Yeni: CI) | `T01` | 77 |
+| 4 | G02 | Ortak API ve entegrasyon kurallarını netleştir | `G01` | 139 |
+| 5 | T03 | Pull request kalite kapısını zorunlu kıl ve branch koruması kur (Yeni: CI Enforcement) | `T02` | 160 |
+| 6 | T04 | SonarQube Cloud ile statik kod analizi, güvenlik ve Quality Gate kur (Yeni: Security/Code Quality) | `T02` | 182 |
+| 7 | T05 | Gerçek SQL ile izole backend entegrasyon testleri oluştur (Yeni: Database Integration Testing) | `G01`, `T02` | 238 |
+| 8 | G03 | Firebase kullanıcı doğrulamasını backend'e ekle (H2) | `G02` | 263 |
+| 9 | G04 | Frontend için ortak API istemcisini oluştur | `G02` | 285 |
+| 10 | G05 | Hesaplama ve AI servisi sözleşmelerindeki açık kararları tamamla | `G02` | 306 |
+| 11 | G06 | İlk Railway önizleme ortamını hazırla | `G01` | 330 |
+| 12 | G07 | Dashboard'un örnek verilere bağımlılığını kaldır | `G01` | 352 |
+| 13 | G08 | Profil ve kilo geçmişi API'larını geliştir (H3) | `G03` | 374 |
+| 14 | G09 | 21 günlük planı kaydetme ve etkinleştirme sistemini geliştir (U2) | `G03`, `G05/plan JSON` | 397 |
+| 15 | G10 | AI sohbet ve mesaj geçmişi backend'ini geliştir (U4) | `G03` | 421 |
+| 16 | G11 | Firebase girişini ve profil tamamlama ekranını backend'e bağla | `G03`, `G04`, `G08` | 444 |
+| 17 | T06 | Playwright ile gerçek tarayıcıdan otomatik E2E testi kur (Yeni: End-to-End Testing) | `G11`, `T02` | 466 |
+| 18 | G12 | Güncel hedef ve sağlık metrikleri backend'ini geliştir (H4) | `G08`, `G05/calculation` | 498 |
+| 19 | G13 | 21 günlük döngü ve takvim API'sini geliştir (U3) | `G09` | 522 |
+| 20 | G14 | Profil, kilo, hedef ve beslenme tercihleri ekranlarını backend'e bağla | `G04`, `G08`, `G12` | 544 |
+| 21 | G15 | Gerçek AI sohbet servisini backend'e bağla (U5 — Chat) | `G10`, `G05/chat`, `G08` | 565 |
+| 22 | G16 | Günlük Evet/Hayır uyum sistemini geliştir (H5) | `G03`, `G09`, `G13` | 587 |
+| 23 | G17 | Büyük ve dinamik takvim arayüzünü tamamla | `G07`, `G13` | 612 |
+| 24 | G18 | AI'ın 21 günlük beslenme programı önermesini sağla (U5 — Plan) | `G09`, `G12`, `G05/plan generation` | 634 |
+| 25 | G19 | AI sohbet frontend'ini tamamla | `G04`, `G10`, `G15` | 657 |
+| 26 | G20 | Beslenme programı önizleme, kaydetme ve etkinleştirme ekranını oluştur | `G04`, `G09`, `G18` | 679 |
+| 27 | G21 | Takvimin günlük Evet/Hayır işlemini backend'e bağla | `G04`, `G16`, `G17` | 702 |
+| 28 | G22 | Streak ve kilo ilerlemesi backend'ini geliştir (H6) | `G12`, `G16` | 725 |
+| 29 | G23 | Tek dashboard API'sini oluştur (U6) | `G12`, `G13`, `G16`, `G22` | 748 |
+| 30 | T07 | k6 ile backend performans testlerini ekle (Yeni: Performance Testing) | `G23`, `G06`, `T05` | 771 |
+| 31 | G24 | Dashboard kartlarını gerçek backend verisine bağla | `G04`, `G07`, `G23` | 813 |
+| 32 | T08 | Lighthouse CI ile frontend performansı ve erişilebilirliği ölç (Yeni: Frontend Performance Testing) | `G24`, `T02` | 835 |
+| 33 | G25 | Görsel progress tracker ve kilo grafiğini geliştir | `G17`, `G21`, `G22`, `G24` | 878 |
+| 34 | G26 | Kan tahlili PDF açıklama backend'ini geliştir (U5 — PDF) | `G10`, `G15`, `G05/PDF` | 901 |
+| 35 | G27 | Chat ekranına PDF yükleme özelliğini ekle | `G19`, `G26` | 925 |
+| 36 | G28 | AI güvenlik ve içerik kontrollerini tamamla | `G15`, `G18`, `G26` | 946 |
+| 37 | G29 | Backend modüllerini tek Express uygulamasında birleştir | `G08`, `G09`, `G10`, `G12`, `G13`, `G15`, `G16`, `G18`, `G22`, `G23`, `G26` | 970 |
+| 38 | T09 | Uygulama güvenliği, bağımlılık, secret ve OWASP kontrollerini ekle (Yeni: Security Testing) | `G28`, `G29`, `T04`, `T05` | 994 |
+| 39 | G30 | Frontend ekranlarını tek uygulamada birleştir | `G11`, `G14`, `G19`, `G20`, `G21`, `G24`, `G25`, `G27` | 1026 |
+| 40 | G31 | Backend sınır durumlarını ve veri güvenliğini test et | `G28`, `G29` | 1048 |
+| 41 | G32 | Frontend uçtan uca kullanıcı testlerini yap | `G29`, `G30` | 1071 |
+| 42 | G33 | Mobil tasarımı, erişilebilirliği ve son arayüz düzenlemelerini tamamla | `G30` | 1096 |
+| 43 | T10 | Production öncesi zorunlu test ve kalite kapısını tamamla (Yeni: Release Quality Gate) | `T03`, `T04`, `T05`, `T06`, `T07`, `T08`, `T09`, `G31`, `G32`, `G33` | 1120 |
+| 44 | G34 | Railway üretim dağıtımını tamamla (U7) | `G06`, `G29`, `G30`, `G31`, `G32`, `T10` | 1144 |
+| 45 | G35 | Railway üzerinde gerçek uçtan uca testleri tamamla | `G33`, `G34` | 1170 |
+| 46 | G36 | Son teslim ve yayın kontrolünü tamamla | `G31`, `G32`, `G33`, `G35` | 1195 |
+
+## Parallel pull points
+
+- Once G01 is Done, T01, G02, G06 and G07 can start independently. G06 also needs access to the Railway preview environment.
+- Once G02 is Done, G03, G04 and G05 can start independently while the CI track continues. Once T01 is Done, T02 is eligible. T02 then unlocks T03 and T04 independently and unlocks T05 if G01 is Done.
+- Once G03 is Done, G08 and G10 are eligible. G09 can join them once G05's plan JSON decision is verified.
+- These are examples of tasks that can overlap. At each status change, check prerequisites per card, then check shared file ownership. Coordinate edits to `src/App.jsx`, `backend/src/app.js`, migrations, package manifests/lockfiles and shared workflows before concurrent work.
+
+## Dependency and status updates
+
+- A slash marks a deliverable inside G05. Record verification of that deliverable on the board or linked issue. It can unlock its dependent task while the rest of G05 is open. G18 may reuse the G15 adapter if available. Coordinate who owns the adapter.
+- T10 gates G34, as required by the release section of the source. T03 can start after T02. As the later SonarQube, integration and E2E checks become available, record their required-check enforcement before T10 is approved.
+- The source task headings and dependency clauses govern the G/T implementation tasks. The older H/U names can vary across documents. Use the G/T IDs and the explicit Scrum cross-references for tracking.
+- Pull one card per worker. Move it from its current section to the new section and keep its order, ID and prerequisites. Record evidence in the destination section. Use In Progress for claimed implementation, In Review once remaining work is review/merge, and Done for accepted work with test evidence and a merged PR or equivalent accepted deliverable. Record an external blocker with its next action rather than leaving a card eligible for pull.
+- After any completion, recheck the affected dependents and move newly eligible cards to Ready. Update the summary row. When the live GitHub Project is accessible and in use, reconcile with its owner/status, issue links and PR evidence before claiming work. Keep multiple G/T references on an existing H-xx issue if it already covers them. Confirm completion against each G/T task's own acceptance criteria.
