@@ -19,7 +19,7 @@ This report defines the required behavior, data, interfaces, quality attributes 
 | [Backend scope](../backend/SCOPE.md) and [backend decisions](../backend/DECISIONS.md) | Confirmed scope and behavior, suggested implementation defaults and open module decisions |
 | [Revision 2 data model](../backend/DATA_MODEL.md) | Nine-table PostgreSQL schema, ownership, constraints and lifecycle rules, baselined 16 November 2026 |
 | [Shared API contract](../backend/API_CONTRACT.md) and [AI service contract](../backend/AI_CONTRACT.md) | Express API conventions, supported AI flows and pending endpoint-level agreements |
-| [Test specifications](test_specifications.md) and [functional fixtures](../../tests/functional.test.js) | Revision 2 acceptance scenarios and implementation-backed fixtures |
+| [Test specifications](test_specifications.md) and [functional fixtures](../../tests/acceptance/functional.scenarios.js) | Revision 2 acceptance scenarios and implementation-backed fixtures |
 | [WBS](healthora-wbs.puml), [Gantt](healthora-gantt.puml) and [PERT](healthora-pert.puml) | Work packages and ownership, scheduled dates, dependencies and three-point estimates |
 
 The confirmed backend decisions govern application data and interface behavior. WP-02 owns alignment of the Domain Model and E-R Diagram with the Revision 2 schema. The charter and README provide team background and repository information. [Project charter](../CHARTER.md) · [README](../../README.md)
@@ -272,7 +272,7 @@ The 300 ms target applies to non-AI requests. Section 12 tracks the upstream AI 
 
 ## 11. Traceability and verification
 
-FT-01–FT-09 map by numeric suffix to US-01–US-09 and UC-01–UC-09. The following checks extend the BDD flows with data, error and integration cases tied to the confirmed backend contracts. Release evidence requires running these scenarios against the implemented modules. [User stories](user_stories.md) · [Test specifications](test_specifications.md) · [Functional fixtures](../../tests/functional.test.js)
+FT-01–FT-09 map by numeric suffix to US-01–US-09 and UC-01–UC-09. The following checks extend the BDD flows with data, error and integration cases tied to the confirmed backend contracts. Release evidence requires running these scenarios against the implemented modules. [User stories](user_stories.md) · [Test specifications](test_specifications.md) · [Functional fixtures](../../tests/acceptance/functional.scenarios.js)
 
 | Test / story / use case or scope | Requirement IDs | Revision 2 verification | Implementation tasks / owners |
 |---|---|---|---|
@@ -413,5 +413,5 @@ The final release shall satisfy the following conditions:
 | User stories and use-case diagrams | The report follows the nine story and use-case pairs. UC-08 and UC-09 share the assistant interface, with distinct persistence rules for PDF interpretation and normal chat. |
 | Backend specifications | The nine-table data model and confirmed decisions govern persistence, date handling and plan lifecycle. The shared API and AI contracts govern interface conventions and identify pending module details. |
 | WBS, Gantt and PERT | Task E covers the 21-day cyclic diet and calendar. Task V is the blood-test PDF insight flow. The report carries forward owners, task dependencies, dates, durations and PERT estimates. |
-| Test specifications, executable fixtures and requirements validator | Run the requirements validator for cross-document consistency. Collect release evidence by running the acceptance scenarios and executable fixtures against the implemented modules and their test harness. [Test specifications](test_specifications.md) · [Functional fixtures](../../tests/functional.test.js) · [Requirements validator](../../tests/validate_requirements.py) |
+| Test specifications, acceptance scenarios and requirements validator | Run the requirements validator for cross-document consistency. Collect release evidence by running the acceptance scenarios against the implemented modules and their test harness. [Test specifications](test_specifications.md) · [Functional fixtures](../../tests/acceptance/functional.scenarios.js) · [Requirements validator](../../tests/validate_requirements.py) |
 | Requirement Analysis Report, Domain Model and E-R Diagram | Align these companion artifacts with the Revision 2 schema and story set under WP-01 and WP-02. The analysis report and design artifacts are absent from this checkout. |
