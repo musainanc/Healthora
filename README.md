@@ -12,6 +12,14 @@ Healthora is a health and wellness web application being developed by **Group 5 
 
 Restart the development server after changing `.env.local`. Login and registration require Firebase Authentication with the Email/Password provider enabled. Without configuration, the app displays setup instructions.
 
+## Call the backend from the frontend
+
+Set `VITE_API_BASE_URL` in `.env.local` to the backend origin or its full `/api/v1` URL. Development defaults to `http://127.0.0.1:3000/api/v1`. Use an HTTPS URL for a remote backend. The value is part of the frontend configuration and should contain only the backend address.
+
+Import `apiClient` from `src/services/apiClient.js` and call `apiClient.request("/users/me")` from a feature that uses a protected endpoint. The client obtains the signed-in user's Firebase token and makes one refresh attempt on HTTP 401. For a public endpoint such as `"/health"`, pass `{ requiresAuth: false }`. Handle failures using the client error's `status`, `code` and `retryable` fields. Use the code to select translated messages when needed. [API conventions](docs/backend/API_CONTRACT.md)
+
+Feature components can use `useApiRequest()` from `src/hooks/useApiRequest.js` for `idle`, `loading`, `success` and `error` states. Call `execute(path, options)` to start a request. The hook offers explicit retry for transient read failures within the same session. Feature code handles write retries according to each endpoint's idempotency rules.
+
 ## English and Turkish interface
 
 Use the **Türkçe / English** selector on the login, registration, setup or Dashboard screen. The app first uses a saved `healthora.language` preference, then the first supported browser language, and otherwise Turkish. Only this language preference is persisted by the localization layer; blocked browser storage does not prevent using the app. Switching language keeps the current session and form values.
