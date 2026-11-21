@@ -46,7 +46,7 @@ test("dashboard URLs show the matching view and expose one current menu item", a
   }
 });
 
-test("measurement fields show placeholders for demo defaults and retain supplied values", async () => {
+test("measurement fields start empty and retain supplied values", async () => {
   const vite = await createServer({
     server: { middlewareMode: true, ws: false, watch: null },
     appType: "custom",
@@ -56,12 +56,9 @@ test("measurement fields show placeholders for demo defaults and retain supplied
     const { default: Dashboard } = await vite.ssrLoadModule("/src/components/Dashboard.jsx");
     const { default: i18n } = await vite.ssrLoadModule("/src/services/i18n.js");
     await i18n.changeLanguage("tr");
-    const { mockDashboardData } = await vite.ssrLoadModule("/src/services/dashboardData.js");
     const suppliedData = {
-      ...mockDashboardData,
-      isMock: false,
-      profile: { ...mockDashboardData.profile, weightKg: 80, heightCm: 181 },
-      goal: { ...mockDashboardData.goal, type: "lose", targetWeightKg: 75 },
+      profile: { weightKg: 80, heightCm: 181 },
+      goal: { type: "lose", targetWeightKg: 75, strategy: "gradual" },
     };
     for (const [data, current, target, height, selected] of [
       [undefined, "", "", "", null],

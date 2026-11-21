@@ -4,24 +4,10 @@ export const goalOptions = [
   { value: "gain", labelKey: "goals.gain.label", descriptionKey: "goals.gain.description", icon: "trend-up" },
 ];
 
-// Demo configuration, not a personalized nutrition recommendation.
 export const strategyOptions = [
-  { value: "gradual", labelKey: "goals.gradual", adjustmentKcal: 200 },
-  { value: "steady", labelKey: "goals.steady", adjustmentKcal: 300 },
+  { value: "gradual", labelKey: "goals.gradual" },
+  { value: "steady", labelKey: "goals.steady" },
 ];
-
-export function getTargetCaloriesKcal(maintenanceCaloriesKcal, goalType, strategy) {
-  const selectedStrategy = strategyOptions.find((option) => option.value === strategy);
-  const selectedGoal = goalOptions.find((option) => option.value === goalType);
-
-  if (!Number.isFinite(maintenanceCaloriesKcal) || maintenanceCaloriesKcal <= 0 || !selectedStrategy || !selectedGoal) {
-    return null;
-  }
-
-  const direction = goalType === "lose" ? -1 : goalType === "gain" ? 1 : 0;
-  const targetCaloriesKcal = maintenanceCaloriesKcal + direction * selectedStrategy.adjustmentKcal;
-  return targetCaloriesKcal > 0 ? targetCaloriesKcal : null;
-}
 
 export const heightRangeCm = { min: 50, max: 250 };
 export const weightRangeKg = { min: 20, max: 500 };

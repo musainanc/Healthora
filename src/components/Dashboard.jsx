@@ -8,8 +8,7 @@ import WeightGoal from "./WeightGoal";
 import DashboardCalendar from "./DashboardCalendar";
 import { getCalendarToday, watchCalendarDay } from "./calendarDates";
 import DashboardIcon from "./DashboardIcon";
-import { mockDashboardData } from "../services/dashboardData";
-import { getTargetCaloriesKcal, withUpdatedMeasurements } from "../services/dashboardGoals";
+import { withUpdatedMeasurements } from "../services/dashboardGoals";
 import "./auth/auth.css";
 import "./dashboard.css";
 
@@ -97,28 +96,31 @@ function DashboardHeader({ userName, onLogout, isLoggingOut, activeView }) {
   );
 }
 
-export default function Dashboard({ user, onLogout, data = mockDashboardData }) {
+export default function Dashboard(props) {
+  return <DashboardSession key={props.user?.uid} {...props} />;
+}
+
+// The caller supplies view data and request status once the dashboard API is connected.
+function DashboardSession({ user, onLogout, data, status = "ready" }) {
   const { t, i18n } = useTranslation();
   const [hash, setHash] = useState(() => globalThis.window?.location.hash ?? "");
   const mainRef = useRef(null);
   const activeView = dashboardLinks.find(({ id }) => hash === `#${id}`)?.id ?? "dashboard-main";
-  const [appliedWeightGoal, setWeightGoal] = useState(null);
+  const [appliedWeightKg, setWeightKg] = useState(null);
   const [appliedHeightCm, setHeightCm] = useState(null);
-  const savedHeightCm = appliedHeightCm ?? (data.isMock ? null : data.profile.heightCm);
-  const savedGoal = appliedWeightGoal?.goal ?? (data.isMock ? null : data.goal);
-  const calorieGoal = savedGoal ?? data.goal;
-  const profile = withUpdatedMeasurements(
-    data.profile,
-    appliedWeightGoal?.weightKg ?? data.profile.weightKg,
-    savedHeightCm ?? data.profile.heightCm,
-  );
+  const suppliedProfile = data?.profile ?? {};
+  const savedHeightCm = appliedHeightCm ?? suppliedProfile.heightCm;
+  const weightKg = appliedWeightKg ?? suppliedProfile.weightKg;
+  const profile = {
+    ...withUpdatedMeasurements(suppliedProfile, weightKg, savedHeightCm),
+    weightKg,
+    heightCm: savedHeightCm,
+  };
+  const ready = status === "ready";
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const [today, setToday] = useState(getCalendarToday);
   const userName = user?.displayName?.trim() || t("common.member");
-  const targetCaloriesKcal = calorieGoal
-    ? getTargetCaloriesKcal(profile.maintenanceCaloriesKcal, calorieGoal.type, calorieGoal.strategy)
-    : profile.maintenanceCaloriesKcal;
   const dateLabel = new Intl.DateTimeFormat(getLocale(i18n.resolvedLanguage), {
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
   }).format(today);
@@ -169,6 +171,8 @@ export default function Dashboard({ user, onLogout, data = mockDashboardData }) 
       <DashboardHeader userName={userName} onLogout={handleLogout} isLoggingOut={isLoggingOut} activeView={activeView} />
       <main id="dashboard-main" className="dashboard-main" tabIndex={-1} ref={mainRef}>
         {logoutError && <div className="status-alert error" role="alert">{t(logoutError)}</div>}
+        {status === "loading" && <p className="dashboard-card dashboard-data-status" role="status">{t("dashboard.loading")}</p>}
+        {status === "error" && <p className="status-alert error" role="alert">{t("dashboard.loadError")}</p>}
         <div data-dashboard-view="dashboard-main" hidden={activeView !== "dashboard-main"}>
           <section className="dashboard-card dashboard-welcome" aria-labelledby="dashboard-welcome-title">
             <div className="dashboard-welcome-content">
@@ -194,29 +198,30 @@ export default function Dashboard({ user, onLogout, data = mockDashboardData }) 
               <span className="welcome-art-caption">{t("dashboard.artCaption")}</span>
             </div>
           </section>
-          {data.isMock && (
-            <div className="dashboard-demo-notice" role="note">
-              <DashboardIcon name="info" />
-              <p>
-                <strong>{t("dashboard.mockTitle")}</strong>{" "}{t("dashboard.mockDescription")}
-              </p>
-              <span className="dashboard-demo-badge">{t("common.demo")}</span>
-            </div>
+          {ready && (
+            <>
+              {(!data?.profile || data.profileComplete === false) && (
+                <p className="dashboard-card dashboard-data-status">{t("dashboard.profileIncomplete")}</p>
+              )}
+              <DailySummary weightKg={profile.weightKg} activePlan={data?.activePlan} streakDays={data?.streakDays} />
+              <HealthMetrics profile={profile} targetCaloriesKcal={data?.targetCaloriesKcal} />
+            </>
           )}
-          <DailySummary dailySummary={data.dailySummary} targetCaloriesKcal={targetCaloriesKcal} />
-          <HealthMetrics profile={profile} targetCaloriesKcal={targetCaloriesKcal} />
         </div>
         <div data-dashboard-view="calendar" hidden={activeView !== "calendar"}>
-          <DashboardCalendar today={today} onRefreshToday={() => setToday(getCalendarToday())} />
+          {ready && <DashboardCalendar
+            today={today}
+            onRefreshToday={() => setToday(getCalendarToday())}
+            summaries={data?.calendarSummaries}
+          />}
         </div>
-        <div data-dashboard-view="weight-goal" hidden={activeView !== "weight-goal"}>
+        <div data-dashboard-view="weight-goal" hidden={!ready || activeView !== "weight-goal"}>
           <WeightGoal
-            profile={profile}
-            goal={savedGoal}
-            isMock={data.isMock}
-            hasSavedWeights={!data.isMock || appliedWeightGoal !== null}
-            onApplyGoal={setWeightGoal}
-            savedHeightCm={savedHeightCm}
+            profile={ready ? suppliedProfile : {}}
+            goal={ready ? data?.goal : null}
+            savedTargetCaloriesKcal={ready ? data?.targetCaloriesKcal : null}
+            onApplyWeight={setWeightKg}
+            savedHeightCm={ready ? savedHeightCm : null}
             onApplyHeight={setHeightCm}
           />
         </div>
