@@ -72,6 +72,8 @@ export function loadConfig({ server = true } = {}) {
   const errors = [];
   const database = databaseSettings(env, errors);
   const port = server ? parsePort(env.PORT, 'PORT', errors) : undefined;
+  const firebaseProjectId = server ? env.FIREBASE_PROJECT_ID?.trim() : undefined;
+  if (server && !firebaseProjectId) errors.push('Set FIREBASE_PROJECT_ID to the Firebase Authentication project ID.');
   const allowedOrigins = server
     ? (env.CORS_ALLOWED_ORIGINS ?? '').split(',').map((value) => value.trim()).filter(Boolean)
     : [];
@@ -96,5 +98,5 @@ export function loadConfig({ server = true } = {}) {
   }
   if (errors.length) throw new ConfigurationError(errors.join(' '));
 
-  return { port, host: env.HOST || '127.0.0.1', allowedOrigins, database };
+  return { port, host: env.HOST || '127.0.0.1', allowedOrigins, database, firebaseProjectId };
 }

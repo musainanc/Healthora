@@ -1,6 +1,6 @@
 # Healthora Backend
 
-This Node.js and Express application is the Healthora API for CMPE 331. U1 provides server startup, a PostgreSQL connection pool, migration management, and two operational endpoints. Install Node.js 22 or newer before running the commands below.
+This Node.js and Express application is the Healthora API for CMPE 331. It includes PostgreSQL connection and migration management, public operational probes, and Firebase-authenticated account endpoints. Install Node.js 22 or newer before running the commands below.
 
 ## Install and configure
 
@@ -14,6 +14,8 @@ notepad .env
 ```
 
 Set `PORT` and either `DATABASE_URL` or `PGHOST`, `PGDATABASE`, `PGUSER`, and `PGPASSWORD`. `PGPORT` defaults to `5432`. `HOST` defaults to `127.0.0.1`. Set `HOST=0.0.0.0` when a hosting environment must reach the process on a container interface. `CORS_ALLOWED_ORIGINS` is a comma-separated list of exact HTTP(S) origins. An empty list grants no browser origins cross-origin access. Process environment variables take precedence over the local `.env` file. Set `HEALTHORA_ENV_FILE` to load another file for a specific command.
+
+Set the backend `FIREBASE_PROJECT_ID` to the Firebase **Project ID** shown under **Project settings → General** in the project used by the frontend. The Admin SDK verifies Firebase ID tokens for this project using Google's public signing certificates. Leave `FIREBASE_AUTH_EMULATOR_HOST` unset for the deployed backend. The migration CLI requires only database configuration. [Firebase ID token verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens)
 
 Use the PostgreSQL connection URI from Supabase Connect. Direct connections or the session pooler are suitable for this persistent server and the migration runner. Use `PGSSL_MODE=verify-full` for Supabase, which is also the default if omitted. If the server CA is outside Node's trust store, download the trusted CA from the provider and set `PGSSL_CA_FILE` to its PEM path. The backend enforces its TLS settings even when the URI includes `sslmode=require`. Set `PGSSL_MODE=disable` only for local PostgreSQL without TLS. Keep database credentials in backend runtime configuration. [Supabase connections](https://supabase.com/docs/guides/database/connecting-to-postgres) ? [node-postgres TLS](https://node-postgres.com/features/ssl)
 
@@ -62,8 +64,37 @@ npm test -- --test-name-pattern "startup fails"
 
 It starts the backend with an empty environment and verifies a nonzero exit and messages naming `PORT` and the database settings. Request logs record status and duration. Error responses use the shared API envelope with public messages. [Shared API contract](../docs/backend/API_CONTRACT.md)
 
-## Supabase access and H2 handoff
+## Firebase account endpoints and Supabase access
 
 The browser should use Express as the application API. Disable the Supabase Data API if no approved consumer needs it. If another approved consumer requires it, restrict the exposed schemas and effective grants. Keep the H1 RLS policies enabled and keep `healthora_internal` outside exposed schemas. Verify browser roles cannot reach application data through a separate Data API path unless that access is explicitly intended. Keep the migration credentials separate from runtime credentials where possible and grant the runtime role only the database permissions required by its operations. [Supabase Data API security](https://supabase.com/docs/guides/api/securing-your-api)
 
-A Firebase token sent to Express does not automatically set a role or JWT claims on a direct `pg` connection. The PostgreSQL role's grants and RLS behavior still apply, and a role with `BYPASSRLS` can bypass row policies. H2 must verify Firebase ID tokens on the server, resolve the verified UID through `app_users.firebase_uid`, and apply the resolved application user ID to ownership checks and parameterized repository queries. U1 exposes only the public health and readiness probes.
+A Firebase token sent to Express does not automatically set a role or JWT claims on a direct `pg` connection. The PostgreSQL role's grants and RLS behavior still apply, and a role with `BYPASSRLS` can bypass row policies. H2 verifies the ID token, bootstraps or finds the account through `app_users.firebase_uid`, and exposes the resolved `app_users.id` to protected handlers. Send `Authorization: Bearer <FIREBASE_ID_TOKEN>` to `POST /api/v1/auth/bootstrap` and use `GET /api/v1/users/me` to read the caller's account after bootstrap. The health and readiness probes are public. [H2 API contract](../docs/backend/API_CONTRACT.md#h2--firebase-identity-and-application-account)
+
+## Test H2 with isolated PostgreSQL
+
+The default backend suite exercises Firebase verification failures and trusted UID handling with an injected verifier. The integration command exercises concurrent bootstrap and per-user lookup against the real migration. Use a disposable local PostgreSQL database and connect as its setup role, which must be able to assume `service_role` and `authenticated`.
+
+On a fresh local test cluster, create the Supabase-compatible roles and the JWT function in the test database before running the migration.
+
+```sql
+CREATE ROLE anon;
+CREATE ROLE authenticated;
+CREATE ROLE service_role BYPASSRLS;
+CREATE SCHEMA auth;
+GRANT USAGE ON SCHEMA auth TO authenticated;
+CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
+  SELECT NULLIF(current_setting('request.jwt.claims', true), '')::jsonb
+$$;
+```
+
+From the repository root, set the test connection details and run the migration and tests.
+
+```powershell
+$env:TEST_DATABASE_URL = 'postgresql://postgres:local-test-password@127.0.0.1:5432/healthora_auth_test'
+$env:DATABASE_URL = $env:TEST_DATABASE_URL
+$env:PGSSL_MODE = 'disable'
+npm --prefix backend run migrate
+npm --prefix backend run test:integration
+```
+
+The integration test uses synthetic token claims, checks that PostgreSQL RLS exposes only the matching UID, and removes its two synthetic accounts on exit.

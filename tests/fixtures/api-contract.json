@@ -29,6 +29,16 @@
         }
       }
     },
+    "unauthorized": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "UNAUTHORIZED",
+          "message": "A valid Firebase ID token is required.",
+          "details": null
+        }
+      }
+    },
     "invalidJson": {
       "status": 400,
       "body": {
@@ -39,6 +49,11 @@
         }
       }
     }
+  },
+  "authAccount": {
+    "id": "9007199254740993",
+    "firebaseUid": "synthetic-firebase-uid",
+    "displayName": "Synthetic User"
   },
   "weightMeasurement": {
     "postgres": {

@@ -1,12 +1,14 @@
 import { once } from 'node:events';
 import { createApp } from './app.js';
 import { ConfigurationError, loadConfig } from './config/env.js';
+import { createFirebaseIdTokenVerifier } from './config/firebase.js';
 import { createPool } from './db/pool.js';
 
 async function start() {
   const config = loadConfig();
+  const verifyIdToken = createFirebaseIdTokenVerifier(config.firebaseProjectId);
   const pool = createPool(config.database);
-  const server = createApp({ allowedOrigins: config.allowedOrigins, pool })
+  const server = createApp({ allowedOrigins: config.allowedOrigins, pool, verifyIdToken })
     .listen(config.port, config.host);
 
   try {

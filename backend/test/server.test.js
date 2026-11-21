@@ -12,7 +12,7 @@ async function assertJsonResponse(response, expected) {
   assert.deepEqual(await response.json(), expected.body);
 }
 
-test('startup fails before listening when PORT and database settings are missing', () => {
+test('startup fails before listening when PORT, database or Firebase settings are missing', () => {
   const result = spawnSync(process.execPath, ['src/server.js'], {
     cwd: backend,
     env: { SystemRoot: process.env.SystemRoot, HEALTHORA_ENV_FILE: 'missing-test.env' },
@@ -22,6 +22,7 @@ test('startup fails before listening when PORT and database settings are missing
   assert.equal(result.status, 1);
   assert.match(result.stderr, /PORT/);
   assert.match(result.stderr, /DATABASE_URL/);
+  assert.match(result.stderr, /FIREBASE_PROJECT_ID/);
 });
 
 test('operational endpoints and errors follow the v1 JSON contract', async (t) => {
