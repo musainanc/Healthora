@@ -31,6 +31,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
+| 4 | G02 | Ortak API ve entegrasyon kurallarını netleştir | `G01` | 139 | @Sathiyat96 · [#26](https://github.com/musainanc/Healthora/issues/26) | `task/issue-26-g02` · Implement the shared API contract and contract fixtures. |
 
 ## Blocked by external access
 
