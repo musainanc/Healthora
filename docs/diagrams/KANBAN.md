@@ -4,11 +4,11 @@
 
 Use the [live GitHub workflow](GITHUB_TASK_WORKFLOW.md) when reporting or claiming work. This file supplies dependency and ordering information. Issues and PRs carry current execution status.
 
-Initial snapshot from local revision `8e62612`. The GitHub connector could not read current issues. Reconcile active branches, issues and PRs when available. Status reflects the evidence recorded here. Ready means technically eligible to pull. Use the Scrum backlog for sprint, priority and ownership. G/T order below breaks ties among eligible tasks in the same requested scope and priority.
+Reconciled with GitHub issues, pull requests targeting `main`, and remote branches on 2026-11-21. GitHub Projects status requires separate access. Use the Scrum backlog for sprint and priority, then the G/T source order for ties.
 
 | Ready | In Progress | In Review | Done | Blocked |
 | --- | --- | --- | --- | --- |
-| — | — | G01 ([PR #69](https://github.com/musainanc/Healthora/pull/69)) | H1, U1 (foundations) | See the dependency queue |
+| T01, G02, G07 | — | — | H1, U1, G01 | G06 (Railway access), remaining dependency queue |
 
 ## Done
 
@@ -16,14 +16,15 @@ Initial snapshot from local revision `8e62612`. The GitHub connector could not r
 | --- | --- |
 | H1 | The [agent contribution guide](../../.AGENTS/AGENTS.md) records schema deployment. The migration is present under `database/migrations/`. |
 | U1 | The same guide records Express/DB startup and health/readiness verification. The server, migration runner and smoke tests are present under `backend/`. |
-
-G01 is the broader baseline verification task. The foundation evidence covers existing pieces of it. Root Firebase UI and dashboard mock data exist, and the repository revision contains backend smoke tests. The full G01 acceptance evidence and a CI workflow were not found in this revision.
+| G01 | [Issue #23](https://github.com/musainanc/Healthora/issues/23) closed as completed after [PR #69](https://github.com/musainanc/Healthora/pull/69) merged into `main` on 2026-11-21. The [baseline report](../backend/G01_BASELINE.md) records the checks, limitations, and team-confirmed hosted catalog result. |
 
 ## Ready
 
-| Order | Task | Title | Prerequisites | Source line |
-| --- | --- | --- | --- | --- |
-| — | — | — | — | — |
+| Order | Task | Title | Prerequisites | Source line | Issue |
+| --- | --- | --- | --- | --- | --- |
+| 2 | T01 | Mevcut testleri çalıştır, eski test kapsamını ayıkla ve test planını oluştur (Yeni: Automated Testing) | `G01` | 44 | [#24](https://github.com/musainanc/Healthora/issues/24) |
+| 4 | G02 | Ortak API ve entegrasyon kurallarını netleştir | `G01` | 139 | [#26](https://github.com/musainanc/Healthora/issues/26) |
+| 12 | G07 | Dashboard'un örnek verilere bağımlılığını kaldır | `G01` | 352 | [#34](https://github.com/musainanc/Healthora/issues/34) |
 
 ## In Progress and In Review
 
@@ -31,23 +32,25 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | G01 | Mevcut proje altyapısını doğrula | — | 23 | musainanc, [#23](https://github.com/musainanc/Healthora/issues/23), [PR #69](https://github.com/musainanc/Healthora/pull/69), `task/issue-23-g01` | In Review. [Baseline report](../backend/G01_BASELINE.md) records passing local checks and the team-confirmed hosted catalog result. |
+| — | — | — | — | — | — | — |
+
+## Blocked by external access
+
+| Order | Task | Title | Prerequisites | Source line | Issue and next step |
+| --- | --- | --- | --- | --- | --- |
+| 11 | G06 | İlk Railway önizleme ortamını hazırla | `G01` | 330 | [#33](https://github.com/musainanc/Healthora/issues/33) is open and unassigned. Confirm access to the Railway preview environment before starting. |
 
 ## Blocked by dependencies
 
 | Order | Task | Title | Prerequisites | Source line |
 | --- | --- | --- | --- | --- |
-| 2 | T01 | Mevcut testleri çalıştır, eski test kapsamını ayıkla ve test planını oluştur (Yeni: Automated Testing) | `G01` | 44 |
 | 3 | T02 | Her push ve pull request'te otomatik çalışan GitHub Actions CI kur (Yeni: CI) | `T01` | 77 |
-| 4 | G02 | Ortak API ve entegrasyon kurallarını netleştir | `G01` | 139 |
 | 5 | T03 | Pull request kalite kapısını zorunlu kıl ve branch koruması kur (Yeni: CI Enforcement) | `T02` | 160 |
 | 6 | T04 | SonarQube Cloud ile statik kod analizi, güvenlik ve Quality Gate kur (Yeni: Security/Code Quality) | `T02` | 182 |
 | 7 | T05 | Gerçek SQL ile izole backend entegrasyon testleri oluştur (Yeni: Database Integration Testing) | `G01`, `T02` | 238 |
 | 8 | G03 | Firebase kullanıcı doğrulamasını backend'e ekle (H2) | `G02` | 263 |
 | 9 | G04 | Frontend için ortak API istemcisini oluştur | `G02` | 285 |
 | 10 | G05 | Hesaplama ve AI servisi sözleşmelerindeki açık kararları tamamla | `G02` | 306 |
-| 11 | G06 | İlk Railway önizleme ortamını hazırla | `G01` | 330 |
-| 12 | G07 | Dashboard'un örnek verilere bağımlılığını kaldır | `G01` | 352 |
 | 13 | G08 | Profil ve kilo geçmişi API'larını geliştir (H3) | `G03` | 374 |
 | 14 | G09 | 21 günlük planı kaydetme ve etkinleştirme sistemini geliştir (U2) | `G03`, `G05/plan JSON` | 397 |
 | 15 | G10 | AI sohbet ve mesaj geçmişi backend'ini geliştir (U4) | `G03` | 421 |
