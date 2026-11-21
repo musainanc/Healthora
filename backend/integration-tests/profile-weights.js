@@ -62,7 +62,9 @@ test('H3 persists profiles and weight history with deterministic ordering and ow
   const other = await addWeight(bob, 65);
   assert.ok(Number.isFinite(Date.parse(other.measuredAt)));
   assert.equal(morning.measuredAt, '2025-12-31T05:00:00.000Z');
-  assert.deepEqual(await request(alice, '/profile'), { profile: null, currentWeightKg: 71.25 });
+  assert.deepEqual(await request(alice, '/profile'), {
+    profile: null, onboardingComplete: false, currentWeightKg: 71.25,
+  });
 
   const saved = await request(alice, `/profile?userId=${bobId}`, { method: 'PUT', body: profileInput });
   assert.deepEqual(saved, {
@@ -70,15 +72,17 @@ test('H3 persists profiles and weight history with deterministic ordering and ow
       userId: aliceId, ...profileInput, goalStartedAt: saved.profile.goalStartedAt,
       goalStartWeightKg: 71.25, updatedAt: saved.profile.updatedAt,
     },
-    currentWeightKg: 71.25,
+    onboardingComplete: true, currentWeightKg: 71.25,
   });
   assert.ok(Number.isFinite(Date.parse(saved.profile.goalStartedAt)));
   assert.deepEqual(await request(alice, '/profile'), saved);
-  assert.deepEqual(await request(bob, `/profile?userId=${aliceId}`), { profile: null, currentWeightKg: 65 });
-  assert.deepEqual(await request(alice, `/weights?userId=${bobId}`), {
-    weights: [evening, morning, historical], currentWeightKg: 71.25,
+  assert.deepEqual(await request(bob, `/profile?userId=${aliceId}`), {
+    profile: null, onboardingComplete: false, currentWeightKg: 65,
   });
-  assert.deepEqual(await request(bob, '/weights'), { weights: [other], currentWeightKg: 65 });
+  assert.deepEqual(await request(alice, `/weights?userId=${bobId}`), {
+    measurements: [historical, morning, evening], currentWeightKg: 71.25,
+  });
+  assert.deepEqual(await request(bob, '/weights'), { measurements: [other], currentWeightKg: 65 });
 
   const { weight: corrected } = await request(alice, `/weights/${historical.id}`, {
     method: 'PATCH', body: { measuredAt: '2026-01-02T10:00:00Z' },
@@ -107,7 +111,7 @@ test('H3 persists profiles and weight history with deterministic ordering and ow
       assert.deepEqual(await request(alice, path, { method, body, expectedStatus: 404 }), apiContract.responses.notFound.body);
     }
   }
-  assert.deepEqual(await request(bob, '/weights'), { weights: [other], currentWeightKg: 65 });
+  assert.deepEqual(await request(bob, '/weights'), { measurements: [other], currentWeightKg: 65 });
   const cleared = await request(alice, '/profile', { method: 'PUT', body: {} });
   assert.equal(cleared.profile.birthDate, null);
   assert.equal(cleared.profile.goalStartedAt, null);
@@ -122,8 +126,8 @@ test('H3 persists profiles and weight history with deterministic ordering and ow
     [aliceId],
   );
   const tied = await request(alice, '/weights');
-  assert.deepEqual(tied.weights.slice(0, 3).map(({ id }) => id), [
-    '9007199254740993', '9007199254740992', '9007199254740994',
+  assert.deepEqual(tied.measurements.slice(-3).map(({ id }) => id), [
+    '9007199254740994', '9007199254740992', '9007199254740993',
   ]);
   assert.equal(tied.currentWeightKg, 69);
   assert.equal((await request(alice, '/profile')).currentWeightKg, 69);

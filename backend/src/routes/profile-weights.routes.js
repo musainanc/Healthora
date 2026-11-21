@@ -6,6 +6,14 @@ import {
 } from '../repositories/profile-weights.repository.js';
 import { readProfile, readWeight, readWeightId } from '../validation/profile-weights.js';
 
+function requireJson(req, _res, next) {
+  const mediaType = req.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase();
+  if (mediaType !== 'application/json') {
+    return next(new ApiError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json.'));
+  }
+  next();
+}
+
 function handleWeightWriteError(error, _req, _res, next) {
   if (error.code === '23514' && error.constraint === 'weight_measurements_measured_at_check') {
     return next(new ApiError(422, 'VALIDATION_FAILED', 'The request contains an invalid value.', { field: 'measuredAt' }));
@@ -17,22 +25,23 @@ export function createProfileWeightRoutes(verifyIdToken, parseJson) {
   const routes = Router();
   const authenticate = authenticateFirebase(verifyIdToken);
   const owned = [authenticate, requireAppUser];
+  const write = [...owned, requireJson, parseJson];
 
   routes.get('/profile', owned, async (req, res) => {
     res.json(await findProfile(req.app.locals.pool, req.appUser.id));
   });
-  routes.put('/profile', owned, parseJson, async (req, res) => {
+  routes.put('/profile', write, async (req, res) => {
     res.json(await saveProfile(req.app.locals.pool, req.appUser.id, readProfile(req.body)));
   });
 
   routes.get('/weights', owned, async (req, res) => {
     res.json(await listWeights(req.app.locals.pool, req.appUser.id));
   });
-  routes.post('/weights', owned, parseJson, async (req, res) => {
+  routes.post('/weights', write, async (req, res) => {
     const weight = await addWeight(req.app.locals.pool, req.appUser.id, readWeight(req.body, { partial: false }));
     res.status(201).json({ weight });
   }, handleWeightWriteError);
-  routes.patch('/weights/:id', owned, parseJson, async (req, res, next) => {
+  routes.patch('/weights/:id', write, async (req, res, next) => {
     const id = readWeightId(req.params.id);
     const weight = await editWeight(req.app.locals.pool, req.appUser.id, id, readWeight(req.body, { partial: true }));
     if (!weight) return notFound(req, res, next);

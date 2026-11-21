@@ -27,7 +27,8 @@ const weightColumns = `
   w.updated_at AS "updatedAt"`;
 
 function profileResult({ rows: [{ currentWeightKg, ...profile }] }) {
-  return { profile: profile.userId === null ? null : profile, currentWeightKg };
+  const onboardingComplete = profile.userId !== null;
+  return { profile: onboardingComplete ? profile : null, onboardingComplete, currentWeightKg };
 }
 
 export async function findProfile(pool, userId) {
@@ -88,7 +89,7 @@ export async function listWeights(pool, userId) {
            WHERE w.user_id = $1 ORDER BY ${weightOrder}`,
     values: [userId],
   });
-  return { weights: rows, currentWeightKg: rows[0]?.weightKg ?? null };
+  return { measurements: rows.toReversed(), currentWeightKg: rows[0]?.weightKg ?? null };
 }
 
 export async function addWeight(pool, userId, { weightKg, measuredAt }) {

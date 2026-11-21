@@ -15,12 +15,12 @@ async function startApp(t) {
   await once(server, 'listening');
   t.after(() => new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())));
 
-  function request(path, { method = 'GET', body, authenticated = true } = {}) {
+  function request(path, { method = 'GET', body, contentType, rawBody, authenticated = true } = {}) {
     const headers = {};
     if (authenticated) headers.Authorization = 'Bearer synthetic-token';
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (contentType || body !== undefined) headers['Content-Type'] = contentType ?? 'application/json';
     return fetch(`http://127.0.0.1:${server.address().port}${apiContract.basePath}${path}`, {
-      method, headers, body: JSON.stringify(body),
+      method, headers, body: rawBody === undefined ? JSON.stringify(body) : Buffer.from(rawBody),
     });
   }
   return { request, query };
@@ -38,6 +38,34 @@ test('all profile and weight methods require Firebase before looking up an accou
     assert.deepEqual(await res.json(), apiContract.responses.unauthorized.body);
   }
   assert.equal(query.mock.callCount(), 0);
+});
+
+test('authenticated H3 writes distinguish unsupported media, malformed JSON and invalid JSON shapes', async (t) => {
+  const { request, query } = await startApp(t);
+  const cases = [
+    { contentType: 'text/plain', rawBody: '{}', status: 415, code: 'UNSUPPORTED_MEDIA_TYPE' },
+    { rawBody: '{}', status: 415, code: 'UNSUPPORTED_MEDIA_TYPE' },
+    { contentType: 'application/json; charset=utf-8', rawBody: '{', status: 400, code: 'INVALID_JSON' },
+    { contentType: 'application/json', rawBody: 'null', status: 422, code: 'VALIDATION_FAILED' },
+  ];
+  for (const [method, path] of [['PUT', '/profile'], ['POST', '/weights'], ['PATCH', '/weights/1']]) {
+    for (const { status, code, ...options } of cases) {
+      const res = await request(path, { method, ...options });
+      assert.equal(res.status, status, `${method} ${path} ${options.contentType ?? 'missing Content-Type'}`);
+      assert.equal(res.headers.get('cache-control'), 'no-store');
+      assert.equal((await res.json()).error.code, code);
+    }
+  }
+  const before = query.mock.callCount();
+  const unauthenticated = await request('/profile', {
+    method: 'PUT', contentType: 'text/plain', rawBody: '{}', authenticated: false,
+  });
+  assert.equal(unauthenticated.status, 401);
+  await unauthenticated.json();
+  assert.equal(query.mock.callCount(), before);
+  for (const call of query.mock.calls) {
+    assert.deepEqual(call.arguments[0].values, [apiContract.authAccount.firebaseUid]);
+  }
 });
 
 test('validation rejects invalid weights, dates, identifiers and caller-supplied ownership before writes', async (t) => {

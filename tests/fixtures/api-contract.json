@@ -56,8 +56,8 @@
     "displayName": "Synthetic User"
   },
   "profileWeights": {
-    "emptyProfile": { "profile": null, "currentWeightKg": null },
-    "emptyWeights": { "weights": [], "currentWeightKg": null },
+    "emptyProfile": { "profile": null, "onboardingComplete": false, "currentWeightKg": null },
+    "emptyWeights": { "measurements": [], "currentWeightKg": null },
     "profileInput": {
       "birthDate": "1992-02-29",
       "heightCm": 172.55,
