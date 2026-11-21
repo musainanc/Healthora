@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Blocked |
 | --- | --- | --- | --- | --- |
-| — | T01, G07 | G02 | H1, U1, G01 | G06 (Railway access), remaining dependency queue |
+| G03, G04, G05 | T01, G07 | — | H1, U1, G01, G02 | G06 (Railway access), remaining dependency queue |
 
 ## Done
 
@@ -17,12 +17,15 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | H1 | The [agent contribution guide](../../.AGENTS/AGENTS.md) records schema deployment. The migration is present under `database/migrations/`. |
 | U1 | The same guide records Express/DB startup and health/readiness verification. The server, migration runner and smoke tests are present under `backend/`. |
 | G01 | [Issue #23](https://github.com/musainanc/Healthora/issues/23) closed as completed after [PR #69](https://github.com/musainanc/Healthora/pull/69) merged into `main` on 2026-11-21. The [baseline report](../backend/G01_BASELINE.md) records the checks, limitations, and team-confirmed hosted catalog result. |
+| G02 | [Issue #26](https://github.com/musainanc/Healthora/issues/26) closed as completed after [PR #70](https://github.com/musainanc/Healthora/pull/70) merged into `main`. Independent verification passed 32 frontend and 3 backend tests and the production build. Lint exited 0 with two existing warnings. |
 
 ## Ready
 
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
-| — | — | — | — | — | — |
+| 8 | G03 | Firebase kullanıcı doğrulamasını backend'e ekle (H2) | `G02` | 263 | [#30](https://github.com/musainanc/Healthora/issues/30) |
+| 9 | G04 | Frontend için ortak API istemcisini oluştur | `G02` | 285 | [#31](https://github.com/musainanc/Healthora/issues/31) |
+| 10 | G05 | Hesaplama ve AI servisi sözleşmelerindeki açık kararları tamamla | `G02` | 306 | [#32](https://github.com/musainanc/Healthora/issues/32) |
 
 ## In Progress and In Review
 
@@ -31,7 +34,6 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2 | T01 | Mevcut testleri çalıştır, eski test kapsamını ayıkla ve test planını oluştur (Yeni: Automated Testing) | `G01` | 44 | @EgeTimor · [#24](https://github.com/musainanc/Healthora/issues/24) | In Progress · `task/issue-24-t01` · Verify the existing suites and document the test plan. |
-| 4 | G02 | Ortak API ve entegrasyon kurallarını netleştir | `G01` | 139 | @Sathiyat96 · [#26](https://github.com/musainanc/Healthora/issues/26) | In Review · `task/issue-26-g02` · [PR #70](https://github.com/musainanc/Healthora/pull/70). 32 frontend and 3 backend tests passed. Lint exited 0 with two legacy warnings, and the build passed. Await review. |
 | 12 | G07 | Dashboard'un örnek verilere bağımlılığını kaldır | `G01` | 352 | @tahaufkun · [#34](https://github.com/musainanc/Healthora/issues/34) | In Progress · `task/issue-34-g07` · Remove dashboard and calendar mock data and cover data states. |
 
 ## Blocked by external access
@@ -48,9 +50,6 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | 5 | T03 | Pull request kalite kapısını zorunlu kıl ve branch koruması kur (Yeni: CI Enforcement) | `T02` | 160 |
 | 6 | T04 | SonarQube Cloud ile statik kod analizi, güvenlik ve Quality Gate kur (Yeni: Security/Code Quality) | `T02` | 182 |
 | 7 | T05 | Gerçek SQL ile izole backend entegrasyon testleri oluştur (Yeni: Database Integration Testing) | `G01`, `T02` | 238 |
-| 8 | G03 | Firebase kullanıcı doğrulamasını backend'e ekle (H2) | `G02` | 263 |
-| 9 | G04 | Frontend için ortak API istemcisini oluştur | `G02` | 285 |
-| 10 | G05 | Hesaplama ve AI servisi sözleşmelerindeki açık kararları tamamla | `G02` | 306 |
 | 13 | G08 | Profil ve kilo geçmişi API'larını geliştir (H3) | `G03` | 374 |
 | 14 | G09 | 21 günlük planı kaydetme ve etkinleştirme sistemini geliştir (U2) | `G03`, `G05/plan JSON` | 397 |
 | 15 | G10 | AI sohbet ve mesaj geçmişi backend'ini geliştir (U4) | `G03` | 421 |
