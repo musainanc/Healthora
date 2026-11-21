@@ -84,9 +84,24 @@ Both endpoints require a verified Firebase Bearer ID token and return `Cache-Con
 
 Bootstrap uses the unique `app_users.firebase_uid` and preserves the existing row on retries and concurrent calls. A new account stores the verified token's `name` claim when supplied and nonblank. `displayName` is `null` when absent. Both `userId` and `user.id` are string representations of the same PostgreSQL ID. Other protected modules can reuse `authenticateFirebase` to get `req.auth.firebaseUid` and `requireAppUser` to get the resolved `req.appUser.id`.
 
-### H3
+### H3 — Profile and weight history
 
-Endpoint contract pending module implementation.
+All routes require a Firebase Bearer token and a bootstrapped application account. They return `Cache-Control: no-store`. The server scopes every read and write to the resolved account ID. Query parameters have no effect. Write bodies must be JSON objects containing only the documented fields.
+
+| Method and path | Request | Success |
+| --- | --- | --- |
+| `GET /api/v1/profile` | No body. | `200` with `{ "profile": null, "currentWeightKg": null }` before onboarding or measurements. Each value is populated independently when available. |
+| `PUT /api/v1/profile` | Replace the editable profile fields with the supplied values. Omitted and explicit null fields are cleared. | `200` with the same envelope as GET and the saved profile. |
+| `GET /api/v1/weights` | No body. | `200` with `{ "weights": [], "currentWeightKg": null }` when empty. Otherwise returns all of the caller's measurements, newest first. |
+| `POST /api/v1/weights` | Required `weightKg` and optional `measuredAt`. An omitted timestamp defaults to the database statement time. | `201` with `{ "weight": { ... } }`. |
+| `PATCH /api/v1/weights/:id` | One or both of `weightKg` and `measuredAt`. Omitted fields keep their saved values. | `200` with `{ "weight": { ... } }`. |
+| `DELETE /api/v1/weights/:id` | No body. | `200` with `{ "id": "9007199254740993" }`. |
+
+An existing profile has `userId`, `birthDate`, `heightCm`, `sexForCalculation`, `activityLevel`, `goalType`, `targetWeightKg`, `dietaryPreferences`, `goalStartedAt`, `goalStartWeightKg`, and `updatedAt`. Clients may write fields from `birthDate` through `dietaryPreferences`. `birthDate` must be a calendar date on or before today in Istanbul. `sexForCalculation` and `activityLevel` accept nonblank strings. `goalType` accepts `weight_loss`, `weight_gain`, or `maintenance`. Dietary preferences accept a JSON object or array. Valid height and weight values are positive JSON numbers up to `999.99` with at most two decimal places. Goal changes update the goal start timestamp and capture the current weight if present. Clearing both goal fields clears the start values. Repeating the same goal fields preserves the start values.
+
+A weight has `id`, `userId`, `weightKg`, `measuredAt`, `createdAt`, and `updatedAt`. Timestamps are ISO 8601 instants with seconds, an explicit offset, and up to three fractional second digits. `measuredAt` cannot be in the future. Historical and multiple same-day entries are allowed. Order by `measuredAt`, then `createdAt`, then `id`, descending. Current weight comes from the first row in that order.
+
+Use `401 UNAUTHORIZED` for invalid authentication, `404 NOT_FOUND` for a missing application account or a valid measurement ID that is absent or owned by another user, and `422 VALIDATION_FAILED` for an invalid ID or field. The shared parser and server errors apply.
 
 ### H4
 
