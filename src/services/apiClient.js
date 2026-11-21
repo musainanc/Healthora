@@ -68,17 +68,19 @@ function checkSession(user, signal) {
 }
 
 async function getUser(signal) {
+  const startingUser = auth?.currentUser;
   try {
     await auth?.authStateReady();
   } catch {
-    checkSession(null, signal);
+    checkSession(startingUser, signal);
     throw new ApiError("AUTH_UNAVAILABLE", "Your sign-in session could not be loaded.", { retryable: true });
   }
-  checkSession(null, signal);
-  if (!auth?.currentUser) {
+  checkSession(startingUser, signal);
+  const user = startingUser ?? auth?.currentUser;
+  if (!user) {
     throw new ApiError("AUTH_REQUIRED", "Please sign in to continue.", { status: 401 });
   }
-  return auth.currentUser;
+  return user;
 }
 
 async function getToken(user, refresh, signal) {

@@ -5,12 +5,26 @@ import { afterEach, expect, it, vi } from "vitest";
 import { ApiError, apiClient } from "../services/apiClient.js";
 import { useApiRequest } from "./useApiRequest.js";
 
-const { auth } = vi.hoisted(() => ({ auth: { currentUser: null } }));
+const { auth, listeners } = vi.hoisted(() => ({
+  auth: { currentUser: null },
+  listeners: new Set(),
+}));
 vi.mock("../services/apiClient.js", async (importOriginal) => {
   const { ApiError: ClientError } = await importOriginal();
   return { ApiError: ClientError, apiClient: { request: vi.fn() } };
 });
-vi.mock("../services/firebase.js", () => ({ auth }));
+vi.mock("../services/firebase.js", () => ({
+  auth,
+  onAuthStateChanged: (_auth, listener) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+}));
+
+function changeAuthUser(user) {
+  auth.currentUser = user;
+  for (const listener of listeners) listener(user);
+}
 
 afterEach(() => {
   cleanup();
@@ -76,6 +90,70 @@ it("does not retry a previous user's request after switching accounts", async ()
 
   expect(apiClient.request).toHaveBeenCalledOnce();
   expect(result.current.canRetry).toBe(false);
+});
+
+it.each([
+  ["signing out", null],
+  ["switching accounts", { uid: "synthetic-second-user" }],
+])("clears a completed protected response while the hook stays mounted after %s", async (_reason, nextUser) => {
+  auth.currentUser = { uid: "synthetic-first-user" };
+  apiClient.request.mockResolvedValueOnce({ name: "Synthetic first profile" });
+  const { result } = renderHook(useApiRequest);
+
+  await act(() => result.current.execute("/profile"));
+  expect(result.current).toMatchObject({ status: "success", data: { name: "Synthetic first profile" } });
+
+  act(() => changeAuthUser(nextUser));
+
+  expect(result.current).toMatchObject({ status: "idle", data: null, error: null, canRetry: false });
+});
+
+it("cancels pending protected work and discards its late response when the account changes", async () => {
+  auth.currentUser = { uid: "synthetic-first-user" };
+  let finishRequest;
+  apiClient.request.mockImplementationOnce(() => new Promise((resolve) => { finishRequest = resolve; }));
+  const { result } = renderHook(useApiRequest);
+
+  let pending;
+  act(() => { pending = result.current.execute("/profile"); });
+  const signal = apiClient.request.mock.calls[0][1].signal;
+  act(() => changeAuthUser({ uid: "synthetic-second-user" }));
+
+  expect(signal.aborted).toBe(true);
+  await act(async () => {
+    finishRequest({ name: "Synthetic first profile" });
+    await pending;
+  });
+  expect(result.current).toMatchObject({ status: "idle", data: null });
+});
+
+it("allows a protected request to finish after the initial session is restored", async () => {
+  let finishRequest;
+  apiClient.request.mockImplementationOnce(() => new Promise((resolve) => { finishRequest = resolve; }));
+  const { result } = renderHook(useApiRequest);
+
+  let pending;
+  act(() => { pending = result.current.execute("/profile"); });
+  const signal = apiClient.request.mock.calls[0][1].signal;
+  act(() => changeAuthUser({ uid: "synthetic-restored-user" }));
+
+  expect(signal.aborted).toBe(false);
+  await act(async () => {
+    finishRequest({ name: "Synthetic restored profile" });
+    await pending;
+  });
+  expect(result.current).toMatchObject({ status: "success", data: { name: "Synthetic restored profile" } });
+});
+
+it("keeps a public response across an account change", async () => {
+  auth.currentUser = { uid: "synthetic-first-user" };
+  apiClient.request.mockResolvedValueOnce({ status: "ok" });
+  const { result } = renderHook(useApiRequest);
+
+  await act(() => result.current.execute("/health", { requiresAuth: false }));
+  act(() => changeAuthUser({ uid: "synthetic-second-user" }));
+
+  expect(result.current).toMatchObject({ status: "success", data: { status: "ok" } });
 });
 
 it("cancels superseded work and ignores its late result", async () => {

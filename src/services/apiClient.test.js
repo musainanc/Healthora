@@ -101,6 +101,22 @@ describe("the shared frontend API client", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
+  it("does not send a protected request if the signed-in account changes while auth becomes ready", async () => {
+    let finishAuth;
+    auth.authStateReady.mockImplementationOnce(() => new Promise((resolve) => { finishAuth = resolve; }));
+    const replacement = { getIdToken: vi.fn().mockResolvedValue("SYNTHETIC_REPLACEMENT_TOKEN") };
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, {}));
+
+    const request = apiClient.request("/users/me");
+    auth.currentUser = replacement;
+    finishAuth();
+
+    await expect(request).rejects.toMatchObject({ code: "AUTH_SESSION_CHANGED", status: 401 });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(user.getIdToken).not.toHaveBeenCalled();
+    expect(replacement.getIdToken).not.toHaveBeenCalled();
+  });
+
   it("rejects a protected request with no session before starting a network request", async () => {
     auth.currentUser = null;
 
