@@ -8,7 +8,7 @@ Initial snapshot from local revision `8e62612`. The GitHub connector could not r
 
 | Ready | In Progress | In Review | Done | Blocked |
 | --- | --- | --- | --- | --- |
-| G01 | No verified claims | No verified review items | H1, U1 (foundations) | See the dependency queue |
+| — | G01 (hosted schema evidence pending) | No verified review items | H1, U1 (foundations) | See the dependency queue |
 
 ## Done
 
@@ -23,11 +23,15 @@ G01 is the broader baseline verification task. The foundation evidence covers ex
 
 | Order | Task | Title | Prerequisites | Source line |
 | --- | --- | --- | --- | --- |
-| 1 | G01 | Mevcut proje altyapısını doğrula | — | 23 |
+| — | — | — | — | — |
 
 ## In Progress and In Review
 
 Record the task ID, owner, branch or PR, shared files and the next step here when work enters either state.
+
+| Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | G01 | Mevcut proje altyapısını doğrula | — | 23 | musainanc, [#23](https://github.com/musainanc/Healthora/issues/23), `task/issue-23-g01` | [Local baseline](../backend/G01_BASELINE.md) recorded. Collect hosted Supabase catalog evidence before marking the work ready for review. |
 
 ## Blocked by dependencies
 
