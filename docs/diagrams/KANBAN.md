@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Blocked |
 | --- | --- | --- | --- | --- |
-| T01, G07 | — | G02 | H1, U1, G01 | G06 (Railway access), remaining dependency queue |
+| G07 | T01 | G02 | H1, U1, G01 | G06 (Railway access), remaining dependency queue |
 
 ## Done
 
@@ -22,7 +22,6 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
-| 2 | T01 | Mevcut testleri çalıştır, eski test kapsamını ayıkla ve test planını oluştur (Yeni: Automated Testing) | `G01` | 44 | [#24](https://github.com/musainanc/Healthora/issues/24) |
 | 12 | G07 | Dashboard'un örnek verilere bağımlılığını kaldır | `G01` | 352 | [#34](https://github.com/musainanc/Healthora/issues/34) |
 
 ## In Progress and In Review
@@ -31,6 +30,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2 | T01 | Mevcut testleri çalıştır, eski test kapsamını ayıkla ve test planını oluştur (Yeni: Automated Testing) | `G01` | 44 | @EgeTimor · [#24](https://github.com/musainanc/Healthora/issues/24) | In Progress · `task/issue-24-t01` · Verify the existing suites and document the test plan. |
 | 4 | G02 | Ortak API ve entegrasyon kurallarını netleştir | `G01` | 139 | @Sathiyat96 · [#26](https://github.com/musainanc/Healthora/issues/26) | In Review · `task/issue-26-g02` · [PR #70](https://github.com/musainanc/Healthora/pull/70). 32 frontend and 3 backend tests passed. Lint exited 0 with two legacy warnings, and the build passed. Await review. |
 
 ## Blocked by external access
