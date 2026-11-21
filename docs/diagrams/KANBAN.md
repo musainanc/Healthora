@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Blocked |
 | --- | --- | --- | --- | --- |
-| G05 | G06, G08 | T01, G03, G04, G07 | H1, U1, G01, G02 | See the dependency queue |
+| G05 | G06 | T01, G03, G04, G07, G08 | H1, U1, G01, G02 | See the dependency queue |
 
 ## Done
 
@@ -36,7 +36,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | 9 | G04 | Frontend için ortak API istemcisini oluştur | `G02` | 285 | @EgeTimor · [#31](https://github.com/musainanc/Healthora/issues/31) | In Review · `task/issue-31-g04` · [PR #74](https://github.com/musainanc/Healthora/pull/74). 64 frontend and 3 backend tests passed. Build and requirements traceability passed. Lint exited 0 with two existing warnings. Local browser smoke check confirmed. |
 | 11 | G06 | İlk Railway önizleme ortamını hazırla | `G01` | 330 | @musainanc · [#33](https://github.com/musainanc/Healthora/issues/33) | In Progress · `task/issue-33-g06` · The project owner confirmed staging creation and GitHub access. Obtain the Railway project URL to configure the services and verify preview health and readiness. |
 | 12 | G07 | Dashboard'un örnek verilere bağımlılığını kaldır | `G01` | 352 | @tahaufkun · [#34](https://github.com/musainanc/Healthora/issues/34) | In Review · `task/issue-34-g07` · [PR #71](https://github.com/musainanc/Healthora/pull/71). 37 frontend, 2 Chromium, and 3 backend tests passed. Build passed and lint exited 0 with two existing warnings. Await review. |
-| 13 | G08 | Profil ve kilo geçmişi API'larını geliştir (H3) | `G03` | 374 | @tahaufkun · [#35](https://github.com/musainanc/Healthora/issues/35) | In Progress · `task/issue-35-g08` · G03 accepted in [PR #73](https://github.com/musainanc/Healthora/pull/73). |
+| 13 | G08 | Profil ve kilo geçmişi API'larını geliştir (H3) | `G03` | 374 | @tahaufkun · [#35](https://github.com/musainanc/Healthora/issues/35) | In Review · `task/issue-35-g08` · [PR #75](https://github.com/musainanc/Healthora/pull/75). Passed 38 frontend, 14 backend and 2 isolated PostgreSQL tests. Build passed and lint exited 0 with two existing warnings. Await review. |
 
 ## Blocked by dependencies
 
