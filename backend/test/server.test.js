@@ -1,8 +1,16 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
+import pg from 'pg';
+import apiContract from '../../tests/fixtures/api-contract.json' with { type: 'json' };
 
 const backend = new URL('../', import.meta.url);
+
+async function assertJsonResponse(response, expected) {
+  assert.equal(response.status, expected.status);
+  assert.match(response.headers.get('content-type'), /^application\/json\b/);
+  assert.deepEqual(await response.json(), expected.body);
+}
 
 test('startup fails before listening when PORT and database settings are missing', () => {
   const result = spawnSync(process.execPath, ['src/server.js'], {
@@ -16,42 +24,67 @@ test('startup fails before listening when PORT and database settings are missing
   assert.match(result.stderr, /DATABASE_URL/);
 });
 
-test('liveness is independent of PostgreSQL and readiness has a safe failure response', async () => {
+test('operational endpoints and errors follow the v1 JSON contract', async (t) => {
   const { createApp } = await import('../src/app.js');
   const queries = [];
+  let databaseAvailable = false;
   const app = createApp({
     allowedOrigins: ['http://localhost:5173'],
     pool: {
       async query(query) {
         queries.push(query.text);
-        throw new Error('private database connection details');
+        if (!databaseAvailable) throw new Error('private database connection details');
       },
     },
   });
   const server = await new Promise((resolve) => {
     const listener = app.listen(0, '127.0.0.1', () => resolve(listener));
   });
-  try {
-    const base = 'http://127.0.0.1:' + server.address().port;
-    const health = await fetch(base + '/api/v1/health', {
-      headers: { Origin: 'http://localhost:5173' },
-    });
-    assert.equal(health.status, 200);
-    assert.equal(health.headers.get('access-control-allow-origin'), 'http://localhost:5173');
-    assert.deepEqual(queries, []);
-    const ready = await fetch(base + '/api/v1/ready', {
-      headers: { Origin: 'http://localhost:9999' },
-    });
-    assert.deepEqual(queries, ['SELECT 1']);
-    assert.equal(ready.headers.get('access-control-allow-origin'), null);
-    assert.equal(ready.status, 503);
-    assert.deepEqual(await ready.json(), {
-      error: { code: 'DATABASE_UNAVAILABLE', message: 'Database is unavailable.', details: null },
-    });
-    const missing = await fetch(base + '/api/v1/unknown');
-    assert.equal(missing.status, 404);
-    assert.equal((await missing.json()).error.code, 'NOT_FOUND');
-  } finally {
-    await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
-  }
+  t.after(() => new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())));
+  const base = `http://127.0.0.1:${server.address().port}${apiContract.basePath}`;
+  const { responses } = apiContract;
+
+  const health = await fetch(base + '/health', {
+    headers: { Origin: 'http://localhost:5173' },
+  });
+  await assertJsonResponse(health, responses.health);
+  assert.equal(health.headers.get('cache-control'), 'no-store');
+  assert.equal(health.headers.get('access-control-allow-origin'), 'http://localhost:5173');
+  assert.deepEqual(queries, []);
+
+  const unavailable = await fetch(base + '/ready', {
+    headers: { Origin: 'http://localhost:9999' },
+  });
+  await assertJsonResponse(unavailable, responses.databaseUnavailable);
+  assert.equal(unavailable.headers.get('cache-control'), 'no-store');
+  assert.equal(unavailable.headers.get('access-control-allow-origin'), null);
+  assert.deepEqual(queries, ['SELECT 1']);
+
+  databaseAvailable = true;
+  const ready = await fetch(base + '/ready');
+  await assertJsonResponse(ready, responses.ready);
+  assert.equal(ready.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(queries, ['SELECT 1', 'SELECT 1']);
+
+  await assertJsonResponse(await fetch(base + '/unknown'), responses.notFound);
+
+  const malformed = await fetch(base + '/health', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{',
+  });
+  await assertJsonResponse(malformed, responses.invalidJson);
+});
+
+test('the weight example uses camelCase and preserves distinct PostgreSQL BIGINT IDs in JSON', () => {
+  const { postgres, json } = apiContract.weightMeasurement;
+  const parseBigInt = pg.types.getTypeParser(pg.types.builtins.INT8);
+  const example = {
+    id: parseBigInt(postgres.id),
+    userId: parseBigInt(postgres.user_id),
+    weightKg: Number(postgres.weight_kg),
+    measuredAt: postgres.measured_at,
+  };
+
+  assert.deepEqual(JSON.parse(JSON.stringify(example)), json);
 });

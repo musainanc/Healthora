@@ -1,0 +1,62 @@
+{
+  "basePath": "/api/v1",
+  "responses": {
+    "health": {
+      "status": 200,
+      "body": { "status": "ok" }
+    },
+    "ready": {
+      "status": 200,
+      "body": { "status": "ready" }
+    },
+    "databaseUnavailable": {
+      "status": 503,
+      "body": {
+        "error": {
+          "code": "DATABASE_UNAVAILABLE",
+          "message": "Database is unavailable.",
+          "details": null
+        }
+      }
+    },
+    "notFound": {
+      "status": 404,
+      "body": {
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "Resource not found.",
+          "details": null
+        }
+      }
+    },
+    "invalidJson": {
+      "status": 400,
+      "body": {
+        "error": {
+          "code": "INVALID_JSON",
+          "message": "Request body must contain valid JSON.",
+          "details": null
+        }
+      }
+    }
+  },
+  "weightMeasurement": {
+    "postgres": {
+      "id": "9007199254740993",
+      "user_id": "9007199254740992",
+      "weight_kg": "72.50",
+      "measured_at": "2025-12-31T21:00:00Z"
+    },
+    "json": {
+      "id": "9007199254740993",
+      "userId": "9007199254740992",
+      "weightKg": 72.5,
+      "measuredAt": "2025-12-31T21:00:00Z"
+    }
+  },
+  "istanbulMidnight": [
+    { "timestamp": "2026-12-31T20:59:59Z", "date": "2026-12-31" },
+    { "timestamp": "2026-12-31T21:00:00Z", "date": "2027-01-01" },
+    { "timestamp": "2027-01-01T00:00:00+03:00", "date": "2027-01-01" }
+  ]
+}
