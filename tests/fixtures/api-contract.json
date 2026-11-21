@@ -55,6 +55,19 @@
     "firebaseUid": "synthetic-firebase-uid",
     "displayName": "Synthetic User"
   },
+  "profileWeights": {
+    "emptyProfile": { "profile": null, "onboardingComplete": false, "currentWeightKg": null },
+    "emptyWeights": { "measurements": [], "currentWeightKg": null },
+    "profileInput": {
+      "birthDate": "1992-02-29",
+      "heightCm": 172.55,
+      "sexForCalculation": "female",
+      "activityLevel": "moderate",
+      "goalType": "weight_loss",
+      "targetWeightKg": 68,
+      "dietaryPreferences": { "avoid": ["peanuts"] }
+    }
+  },
   "weightMeasurement": {
     "postgres": {
       "id": "9007199254740993",
