@@ -61,6 +61,30 @@ export default {
     "showConfirmationPassword": "Şifre tekrarını göster",
     "hideConfirmationPassword": "Şifre tekrarını gizle"
   },
+  "onboarding": {
+    "title": "Sağlık profilini tamamla",
+    "description": "Başlamak için doğum tarihini, boyunu ve aktivite düzeyini ekle.",
+    "birthDate": "Doğum tarihi",
+    "height": "Boy (cm)",
+    "heightError": "0'dan büyük, 999,99 cm'yi aşmayan ve en fazla iki ondalık basamaklı bir boy gir.",
+    "activityLevel": "Aktivite düzeyi",
+    "activity": {
+      "sedentary": "Hareketsiz",
+      "lightly_active": "Hafif aktif",
+      "moderately_active": "Orta düzeyde aktif",
+      "very_active": "Çok aktif",
+      "extremely_active": "Yoğun düzeyde aktif"
+    },
+    "sexForCalculation": "Kalori hesabı için cinsiyet (isteğe bağlı)",
+    "sex": { "female": "Kadın", "male": "Erkek" },
+    "select": "Seçim yap",
+    "preferNotToSay": "Belirtmek istemiyorum",
+    "save": "Profili kaydet",
+    "loading": "Sağlık profilin yükleniyor…",
+    "loadError": "Sağlık profilin yüklenemedi.",
+    "saveError": "Sağlık profilin kaydedilemedi. Lütfen tekrar dene.",
+    "retry": "Tekrar dene"
+  },
   "validation": {
     "emailRequired": "E-posta adresi gereklidir.",
     "emailInvalid": "Lütfen geçerli bir e-posta adresi girin.",

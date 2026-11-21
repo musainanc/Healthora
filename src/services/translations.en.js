@@ -61,6 +61,30 @@ export default {
     "showConfirmationPassword": "Show password confirmation",
     "hideConfirmationPassword": "Hide password confirmation"
   },
+  "onboarding": {
+    "title": "Complete your health profile",
+    "description": "Add your birth date, height and activity level to get started.",
+    "birthDate": "Date of birth",
+    "height": "Height (cm)",
+    "heightError": "Enter a height above 0 and up to 999.99 cm, with at most two decimal places.",
+    "activityLevel": "Activity level",
+    "activity": {
+      "sedentary": "Sedentary",
+      "lightly_active": "Lightly active",
+      "moderately_active": "Moderately active",
+      "very_active": "Very active",
+      "extremely_active": "Extremely active"
+    },
+    "sexForCalculation": "Sex for calorie calculations (optional)",
+    "sex": { "female": "Female", "male": "Male" },
+    "select": "Select an option",
+    "preferNotToSay": "Prefer not to say",
+    "save": "Save profile",
+    "loading": "Loading your health profile…",
+    "loadError": "Your health profile could not be loaded.",
+    "saveError": "Your health profile could not be saved. Please try again.",
+    "retry": "Try again"
+  },
   "validation": {
     "emailRequired": "An email address is required.",
     "emailInvalid": "Please enter a valid email address.",

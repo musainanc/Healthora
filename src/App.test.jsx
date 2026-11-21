@@ -2,7 +2,8 @@
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "firebase/auth";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { bindTestAuth, createAccountApiFetch } from "../tests/fixtures/account-session.js";
 
 vi.mock("firebase/app", () => ({ initializeApp: vi.fn() }));
 vi.mock("firebase/auth", () => ({
@@ -12,11 +13,17 @@ vi.mock("firebase/auth", () => ({
   signOut: vi.fn(),
 }));
 
+beforeEach(() => {
+  vi.stubEnv("VITE_API_BASE_URL", "http://127.0.0.1:3000");
+  vi.stubGlobal("fetch", createAccountApiFetch());
+});
+
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
   vi.resetModules();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 test("TC-01: Successful Login with Valid Credentials", async () => {
@@ -32,7 +39,7 @@ test("TC-01: Successful Login with Valid Credentials", async () => {
 
   getAuth.mockReturnValue(auth);
   onAuthStateChanged.mockImplementation((_auth, callback) => {
-    notifyAuthState = callback;
+    notifyAuthState = bindTestAuth(auth, callback);
     callback(null);
     return vi.fn();
   });
@@ -202,7 +209,7 @@ test("TC-06: Loading State During Successful Login", async () => {
 
   getAuth.mockReturnValue(auth);
   onAuthStateChanged.mockImplementation((_auth, callback) => {
-    notifyAuthState = callback;
+    notifyAuthState = bindTestAuth(auth, callback);
     callback(null);
     return vi.fn();
   });
@@ -230,7 +237,7 @@ test("TC-06: Loading State During Successful Login", async () => {
     notifyAuthState(credential.user);
   });
 
-  expect(screen.getByRole("heading", { name: "Merhaba, Test User" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Merhaba, Test User" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Giriş Yapılıyor..." })).toBeNull();
 });
 
@@ -251,7 +258,7 @@ test("TC-07: Prevent Duplicate Login Submissions", async () => {
 
   getAuth.mockReturnValue(auth);
   onAuthStateChanged.mockImplementation((_auth, callback) => {
-    notifyAuthState = callback;
+    notifyAuthState = bindTestAuth(auth, callback);
     callback(null);
     return vi.fn();
   });
@@ -288,7 +295,7 @@ test("TC-07: Prevent Duplicate Login Submissions", async () => {
     notifyAuthState(credential.user);
   });
 
-  expect(screen.getByRole("heading", { name: "Merhaba, Test User" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Merhaba, Test User" })).toBeTruthy();
   expect(signInWithEmailAndPassword).toHaveBeenCalledTimes(1);
 });
 
@@ -304,7 +311,7 @@ test("TC-08: Session Persistence After Page Reload", async () => {
 
   getAuth.mockReturnValue(auth);
   onAuthStateChanged.mockImplementation((_auth, callback) => {
-    notifyAuthState = callback;
+    notifyAuthState = bindTestAuth(auth, callback);
     return unsubscribe;
   });
 
@@ -315,7 +322,7 @@ test("TC-08: Session Persistence After Page Reload", async () => {
 
   expect(screen.getByRole("status").textContent).toBe("Oturum kontrol ediliyor…");
   act(() => notifyAuthState(user));
-  expect(screen.getByRole("heading", { name: "Merhaba, Test User" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Merhaba, Test User" })).toBeTruthy();
 
   firstMount.unmount();
   expect(unsubscribe).toHaveBeenCalledTimes(1);
@@ -327,7 +334,7 @@ test("TC-08: Session Persistence After Page Reload", async () => {
 
   act(() => notifyAuthState(user));
 
-  expect(screen.getByRole("heading", { name: "Merhaba, Test User" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Merhaba, Test User" })).toBeTruthy();
   expect(screen.queryByText("Oturum kontrol ediliyor…")).toBeNull();
   expect(screen.queryByLabelText("E-posta")).toBeNull();
   expect(signInWithEmailAndPassword).not.toHaveBeenCalled();
@@ -343,7 +350,7 @@ test("TC-09: Prevent Unauthorized Access to Protected Content", async () => {
 
   getAuth.mockReturnValue(auth);
   onAuthStateChanged.mockImplementation((_auth, callback) => {
-    notifyAuthState = callback;
+    notifyAuthState = bindTestAuth(auth, callback);
     return vi.fn();
   });
 
@@ -379,7 +386,7 @@ test("TC-10: Successful Logout and Removal of Authenticated Access", async () =>
 
   getAuth.mockReturnValue(auth);
   onAuthStateChanged.mockImplementation((_auth, callback) => {
-    notifyAuthState = callback;
+    notifyAuthState = bindTestAuth(auth, callback);
     return vi.fn();
   });
   signOut.mockResolvedValueOnce(undefined);
@@ -392,7 +399,7 @@ test("TC-10: Successful Logout and Removal of Authenticated Access", async () =>
   expect(onAuthStateChanged).toHaveBeenCalledExactlyOnceWith(auth, expect.any(Function));
   act(() => notifyAuthState(user));
 
-  expect(screen.getByRole("heading", { name: "Merhaba, Logout Test User" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Merhaba, Logout Test User" })).toBeTruthy();
   expect(screen.getByRole("main").id).toBe("dashboard-main");
   expect(screen.getByRole("heading", { name: "Sağlık göstergeleri" })).toBeTruthy();
 

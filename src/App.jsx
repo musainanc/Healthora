@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import LanguageSwitcher from "./components/LanguageSwitcher";
+import AccountSession from "./components/auth/AccountSession";
 import Login from "./components/auth/Login";
 import Register from "./components/auth/Register";
 import Welcome from "./components/auth/Welcome";
-import Dashboard from "./components/Dashboard";
 import { auth, firebaseSetupError, missingFirebaseConfig, logoutUser, onAuthStateChanged } from "./services/firebase";
 
 export default function App() {
@@ -42,7 +42,7 @@ export default function App() {
   }
 
   if (session?.displayName) {
-    return <Dashboard user={session.user} onLogout={handleLogout} />;
+    return <AccountSession key={session.user.uid} user={session.user} onLogout={handleLogout} />;
   }
 
   if (!session && activeScreen === "welcome") {
