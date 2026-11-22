@@ -103,9 +103,20 @@ A weight has `id`, `userId`, `weightKg`, `measuredAt`, `createdAt`, and `updated
 
 Use `401 UNAUTHORIZED` for invalid authentication and `404 NOT_FOUND` for a missing application account or a valid measurement ID that is absent or owned by another user. After authentication and account lookup, writes return `415 UNSUPPORTED_MEDIA_TYPE` for a missing or unsupported Content-Type, `400 INVALID_JSON` for malformed JSON, and `422 VALIDATION_FAILED` for an invalid ID or a readable body with an invalid shape or field. The other shared parser and server errors apply.
 
-### H4
+### H4 — Current weight goal and health metrics
 
-G12 defines the endpoint and response envelope. Calculation results use the rounding and null behavior in the [H4 calculation rules](DECISIONS.md#g05--h4-calculation-rules).
+Both routes require a verified Firebase Bearer token and a bootstrapped account. They return `Cache-Control: no-store` and use only the resolved account ID. Query parameters have no effect.
+
+| Method and path | Request | Success |
+| --- | --- | --- |
+| `PUT /api/v1/profile/goal` | JSON object containing only optional `goalType` and `targetWeightKg`. An omitted or null value clears that field. | `200` with the same profile envelope as `GET /api/v1/profile`. The update preserves non-goal profile fields. |
+| `GET /api/v1/metrics` | No body or query parameters. | `200` with `currentWeightKg`, `bmi`, `bmrKcalPerDay`, `maintenanceKcalPerDay`, and `targetKcalPerDay`. Each unavailable value is `null`. |
+
+Goal input types and start metadata follow H3. When the goal changes, capture the latest owned weight (or null) and set the start timestamp. Repeating the same goal preserves the starting values. Clearing both goal fields clears both starting values. A goal update requires an existing profile, which can be created through `PUT /api/v1/profile`.
+
+Metrics are derived on each read from the owned profile and latest owned weight using the [H4 calculation rules](DECISIONS.md#g05--h4-calculation-rules). If the account has no profile, the current weight may still be available while the derived metrics are null. An incompatible goal direction suppresses the target estimate. A weight or goal change never rewrites saved or active plans.
+
+Use the shared authentication and server errors. A missing account or a goal write before profile creation returns `404 NOT_FOUND`. The shared `400`, `413`, `415`, and `422` rules apply to goal writes.
 
 ### H5
 
