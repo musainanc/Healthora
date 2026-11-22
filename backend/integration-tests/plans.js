@@ -1,12 +1,8 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
-import { once } from 'node:events';
 import { test } from 'node:test';
-import pg from 'pg';
-import { createApp } from '../src/app.js';
 import { savePlan } from '../src/repositories/plans.repository.js';
 import { readPlanSave } from '../src/validation/plans.js';
-import { localTestConnectionString } from './local-database.js';
+import { accountFixture } from './account-fixture.js';
 
 function payload(clientRequestId) {
   const days = Array.from({ length: 21 }, (_, index) => ({
@@ -17,30 +13,10 @@ function payload(clientRequestId) {
 }
 
 test('G09 saves and activates owned plans transactionally in PostgreSQL', async (t) => {
-  const connectionString = localTestConnectionString(process.env.TEST_DATABASE_URL);
-  const suffix = randomUUID();
-  const alice = `g09-alice-${suffix}`;
-  const bob = `g09-bob-${suffix}`;
-  const admin = new pg.Pool({ connectionString });
-  const pool = new pg.Pool({ connectionString, options: '-c role=service_role' });
-  const app = createApp({
-    allowedOrigins: [],
-    pool,
-    verifyIdToken: async (token) => token === alice || token === bob ? { uid: token } : undefined,
+  const { alice, bob, admin, pool, base } = await accountFixture(t, 'g09', async (db, users) => {
+    await db.query(`DELETE FROM public.plan_check_ins WHERE user_id IN
+      (SELECT id FROM public.app_users WHERE firebase_uid = ANY($1::text[]))`, [users]);
   });
-  const server = app.listen(0, '127.0.0.1');
-  t.after(async () => {
-    try {
-      await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
-      await admin.query(`DELETE FROM public.plan_check_ins WHERE user_id IN
-        (SELECT id FROM public.app_users WHERE firebase_uid = ANY($1::text[]))`, [[alice, bob]]);
-      await admin.query('DELETE FROM public.app_users WHERE firebase_uid = ANY($1::text[])', [[alice, bob]]);
-    } finally {
-      await Promise.all([pool.end(), admin.end()]);
-    }
-  });
-  await once(server, 'listening');
-  const base = `http://127.0.0.1:${server.address().port}/api/v1`;
 
   async function post(caller, path, body) {
     const headers = { Authorization: `Bearer ${caller}` };
@@ -61,7 +37,7 @@ test('G09 saves and activates owned plans transactionally in PostgreSQL', async 
   const { body: { userId: bobId } } = await post(bob, '/auth/bootstrap');
 
   const duplicates = await Promise.all([post(alice, '/plans', payload('old')), post(alice, '/plans', payload('old'))]);
-  assert.deepEqual(duplicates.map(({ status }) => status).sort(), [200, 201]);
+  assert.deepEqual(duplicates.map(({ status }) => status).sort((left, right) => left - right), [200, 201]);
   const { plan: old } = duplicates[0].body;
   assert.deepEqual(duplicates[1].body.plan, old);
   assert.equal(old.status, 'saved');

@@ -14,7 +14,7 @@ Start with an authenticated account without a `user_profiles` row. Reading the p
 
 ### FT-03: Metabolic Metrics (US-03 / UC-03)
 
-Seed a profile without height or birth date, and seed a latest weight of 80 kg and an older measurement inserted later. The metrics read reports BMI and BMR as unavailable with missing inputs. Set height to 180 cm and `sex_for_calculation` to male. Use `birth_date` 2001-11-19 and local date 2026-11-19 in Europe/Istanbul to derive age 25. Verify BMI ≈ 24.69 (Normal) and Mifflin-St Jeor BMR of 1805 kcal/day. Post a newer measurement of 81 kg and read the metrics again to verify BMI 25.00 and BMR 1815 kcal/day.
+Seed a profile without height or birth date, and seed a latest weight of 80 kg and an older measurement inserted later. The metrics read reports BMI and BMR as unavailable with missing inputs. Set height to 180 cm and `sex_for_calculation` to male. Use `birth_date` 2001-11-19 and local date 2026-11-19 in Europe/Istanbul to derive age 25. Verify BMI ≈ 24.69 and Mifflin-St Jeor BMR of 1805 kcal/day. Post a newer measurement of 81 kg and read the metrics again to verify BMI 25.00 and BMR 1815 kcal/day.
 
 ### FT-04: Weight Goal (US-04 / UC-04)
 
@@ -76,8 +76,8 @@ The test paths below follow the `/api/v1` namespace and shared conventions in [r
 |---|---|---|
 | `/api/v1/auth/bootstrap` | POST | Firebase bearer token, application userId |
 | `/api/v1/profile` | GET, PUT | Profile fields in camelCase, GET returns profile and onboardingComplete |
-| `/api/v1/metrics` | GET | bmi, bmiCategory and bmrKcalPerDay, with null for unavailable values |
-| `/api/v1/profile/weight-goal` | PUT | goalType and targetWeightKg |
+| `/api/v1/metrics` | GET | currentWeightKg, bmi, bmrKcalPerDay, maintenanceKcalPerDay and targetKcalPerDay, with null for unavailable values |
+| `/api/v1/profile/goal` | PUT | goalType and targetWeightKg |
 | `/api/v1/weights` | GET, POST | weightKg and measuredAt, GET returns chronological measurements |
 | `/api/v1/nutrition/check-ins` | PUT | checkDate and followedPlan |
 | `/api/v1/progress` | GET | checkDate, todayStatus (unanswered, yes or no) and streakCount |

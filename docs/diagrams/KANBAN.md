@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| T04, G09 | G15 | T05, T06, G12 | H1, U1, G01, G02, G06, T02, T01, G03, G04, G05, G07, G08, G10, G11 | T03 | See the dependency queue |
+| G09, G14 | G15, T04 | T06 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12 | T03 | See the dependency queue |
 
 ## Done
 
@@ -20,6 +20,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | G02 | [Issue #26](https://github.com/musainanc/Healthora/issues/26) closed as completed after [PR #70](https://github.com/musainanc/Healthora/pull/70) merged into `main`. Independent verification passed 32 frontend and 3 backend tests and the production build. Lint exited 0 with two existing warnings. |
 | G06 | [Issue #33](https://github.com/musainanc/Healthora/issues/33) closed as completed after [PR #77](https://github.com/musainanc/Healthora/pull/77) merged into `main`. Both staging probes returned HTTP 200, and the project owner confirmed the deployed migration file is readable and the staging configuration works. |
 | T02 | [Issue #25](https://github.com/musainanc/Healthora/issues/25) closed as completed after [PR #78](https://github.com/musainanc/Healthora/pull/78) merged into `main` at `45ec225`. Both PR checks passed. The [intentional failure](https://github.com/musainanc/Healthora/actions/runs/44935917135) and [recovery](https://github.com/musainanc/Healthora/actions/runs/44936012782) verified that CI rejects a failing frontend test and passes after its removal. |
+| T05 | [Issue #29](https://github.com/musainanc/Healthora/issues/29) assigned to @EgeTimor closed as completed after [PR #84](https://github.com/musainanc/Healthora/pull/84) merged into `main` at `afd4b6a` on 2026-11-22. Prerequisites: `G01`, `T02`. [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45018933205) passed 15 isolated tests after the port and database marker fixes in `8de9430`. [Application CI](https://github.com/musainanc/Healthora/actions/runs/45018933282) passed 72 frontend and 18 backend tests, lint, and build. |
 | T01 | Issue [#24](https://github.com/musainanc/Healthora/issues/24) closed as completed after [PR #72](https://github.com/musainanc/Healthora/pull/72) merged into `main` on 2026-11-21. Resolved the package.json conflict. 40 frontend, 12 backend and 3 Playwright tests passed. Lint, build and requirements traceability passed. |
 | G03 | Issue [#30](https://github.com/musainanc/Healthora/issues/30) closed as completed after [PR #73](https://github.com/musainanc/Healthora/pull/73) merged into `main` on 2026-11-21. 38 frontend and 9 backend tests passed, plus an isolated PostgreSQL 18 integration test. Build passed and lint exited 0 with two existing warnings. |
 | G04 | Issue [#31](https://github.com/musainanc/Healthora/issues/31) closed as completed after [PR #74](https://github.com/musainanc/Healthora/pull/74) merged into `main` on 2026-11-21. Session-isolation review fixes submitted. 70 frontend and 12 backend tests passed. Build and requirements traceability passed. Lint exited 0 with two existing warnings. |
@@ -28,6 +29,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | G08 | Issue [#35](https://github.com/musainanc/Healthora/issues/35) closed as completed after [PR #75](https://github.com/musainanc/Healthora/pull/75) merged into `main` on 2026-11-21. Passed 38 frontend, 15 backend and 2 isolated PostgreSQL tests. Build passed and lint exited 0 with two existing warnings. Review feedback addressed in 7bd5b0a. |
 | G10 | [Issue #37](https://github.com/musainanc/Healthora/issues/37) closed as completed after [PR #82](https://github.com/musainanc/Healthora/pull/82) merged into `main` at `33be946` on 2026-11-22. [CI](https://github.com/musainanc/Healthora/actions/runs/45006257143) and [Chat SQL](https://github.com/musainanc/Healthora/actions/runs/45006257203) passed. Independent local verification passed 72 frontend, 17 backend and 8 PostgreSQL integration tests. |
 | G11 | [Issue #38](https://github.com/musainanc/Healthora/issues/38) closed as completed after [PR #79](https://github.com/musainanc/Healthora/pull/79) merged into main on 2026-11-21. [Frontend and backend CI](https://github.com/musainanc/Healthora/actions/runs/44940459619) passed. Independent local verification passed 72 frontend, 15 backend and 5 Chromium tests, including 2 onboarding scenarios. |
+| G12 | [Issue #40](https://github.com/musainanc/Healthora/issues/40) closed as completed after [PR #85](https://github.com/musainanc/Healthora/pull/85) merged at `de4f9fb`. [Independent review](https://github.com/musainanc/Healthora/pull/85#pullrequestreview-6012146209) verified the shared PostgreSQL run with 16 passing tests, including H4 goal persistence, owner isolation, metrics, and published plan preservation. [SQL CI](https://github.com/musainanc/Healthora/actions/runs/45020921161/job/137203414393) · [Frontend and backend CI](https://github.com/musainanc/Healthora/actions/runs/45020921243) |
 
 ## Not planned
 
@@ -39,12 +41,8 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
-| 6 | T04 | SonarQube Cloud ile statik kod analizi, güvenlik ve Quality Gate kur (Yeni: Security/Code Quality) | `T02` | 182 | [#28](https://github.com/musainanc/Healthora/issues/28) |
 | 14 | G09 | 21 günlük planı kaydetme ve etkinleştirme sistemini geliştir (U2) | `G03`, `G05/plan JSON` | 397 | [#36](https://github.com/musainanc/Healthora/issues/36) |
-
-### Delivery notes
-
-- T04: Confirm SonarQube Cloud project access and the ability to configure GitHub Actions repository secrets during delivery. [Issue #28](https://github.com/musainanc/Healthora/issues/28)
+| 20 | G14 | Profil, kilo, hedef ve beslenme tercihleri ekranlarını backend'e bağla | `G04`, `G08`, `G12` | 544 | [#42](https://github.com/musainanc/Healthora/issues/42) |
 
 ## In Progress and In Review
 
@@ -52,17 +50,15 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 7 | T05 | Gerçek SQL ile izole backend entegrasyon testleri oluştur (Yeni: Database Integration Testing) | `G01`, `T02` | 238 | @EgeTimor · [#29](https://github.com/musainanc/Healthora/issues/29) | **In Review** · `task/issue-29-t05` · [PR #84](https://github.com/musainanc/Healthora/pull/84). Addressed the port and disposable database review findings in `8de9430`. Frontend, backend and all 15 [PostgreSQL integration cases](https://github.com/musainanc/Healthora/actions/runs/45018933205) passed on the updated PR. The task owner repeated the isolated verification locally. Await re-review. |
+| 6 | T04 | SonarQube Cloud ile statik kod analizi, güvenlik ve Quality Gate kur (Yeni: Security/Code Quality) | `T02` | 182 | @EgeTimor · [#28](https://github.com/musainanc/Healthora/issues/28) | **In Progress** · `task/issue-28-t04` · [Draft PR #87](https://github.com/musainanc/Healthora/pull/87). Local coverage verification passed 72 frontend and 18 backend tests. A repository administrator must connect SonarQube Cloud and configure the Actions variables and secret before the first analysis and Quality Gate can be verified. |
 | 17 | T06 | Playwright ile gerçek tarayıcıdan otomatik E2E testi kur (Yeni: End-to-End Testing) | `G11`, `T02` | 466 | `saltugsmc-hx` · [#39](https://github.com/musainanc/Healthora/issues/39) | **In Review** · [PR #80](https://github.com/musainanc/Healthora/pull/80) is open for review. Frontend, backend and E2E checks passed. |
-| 18 | G12 | Güncel hedef ve sağlık metrikleri backend'ini geliştir (H4) | `G08`, `G05/calculation` | 498 | @tahaufkun · [#40](https://github.com/musainanc/Healthora/issues/40) | **In Review** · `task/issue-40-g12` · [PR #85](https://github.com/musainanc/Healthora/pull/85). 38 backend, 72 frontend and 9 isolated PostgreSQL tests passed locally. GitHub PR checks passed. Human review pending. |
-| 21 | G15 | Gerçek AI sohbet servisini backend'e bağla (U5 — Chat) | `G10`, `G05/chat`, `G08` | 565 | @Sathiyat96 · [#43](https://github.com/musainanc/Healthora/issues/43) | **In Progress** · `task/issue-43-g15` · [Draft PR #86](https://github.com/musainanc/Healthora/pull/86). [Frontend and backend CI](https://github.com/musainanc/Healthora/actions/runs/45019037695) and [9 isolated PostgreSQL tests](https://github.com/musainanc/Healthora/actions/runs/45019037680) passed. Preview validation awaits the approved nutrition corpus and backend Gemini key. |
+| 21 | G15 | Gerçek AI sohbet servisini backend'e bağla (U5 — Chat) | `G10`, `G05/chat`, `G08` | 565 | @Sathiyat96 · [#43](https://github.com/musainanc/Healthora/issues/43) | **In Progress** · `task/issue-43-g15` · [Draft PR #86](https://github.com/musainanc/Healthora/pull/86). G12 metrics now feed relevant chat context. [Frontend and backend CI](https://github.com/musainanc/Healthora/actions/runs/45021680256) and [shared PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45021680252) passed on `d90b686`. Live preview verification awaits the approved nutrition corpus and backend Gemini key. |
 
 ## Blocked by task dependencies
 
 | Order | Task | Title | Prerequisites | Source line |
 | --- | --- | --- | --- | --- |
 | 19 | G13 | 21 günlük döngü ve takvim API'sini geliştir (U3) | `G09` | 522 |
-| 20 | G14 | Profil, kilo, hedef ve beslenme tercihleri ekranlarını backend'e bağla | `G04`, `G08`, `G12` | 544 |
 | 22 | G16 | Günlük Evet/Hayır uyum sistemini geliştir (H5) | `G03`, `G09`, `G13` | 587 |
 | 23 | G17 | Büyük ve dinamik takvim arayüzünü tamamla | `G07`, `G13` | 612 |
 | 24 | G18 | AI'ın 21 günlük beslenme programı önermesini sağla (U5 — Plan) | `G09`, `G12`, `G05/plan generation` | 634 |
