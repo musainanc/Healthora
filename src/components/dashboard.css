@@ -433,6 +433,53 @@
   margin: 0;
 }
 
+.account-edit-section {
+  margin-block: 1.5rem;
+}
+
+.account-edit-section h3 {
+  margin-bottom: 0.75rem;
+}
+
+.account-edit-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.account-edit-fields .form-group {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+
+.account-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.account-history-scroll {
+  overflow-x: auto;
+  margin-top: 1rem;
+}
+
+.account-history-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.account-history-table th,
+.account-history-table td {
+  padding: 0.65rem;
+  border-bottom: 1px solid #dce9e3;
+  text-align: start;
+}
+
 .weight-goal-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);

@@ -401,7 +401,7 @@ test("TC-10: Successful Logout and Removal of Authenticated Access", async () =>
 
   expect(await screen.findByRole("heading", { name: "Merhaba, Logout Test User" })).toBeTruthy();
   expect(screen.getByRole("main").id).toBe("dashboard-main");
-  expect(screen.getByRole("heading", { name: "Sağlık göstergeleri" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Sağlık göstergeleri" })).toBeTruthy();
 
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Çıkış Yap" }));

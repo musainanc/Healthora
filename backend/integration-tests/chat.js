@@ -5,15 +5,19 @@ import { test } from 'node:test';
 import pg from 'pg';
 import apiContract from '../../tests/fixtures/api-contract.json' with { type: 'json' };
 import { createApp } from '../src/app.js';
+import { createChatContextLoader } from '../src/services/chat-context.service.js';
+import { createChatReply } from '../src/services/chat-reply.service.js';
+import { createGeminiChatAdapter } from '../src/services/gemini-chat.service.js';
+import { createNutritionRetriever } from '../src/services/nutrition-retrieval.service.js';
 import { localTestConnectionString } from './local-database.js';
 
-async function chatFixture(t, generateReply) {
+async function chatFixture(t, generateReply, { buildReply } = {}) {
   const connectionString = localTestConnectionString(process.env.TEST_DATABASE_URL);
   const pool = new pg.Pool({ connectionString, options: '-c role=service_role' });
   const suffix = randomUUID();
   const users = { alice: `chat-alice-${suffix}`, bob: `chat-bob-${suffix}` };
   const app = createApp({
-    allowedOrigins: [], pool, generateReply,
+    allowedOrigins: [], pool, generateReply: buildReply ? buildReply(pool) : generateReply,
     verifyIdToken: async (token) => ({ uid: users[token] }),
   });
   const server = app.listen(0, '127.0.0.1');
@@ -58,6 +62,176 @@ async function chatFixture(t, generateReply) {
   const remove = (id, caller) => request(`${conversations}/${id}`, { caller, method: 'DELETE' });
   return { conversations, create, request, send, history, remove, pool };
 }
+
+test('G15 uses caller-owned context and persists citations across replay and history reads', async (t) => {
+  const title = 'Synthetic approved nutrition source';
+  const url = 'https://example.invalid/nutrition';
+  const retrieved = createNutritionRetriever([{ topics: ['energy'], title, url, text: 'Synthetic guidance.' }]);
+  const upstreamCalls = [];
+  const logs = [];
+  t.mock.method(console, 'info', (line) => logs.push(line));
+  const chat = await chatFixture(t, undefined, {
+    buildReply: (pool) => createChatReply({
+      loadContext: createChatContextLoader(pool),
+      retrieve: retrieved,
+      generate: createGeminiChatAdapter({
+        apiKey: 'synthetic-key', model: 'fixture',
+        fetchImpl: async (_url, { body }) => {
+          const request = JSON.parse(body);
+          upstreamCalls.push(JSON.parse(request.contents[0].parts[0].text));
+          return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{
+            text: JSON.stringify({ content: 'Synthetic Gemini reply.', excerptIds: ['source-1'] }),
+          }] } }] });
+        },
+      }),
+    }),
+  });
+  for (const [caller, heightCm, email] of [['alice', 180, 'alice@example.invalid'], ['bob', 185, 'bob@example.invalid']]) {
+    const profile = await chat.request('/profile', {
+      caller, method: 'PUT', body: {
+        birthDate: '2000-02-29', heightCm, sexForCalculation: 'female', activityLevel: 'sedentary',
+        goalType: 'maintenance', dietaryPreferences: { email, allergies: ['peanuts'] },
+      },
+    });
+    assert.equal(profile.status, 200);
+  }
+  const { id } = await chat.create();
+  assert.equal((await chat.request('/weights', { method: 'POST', body: { weightKg: 80 } })).status, 201);
+  await chat.pool.query(`
+    INSERT INTO public.ai_messages (conversation_id, sequence_number, role, content, status)
+    SELECT $1, n, CASE WHEN n % 2 = 0 THEN 'assistant' ELSE 'user' END,
+           CASE WHEN n = 14 THEN '' ELSE 'Fixture turn ' || n END,
+           CASE WHEN n = 14 THEN 'failed' ELSE 'completed' END
+    FROM generate_series(1, 15) AS n`, [id]);
+
+  const metrics = await chat.request('/metrics');
+  assert.equal(metrics.status, 200);
+  assert.ok(metrics.body.targetKcalPerDay > 0);
+  const body = { content: 'Günde kaç kalori almalıyım?', requestId: 'g15-reply', locale: 'tr' };
+  const path = `/ai/conversations/${id}/messages`;
+  const foreign = await chat.request(path, { caller: 'bob', method: 'POST', body });
+  assert.equal(foreign.status, 404);
+  assert.equal(upstreamCalls.length, 0);
+
+  const sent = await chat.request(path, { method: 'POST', body });
+  assert.equal(sent.status, 201);
+  assert.equal(sent.body.assistantMessage.content, 'Synthetic Gemini reply.');
+  assert.deepEqual(sent.body.assistantMessage.sourceReferences, [{ title, url }]);
+  assert.equal(upstreamCalls.length, 1);
+  const { history, locale, wellnessContext, approvedExcerpts } = upstreamCalls[0];
+  assert.equal(locale, 'tr');
+  assert.equal(history.length, 12);
+  assert.equal(history[0].content, 'Fixture turn 3');
+  assert.equal(history.at(-1).content, 'Fixture turn 15');
+  assert.ok(history.every(({ content }) => content !== body.content && content !== 'Fixture turn 14'));
+  const { ageYears, ...energyContext } = wellnessContext;
+  assert.equal(energyContext.targetKcalPerDay, metrics.body.targetKcalPerDay);
+  assert.ok(Number.isInteger(ageYears));
+  assert.deepEqual(energyContext, {
+    weightKg: 80, heightCm: 180, goalType: 'maintenance',
+    sexForCalculation: 'female', activityLevel: 'sedentary', bmrKcalPerDay: metrics.body.bmrKcalPerDay,
+    maintenanceKcalPerDay: metrics.body.maintenanceKcalPerDay, targetKcalPerDay: metrics.body.targetKcalPerDay,
+  });
+  assert.deepEqual(approvedExcerpts, [{ id: 'source-1', text: 'Synthetic guidance.' }]);
+  assert.doesNotMatch(JSON.stringify(upstreamCalls[0]), /example\.invalid|2000-02-29|"userId"|"conversationId"/);
+
+  const replay = await chat.request(path, { method: 'POST', body });
+  assert.equal(replay.status, 200);
+  assert.deepEqual(replay.body.assistantMessage.sourceReferences, [{ title, url }]);
+  assert.equal(upstreamCalls.length, 1);
+  const loaded = await chat.history(id, '?afterSequence=15');
+  assert.deepEqual(loaded.body.messages.at(-1).sourceReferences, [{ title, url }]);
+  assert.equal((await chat.history(id, '?afterSequence=15', 'bob')).status, 404);
+  const personal = await chat.request(path, {
+    method: 'POST',
+    body: { content: 'Günlük kalori ihtiyacım ne kadar?', requestId: 'g15-personal-need', locale: 'tr' },
+  });
+  assert.equal(personal.status, 201);
+  assert.equal(upstreamCalls[1].wellnessContext.targetKcalPerDay, metrics.body.targetKcalPerDay);
+  const general = await chat.send(id, 'g15-general', 'Bir yetişkin günde kaç kalori almalı?');
+  assert.equal(general.status, 201);
+  assert.equal(upstreamCalls.length, 3);
+  assert.deepEqual(upstreamCalls[2].wellnessContext, {});
+  assert.ok(logs.length > 0);
+  assert.doesNotMatch(logs.join('\n'), /g15-reply|g15-personal-need|g15-general|kalori|example\.invalid|Synthetic Gemini reply/);
+});
+
+test('G15 selects the requested day from the caller’s active plan without exposing plan identifiers', async (t) => {
+  const observed = [];
+  const chat = await chatFixture(t, undefined, {
+    buildReply: (pool) => createChatReply({
+      loadContext: createChatContextLoader(pool, () => new Date('2026-11-22T12:00:00Z')),
+      retrieve: () => [],
+      generate: async ({ wellnessContext }) => {
+        observed.push(wellnessContext);
+        return { content: 'Synthetic reply.', excerptIds: [] };
+      },
+    }),
+  });
+  const { id } = await chat.create();
+  const { rows: [{ userId }] } = await chat.pool.query('SELECT user_id AS "userId" FROM public.ai_conversations WHERE id = $1', [id]);
+  const client = await chat.pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { rows: [{ planId }] } = await client.query(`
+      INSERT INTO public.nutrition_plans (user_id, title, status, client_request_id)
+      VALUES ($1, 'Synthetic plan', 'saved', 'g15-plan') RETURNING id AS "planId"`, [userId]);
+    await client.query(`INSERT INTO public.plan_days (plan_id, day_number) SELECT $1, n FROM generate_series(1, 21) AS n`, [planId]);
+    await client.query(`
+      INSERT INTO public.plan_meals (plan_day_id, meal_type, title)
+      SELECT id, 'breakfast', 'Fixture meal ' || day_number FROM public.plan_days WHERE plan_id = $1`, [planId]);
+    await client.query(`UPDATE public.nutrition_plans SET status = 'active', start_date = '2026-11-22',
+      active_from = '2026-11-22' WHERE id = $1`, [planId]);
+    await client.query('COMMIT');
+  } finally {
+    await client.query('ROLLBACK');
+    client.release();
+  }
+  const sent = await chat.send(id, 'plan-day', 'What is in my meal plan on day 4?');
+  const turkish = await chat.send(id, 'plan-day-tr', 'Planımın 4.gününde ne var?');
+  const today = await chat.send(id, 'plan-today-tr', 'Bugünkü menümde ne var?');
+  const tomorrow = await chat.send(id, 'plan-tomorrow', 'What is in my meal plan tomorrow?');
+  const generic = await chat.send(id, 'generic', 'What plant sources of protein should I eat?');
+  assert.equal(sent.status, 201);
+  assert.equal(turkish.status, 201);
+  assert.equal(today.status, 201);
+  assert.equal(tomorrow.status, 201);
+  assert.equal(generic.status, 201);
+  assert.equal(sent.body.assistantMessage.sourceReferences, null);
+  const day = (dayNumber) => ({ activePlan: { dayNumber, meals: [{ mealType: 'breakfast', title: `Fixture meal ${dayNumber}` }] } });
+  assert.deepEqual(observed, [day(4), day(4), day(1), day(2), {}]);
+});
+
+test('G15 returns safe provider failures and stores the corresponding failed assistant turns', async (t) => {
+  const chat = await chatFixture(t, undefined, {
+    buildReply: (pool) => createChatReply({
+      loadContext: createChatContextLoader(pool),
+      retrieve: () => [], deadlineMs: 100,
+      generate: createGeminiChatAdapter({
+        apiKey: 'synthetic-key', model: 'fixture',
+        fetchImpl: async (_url, { body, signal }) => {
+          const { message } = JSON.parse(JSON.parse(body).contents[0].parts[0].text);
+          if (message === 'Unavailable') return new Response('Synthetic detail', { status: 503 });
+          if (message === 'Malformed') return new Response('Synthetic malformed JSON');
+          return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+        },
+      }),
+    }),
+  });
+  const { id } = await chat.create();
+  const unavailable = await chat.send(id, 'g15-502', 'Unavailable');
+  const malformed = await chat.send(id, 'g15-json', 'Malformed');
+  const timeout = await chat.send(id, 'g15-504', 'Timeout');
+  assert.equal(unavailable.status, 502);
+  assert.equal(unavailable.body.error.code, 'AI_UPSTREAM_FAILED');
+  assert.deepEqual(malformed, unavailable);
+  assert.equal(timeout.status, 504);
+  assert.equal(timeout.body.error.code, 'AI_TIMEOUT');
+  const loaded = await chat.history(id);
+  const assistants = loaded.body.messages.filter(({ role }) => role === 'assistant');
+  assert.equal(assistants.length, 3);
+  assert.ok(assistants.every(({ content, status, sourceReferences }) => content === '' && status === 'failed' && sourceReferences === null));
+});
 
 test('conversations, messages and deletion are scoped to the verified owner', async (t) => {
   const chat = await chatFixture(t, async ({ content }) => `Reply to ${content}`);

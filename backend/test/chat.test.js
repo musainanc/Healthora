@@ -46,6 +46,7 @@ test('conversation requests reject invalid fields before writing data', async (t
     ['/1/messages', 'POST', '{"content":" ","requestId":"one"}', 'content'],
     ['/1/messages', 'POST', '{"content":"hello"}', 'requestId'],
     ['/1/messages', 'POST', '{"content":"hello","requestId":"\\ud800"}', 'requestId'],
+    ['/1/messages', 'POST', '{"content":"hello","requestId":"one","locale":"fr"}', 'locale'],
   ];
   for (const [path, method, body, field] of cases) {
     const response = await fetch(base + path, { method, headers, body });

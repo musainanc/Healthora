@@ -70,6 +70,16 @@ The browser should use Express as the application API. Disable the Supabase Data
 
 A Firebase token sent to Express does not automatically set a role or JWT claims on a direct `pg` connection. The PostgreSQL role's grants and RLS behavior still apply, and a role with `BYPASSRLS` can bypass row policies. H2 verifies the ID token, bootstraps or finds the account through `app_users.firebase_uid`, and exposes the resolved `app_users.id` to protected handlers. Send `Authorization: Bearer <FIREBASE_ID_TOKEN>` to `POST /api/v1/auth/bootstrap` and use `GET /api/v1/users/me` to read the caller's account after bootstrap. The health and readiness probes are public. [H2 API contract](../docs/backend/API_CONTRACT.md#h2--firebase-identity-and-application-account)
 
+## Configure Gemini chat
+
+The existing chat message endpoint uses the G15 adapter when `GEMINI_API_KEY` and `G15_NUTRITION_CORPUS_FILE` are both set on the backend service. `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. Keep the key outside the repository and frontend. Without usable configuration, the API returns `503 CHAT_UNAVAILABLE` for an owned conversation and other endpoints remain available.
+
+Provide a UTF-8 JSON file readable by the backend. Its array entries contain `topics` (an array), `title`, `url` (absolute HTTPS), and `text` (the approved excerpt). Supported topic tags are `balanced-diet`, `protein`, `carbohydrates`, `fats`, `fiber`, `hydration`, `energy`, `body-metrics`, `dietary-preferences`, and `meal-planning`. The intended corpus must be reviewed by the project AI team before deployment. Serve only excerpts the team is allowed to use, and exclude personal and clinical records. The server searches the file by topic and forwards only the relevant excerpt text and its server-assigned ID to Gemini. Citations use the catalog metadata.
+
+Chat context uses relevant fields from the caller's profile, latest weight, and active plan. Personal BMI and energy questions use the shared G12 calculations from `GET /api/v1/metrics`. Unavailable metrics are omitted from the provider request.
+
+For preview verification, create the backend key in Google AI Studio under **API keys → Create API key**. In Railway's preview backend service, mount the approved corpus through **Volumes**, put the file in the mounted path, and set `GEMINI_API_KEY`, `G15_NUTRITION_CORPUS_FILE`, and optionally `GEMINI_MODEL` under **Variables**. Verify with a synthetic account and an educational message that matches one catalog topic. Check that the reply and its source are returned and visible after reloading the conversation history. Routine CI uses deterministic fakes and requires no Gemini key.
+
 ## Test the API with isolated PostgreSQL
 
 The [test database guide](../docs/testing/TEST_DATABASE.md) covers setup and cleanup for the real PostgreSQL suite. It exercises the migration ledger, schema and RLS, transaction rollback, readiness, and the account, profile, weight, and chat endpoints. To run chat alone after setup, use `node --test backend/integration-tests/chat.js` from the repository root with the same `TEST_DATABASE_URL`. See the [U4 HTTP contract](../docs/backend/API_CONTRACT.md#u4--ai-conversations-and-message-history).

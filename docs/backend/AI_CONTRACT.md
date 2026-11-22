@@ -30,6 +30,8 @@ Each request has its own deadline. A user can continue chatting or request anoth
 
 ## Chat v1
 
+The U4 HTTP endpoints preserve `502 AI_UPSTREAM_FAILED` and `503 CHAT_UNAVAILABLE` when the adapter reports an upstream failure or has no usable configuration. Both layers use `504 AI_TIMEOUT` for deadline expiry.
+
 The adapter accepts `{ message, history, locale, wellnessContext, approvedExcerpts }`. Keep the G10 public message limit of 4,000 UTF-16 code units after trimming. Validate at the route before reserving a turn. History is chronological and limited to the latest 12 completed, owned messages, each with `{ role, content }`. Accept only `user` and `assistant` roles, and exclude the current turn from history. `locale` is `tr` or `en` and defaults to `tr`. Express supplies a versioned system instruction for educational nutrition and wellness. Refusal is assistant text and cannot mutate plans.
 
 Express builds `wellnessContext` from the authenticated caller's own records. Include only fields relevant to the question: derived age in completed years, calculation sex, weight in kg, height in cm, activity level, dietary preferences and allergies, available on-demand BMI and energy estimates, active goal type and target weight, and relevant active plan days and meals. Omit missing and unrelated fields. Limit the serialized context to 4,000 Unicode code points by selecting relevant fields and complete plan entries. Exclude account identifiers, identity and contact fields, birth date, credentials and raw PDF text.
