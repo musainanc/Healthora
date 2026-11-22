@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| G16, G17, G18 | G14 | T06, G15, T04 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13 | T03 | See the dependency queue |
+| G16, G17, G18 | — | T06, G15, T04, G14 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13 | T03 | See the dependency queue |
 
 ## Done
 
@@ -55,7 +55,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | --- | --- | --- | --- | --- | --- | --- |
 | 6 | T04 | SonarQube Cloud ile statik kod analizi, güvenlik ve Quality Gate kur (Yeni: Security/Code Quality) | `T02` | 182 | @EgeTimor · [#28](https://github.com/musainanc/Healthora/issues/28) | **In Review** · `task/issue-28-t04` · [PR #87](https://github.com/musainanc/Healthora/pull/87). [SonarQube](https://github.com/musainanc/Healthora/actions/runs/45031638606) passed with 94.9% new-code coverage and imported all three LCOV reports. Application CI and PostgreSQL integration passed. Review is pending. Record the first `main` workflow analysis after merge. |
 | 17 | T06 | Playwright ile gerçek tarayıcıdan otomatik E2E testi kur (Yeni: End-to-End Testing) | `G11`, `T02` | 466 | `saltugsmc-hx` · [#39](https://github.com/musainanc/Healthora/issues/39) | **In Review** · [PR #80](https://github.com/musainanc/Healthora/pull/80) is open for review. Frontend, backend and E2E checks passed. |
-| 20 | G14 | Profil, kilo, hedef ve beslenme tercihleri ekranlarını backend'e bağla | `G04`, `G08`, `G12` | 544 | @musainanc · [#42](https://github.com/musainanc/Healthora/issues/42) | **In Progress** · `task/issue-42-g14`. Connecting account screens to the profile, weight and goal APIs. |
+| 20 | G14 | Profil, kilo, hedef ve beslenme tercihleri ekranlarını backend'e bağla | `G04`, `G08`, `G12` | 544 | @musainanc · [#42](https://github.com/musainanc/Healthora/issues/42) | **In Review** · `task/issue-42-g14` · [PR #90](https://github.com/musainanc/Healthora/pull/90). [Application CI](https://github.com/musainanc/Healthora/actions/runs/45032768357), [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45032768350), and [Chromium CI](https://github.com/musainanc/Healthora/actions/runs/45032768348) passed on `4bc4efe`. Independent human review is pending. |
 | 21 | G15 | Gerçek AI sohbet servisini backend'e bağla (U5 — Chat) | `G10`, `G05/chat`, `G08` | 565 | @Sathiyat96 · [#43](https://github.com/musainanc/Healthora/issues/43) | **In Review** · `task/issue-43-g15` · [PR #86](https://github.com/musainanc/Healthora/pull/86). Turkish personal calorie questions now use the caller's G12 target. [Application CI](https://github.com/musainanc/Healthora/actions/runs/45029894038) and [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45029894056) passed on `598158e`. The earlier live Gemini smoke used synthetic fixtures. Approved-corpus preview acceptance and independent human review are pending. |
 
 ## Blocked by task dependencies
