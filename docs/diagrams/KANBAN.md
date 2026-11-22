@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| T04 | T05, G05 | T06 | H1, U1, G01, G02, G06, T02, T01, G03, G04, G07, G08, G10, G11 | T03 | See the dependency queue |
+| T04 | G05 | T05, T06 | H1, U1, G01, G02, G06, T02, T01, G03, G04, G07, G08, G10, G11 | T03 | See the dependency queue |
 
 ## Done
 
@@ -50,7 +50,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 7 | T05 | Gerçek SQL ile izole backend entegrasyon testleri oluştur (Yeni: Database Integration Testing) | `G01`, `T02` | 238 | @EgeTimor · [#29](https://github.com/musainanc/Healthora/issues/29) | **In Progress** · `task/issue-29-t05`. The PostgreSQL integration suite passed local verification. Publish the task and confirm the backend-integration check. |
+| 7 | T05 | Gerçek SQL ile izole backend entegrasyon testleri oluştur (Yeni: Database Integration Testing) | `G01`, `T02` | 238 | @EgeTimor · [#29](https://github.com/musainanc/Healthora/issues/29) | **In Review** · `task/issue-29-t05` · [PR #84](https://github.com/musainanc/Healthora/pull/84). Frontend, backend and [PostgreSQL integration](https://github.com/musainanc/Healthora/actions/runs/45011354262) passed on the PR. The task owner repeated the isolated SQL verification locally. Await human review. |
 | 10 | G05 | Hesaplama ve AI servisi sözleşmelerindeki açık kararları tamamla | `G02` | 306 | @musainanc · [#32](https://github.com/musainanc/Healthora/issues/32) | **In Progress** · `task/issue-32-g05`. [Draft PR #83](https://github.com/musainanc/Healthora/pull/83) specifies the calculation and Gemini contracts. Local frontend and backend tests, lint and build passed. AI team review and synthetic live verification are pending. |
 | 17 | T06 | Playwright ile gerçek tarayıcıdan otomatik E2E testi kur (Yeni: End-to-End Testing) | `G11`, `T02` | 466 | `saltugsmc-hx` · [#39](https://github.com/musainanc/Healthora/issues/39) | **In Review** · [PR #80](https://github.com/musainanc/Healthora/pull/80) is open for review. Frontend, backend and E2E checks passed. |
 
