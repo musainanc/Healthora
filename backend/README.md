@@ -70,31 +70,19 @@ The browser should use Express as the application API. Disable the Supabase Data
 
 A Firebase token sent to Express does not automatically set a role or JWT claims on a direct `pg` connection. The PostgreSQL role's grants and RLS behavior still apply, and a role with `BYPASSRLS` can bypass row policies. H2 verifies the ID token, bootstraps or finds the account through `app_users.firebase_uid`, and exposes the resolved `app_users.id` to protected handlers. Send `Authorization: Bearer <FIREBASE_ID_TOKEN>` to `POST /api/v1/auth/bootstrap` and use `GET /api/v1/users/me` to read the caller's account after bootstrap. The health and readiness probes are public. [H2 API contract](../docs/backend/API_CONTRACT.md#h2--firebase-identity-and-application-account)
 
-## Test H2 with isolated PostgreSQL
+## Test the API with isolated PostgreSQL
 
 The default backend suite exercises Firebase verification failures and trusted UID handling with an injected verifier. The integration command exercises concurrent bootstrap and per-user lookup against the real migration. Use a disposable local PostgreSQL database and connect as its setup role, which must be able to assume `service_role` and `authenticated`. Include the test database name and user in `TEST_DATABASE_URL`. Use `127.0.0.1`, `[::1]`, or `localhost`, which resolves to `127.0.0.1` for this test. The test requires a connection URL without query parameters.
 
-On a fresh local test cluster, create the Supabase-compatible roles and the JWT function in the test database before running the migration.
-
-```sql
-CREATE ROLE anon;
-CREATE ROLE authenticated;
-CREATE ROLE service_role BYPASSRLS;
-CREATE SCHEMA auth;
-GRANT USAGE ON SCHEMA auth TO authenticated;
-CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
-  SELECT NULLIF(current_setting('request.jwt.claims', true), '')::jsonb
-$$;
-```
-
-From the repository root, set the test connection details and run the migration and tests.
+From the repository root, set the test connection details for a fresh local test cluster. Load the test-only fixture before applying the production migration.
 
 ```powershell
 $env:TEST_DATABASE_URL = 'postgresql://postgres:local-test-password@127.0.0.1:5432/healthora_auth_test'
 $env:DATABASE_URL = $env:TEST_DATABASE_URL
 $env:PGSSL_MODE = 'disable'
+psql -X --set ON_ERROR_STOP=1 $env:TEST_DATABASE_URL --file backend/integration-tests/supabase-compat.sql
 npm --prefix backend run migrate
 npm --prefix backend run test:integration
 ```
 
-The integration test uses synthetic token claims, checks that PostgreSQL RLS exposes only the matching UID, and removes its two synthetic accounts on exit.
+The suites use synthetic token claims and remove their fixture accounts on exit. They cover account bootstrap, profile and weights, and chat persistence. To run chat alone, use `node --test backend/integration-tests/chat.js` from the repository root. GitHub Actions runs the chat suite against a disposable PostgreSQL service with a deterministic reply adapter. See the [U4 HTTP contract](../docs/backend/API_CONTRACT.md#u4--ai-conversations-and-message-history).
