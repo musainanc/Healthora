@@ -22,10 +22,10 @@ jobs:
             package-lock.json
             backend/package-lock.json
             tools/coverage/package-lock.json
-      - run: npm ci
-      - run: npm ci --prefix backend
-      - run: npm ci --prefix tools/coverage
-      - run: npm run report --prefix tools/coverage
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts --prefix backend
+      - run: npm ci --ignore-scripts --prefix tools/coverage
+      - run: npm run report --prefix tools/coverage -- "$GITHUB_SHA"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-${{ github.sha }}
@@ -34,6 +34,7 @@ jobs:
             tools/coverage/reports/frontend/coverage-summary.json
             tools/coverage/reports/backend/lcov.info
             tools/coverage/reports/backend/coverage-summary.json
+            tools/coverage/reports/tooling/lcov.info
             tools/coverage/reports/revision.txt
           if-no-files-found: error
 
@@ -70,6 +71,7 @@ jobs:
           test "$(cat tools/coverage/reports/revision.txt)" = "$(git rev-parse HEAD)"
           test -s tools/coverage/reports/frontend/lcov.info
           test -s tools/coverage/reports/backend/lcov.info
+          test -s tools/coverage/reports/tooling/lcov.info
       - name: Scan and wait for the Quality Gate
         uses: SonarSource/sonarqube-scan-action@d209202bc7d53ff1cc128f7f907dac145c9d6ae9 # v8.3.0
         with:

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "report": "node report.mjs"
+    "report": "cd ../.. && c8 --include tools/coverage/report.mjs --reporter lcovonly --reports-dir tools/coverage/reports/tooling node tools/coverage/report.test.mjs"
   },
   "devDependencies": {
     "c8": "12.0.0"
