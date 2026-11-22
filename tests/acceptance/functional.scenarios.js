@@ -14,7 +14,7 @@ const profile = {
   activityLevel: 'moderately_active',
   dietaryPreferences: { exclusions: ['peanuts'] },
 };
-const metrics = { bmi: 24.69, bmiCategory: 'Normal', bmrKcalPerDay: 1805 };
+const metrics = { bmi: 24.69, bmrKcalPerDay: 1805 };
 const activeGoal = { goalType: 'weight_loss', targetWeightKg: 75 };
 const cycleDays = Array.from({ length: 21 }, (_, index) => index + 1);
 
@@ -22,7 +22,7 @@ const routes = {
   bootstrap: '/api/v1/auth/bootstrap',
   profile: '/api/v1/profile',
   metrics: '/api/v1/metrics',
-  weightGoal: '/api/v1/profile/weight-goal',
+  weightGoal: '/api/v1/profile/goal',
   weights: '/api/v1/weights',
   checkIn: '/api/v1/nutrition/check-ins',
   progress: '/api/v1/progress',
@@ -118,7 +118,6 @@ describe('Healthora Revision 2 functional requirements', () => {
     const current = await api.get(routes.metrics);
     expect(current.status).toBe(200);
     expect(current.body.bmi).toBeCloseTo(metrics.bmi, 2);
-    expect(current.body.bmiCategory).toBe(metrics.bmiCategory);
     expect(current.body.bmrKcalPerDay).toBe(metrics.bmrKcalPerDay);
 
     const nextWeight = { weightKg: 81, measuredAt: testClock };

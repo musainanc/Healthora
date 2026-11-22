@@ -20,4 +20,6 @@ Healthora is a CMPE 331 team project. Follow the contracts in `docs/backend/`, p
 
 ## Documentation and delivery
 
+Use `vMAJOR.MINOR.PATCH` for release tags. Raise MAJOR for incompatible changes, MINOR for backward-compatible features, and PATCH for fixes. Tag only the approved release commit. Record the tag, commit SHA and short release notes together. Routine PRs do not need a version bump.
+
 Keep `docs/backend/*` (`API_CONTRACT.md`, `DATA_MODEL.md`, `AI_CONTRACT.md`, `DECISIONS.md`) synchronized whenever endpoints, schemas, or business rules evolve. Coordinate shared Supabase migrations and environment keys with the backend leads before execution.

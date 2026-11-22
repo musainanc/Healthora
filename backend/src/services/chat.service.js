@@ -1,0 +1,43 @@
+import { ApiError } from '../middleware/errors.js';
+import { finishTurn, ownsConversation, reserveTurn } from '../repositories/chat.repository.js';
+
+export async function sendChatTurn(pool, userId, id, input, generateReply) {
+  if (!generateReply) {
+    if (!(await ownsConversation(pool, userId, id))) return null;
+    throw new ApiError(503, 'CHAT_UNAVAILABLE', 'Chat replies are temporarily unavailable.');
+  }
+
+  const turn = await reserveTurn(pool, userId, id, input);
+  if (!turn) return null;
+  const { kind, userMessage, assistantMessage } = turn;
+  if (kind === 'replay') {
+    return { status: assistantMessage.status === 'pending' ? 202 : 200, userMessage, assistantMessage };
+  }
+
+  let reply;
+  let failure;
+  try {
+    reply = await generateReply({
+      userId,
+      conversationId: id,
+      requestId: input.requestId,
+      content: input.content,
+      sequenceNumber: userMessage.sequenceNumber,
+    });
+    if (typeof reply !== 'string' || !reply.isWellFormed() || reply.includes('\0') || !reply.trim()) {
+      throw new Error('Invalid reply');
+    }
+  } catch (error) {
+    const timedOut = error?.name === 'TimeoutError' || (error instanceof ApiError && error.status === 504);
+    failure = timedOut
+      ? new ApiError(504, 'AI_TIMEOUT', 'The assistant did not respond in time.')
+      : new ApiError(502, 'AI_UPSTREAM_FAILED', 'The assistant could not complete the reply.');
+  }
+  const assistant = await finishTurn(pool, userId, id, assistantMessage.id, {
+    status: failure ? 'failed' : 'completed',
+    content: failure ? '' : reply.trim(),
+  });
+  if (!assistant) return null;
+  if (failure) throw failure;
+  return { status: kind === 'new' ? 201 : 200, userMessage, assistantMessage: assistant };
+}

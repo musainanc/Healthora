@@ -4,11 +4,11 @@
 
 Use the [live GitHub workflow](GITHUB_TASK_WORKFLOW.md) when reporting or claiming work. This file supplies dependency and ordering information. Issues and PRs carry current execution status.
 
-Reconciled with GitHub issues, pull requests targeting `main`, and remote branches on 2026-11-21. GitHub Projects status requires separate access. Use the Scrum backlog for sprint and priority, then the G/T source order for ties.
+Reconciled with GitHub issues, pull requests targeting `main`, and remote branches on 2026-11-22. GitHub Projects status requires separate access. Use the Scrum backlog for sprint and priority, then the G/T source order for ties.
 
-| Ready | In Progress | In Review | Done | Blocked |
-| --- | --- | --- | --- | --- |
-| T05, G05, G10, T06 | — | — | H1, U1, G01, G02, G06, T02, T01, G03, G04, G07, G08, G11 | See the dependency queue |
+| Ready | In Progress | In Review | Done | Not planned | Blocked |
+| --- | --- | --- | --- | --- | --- |
+| G16, G17, G18 | — | T06, G15, T04, G14 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13 | T03 | See the dependency queue |
 
 ## Done
 
@@ -20,21 +20,32 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | G02 | [Issue #26](https://github.com/musainanc/Healthora/issues/26) closed as completed after [PR #70](https://github.com/musainanc/Healthora/pull/70) merged into `main`. Independent verification passed 32 frontend and 3 backend tests and the production build. Lint exited 0 with two existing warnings. |
 | G06 | [Issue #33](https://github.com/musainanc/Healthora/issues/33) closed as completed after [PR #77](https://github.com/musainanc/Healthora/pull/77) merged into `main`. Both staging probes returned HTTP 200, and the project owner confirmed the deployed migration file is readable and the staging configuration works. |
 | T02 | [Issue #25](https://github.com/musainanc/Healthora/issues/25) closed as completed after [PR #78](https://github.com/musainanc/Healthora/pull/78) merged into `main` at `45ec225`. Both PR checks passed. The [intentional failure](https://github.com/musainanc/Healthora/actions/runs/44935917135) and [recovery](https://github.com/musainanc/Healthora/actions/runs/44936012782) verified that CI rejects a failing frontend test and passes after its removal. |
+| T05 | [Issue #29](https://github.com/musainanc/Healthora/issues/29) assigned to @EgeTimor closed as completed after [PR #84](https://github.com/musainanc/Healthora/pull/84) merged into `main` at `afd4b6a` on 2026-11-22. Prerequisites: `G01`, `T02`. [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45018933205) passed 15 isolated tests after the port and database marker fixes in `8de9430`. [Application CI](https://github.com/musainanc/Healthora/actions/runs/45018933282) passed 72 frontend and 18 backend tests, lint, and build. |
 | T01 | Issue [#24](https://github.com/musainanc/Healthora/issues/24) closed as completed after [PR #72](https://github.com/musainanc/Healthora/pull/72) merged into `main` on 2026-11-21. Resolved the package.json conflict. 40 frontend, 12 backend and 3 Playwright tests passed. Lint, build and requirements traceability passed. |
 | G03 | Issue [#30](https://github.com/musainanc/Healthora/issues/30) closed as completed after [PR #73](https://github.com/musainanc/Healthora/pull/73) merged into `main` on 2026-11-21. 38 frontend and 9 backend tests passed, plus an isolated PostgreSQL 18 integration test. Build passed and lint exited 0 with two existing warnings. |
 | G04 | Issue [#31](https://github.com/musainanc/Healthora/issues/31) closed as completed after [PR #74](https://github.com/musainanc/Healthora/pull/74) merged into `main` on 2026-11-21. Session-isolation review fixes submitted. 70 frontend and 12 backend tests passed. Build and requirements traceability passed. Lint exited 0 with two existing warnings. |
+| G05 | [Issue #32](https://github.com/musainanc/Healthora/issues/32) closed as completed after [PR #83](https://github.com/musainanc/Healthora/pull/83) merged at `1b0ae3c` on 2026-11-22. The AI lead verified synthetic Gemini chat and 21-day plan output. [Independent review](https://github.com/musainanc/Healthora/pull/83#pullrequestreview-6011952403) verified the four fixes in `3e3be37`. [CI](https://github.com/musainanc/Healthora/actions/runs/45015755110) passed 72 frontend and 17 backend tests, and [Chat SQL](https://github.com/musainanc/Healthora/actions/runs/45015755120) passed 6 tests. |
 | G07 | Issue [#34](https://github.com/musainanc/Healthora/issues/34) closed as completed after [PR #71](https://github.com/musainanc/Healthora/pull/71) merged into `main` on 2026-11-21. 37 frontend, 2 Chromium, and 3 backend tests passed. Build passed and lint exited 0 with two existing warnings. |
 | G08 | Issue [#35](https://github.com/musainanc/Healthora/issues/35) closed as completed after [PR #75](https://github.com/musainanc/Healthora/pull/75) merged into `main` on 2026-11-21. Passed 38 frontend, 15 backend and 2 isolated PostgreSQL tests. Build passed and lint exited 0 with two existing warnings. Review feedback addressed in 7bd5b0a. |
+| G10 | [Issue #37](https://github.com/musainanc/Healthora/issues/37) closed as completed after [PR #82](https://github.com/musainanc/Healthora/pull/82) merged into `main` at `33be946` on 2026-11-22. [CI](https://github.com/musainanc/Healthora/actions/runs/45006257143) and [Chat SQL](https://github.com/musainanc/Healthora/actions/runs/45006257203) passed. Independent local verification passed 72 frontend, 17 backend and 8 PostgreSQL integration tests. |
 | G11 | [Issue #38](https://github.com/musainanc/Healthora/issues/38) closed as completed after [PR #79](https://github.com/musainanc/Healthora/pull/79) merged into main on 2026-11-21. [Frontend and backend CI](https://github.com/musainanc/Healthora/actions/runs/44940459619) passed. Independent local verification passed 72 frontend, 15 backend and 5 Chromium tests, including 2 onboarding scenarios. |
+| G12 | [Issue #40](https://github.com/musainanc/Healthora/issues/40) closed as completed after [PR #85](https://github.com/musainanc/Healthora/pull/85) merged at `de4f9fb`. [Independent review](https://github.com/musainanc/Healthora/pull/85#pullrequestreview-6012146209) verified the shared PostgreSQL run with 16 passing tests, including H4 goal persistence, owner isolation, metrics, and published plan preservation. [SQL CI](https://github.com/musainanc/Healthora/actions/runs/45020921161/job/137203414393) · [Frontend and backend CI](https://github.com/musainanc/Healthora/actions/runs/45020921243) |
+| G09 | [PR #88](https://github.com/musainanc/Healthora/pull/88) merged into `main` at `9a5cae6` on 2026-11-22. [Issue #36](https://github.com/musainanc/Healthora/issues/36) remains open. Prerequisites: `G03`, `G05/plan JSON`. [Application CI](https://github.com/musainanc/Healthora/actions/runs/45026530987) passed with 41 backend tests and frontend lint, test, and build. [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45026530997) passed 17 tests, including plan persistence, activation, and check-in history. G18 owns dietary compliance verification. |
+| G13 | [Issue #41](https://github.com/musainanc/Healthora/issues/41) closed as completed after [PR #89](https://github.com/musainanc/Healthora/pull/89) merged into `main` at `afb688e` on 2026-11-22. [Application CI](https://github.com/musainanc/Healthora/actions/runs/45029536481) passed. [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45029536449) passed all 19 tests, including cycle reuse and calendar history before and after HTTP plan activation. |
+
+## Not planned
+
+| Order | Task | Title | Prerequisites | Source line | Owner and issue | Disposition |
+| --- | --- | --- | --- | --- | --- | --- |
+| 5 | T03 | Pull request kalite kapısını zorunlu kıl ve branch koruması kur (Yeni: CI Enforcement) | `T02` | 160 | @EgeTimor · [#27](https://github.com/musainanc/Healthora/issues/27) | **Not planned**. The team chose to keep the current GitHub plan for the private repository and review `frontend-checks` and `backend-checks` manually before merging. The setup guide is retained in [closed PR #81](https://github.com/musainanc/Healthora/pull/81). |
 
 ## Ready
 
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
-| 7 | T05 | Gerçek SQL ile izole backend entegrasyon testleri oluştur (Yeni: Database Integration Testing) | `G01`, `T02` | 238 | [#29](https://github.com/musainanc/Healthora/issues/29) |
-| 10 | G05 | Hesaplama ve AI servisi sözleşmelerindeki açık kararları tamamla | `G02` | 306 | [#32](https://github.com/musainanc/Healthora/issues/32) |
-| 15 | G10 | AI sohbet ve mesaj geçmişi backend'ini geliştir (U4) | `G03` | 421 | [#37](https://github.com/musainanc/Healthora/issues/37) |
-| 17 | T06 | Playwright ile gerçek tarayıcıdan otomatik E2E testi kur (Yeni: End-to-End Testing) | `G11`, `T02` | 466 | [#39](https://github.com/musainanc/Healthora/issues/39) |
+| 22 | G16 | Günlük Evet/Hayır uyum sistemini geliştir (H5) | `G03`, `G09`, `G13` | 587 | [#44](https://github.com/musainanc/Healthora/issues/44) |
+| 23 | G17 | Büyük ve dinamik takvim arayüzünü tamamla | `G07`, `G13` | 612 | [#45](https://github.com/musainanc/Healthora/issues/45) |
+| 24 | G18 | AI'ın 21 günlük beslenme programı önermesini sağla (U5 — Plan) | `G09`, `G12`, `G05/plan generation` | 634 | [#46](https://github.com/musainanc/Healthora/issues/46) |
 
 ## In Progress and In Review
 
@@ -42,24 +53,15 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
+| 6 | T04 | SonarQube Cloud ile statik kod analizi, güvenlik ve Quality Gate kur (Yeni: Security/Code Quality) | `T02` | 182 | @EgeTimor · [#28](https://github.com/musainanc/Healthora/issues/28) | **In Review** · `task/issue-28-t04` · [PR #87](https://github.com/musainanc/Healthora/pull/87). [SonarQube](https://github.com/musainanc/Healthora/actions/runs/45031638606) passed with 94.9% new-code coverage and imported all three LCOV reports. Application CI and PostgreSQL integration passed. Review is pending. Record the first `main` workflow analysis after merge. |
+| 17 | T06 | Playwright ile gerçek tarayıcıdan otomatik E2E testi kur (Yeni: End-to-End Testing) | `G11`, `T02` | 466 | `saltugsmc-hx` · [#39](https://github.com/musainanc/Healthora/issues/39) | **In Review** · [PR #80](https://github.com/musainanc/Healthora/pull/80) is open for review. Frontend, backend and E2E checks passed. |
+| 20 | G14 | Profil, kilo, hedef ve beslenme tercihleri ekranlarını backend'e bağla | `G04`, `G08`, `G12` | 544 | @musainanc · [#42](https://github.com/musainanc/Healthora/issues/42) | **In Review** · `task/issue-42-g14` · [PR #90](https://github.com/musainanc/Healthora/pull/90). [Application CI](https://github.com/musainanc/Healthora/actions/runs/45032768357), [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45032768350), and [Chromium CI](https://github.com/musainanc/Healthora/actions/runs/45032768348) passed on `4bc4efe`. Independent human review is pending. |
+| 21 | G15 | Gerçek AI sohbet servisini backend'e bağla (U5 — Chat) | `G10`, `G05/chat`, `G08` | 565 | @Sathiyat96 · [#43](https://github.com/musainanc/Healthora/issues/43) | **In Review** · `task/issue-43-g15` · [PR #86](https://github.com/musainanc/Healthora/pull/86). Turkish personal calorie questions now use the caller's G12 target. [Application CI](https://github.com/musainanc/Healthora/actions/runs/45029894038) and [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45029894056) passed on `598158e`. The earlier live Gemini smoke used synthetic fixtures. Approved-corpus preview acceptance and independent human review are pending. |
 
-## Blocked by dependencies or access
-
-- [T03 #27](https://github.com/musainanc/Healthora/issues/27) needs branch protection access. The GitHub rules API returned HTTP 403 and requires GitHub Pro or a public repository for this rules endpoint.
-- [T04 #28](https://github.com/musainanc/Healthora/issues/28) needs confirmed access to the SonarQube project and GitHub Actions repository secrets.
+## Blocked by task dependencies
 
 | Order | Task | Title | Prerequisites | Source line |
 | --- | --- | --- | --- | --- |
-| 5 | T03 | Pull request kalite kapısını zorunlu kıl ve branch koruması kur (Yeni: CI Enforcement) | `T02` | 160 |
-| 6 | T04 | SonarQube Cloud ile statik kod analizi, güvenlik ve Quality Gate kur (Yeni: Security/Code Quality) | `T02` | 182 |
-| 14 | G09 | 21 günlük planı kaydetme ve etkinleştirme sistemini geliştir (U2) | `G03`, `G05/plan JSON` | 397 |
-| 18 | G12 | Güncel hedef ve sağlık metrikleri backend'ini geliştir (H4) | `G08`, `G05/calculation` | 498 |
-| 19 | G13 | 21 günlük döngü ve takvim API'sini geliştir (U3) | `G09` | 522 |
-| 20 | G14 | Profil, kilo, hedef ve beslenme tercihleri ekranlarını backend'e bağla | `G04`, `G08`, `G12` | 544 |
-| 21 | G15 | Gerçek AI sohbet servisini backend'e bağla (U5 — Chat) | `G10`, `G05/chat`, `G08` | 565 |
-| 22 | G16 | Günlük Evet/Hayır uyum sistemini geliştir (H5) | `G03`, `G09`, `G13` | 587 |
-| 23 | G17 | Büyük ve dinamik takvim arayüzünü tamamla | `G07`, `G13` | 612 |
-| 24 | G18 | AI'ın 21 günlük beslenme programı önermesini sağla (U5 — Plan) | `G09`, `G12`, `G05/plan generation` | 634 |
 | 25 | G19 | AI sohbet frontend'ini tamamla | `G04`, `G10`, `G15` | 657 |
 | 26 | G20 | Beslenme programı önizleme, kaydetme ve etkinleştirme ekranını oluştur | `G04`, `G09`, `G18` | 679 |
 | 27 | G21 | Takvimin günlük Evet/Hayır işlemini backend'e bağla | `G04`, `G16`, `G17` | 702 |
@@ -92,8 +94,9 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 ## Dependency and status updates
 
+- T03 was closed as Not planned. Reviewers check the existing CI results before each merge. The team must confirm how [T10 / #65](https://github.com/musainanc/Healthora/issues/65) will satisfy its release criteria before the gate can be accepted.
 - A slash marks a deliverable inside G05. Record verification of that deliverable on the board or linked issue. It can unlock its dependent task while the rest of G05 is open. G18 may reuse the G15 adapter if available. Coordinate who owns the adapter.
 - T10 gates G34, as required by the release section of the source. T03 can start after T02. As the later SonarQube, integration and E2E checks become available, record their required-check enforcement before T10 is approved.
 - The source task headings and dependency clauses govern the G/T implementation tasks. The older H/U names can vary across documents. Use the G/T IDs and the explicit Scrum cross-references for tracking.
-- Pull one card per worker. Move it from its current section to the new section and keep its order, ID and prerequisites. Record evidence in the destination section. Use In Progress for claimed implementation, In Review once remaining work is review/merge, and Done for accepted work with test evidence and a merged PR or equivalent accepted deliverable. Record an external blocker with its next action rather than leaving a card eligible for pull.
+- Pull one card per worker. Move it from its current section to the new section and keep its order, ID and prerequisites. Record evidence in the destination section. Use Ready for unclaimed, unfinished cards with verified task prerequisites and no active review. Use Blocked for unmet task prerequisites, In Progress for claimed implementation, In Review once remaining work is review/merge, and Done for accepted work with test evidence and a merged PR or equivalent accepted deliverable. Record external access and setup requirements with their next action as delivery notes. Keep the card eligible when it meets the Ready criteria.
 - After any completion, recheck the affected dependents and move newly eligible cards to Ready. Update the summary row. When the live GitHub Project is accessible and in use, reconcile with its owner/status, issue links and PR evidence before claiming work. Keep multiple G/T references on an existing H-xx issue if it already covers them. Confirm completion against each G/T task's own acceptance criteria.

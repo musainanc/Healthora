@@ -103,9 +103,20 @@ A weight has `id`, `userId`, `weightKg`, `measuredAt`, `createdAt`, and `updated
 
 Use `401 UNAUTHORIZED` for invalid authentication and `404 NOT_FOUND` for a missing application account or a valid measurement ID that is absent or owned by another user. After authentication and account lookup, writes return `415 UNSUPPORTED_MEDIA_TYPE` for a missing or unsupported Content-Type, `400 INVALID_JSON` for malformed JSON, and `422 VALIDATION_FAILED` for an invalid ID or a readable body with an invalid shape or field. The other shared parser and server errors apply.
 
-### H4
+### H4 — Current weight goal and health metrics
 
-Endpoint contract pending module implementation. Resolve the BMR and activity multiplier policy before finalizing calculation fields. [Decisions](DECISIONS.md)
+Both routes require a verified Firebase Bearer token and a bootstrapped account. They return `Cache-Control: no-store` and use only the resolved account ID. Query parameters have no effect.
+
+| Method and path | Request | Success |
+| --- | --- | --- |
+| `PUT /api/v1/profile/goal` | JSON object containing only optional `goalType` and `targetWeightKg`. An omitted or null value clears that field. | `200` with the same profile envelope as `GET /api/v1/profile`. The update preserves non-goal profile fields. |
+| `GET /api/v1/metrics` | No body or query parameters. | `200` with `currentWeightKg`, `bmi`, `bmrKcalPerDay`, `maintenanceKcalPerDay`, and `targetKcalPerDay`. Each unavailable value is `null`. |
+
+Goal input types and start metadata follow H3. When the goal changes, capture the latest owned weight (or null) and set the start timestamp. Repeating the same goal preserves the starting values. Clearing both goal fields clears both starting values. A goal update requires an existing profile, which can be created through `PUT /api/v1/profile`.
+
+Metrics are derived on each read from the owned profile and latest owned weight using the [H4 calculation rules](DECISIONS.md#g05--h4-calculation-rules). If the account has no profile, the current weight may still be available while the derived metrics are null. An incompatible goal direction suppresses the target estimate. A weight or goal change never rewrites saved or active plans.
+
+Use the shared authentication and server errors. A missing account or a goal write before profile creation returns `404 NOT_FOUND`. The shared `400`, `413`, `415`, and `422` rules apply to goal writes.
 
 ### H5
 
@@ -126,21 +137,48 @@ Both operational endpoints are public, take no request body or query parameters,
 | `GET /api/v1/health` | `200` with `{ "status": "ok" }` when Express responds. It performs no database query. | Standard error envelope for unexpected server errors. |
 | `GET /api/v1/ready` | `200` with `{ "status": "ready" }` when PostgreSQL answers `SELECT 1`. | `503 DATABASE_UNAVAILABLE` if the database check fails, with `details: null`. |
 
-### U2
+### U2 — Plan persistence and activation
 
-Endpoint contract pending module implementation.
+Both routes require a Firebase Bearer ID token and a bootstrapped account and return `Cache-Control: no-store`.
 
-### U3
+| Method and path | Request | Success |
+| --- | --- | --- |
+| `POST /api/v1/plans` | JSON object with only `clientRequestId` (a trimmed nonblank string of up to 128 Unicode code points) and the approved `plan` (an object matching [Plan proposal v1](AI_CONTRACT.md#plan-proposal-v1)). | `201` with `{ "plan": { ... } }` for a new save. Returns `200` with the original plan's current metadata for a repeat request ID within the same account. The first save wins. |
+| `POST /api/v1/plans/:id/activate` | Positive decimal BIGINT ID. No body. | `200` with `{ "plan": { ... } }`. Repeating activation of the current active plan returns it unchanged. |
 
-Endpoint contract pending module implementation.
+The save route accepts JSON request bodies up to 2 MiB (2,097,152 bytes), including the `clientRequestId` and `plan` wrapper. Larger bodies return `413 PAYLOAD_TOO_LARGE`. This budget accommodates detailed 21-day plans with several meals per day and multibyte or escaped JSON text. Other endpoints keep their existing request limits.
 
-### U4
+Plan metadata includes `id`, `title`, `version`, `status`, `repeatMode`, `startDate`, `activeFrom`, `activeUntil` and `createdAt`. Effective dates are nullable. A save starts at version 1 with status `saved` and null dates. Activation sets the start and effective dates to today's Istanbul calendar date, archives the previous active plan with today's date as the exclusive end, and preserves all check-ins.
 
-Endpoint contract pending module implementation.
+The shared authentication, parsing and validation errors apply. A foreign or missing plan returns the shared `404`. Switching with a check-in today returns `409 PLAN_CHECK_IN_EXISTS`. Attempting to reactivate an archived plan returns `409 PLAN_NOT_SAVED`. Until the server can verify a proposal against recorded dietary constraints, a new save with nonempty dietary preferences returns `422 PLAN_DIET_UNVERIFIED`.
+
+### U3 — 21-day calendar
+
+`GET /api/v1/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD` requires a Firebase Bearer ID token and a bootstrapped account. It returns `200` with `{ "days": [...] }` and `Cache-Control: no-store`. Both query parameters are required Istanbul calendar dates. The range is inclusive and can span 1–62 days. Query validation uses `422 VALIDATION_FAILED` for missing, invalid, repeated or unsupported parameters, reversed bounds and longer ranges. The shared `401` and `404` rules apply.
+
+The response has one entry per requested date in ascending order. Each entry contains `date`, `planId` (a decimal string), `dayNumber`, `calorieTargetKcal`, `proteinTargetG`, `followedPlan` and `meals`. Meals follow saved order and each exposes `mealType`, `title`, `description`, `portionDescription`, `caloriesKcal`, `proteinG`, `carbsG` and `fatG`. Missing optional meal fields and targets are null. A check-in for the applicable plan supplies `followedPlan` as `true` or `false`. An unanswered date has `followedPlan: null`. A date without a plan has `meals: []` and null for every field except `date`.
+
+The calendar resolves the authenticated user's active and archived plans by effective local date, starting at the later of `startDate` and `activeFrom` and ending before `activeUntil` when present. A missing `activeFrom` falls back to `startDate`. If periods overlap, the latest effective start takes precedence, followed by the highest plan ID. Each date reads the original saved cycle day using the [21-day rule](DECISIONS.md#21-day-plan-cycle). Calendar reads neither write data nor call AI.
+
+### U4 — AI conversations and message history
+
+All routes require a Firebase Bearer ID token and a bootstrapped account and return `Cache-Control: no-store`. Conversation IDs are positive decimal strings within the PostgreSQL BIGINT range. An absent or foreign conversation returns the shared `404 NOT_FOUND`. JSON writes require an object with only the documented fields. The shared authentication, parser and validation errors apply.
+
+| Method and path | Request | Success |
+| --- | --- | --- |
+| `POST /api/v1/ai/conversations` | JSON object with optional `title` (null or nonblank, up to 120 characters after trimming). | `201` with `{ "conversation": { ... } }`. |
+| `GET /api/v1/ai/conversations` | No body. | `200` with `{ "conversations": [...] }`, most recently updated first, with descending ID as the tie-breaker. |
+| `DELETE /api/v1/ai/conversations/:id` | No body. | `200` with `{ "id": "9007199254740993" }`. Deletion also removes its messages. |
+| `GET /api/v1/ai/conversations/:id/messages` | Optional `afterSequence` (0 to 2147483647, default 0) and `limit` (1 to 100, default 25), as decimal integers. | `200` with `{ "messages": [...], "nextAfterSequence": null }`. Messages are ordered by ascending sequence and exclude the cursor position. `nextAfterSequence` is the last returned sequence when another page exists, otherwise null. |
+| `POST /api/v1/ai/conversations/:id/messages` | Required `content` and `requestId`, nonblank strings up to 4,000 and 128 UTF-16 code units after trimming, respectively. | `201` with `{ "userMessage": { ... }, "assistantMessage": { ... } }` for the first completed attempt, `200` for a successful retry or completed replay, and `202` when the same turn is already pending. |
+
+A conversation exposes `id`, `title`, `createdAt` and `updatedAt`. A message exposes `id`, `conversationId`, `sequenceNumber`, `role`, `content`, `status`, `requestId`, `sourceReferences`, `createdAt` and `updatedAt`. Legacy rows may have a null `requestId`. Source references are nullable and newly recorded G10 turns use null until G15 maps the upstream metadata. The user message is complete when accepted. The assistant message has empty content while pending or failed. Poll history from a cursor preceding a pending sequence to refresh its state.
+
+Reusing a request ID within the same conversation with different normalized content returns `409 REQUEST_ID_CONFLICT`. A retry after a failed reply reuses the same two messages and sequence positions. A reply failure returns the shared `502` or `504`; if the conversation was deleted before finalization the request returns `404`. Without a configured reply adapter, a valid send to an owned conversation returns `503 CHAT_UNAVAILABLE` without writing messages. An interrupted process can leave a turn pending; reconciliation of interrupted generation attempts is outside this module.
 
 ### U5 — AI integration
 
-Public endpoint contract pending module implementation. Coordinate upstream request and response details with the AI team. [AI contract](AI_CONTRACT.md)
+The implementing modules define public routes and response envelopes. Use the [AI contract](AI_CONTRACT.md) for chat and plan shapes, upload validation, source metadata, and upstream error mapping.
 
 ### U6
 

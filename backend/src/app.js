@@ -4,21 +4,27 @@ import helmet from 'helmet';
 import { handleError, notFound } from './middleware/errors.js';
 import { logRequest } from './middleware/request-logger.js';
 import { createAuthRoutes } from './routes/auth.routes.js';
+import { createCalendarRoutes } from './routes/calendar.routes.js';
+import { createChatRoutes } from './routes/chat.routes.js';
 import { healthRoutes } from './routes/health.routes.js';
+import { createPlanRoutes } from './routes/plans.routes.js';
 import { createProfileWeightRoutes } from './routes/profile-weights.routes.js';
 
-export function createApp({ allowedOrigins, pool, verifyIdToken }) {
+export function createApp({ allowedOrigins, pool, verifyIdToken, generateReply }) {
   const app = express();
   const jsonOptions = { limit: '100kb' };
   const parseJson = express.json(jsonOptions);
-  const parseProfileWeightJson = express.json({ ...jsonOptions, strict: false });
+  const parseJsonValue = express.json({ ...jsonOptions, strict: false });
   app.locals.pool = pool;
   app.disable('x-powered-by');
   app.use(logRequest);
   app.use(helmet());
   app.use('/api/v1', cors({ origin: allowedOrigins }));
   app.use('/api/v1', createAuthRoutes(verifyIdToken, parseJson));
-  app.use('/api/v1', createProfileWeightRoutes(verifyIdToken, parseProfileWeightJson));
+  app.use('/api/v1', createProfileWeightRoutes(verifyIdToken, parseJsonValue));
+  app.use('/api/v1', createChatRoutes(verifyIdToken, parseJsonValue, generateReply));
+  app.use('/api/v1', createPlanRoutes(verifyIdToken));
+  app.use('/api/v1', createCalendarRoutes(verifyIdToken));
   app.use('/api/v1', parseJson, healthRoutes);
   app.use(notFound);
   app.use(handleError);
