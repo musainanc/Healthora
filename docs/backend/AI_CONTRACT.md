@@ -9,7 +9,7 @@ The Express backend authenticates callers and enforces ownership and persistence
 | Flow | Express sends | AI service returns | Persistence |
 | --- | --- | --- | --- |
 | Normal chat | The user message and any conversation context needed for the reply. | Assistant text and genuine source metadata when available. | Store the user and assistant messages in the caller's `ai_conversations` and `ai_messages` records. |
-| Structured 21-day plan proposal | The relevant profile, goal, and dietary context for generating a plan. | A structured proposal with exactly 21 numbered days and at least one planned meal per day. | Return a preview for review. Create `nutrition_plans`, `plan_days`, and `plan_meals` only after explicit user approval. Saving the plan does not activate it. |
+| Structured 21-day plan proposal or revision | The relevant profile, goal, and dietary context, plus the current plan and change request for a revision. | A complete structured proposal with exactly 21 numbered days and at least one planned meal per day. | Return a preview for review. Create `nutrition_plans`, `plan_days`, and `plan_meals` only after explicit user approval. Saving the plan does not activate it. |
 | Transient blood-test PDF explanation | A bounded excerpt of locally extracted, de-identified text. | An educational explanation as text. | Persist only the explanation as an `assistant` message. Process PDF bytes in memory and discard them after the request, including on failure. |
 
 Express validates upstream responses before returning a proposal or persisting generated content. Missing meal nutrition values remain `null`. Source references, when supplied, must describe genuine sources. Upstream failures and timeouts use the shared `502` and `504` responses.
@@ -23,11 +23,10 @@ Use `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:genera
 | Operation | Deadline | Starts when |
 | --- | --- | --- |
 | Chat reply | 15 seconds | The server starts the Gemini request. |
-| Full 21-day plan proposal | 45 seconds | The server starts the Gemini request. |
-| AI proposal to replace a single meal | 15 seconds | The server starts the Gemini request for the replacement. |
+| 21-day plan proposal or revision | 45 seconds | The server starts the Gemini request. |
 | PDF explanation | 30 seconds in total | The server receives the complete upload and begins PDF processing. Validation, parsing, text preparation and the Gemini request share this deadline. |
 
-Each request has its own deadline. A user can request a meal replacement immediately after receiving a full plan proposal. Saving and activating a plan follow the existing plan approval and versioning rules. On expiry, cancel pending work, discard any late result, and return `504 AI_TIMEOUT`. For PDFs, pass only the remaining time to Gemini and skip the upstream call if local processing has already exhausted the budget.
+Each request has its own deadline. A user can continue chatting or request another revision as soon as a response arrives. On expiry, cancel pending work, discard any late result, and return `504 AI_TIMEOUT`. For PDFs, pass only the remaining time to Gemini and skip the upstream call if local processing has already exhausted the budget.
 
 ## Chat v1
 
@@ -46,6 +45,14 @@ Send goal type, available energy estimate, dietary restrictions, allergies, and 
 | Meal | `mealType`, `title` | `description`, `portionDescription`, `caloriesKcal`, `proteinG`, `carbsG`, `fatG` |
 
 Titles are trimmed nonblank strings (maximum 200 Unicode code points). Optional descriptions are nullable strings (maximum 1,000 code points). `mealType` is `breakfast`, `lunch`, `dinner`, or `snack`. Each day has at least one meal. Require exactly 21 days, with integer `dayNumber` values forming the set 1–21, and order by number for output. Preserve meal order and derive the one-based database `sort_order`. Nutrition values are finite nonnegative JSON numbers with at most two decimal places, bounded by 99,999.99 kcal and 9,999.99 g. Missing or explicit null values normalize to null. A literal zero stays zero. Validate day-number uniqueness and business rules in Express even with provider-side JSON Schema.
+
+### Conversational plan revisions
+
+Users can discuss their diet and request plan changes in natural language in the same conversation. A change may target any combination of meals or days, introduce or update a dietary constraint or goal across the plan, or rebuild the entire program. Ask for clarification in chat when the intended plan or change is ambiguous. When the user requests a revision and the intent is clear, submit the instruction, the current owned plan or latest preview, and the applicable goals and dietary constraints to the plan proposal flow.
+
+Return a complete plan using the same 21-day JSON format. Preserve content outside the requested scope and update any dependent nutrition values when applicable. For a plan-wide change such as making the program vegetarian, check every affected meal against the new preference as well as the user's existing allergies and restrictions. Validate the full proposal before showing it. Subsequent revisions can start from the latest preview. A plan-only preference applies to the proposal. Updating the stored profile requires a separate user action.
+
+Show the revised plan for review. Saving a revision to a published plan creates a new version. Activation requires explicit approval and follows the existing [plan activation rules](DECISIONS.md), including preservation of prior check-ins.
 
 ## Transient PDF v1
 
@@ -77,7 +84,7 @@ Earlier greeting attempts with `gemini-3.8-flash` returned HTTP 503 and a client
 | Send wrong media type, fake signature, corrupt PDF, encrypted PDF, and image-only PDF | Expect 415 for the first two and 422 for the other three. Adapter call count remains zero. |
 | Use a second synthetic user to upload to the first user's conversation | Expect 404 and no parser, adapter call or write. Use isolated PostgreSQL for the ownership check. |
 | Use deterministic adapter responses for timeout, malformed output, and valid assistant text | Expect 504, 502 and success respectively. Assert PDF requests never persist file bytes or extracted text. Verify cleanup after all three outcomes. |
-| Start a single-meal proposal immediately after a full plan proposal completes, using a fake clock. | The meal request starts without a cooldown and receives its own 15-second budget. |
+| After a full plan proposal completes, request changes to selected days, then ask to make the entire latest preview vegetarian, then request a full rebuild. | Every revision has its own 45-second deadline and returns a valid 21-day preview. The targeted change preserves unaffected meals. The vegetarian revision validates every meal. The rebuild uses the applicable constraints. No preview changes the saved or active plan before approval. |
 | Use a fake clock to spend 8 seconds in local PDF processing, then simulate a slow Gemini response. Repeat with local processing exhausting all 30 seconds. | First pass gives Gemini at most 22 seconds and returns 504 if that time expires. Second pass returns 504 without a Gemini call. Neither pass persists a late result. |
 
 Run these cases in routine CI as the implementing modules land. Use a deterministic provider stub and synthetic inputs. Include boundary tests for chat length, role validation, refusal, missing citations, duplicate URLs and invalid citation metadata.
