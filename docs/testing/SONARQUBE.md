@@ -30,3 +30,5 @@ The frontend suite includes the dashboard, component, authentication, and locali
 | Backend | 56.48% | 81.72% | 72.00% |
 
 Inspect `tools/coverage/reports/frontend/coverage-summary.json` and the corresponding backend summary for per-file gaps. Examples include the frontend entry point and the backend production server and migration runner. The [initial CI analysis](https://github.com/musainanc/Healthora/actions/runs/45021085533/attempts/3) loaded both application reports and identified coverage and security findings in the new tooling. Recheck the Quality Gate with the updated tooling report and workflow before marking the task complete.
+
+SonarQube Cloud's analysis scope can ignore the configured test inclusion patterns. The coverage denominator excludes `tools/coverage/report.test.mjs`, which runs as part of the coverage command. SonarQube still analyzes the test file and imports the LCOV report for `tools/coverage/report.mjs`.
