@@ -4,7 +4,7 @@ T01 establishes the executable baseline for Revision 2 and identifies the covera
 
 ## Automated checks and CI triggers
 
-[Healthora CI](../../.github/workflows/ci.yml) runs `frontend-checks` and `backend-checks` on every push and pull request. Both jobs use Node.js 22 and cache npm downloads according to their own lockfile. They run with read-only repository access and use synthetic test data. T03 can use the two job names as required checks.
+[Healthora CI](../../.github/workflows/ci.yml) runs `frontend-checks` and `backend-checks` on every push and pull request. Both jobs use Node.js 22 and cache npm downloads according to their own lockfile. They run with read-only repository access and use synthetic test data. The [T03 branch protection procedure](BRANCH_PROTECTION.md) covers requiring both checks on `main` and verifying that a failing check blocks a merge.
 
 | Check | Command | Test or source directory | Roadmap coverage | CI trigger |
 | --- | --- | --- | --- | --- |
@@ -12,7 +12,7 @@ T01 establishes the executable baseline for Revision 2 and identifies the covera
 | Authentication client and onboarding | `npm run test:auth` via `npm test` | `src/App.test.jsx`, `tests/functional.test.js` | T01 covers sign-in, sign-out, validation, session restoration, account creation with a display name and retry after an onboarding save failure. G03 and G11 add server identity and API integration. | Every push and PR in `frontend-checks`. |
 | Localization | `npm run test:i18n` via `npm test` | `tests/i18n.test.js`, `src/services/` | T01 covers translation keys, language preference, formatting and localized validation. G33 extends UI acceptance. | Every push and PR in `frontend-checks`. |
 | Express smoke and contract tests | `npm test --prefix backend` | `backend/test/`, `tests/fixtures/api-contract.json` | U1 establishes startup and smoke checks. Contract and endpoint tests exercise readiness, error responses, authentication and account scoping with test doubles. A `200` from `/api/v1/health` confirms HTTP liveness. Database readiness is checked separately at `/api/v1/ready`. | Every push and PR in `backend-checks`. |
-| Static lint and frontend build | `npm run lint`, `npm run build` | Root lint inputs and Vite frontend | T01 establishes the baseline. T03 enforces the CI checks and T04 adds SonarQube. | Every push and PR in `frontend-checks`. |
+| Static lint and frontend build | `npm run lint`, `npm run build` | Root lint inputs and Vite frontend | T01 establishes the baseline. T03 covers making the checks required and T04 adds SonarQube. | Every push and PR in `frontend-checks`. |
 | Requirements traceability | `npm run test:requirements` | `tests/validate_requirements.py`, `docs/diagrams/`, `tests/acceptance/` | T01 checks identifiers, scenario links, fixtures and roadmap consistency. The validator reads the scenario source as text. | Run locally when requirements or acceptance scenarios change. |
 | SQL integration and ownership | `npm run test:integration --prefix backend` with an isolated database | `backend/integration-tests/` | T05 covers schema migration, ownership and RLS, uniqueness, rollback and real database readiness. Subsequent backend tasks add endpoint cases. | Every push and PR once T05 adds the separate `backend-integration` job. |
 | Dashboard browser smoke tests | `npm run test:dashboard:browser` | `tests/browser/` | G07 covers dashboard empty states, status feedback and the saved calorie target preview. | Run locally with Playwright Chromium. |
