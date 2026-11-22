@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| G14, G16, G17, G18 | T04 | T06, G15 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13 | T03 | See the dependency queue |
+| G16, G17, G18 | T04, G14 | T06, G15 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13 | T03 | See the dependency queue |
 
 ## Done
 
@@ -43,7 +43,6 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
-| 20 | G14 | Profil, kilo, hedef ve beslenme tercihleri ekranlarını backend'e bağla | `G04`, `G08`, `G12` | 544 | [#42](https://github.com/musainanc/Healthora/issues/42) |
 | 22 | G16 | Günlük Evet/Hayır uyum sistemini geliştir (H5) | `G03`, `G09`, `G13` | 587 | [#44](https://github.com/musainanc/Healthora/issues/44) |
 | 23 | G17 | Büyük ve dinamik takvim arayüzünü tamamla | `G07`, `G13` | 612 | [#45](https://github.com/musainanc/Healthora/issues/45) |
 | 24 | G18 | AI'ın 21 günlük beslenme programı önermesini sağla (U5 — Plan) | `G09`, `G12`, `G05/plan generation` | 634 | [#46](https://github.com/musainanc/Healthora/issues/46) |
@@ -56,6 +55,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | --- | --- | --- | --- | --- | --- | --- |
 | 6 | T04 | SonarQube Cloud ile statik kod analizi, güvenlik ve Quality Gate kur (Yeni: Security/Code Quality) | `T02` | 182 | @EgeTimor · [#28](https://github.com/musainanc/Healthora/issues/28) | **In Progress** · `task/issue-28-t04` · [Draft PR #87](https://github.com/musainanc/Healthora/pull/87). Local coverage verification passed 72 frontend and 18 backend tests. A repository administrator must connect SonarQube Cloud and configure the Actions variables and secret before the first analysis and Quality Gate can be verified. |
 | 17 | T06 | Playwright ile gerçek tarayıcıdan otomatik E2E testi kur (Yeni: End-to-End Testing) | `G11`, `T02` | 466 | `saltugsmc-hx` · [#39](https://github.com/musainanc/Healthora/issues/39) | **In Review** · [PR #80](https://github.com/musainanc/Healthora/pull/80) is open for review. Frontend, backend and E2E checks passed. |
+| 20 | G14 | Profil, kilo, hedef ve beslenme tercihleri ekranlarını backend'e bağla | `G04`, `G08`, `G12` | 544 | @musainanc · [#42](https://github.com/musainanc/Healthora/issues/42) | **In Progress** · `task/issue-42-g14`. Connecting account screens to the profile, weight and goal APIs. |
 | 21 | G15 | Gerçek AI sohbet servisini backend'e bağla (U5 — Chat) | `G10`, `G05/chat`, `G08` | 565 | @Sathiyat96 · [#43](https://github.com/musainanc/Healthora/issues/43) | **In Review** · `task/issue-43-g15` · [PR #86](https://github.com/musainanc/Healthora/pull/86). Turkish personal calorie questions now use the caller's G12 target. [Application CI](https://github.com/musainanc/Healthora/actions/runs/45029894038) and [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45029894056) passed on `598158e`. The earlier live Gemini smoke used synthetic fixtures. Approved-corpus preview acceptance and independent human review are pending. |
 
 ## Blocked by task dependencies
