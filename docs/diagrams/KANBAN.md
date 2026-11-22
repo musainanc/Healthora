@@ -6,9 +6,9 @@ Use the [live GitHub workflow](GITHUB_TASK_WORKFLOW.md) when reporting or claimi
 
 Reconciled with GitHub issues, pull requests targeting `main`, and remote branches on 2026-11-22. GitHub Projects status requires separate access. Use the Scrum backlog for sprint and priority, then the G/T source order for ties.
 
-| Ready | In Progress | In Review | Done | Blocked |
-| --- | --- | --- | --- | --- |
-| T04, T05 | T03, G05 | G10, T06 | H1, U1, G01, G02, G06, T02, T01, G03, G04, G07, G08, G11 | See the dependency queue |
+| Ready | In Progress | In Review | Done | Not planned | Blocked |
+| --- | --- | --- | --- | --- | --- |
+| T04, T05 | G05 | G10, T06 | H1, U1, G01, G02, G06, T02, T01, G03, G04, G07, G08, G11 | T03 | See the dependency queue |
 
 ## Done
 
@@ -27,6 +27,12 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | G08 | Issue [#35](https://github.com/musainanc/Healthora/issues/35) closed as completed after [PR #75](https://github.com/musainanc/Healthora/pull/75) merged into `main` on 2026-11-21. Passed 38 frontend, 15 backend and 2 isolated PostgreSQL tests. Build passed and lint exited 0 with two existing warnings. Review feedback addressed in 7bd5b0a. |
 | G11 | [Issue #38](https://github.com/musainanc/Healthora/issues/38) closed as completed after [PR #79](https://github.com/musainanc/Healthora/pull/79) merged into main on 2026-11-21. [Frontend and backend CI](https://github.com/musainanc/Healthora/actions/runs/44940459619) passed. Independent local verification passed 72 frontend, 15 backend and 5 Chromium tests, including 2 onboarding scenarios. |
 
+## Not planned
+
+| Order | Task | Title | Prerequisites | Source line | Owner and issue | Disposition |
+| --- | --- | --- | --- | --- | --- | --- |
+| 5 | T03 | Pull request kalite kapısını zorunlu kıl ve branch koruması kur (Yeni: CI Enforcement) | `T02` | 160 | @EgeTimor · [#27](https://github.com/musainanc/Healthora/issues/27) | **Not planned**. The team chose to keep the current GitHub plan for the private repository and review `frontend-checks` and `backend-checks` manually before merging. The setup guide is retained in [closed PR #81](https://github.com/musainanc/Healthora/pull/81). |
+
 ## Ready
 
 | Order | Task | Title | Prerequisites | Source line | Issue |
@@ -36,7 +42,6 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 ### Delivery notes
 
-- T03: The GitHub rules API previously returned HTTP 403 for the current repository plan and visibility. Verify available branch protection options and document any action requiring repository admin access. [Issue #27](https://github.com/musainanc/Healthora/issues/27)
 - T04: Confirm SonarQube Cloud project access and the ability to configure GitHub Actions repository secrets during delivery. [Issue #28](https://github.com/musainanc/Healthora/issues/28)
 
 ## In Progress and In Review
@@ -45,7 +50,6 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 5 | T03 | Pull request kalite kapısını zorunlu kıl ve branch koruması kur (Yeni: CI Enforcement) | `T02` | 160 | @EgeTimor · [#27](https://github.com/musainanc/Healthora/issues/27) | **In Progress** · `task/issue-27-t03` · [Draft PR #81](https://github.com/musainanc/Healthora/pull/81). The branch protection procedure is documented. Frontend and backend checks passed on [push](https://github.com/musainanc/Healthora/actions/runs/45004522250) and [pull request](https://github.com/musainanc/Healthora/actions/runs/45004557787). Repository-owner activation and live red/green merge-gate verification are pending (rules API HTTP 403). |
 | 10 | G05 | Hesaplama ve AI servisi sözleşmelerindeki açık kararları tamamla | `G02` | 306 | @musainanc · [#32](https://github.com/musainanc/Healthora/issues/32) | **In Progress** · `task/issue-32-g05`. G02 acceptance and ownership verified. Coordinating calculation and AI service contracts. |
 | 15 | G10 | AI sohbet ve mesaj geçmişi backend'ini geliştir (U4) | `G03` | 421 | @tahaufkun · [#37](https://github.com/musainanc/Healthora/issues/37) | **In Review** · `task/issue-37-g10` · [PR #82](https://github.com/musainanc/Healthora/pull/82). Local backend and isolated SQL suites passed. [CI](https://github.com/musainanc/Healthora/actions/runs/45006257143) and [chat SQL](https://github.com/musainanc/Healthora/actions/runs/45006257203) passed on the PR head. Human review pending. |
 | 17 | T06 | Playwright ile gerçek tarayıcıdan otomatik E2E testi kur (Yeni: End-to-End Testing) | `G11`, `T02` | 466 | `saltugsmc-hx` · [#39](https://github.com/musainanc/Healthora/issues/39) | **In Review** · [PR #80](https://github.com/musainanc/Healthora/pull/80) is open for review. Frontend, backend and E2E checks passed. |
@@ -94,6 +98,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 ## Dependency and status updates
 
+- T03 was closed as Not planned. Reviewers check the existing CI results before each merge. The team must confirm how [T10 / #65](https://github.com/musainanc/Healthora/issues/65) will satisfy its release criteria before the gate can be accepted.
 - A slash marks a deliverable inside G05. Record verification of that deliverable on the board or linked issue. It can unlock its dependent task while the rest of G05 is open. G18 may reuse the G15 adapter if available. Coordinate who owns the adapter.
 - T10 gates G34, as required by the release section of the source. T03 can start after T02. As the later SonarQube, integration and E2E checks become available, record their required-check enforcement before T10 is approved.
 - The source task headings and dependency clauses govern the G/T implementation tasks. The older H/U names can vary across documents. Use the G/T IDs and the explicit Scrum cross-references for tracking.
