@@ -1,0 +1,12 @@
+{
+  "name": "healthora-coverage",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "report": "node report.mjs"
+  },
+  "devDependencies": {
+    "c8": "12.0.0"
+  }
+}
