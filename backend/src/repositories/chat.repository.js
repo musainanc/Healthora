@@ -61,6 +61,33 @@ export async function listMessages(pool, userId, id, { afterSequence, limit }) {
   };
 }
 
+export async function listReplyHistory(pool, userId, id, beforeSequence) {
+  const { rows } = await pool.query(
+    `SELECT m.role, m.content
+     FROM public.ai_conversations AS c
+     JOIN public.ai_messages AS m ON m.conversation_id = c.id
+     WHERE c.user_id = $1 AND c.id = $2 AND m.sequence_number < $3 AND m.status = 'completed'
+     ORDER BY m.sequence_number DESC LIMIT 12`,
+    [userId, id, beforeSequence],
+  );
+  return rows.reverse();
+}
+
+export async function listActivePlanMeals(pool, userId, dayNumber, localDate) {
+  const { rows } = await pool.query(
+    `SELECT d.day_number AS "dayNumber", m.meal_type AS "mealType", m.title
+     FROM public.nutrition_plans AS p
+     JOIN public.plan_days AS d ON d.plan_id = p.id
+     JOIN public.plan_meals AS m ON m.plan_day_id = d.id
+     WHERE p.user_id = $1 AND p.status = 'active'
+       AND p.active_from <= $3::date AND (p.active_until IS NULL OR p.active_until > $3::date)
+       AND d.day_number = COALESCE($2::integer, 1 + (($3::date - p.start_date) % 21))
+     ORDER BY m.sort_order, m.id LIMIT 16`,
+    [userId, dayNumber, localDate],
+  );
+  return rows;
+}
+
 async function withLockedConversation(pool, userId, id, write) {
   const client = await pool.connect();
   let discardClient = false;
@@ -144,13 +171,14 @@ export function reserveTurn(pool, userId, id, { requestId, content }) {
   });
 }
 
-export function finishTurn(pool, userId, id, assistantId, { status, content }) {
+export function finishTurn(pool, userId, id, assistantId, { status, content, sourceReferences }) {
   return withLockedConversation(pool, userId, id, async (client) => {
     const { rows: [assistant] } = await client.query(
-      `UPDATE public.ai_messages AS m SET status = $3, content = $4, updated_at = statement_timestamp()
+      `UPDATE public.ai_messages AS m SET status = $3, content = $4, source_references = $5::jsonb,
+         updated_at = statement_timestamp()
        WHERE m.conversation_id = $1 AND m.id = $2 AND m.role = 'assistant' AND m.status = 'pending'
        RETURNING ${messageColumns}`,
-      [id, assistantId, status, content],
+      [id, assistantId, status, content, sourceReferences?.length ? JSON.stringify(sourceReferences) : null],
     );
     if (assistant) await touchConversation(client, id);
     return assistant;
