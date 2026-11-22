@@ -19,6 +19,8 @@ Bu doküman, Healthora (CMPE 331) ekibinin yapay zekâ araçlarıyla (Claude, Ch
 
 ## 2. Master System Context (Tüm Ekip İçin)
 
+For each AI-assisted PR, document the task and inputs, AI contribution, human review or changes, and verification links. Use `Refs #76` when the PR supplies checklist evidence. At final handoff, link one actual PR that demonstrates this workflow from implementation through review and tests. Include red and green results when the PR captures a TDD cycle.
+
 Yeni bir kod isteminin başına bu bloğu ekleyin.
 
 ```text

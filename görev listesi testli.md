@@ -193,7 +193,7 @@ jobs:
 4. GitHub'da `Settings → Secrets and variables → Actions → New repository secret` ile `SONAR_TOKEN` ekle. Token hiçbir `.env`, `.md`, log veya commit içinde görünmesin.
 5. `.github/workflows/sonarqube.yml` oluştur; `push` ve güvenli `pull_request` olaylarını dinlesin. `checkout` adımında `fetch-depth: 0` kullan. Resmî `SonarSource/sonarqube-scan-action` action'ını kullan; **eski `sonarcloud-github-action` deprecated**.
 6. SonarQube'de **new code** için Quality Gate seç; yeni critical/blocker güvenlik, reliability ve belirlenen coverage şartları karşılanmazsa PR başarısız olsun. İlk taramada mevcut kusurların baseline'ını ayrı raporla.
-7. Coverage raporları oluşturulunca (T05/T06 ve frontend unit testleri ile) LCOV yollarını ekle. **Çalışmayan kapsamı yüksek göstermek için `sonar.exclusions` şişirme.**
+7. Generate frontend and backend coverage from the executable test suites. Publish both reports as CI artifacts, record the tested SHA, coverage metrics and gaps, and import both LCOV files into SonarQube. Keep exclusions scoped to files outside application source.
 8. SonarQube Cloud, güvenilmeyen fork PR'larında secret'a erişemeyebilir. Böyle PR'lara secret vermeyin; entegrasyonu ve required status check'i bu kısıtı dikkate alarak yapılandırın. Üzerinden tarama yapılamayan PR için “tarandı” raporu üretmeyin.
 
 **Örnek `sonar-project.properties`:**
@@ -1008,6 +1008,7 @@ module.exports = {
 7. Workflow `permissions` minimum olsun; untrusted PR koduyla production token/AI API secret erişimi karıştırılmasın. Üretilen bulgu raporlarında hassas içerik maskele.
 8. Bulunan riskleri `docs/testing/SECURITY_REPORT.md` içinde risk, etkilenen akış, tekrar üretme, düzeltme ve test sonucu olarak raporla. SonarQube ile duplicate bulguları ilişkili kaydet.
 9. Önemli kural: **SAST, SCA, secret scanning, API authorization ve DAST birbirinden farklıdır**; birini kurmak diğerini tamamlanmış saydırmaz.
+10. Assign a team owner for the course-approved, authorized penetration assessment. Record its scope, outcome, and finding and remediation status in the existing security report. Label passive scan evidence separately.
 
 **Yerel ilk kontroller:**
 
@@ -1134,6 +1135,7 @@ npm test --prefix backend
 7. Railway production yayınının yalnızca başarılı, gözden geçirilmiş **aynı commit SHA** üzerinden yapılmasını sağla; Railway GitHub otomatik prod deploy açıksa kalite kapısını atlamaması için onaylı deploy/promote süreci kur.
 8. DB yedek/geri dönüş yöntemi, migration inceleme, secret yönetimi, staging-prod ayrımı, kısa production smoke test planı ve olası rollback prosedürünü ekle.
 9. Son kanıtları CI/SonarQube/Lighthouse/k6/Security run URL'leriyle checklist içinde göster.
+10. Link the deployment run for the reviewed SHA and the post-deployment UI, liveness and readiness results. Keep deployment approval and the quality gate tied to that SHA.
 
 **AI'ya verilecek prompt:**
 
@@ -1165,6 +1167,8 @@ npm test --prefix backend
 
 - **Ek yayın bağımlılığı: T10**; orijinal G34 bağımlılıklarına ilavedir.
 - Production deploy yalnızca başarılı ve gözden geçirilmiş commit üzerinden yapılmalı; migration rollback ve smoke test planı belgelenmeli.
+- Run the approved CI-to-Railway deployment for the exact SHA accepted by T10. Record the deployment and verify the UI, `/api/v1/health` and `/api/v1/ready` afterward.
+- Apply the release versioning rule in `.AGENTS/CONTRIBUTING.md` and record the approved tag, SHA and short release notes.
 
 
 ### **G35 — Railway üzerinde gerçek uçtan uca testleri tamamla**
@@ -1213,6 +1217,7 @@ npm test --prefix backend
 
 - CI, SonarQube, Playwright, k6, Lighthouse ve security run bağlantılarını/raporlarını teslim notuna ekle.
 - Kurulum/rollback, test DB izolasyonu, secret rotasyonu ve tekrar üretilebilir test komutlarını belgeye bağla.
+- Link one real PR in the AI coding guidelines as evidence of the development workflow, including the AI contribution, human review and test results. Link it to #76 and include TDD evidence from a behavior PR.
 
 
 ## **Paralel çalışma için görev bağımlılık özeti**
