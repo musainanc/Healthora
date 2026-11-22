@@ -41,7 +41,7 @@ BMI is `weightKg / (heightCm / 100)²`. For adults (18 and older), estimate BMR 
 | `very_active` | 1.725 |
 | `extremely_active` | 1.9 |
 
-Estimate maintenance energy as raw BMR × activity multiplier. Apply the v1 goal adjustment to that estimate: −250 kcal/day for `weight_loss`, +250 for `weight_gain`, and zero for `maintenance`. These are product defaults for educational estimates. Treat a loss target at or above current weight, a gain target at or below current weight, and an estimate below raw BMR as unavailable. A missing target weight does not prevent a goal estimate because it does not determine the adjustment. A missing or unsupported activity level or goal type leaves the dependent estimate unavailable.
+Treat a raw BMR of zero or less as unavailable. Return `null` for BMR, maintenance and goal energy in this case, and still calculate BMI when its inputs are valid. Estimate maintenance energy as raw BMR × activity multiplier. Apply the v1 goal adjustment to that estimate: −250 kcal/day for `weight_loss`, +250 for `weight_gain`, and zero for `maintenance`. These are product defaults for educational estimates. Treat a loss target at or above current weight, a gain target at or below current weight, and an estimate below raw BMR as unavailable. A missing target weight does not prevent a goal estimate because it does not determine the adjustment. A missing or unsupported activity level or goal type leaves the dependent estimate unavailable.
 
 Calculate using unrounded intermediates. Return BMI to two decimal places and round energy to the nearest whole kcal/day. Use JSON `null` for each unavailable metric independently.
 
@@ -55,6 +55,7 @@ Calculate using unrounded intermediates. Return BMI to two decimal places and ro
 | Missing birth date, maintenance | 24.69 | null | null | null |
 | Unsupported activity, maintenance | 24.69 | 1805 | null | null |
 | Missing goal | 24.69 | 1805 | 2166 | null |
+| 20 kg, 80 cm, 110 years, female, sedentary, maintenance | 31.25 | null | null | null |
 | No weight measurement | null | null | null | null |
 
 ## Open module dependencies

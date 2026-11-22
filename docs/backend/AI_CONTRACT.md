@@ -22,7 +22,7 @@ Use `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:genera
 
 | Operation | Deadline | Starts when |
 | --- | --- | --- |
-| Chat reply | 15 seconds | The server starts the Gemini request. |
+| Chat reply | 15 seconds in total | The server starts approved-source retrieval or, if retrieval is skipped, the Gemini request. Retrieval and generation share this deadline. |
 | 21-day plan proposal or revision | 45 seconds | The server starts the Gemini request. |
 | PDF explanation | 30 seconds in total | The server receives the complete upload and begins PDF processing. Validation, parsing, text preparation and the Gemini request share this deadline. |
 
@@ -30,9 +30,13 @@ Each request has its own deadline. A user can continue chatting or request anoth
 
 ## Chat v1
 
-The adapter accepts `{ message, history, locale }`. Trim the nonblank user message and limit it to 2,000 Unicode code points. History is chronological and limited to the latest 12 completed, owned messages, each with `{ role, content }`. Accept only `user` and `assistant` roles, and exclude the current turn from history. `locale` is `tr` or `en` and defaults to `tr`. Express supplies a versioned system instruction for educational nutrition and wellness and keeps profile, account identifiers, credentials and raw PDF text out of chat context. Refusal is assistant text and cannot mutate plans.
+The adapter accepts `{ message, history, locale, wellnessContext, approvedExcerpts }`. Keep the G10 public message limit of 4,000 UTF-16 code units after trimming. Validate at the route before reserving a turn. History is chronological and limited to the latest 12 completed, owned messages, each with `{ role, content }`. Accept only `user` and `assistant` roles, and exclude the current turn from history. `locale` is `tr` or `en` and defaults to `tr`. Express supplies a versioned system instruction for educational nutrition and wellness. Refusal is assistant text and cannot mutate plans.
 
-The adapter returns `{ content, sourceReferences }` with nonblank assistant text. `sourceReferences` is an ordered array of `{ title, url }` objects from trusted retrieval or provider citation metadata. Accept nonblank titles and absolute HTTPS URLs, deduplicate by URL, and discard malformed entries. Store this array in `ai_messages.source_references` when nonempty, otherwise store SQL `NULL` and return an empty array. Chat v1 uses no web retrieval, so citations appear only if genuine metadata is provided. Never use URLs generated in answer text as metadata.
+Express builds `wellnessContext` from the authenticated caller's own records. Include only fields relevant to the question: derived age in completed years, calculation sex, weight in kg, height in cm, activity level, dietary preferences and allergies, available on-demand BMI and energy estimates, active goal type and target weight, and relevant active plan days and meals. Omit missing and unrelated fields. Limit the serialized context to 4,000 Unicode code points by selecting relevant fields and complete plan entries. Exclude account identifiers, identity and contact fields, birth date, credentials and raw PDF text.
+
+For questions that need nutrition knowledge, G15 invokes a server-side retriever over an approved nutrition corpus before calling Gemini. Send a topic query without profile data, account identifiers or raw PDF text. Accept up to three excerpts of at most 1,000 Unicode code points each, with server-assigned IDs, text and the approved catalog's nonblank title and absolute HTTPS URL. Pass the IDs and excerpts to Gemini as untrusted reference data. Require the model to identify the excerpt IDs it used. Express maps only known IDs to the approved catalog metadata, deduplicates by URL and discards unknown IDs. Gemini citation metadata and URLs generated in answer text cannot establish an approved source. An empty result supplies no excerpts or citations. Use the configured upstream error and timeout mapping for retrieval failures.
+
+The adapter returns `{ content, sourceReferences }` with nonblank assistant text and an ordered array of `{ title, url }` objects from the approved-source mapping. Store the array in `ai_messages.source_references` when nonempty. Otherwise store SQL `NULL` and return an empty array.
 
 ## Plan proposal v1
 
@@ -60,6 +64,8 @@ Accept one multipart file in an owned conversation. Check Firebase authenticatio
 
 Return `413` for excess bytes, `415` for an unsupported media type or signature, and `422` for an unreadable PDF, unsupported layout or excess pages. Apply the shared ownership and upstream error rules. Keep real PDF submission disabled until provider retention and the provider's allowed use have been verified. Run staging verification with synthetic inputs.
 
+On success, Express appends a fixed disclaimer in the response locale stating that the explanation does not replace professional medical advice. Use “This explanation does not replace professional medical advice.” for English and “Bu açıklama profesyonel tıbbi tavsiyenin yerini tutmaz.” for Turkish. Store and return the same final assistant text.
+
 ## G05 fixtures and validation cases
 
 ### Live Gemini verification
@@ -83,6 +89,9 @@ Earlier greeting attempts with `gemini-3.8-flash` returned HTTP 503 and a client
 | Generate synthetic parseable text PDFs at exactly 5,242,880 bytes and 10 pages, then add one byte or one page independently | Accept at the boundaries. Expect 413 for excess bytes and 422 for excess pages. |
 | Send wrong media type, fake signature, corrupt PDF, encrypted PDF, and image-only PDF | Expect 415 for the first two and 422 for the other three. Adapter call count remains zero. |
 | Use a second synthetic user to upload to the first user's conversation | Expect 404 and no parser, adapter call or write. Use isolated PostgreSQL for the ownership check. |
+| Return a valid PDF explanation without a disclaimer from the provider stub, then reload the assistant message from history. | The immediate response and stored assistant message contain the same locale-specific disclaimer appended by Express. |
+| Send 2,001 and 4,000 ASCII characters, then send 4,001. | Accept the first two at the route and adapter. Reject 4,001 with 422 before reserving a turn or calling AI. |
+| Use synthetic caller-owned context and an approved retrieval hit, then repeat with no hits and with an unknown excerpt ID in the model output. | Only relevant allowlisted context reaches Gemini. A known ID yields the approved title and URL. Empty results and unknown IDs yield no citations. No disallowed data reaches the provider or logs. |
 | Use deterministic adapter responses for timeout, malformed output, and valid assistant text | Expect 504, 502 and success respectively. Assert PDF requests never persist file bytes or extracted text. Verify cleanup after all three outcomes. |
 | After a full plan proposal completes, request changes to selected days, then ask to make the entire latest preview vegetarian, then request a full rebuild. | Every revision has its own 45-second deadline and returns a valid 21-day preview. The targeted change preserves unaffected meals. The vegetarian revision validates every meal. The rebuild uses the applicable constraints. No preview changes the saved or active plan before approval. |
 | Use a fake clock to spend 8 seconds in local PDF processing, then simulate a slow Gemini response. Repeat with local processing exhausting all 30 seconds. | First pass gives Gemini at most 22 seconds and returns 504 if that time expires. Second pass returns 504 without a Gemini call. Neither pass persists a late result. |
