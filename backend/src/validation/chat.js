@@ -24,10 +24,13 @@ export function readConversation(body) {
 }
 
 export function readTurn(body) {
-  readObject(body, ['content', 'requestId']);
+  readObject(body, ['content', 'requestId', 'locale']);
+  const { locale = 'tr' } = body;
+  if (locale !== 'tr' && locale !== 'en') invalid('locale');
   return {
     content: readText(body.content, 4000, 'content'),
     requestId: readText(body.requestId, 128, 'requestId'),
+    locale,
   };
 }
 

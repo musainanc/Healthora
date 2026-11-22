@@ -24,17 +24,26 @@ export function parsePositiveDecimal(input) {
   return Number.isFinite(measurement) && measurement > 0 ? measurement : NaN;
 }
 
+export function parseApiMeasurement(input) {
+  const value = parsePositiveDecimal(input);
+  return /^\d{1,3}(?:\.\d{1,2})?$/.test(String(value)) ? value : NaN;
+}
+
+export function classifyBmi(bmi) {
+  return !Number.isFinite(bmi) ? null
+    : bmi < 18.5 ? "Düşük kilolu"
+    : bmi < 25 ? "Normal aralık"
+    : bmi < 30 ? "Fazla kilolu"
+    : "Obezite aralığı";
+}
+
 export function withUpdatedMeasurements(profile, weightKg, heightCm = profile.heightCm) {
   if (!isMeasurementInRange(weightKg, weightRangeKg) || !isMeasurementInRange(heightCm, heightRangeCm)) return profile;
   if (weightKg === profile.weightKg && heightCm === profile.heightCm) return profile;
 
   const heightM = heightCm / 100;
   const bmiKgPerM2 = heightM > 0 ? weightKg / heightM ** 2 : NaN;
-  const bmiClassification = !Number.isFinite(bmiKgPerM2) ? "—"
-    : bmiKgPerM2 < 18.5 ? "Düşük kilolu"
-    : bmiKgPerM2 < 25 ? "Normal aralık"
-    : bmiKgPerM2 < 30 ? "Fazla kilolu"
-    : "Obezite aralığı";
+  const bmiClassification = classifyBmi(bmiKgPerM2) ?? "—";
 
   return { ...profile, weightKg, heightCm, bmiKgPerM2, bmiClassification };
 }

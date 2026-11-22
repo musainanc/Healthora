@@ -26,11 +26,12 @@ async function startApp(t) {
   return { request, query };
 }
 
-test('all profile and weight methods require Firebase before looking up an account', async (t) => {
+test('profile, weight and metrics methods require Firebase before looking up an account', async (t) => {
   const { request, query } = await startApp(t);
   for (const [method, path] of [
     ['GET', '/profile'], ['PUT', '/profile'], ['GET', '/weights'], ['POST', '/weights'],
     ['PATCH', '/weights/1'], ['DELETE', '/weights/1'],
+    ['PUT', '/profile/goal'], ['GET', '/metrics'],
   ]) {
     const res = await request(path, { method, authenticated: false });
     assert.equal(res.status, 401);
@@ -40,7 +41,7 @@ test('all profile and weight methods require Firebase before looking up an accou
   assert.equal(query.mock.callCount(), 0);
 });
 
-test('authenticated H3 writes distinguish unsupported media, malformed JSON and invalid JSON shapes', async (t) => {
+test('authenticated profile and weight writes distinguish unsupported media, malformed JSON and invalid JSON shapes', async (t) => {
   const { request, query } = await startApp(t);
   const cases = [
     { contentType: 'text/plain', rawBody: '{}', status: 415, code: 'UNSUPPORTED_MEDIA_TYPE' },
@@ -48,7 +49,9 @@ test('authenticated H3 writes distinguish unsupported media, malformed JSON and 
     { contentType: 'application/json; charset=utf-8', rawBody: '{', status: 400, code: 'INVALID_JSON' },
     { contentType: 'application/json', rawBody: 'null', status: 422, code: 'VALIDATION_FAILED' },
   ];
-  for (const [method, path] of [['PUT', '/profile'], ['POST', '/weights'], ['PATCH', '/weights/1']]) {
+  for (const [method, path] of [
+    ['PUT', '/profile'], ['PUT', '/profile/goal'], ['POST', '/weights'], ['PATCH', '/weights/1'],
+  ]) {
     for (const { status, code, ...options } of cases) {
       const res = await request(path, { method, ...options });
       assert.equal(res.status, status, `${method} ${path} ${options.contentType ?? 'missing Content-Type'}`);
@@ -92,6 +95,11 @@ test('validation rejects invalid weights, dates, identifiers and caller-supplied
     ['PATCH', '/weights/1', { measuredAt: null }],
     ['PATCH', '/weights/9223372036854775808', { weightKg: 70 }],
     ['DELETE', '/weights/9007199254740993x'],
+    ['PUT', '/profile/goal', { goalType: 'lose' }],
+    ['PUT', '/profile/goal', { goalType: 'weight_loss', targetWeightKg: 75.005 }],
+    ['PUT', '/profile/goal', { goalType: 'weight_loss', userId: '7' }],
+    ['PUT', '/profile/goal', { goalStartedAt: '2025-12-31T00:00:00Z' }],
+    ['PUT', '/profile/goal', { heightCm: 180 }],
   ];
   for (const [method, path, body] of invalidWrites) {
     const res = await request(path, { method, body });

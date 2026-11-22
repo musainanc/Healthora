@@ -17,14 +17,18 @@ export async function sendChatTurn(pool, userId, id, input, generateReply) {
   let reply;
   let failure;
   try {
-    reply = await generateReply({
+    const generated = await generateReply({
       userId,
       conversationId: id,
       requestId: input.requestId,
       content: input.content,
       sequenceNumber: userMessage.sequenceNumber,
+      locale: input.locale,
     });
-    if (typeof reply !== 'string' || !reply.isWellFormed() || reply.includes('\0') || !reply.trim()) {
+    reply = typeof generated === 'string' ? { content: generated, sourceReferences: [] } : generated;
+    const content = reply?.content;
+    if (typeof content !== 'string' || !content.isWellFormed() || content.includes('\0') || !content.trim() ||
+        !Array.isArray(reply.sourceReferences)) {
       throw new Error('Invalid reply');
     }
   } catch (error) {
@@ -35,7 +39,8 @@ export async function sendChatTurn(pool, userId, id, input, generateReply) {
   }
   const assistant = await finishTurn(pool, userId, id, assistantMessage.id, {
     status: failure ? 'failed' : 'completed',
-    content: failure ? '' : reply.trim(),
+    content: failure ? '' : reply.content.trim(),
+    sourceReferences: failure ? null : reply.sourceReferences,
   });
   if (!assistant) return null;
   if (failure) throw failure;

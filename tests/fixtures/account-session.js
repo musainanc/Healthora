@@ -23,6 +23,12 @@ export function createAccountApiFetch({ profileComplete = true } = {}) {
           onboardingComplete: profileComplete,
           currentWeightKg: null,
         });
+      case "GET /api/v1/weights":
+        return Response.json({ measurements: [], currentWeightKg: null });
+      case "GET /api/v1/metrics":
+        return Response.json({
+          currentWeightKg: null, bmi: null, bmrKcalPerDay: null, maintenanceKcalPerDay: null, targetKcalPerDay: null,
+        });
       default:
         throw new Error("Unexpected account API request");
     }

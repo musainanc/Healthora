@@ -30,6 +30,8 @@ Each request has its own deadline. A user can continue chatting or request anoth
 
 ## Chat v1
 
+The U4 HTTP endpoints preserve `502 AI_UPSTREAM_FAILED` and `503 CHAT_UNAVAILABLE` when the adapter reports an upstream failure or has no usable configuration. Both layers use `504 AI_TIMEOUT` for deadline expiry.
+
 The adapter accepts `{ message, history, locale, wellnessContext, approvedExcerpts }`. Keep the G10 public message limit of 4,000 UTF-16 code units after trimming. Validate at the route before reserving a turn. History is chronological and limited to the latest 12 completed, owned messages, each with `{ role, content }`. Accept only `user` and `assistant` roles, and exclude the current turn from history. `locale` is `tr` or `en` and defaults to `tr`. Express supplies a versioned system instruction for educational nutrition and wellness. Refusal is assistant text and cannot mutate plans.
 
 Express builds `wellnessContext` from the authenticated caller's own records. Include only fields relevant to the question: derived age in completed years, calculation sex, weight in kg, height in cm, activity level, dietary preferences and allergies, available on-demand BMI and energy estimates, active goal type and target weight, and relevant active plan days and meals. Omit missing and unrelated fields. Limit the serialized context to 4,000 Unicode code points by selecting relevant fields and complete plan entries. Exclude account identifiers, identity and contact fields, birth date, credentials and raw PDF text.
@@ -49,6 +51,8 @@ Send goal type, available energy estimate, dietary restrictions, allergies, and 
 | Meal | `mealType`, `title` | `description`, `portionDescription`, `caloriesKcal`, `proteinG`, `carbsG`, `fatG` |
 
 Titles are trimmed nonblank strings (maximum 200 Unicode code points). Optional descriptions are nullable strings (maximum 1,000 code points). `mealType` is `breakfast`, `lunch`, `dinner`, or `snack`. Each day has at least one meal. Require exactly 21 days, with integer `dayNumber` values forming the set 1–21, and order by number for output. Preserve meal order and derive the one-based database `sort_order`. Nutrition values are finite nonnegative JSON numbers with at most two decimal places, bounded by 99,999.99 kcal and 9,999.99 g. Missing or explicit null values normalize to null. A literal zero stays zero. Validate day-number uniqueness and business rules in Express even with provider-side JSON Schema.
+
+Before returning a proposal or revision preview, check that the normalized plan serialized as compact UTF-8 JSON uses at most 2,096,128 bytes. This reserves 1 KiB for the save wrapper and an escaped `clientRequestId`, keeping the compact request within the [2 MiB plan-save limit](API_CONTRACT.md#u2--plan-persistence-and-activation). Reject oversized proposals before preview.
 
 ### Conversational plan revisions
 
