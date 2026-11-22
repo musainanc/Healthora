@@ -30,3 +30,55 @@ test('plan save requires authentication and a complete 21-day proposal', async (
   assert.equal(await send([{ dayNumber: 1, meals: [] }, ...days.slice(1, 21)]), 422);
   assert.equal(await send([days[1], ...days.slice(1, 21)]), 422);
 });
+
+test('plan saves accept large valid proposals and reject bodies over 2 MiB', async (t) => {
+  let insertedPlans = 0;
+  const client = {
+    async query(sql) {
+      if (sql.includes('FROM public.app_users')) return { rowCount: 1 };
+      if (sql.includes('FROM public.nutrition_plans')) return { rowCount: 0 };
+      if (sql.includes('FROM public.user_profiles')) return { rows: [] };
+      if (sql.startsWith('INSERT INTO public.nutrition_plans')) {
+        insertedPlans += 1;
+        return { rows: [{ id: '1', status: 'saved' }] };
+      }
+      return {};
+    },
+    release() {},
+  };
+  const pool = {
+    query: async () => ({ rows: [{ id: '1' }] }),
+    connect: async () => client,
+  };
+  const server = createApp({ allowedOrigins: [], pool, verifyIdToken: async () => ({ uid: 'fixture' }) })
+    .listen(0, '127.0.0.1');
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  await once(server, 'listening');
+  const base = `http://127.0.0.1:${server.address().port}/api/v1`;
+  const headers = { Authorization: 'Bearer fixture', 'Content-Type': 'application/json' };
+  const days = Array.from({ length: 21 }, (_, index) => ({
+    dayNumber: index + 1,
+    meals: ['breakfast', 'lunch', 'dinner'].map((mealType) => ({
+      mealType,
+      title: 'Fixture meal',
+      description: 'x'.repeat(1000),
+      portionDescription: 'y'.repeat(1000),
+    })),
+  }));
+  const body = JSON.stringify({ clientRequestId: 'large-fixture', plan: { title: 'Fixture plan', days } });
+  const byteLength = Buffer.byteLength(body);
+  assert.ok(byteLength > 100 * 1024);
+  const saved = await fetch(base + '/plans', { method: 'POST', headers, body });
+  assert.equal(saved.status, 201, await saved.text());
+  assert.equal(insertedPlans, 1);
+
+  const oversized = body + ' '.repeat(2 * 1024 * 1024 - byteLength + 1);
+  const rejected = await fetch(base + '/plans', { method: 'POST', headers, body: oversized });
+  assert.equal(rejected.status, 413);
+  assert.equal((await rejected.json()).error.code, 'PAYLOAD_TOO_LARGE');
+  assert.equal(insertedPlans, 1);
+
+  const profile = await fetch(base + '/profile', { method: 'PUT', headers, body });
+  assert.equal(profile.status, 413);
+  assert.equal((await profile.json()).error.code, 'PAYLOAD_TOO_LARGE');
+});

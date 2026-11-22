@@ -1,10 +1,13 @@
-import { Router } from 'express';
+import { Router, json } from 'express';
 import { authenticateFirebase, requireAppUser } from '../middleware/auth.js';
 import { ApiError, notFound } from '../middleware/errors.js';
 import { activatePlan, savePlan } from '../repositories/plans.repository.js';
 import { readPlanId, readPlanSave } from '../validation/plans.js';
 
-export function createPlanRoutes(verifyIdToken, parseJson) {
+// Allow full meal descriptions and UTF-8 text while bounding the save request.
+const parsePlanJson = json({ limit: 2 * 1024 * 1024, strict: false });
+
+export function createPlanRoutes(verifyIdToken) {
   const routes = Router();
   const owned = [authenticateFirebase(verifyIdToken), requireAppUser];
 
@@ -13,7 +16,7 @@ export function createPlanRoutes(verifyIdToken, parseJson) {
       throw new ApiError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json.');
     }
     next();
-  }, parseJson, async (req, res, next) => {
+  }, parsePlanJson, async (req, res, next) => {
     const result = await savePlan(req.app.locals.pool, req.appUser.id, readPlanSave(req.body));
     if (!result) return notFound(req, res, next);
     res.status(result.created ? 201 : 200).json({ plan: result.plan });

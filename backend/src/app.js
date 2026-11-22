@@ -22,7 +22,7 @@ export function createApp({ allowedOrigins, pool, verifyIdToken, generateReply }
   app.use('/api/v1', createAuthRoutes(verifyIdToken, parseJson));
   app.use('/api/v1', createProfileWeightRoutes(verifyIdToken, parseJsonValue));
   app.use('/api/v1', createChatRoutes(verifyIdToken, parseJsonValue, generateReply));
-  app.use('/api/v1', createPlanRoutes(verifyIdToken, parseJsonValue));
+  app.use('/api/v1', createPlanRoutes(verifyIdToken));
   app.use('/api/v1', parseJson, healthRoutes);
   app.use(notFound);
   app.use(handleError);
