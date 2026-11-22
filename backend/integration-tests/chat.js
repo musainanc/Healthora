@@ -96,6 +96,7 @@ test('G15 uses caller-owned context and persists citations across replay and his
     assert.equal(profile.status, 200);
   }
   const { id } = await chat.create();
+  assert.equal((await chat.request('/weights', { method: 'POST', body: { weightKg: 80 } })).status, 201);
   await chat.pool.query(`
     INSERT INTO public.ai_messages (conversation_id, sequence_number, role, content, status)
     SELECT $1, n, CASE WHEN n % 2 = 0 THEN 'assistant' ELSE 'user' END,
@@ -120,8 +121,9 @@ test('G15 uses caller-owned context and persists citations across replay and his
   assert.equal(history[0].content, 'Fixture turn 3');
   assert.equal(history.at(-1).content, 'Fixture turn 15');
   assert.ok(history.every(({ content }) => content !== body.content && content !== 'Fixture turn 14'));
-  assert.deepEqual(wellnessContext, { heightCm: 180, goalType: 'maintenance', ageYears: 26,
-    sexForCalculation: 'female', activityLevel: 'sedentary' });
+  assert.deepEqual(wellnessContext, { weightKg: 80, heightCm: 180, goalType: 'maintenance', ageYears: 26,
+    sexForCalculation: 'female', activityLevel: 'sedentary', bmrKcalPerDay: 1634,
+    maintenanceKcalPerDay: 1961, targetKcalPerDay: 1961 });
   assert.deepEqual(approvedExcerpts, [{ id: 'source-1', text: 'Synthetic guidance.' }]);
   assert.doesNotMatch(JSON.stringify(upstreamCalls[0]), /example\.invalid|2000-02-29|"userId"|"conversationId"/);
 

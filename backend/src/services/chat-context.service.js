@@ -1,8 +1,9 @@
+import { istanbulCalendarDate } from '../calendar-date.js';
 import { listActivePlanMeals, listReplyHistory } from '../repositories/chat.repository.js';
 import { findProfile } from '../repositories/profile-weights.repository.js';
+import { calculateHealthMetrics } from './health-metrics.service.js';
 import { normalizeNutritionText } from './nutrition-retrieval.service.js';
 
-const istanbulDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' });
 const privateText = /@|%PDF-|\b(?:https?:\/\/|bearer\s)|[\p{Cc}\p{Cf}]/iu;
 const activityLevels = new Set(['sedentary', 'lightly_active', 'moderately_active', 'very_active', 'extremely_active']);
 const goals = new Set(['weight_loss', 'weight_gain', 'maintenance']);
@@ -40,13 +41,15 @@ function available(values) {
 
 export function createChatContextLoader(pool, now = () => new Date()) {
   return async ({ userId, conversationId, sequenceNumber, content }, topics) => {
-    const localDate = istanbulDate.format(now());
+    const instant = now();
+    const localDate = istanbulCalendarDate(instant);
     const query = normalizeNutritionText(content);
     const personal = /\b(my|me|i|mine|today|ben|benim|bana|bugun\w*|menum\w*|planim\w*|hedefim\w*|kilom\w*|yasim\w*)\b/.test(query);
     const planRelevant = /\b(my (?:(?:meal|nutrition|diet) )?(?:plan|menu)|(?:current|active) (?:meal )?plan|planim\w*|menum\w*|aktif (?:beslenme )?plani\w*)\b/.test(query);
     const dayNumber = planRelevant ? requestedPlanDay(query) : undefined;
     const energyRelevant = personal && topics.includes('energy');
-    const metricsRelevant = energyRelevant || (personal && topics.includes('body-metrics'));
+    const bmiRelevant = personal && /\b(bmi|vki|vucut kitle indeksi)\b/.test(query);
+    const metricsRelevant = energyRelevant || bmiRelevant || (personal && topics.includes('body-metrics'));
     const goalRelevant = energyRelevant || (personal && /\b(goal|target|hedef\w*)\b/.test(query));
     const dietRelevant = planRelevant || (personal && topics.includes('dietary-preferences'));
     const [history, profileResult, planRows] = await Promise.all([
@@ -72,6 +75,16 @@ export function createChatContextLoader(pool, now = () => new Date()) {
         ageYears: completedAge(profile?.birthDate, localDate),
         sexForCalculation: ['male', 'female'].includes(profile?.sexForCalculation) ? profile.sexForCalculation : null,
         activityLevel: activityLevels.has(profile?.activityLevel) ? profile.activityLevel : null,
+      }));
+    }
+    if (bmiRelevant || energyRelevant) {
+      const { bmi, bmrKcalPerDay, maintenanceKcalPerDay, targetKcalPerDay } =
+        calculateHealthMetrics(profile, currentWeightKg, instant);
+      Object.assign(wellnessContext, available({
+        bmi: bmiRelevant ? bmi : null,
+        bmrKcalPerDay: energyRelevant ? bmrKcalPerDay : null,
+        maintenanceKcalPerDay: energyRelevant ? maintenanceKcalPerDay : null,
+        targetKcalPerDay: energyRelevant ? targetKcalPerDay : null,
       }));
     }
     if (dietRelevant) {
