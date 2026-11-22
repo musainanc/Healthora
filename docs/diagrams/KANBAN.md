@@ -4,11 +4,11 @@
 
 Use the [live GitHub workflow](GITHUB_TASK_WORKFLOW.md) when reporting or claiming work. This file supplies dependency and ordering information. Issues and PRs carry current execution status.
 
-Reconciled with GitHub issues, pull requests targeting `main`, and remote branches on 2026-11-21. GitHub Projects status requires separate access. Use the Scrum backlog for sprint and priority, then the G/T source order for ties.
+Reconciled with GitHub issues, pull requests targeting `main`, and remote branches on 2026-11-22. GitHub Projects status requires separate access. Use the Scrum backlog for sprint and priority, then the G/T source order for ties.
 
 | Ready | In Progress | In Review | Done | Blocked |
 | --- | --- | --- | --- | --- |
-| T05, G05, G10, T06 | — | — | H1, U1, G01, G02, G06, T02, T01, G03, G04, G07, G08, G11 | See the dependency queue |
+| T03, T04, T05, G05, G10 | — | T06 | H1, U1, G01, G02, G06, T02, T01, G03, G04, G07, G08, G11 | See the dependency queue |
 
 ## Done
 
@@ -31,10 +31,16 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
+| 5 | T03 | Pull request kalite kapısını zorunlu kıl ve branch koruması kur (Yeni: CI Enforcement) | `T02` | 160 | [#27](https://github.com/musainanc/Healthora/issues/27) |
+| 6 | T04 | SonarQube Cloud ile statik kod analizi, güvenlik ve Quality Gate kur (Yeni: Security/Code Quality) | `T02` | 182 | [#28](https://github.com/musainanc/Healthora/issues/28) |
 | 7 | T05 | Gerçek SQL ile izole backend entegrasyon testleri oluştur (Yeni: Database Integration Testing) | `G01`, `T02` | 238 | [#29](https://github.com/musainanc/Healthora/issues/29) |
 | 10 | G05 | Hesaplama ve AI servisi sözleşmelerindeki açık kararları tamamla | `G02` | 306 | [#32](https://github.com/musainanc/Healthora/issues/32) |
 | 15 | G10 | AI sohbet ve mesaj geçmişi backend'ini geliştir (U4) | `G03` | 421 | [#37](https://github.com/musainanc/Healthora/issues/37) |
-| 17 | T06 | Playwright ile gerçek tarayıcıdan otomatik E2E testi kur (Yeni: End-to-End Testing) | `G11`, `T02` | 466 | [#39](https://github.com/musainanc/Healthora/issues/39) |
+
+### Delivery notes
+
+- T03: The GitHub rules API previously returned HTTP 403 for the current repository plan and visibility. Verify available branch protection options and document any action requiring repository admin access. [Issue #27](https://github.com/musainanc/Healthora/issues/27)
+- T04: Confirm SonarQube Cloud project access and the ability to configure GitHub Actions repository secrets during delivery. [Issue #28](https://github.com/musainanc/Healthora/issues/28)
 
 ## In Progress and In Review
 
@@ -42,16 +48,12 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
+| 17 | T06 | Playwright ile gerçek tarayıcıdan otomatik E2E testi kur (Yeni: End-to-End Testing) | `G11`, `T02` | 466 | `saltugsmc-hx` · [#39](https://github.com/musainanc/Healthora/issues/39) | **In Review** · [PR #80](https://github.com/musainanc/Healthora/pull/80) is open for review. Frontend, backend and E2E checks passed. |
 
-## Blocked by dependencies or access
-
-- [T03 #27](https://github.com/musainanc/Healthora/issues/27) needs branch protection access. The GitHub rules API returned HTTP 403 and requires GitHub Pro or a public repository for this rules endpoint.
-- [T04 #28](https://github.com/musainanc/Healthora/issues/28) needs confirmed access to the SonarQube project and GitHub Actions repository secrets.
+## Blocked by task dependencies
 
 | Order | Task | Title | Prerequisites | Source line |
 | --- | --- | --- | --- | --- |
-| 5 | T03 | Pull request kalite kapısını zorunlu kıl ve branch koruması kur (Yeni: CI Enforcement) | `T02` | 160 |
-| 6 | T04 | SonarQube Cloud ile statik kod analizi, güvenlik ve Quality Gate kur (Yeni: Security/Code Quality) | `T02` | 182 |
 | 14 | G09 | 21 günlük planı kaydetme ve etkinleştirme sistemini geliştir (U2) | `G03`, `G05/plan JSON` | 397 |
 | 18 | G12 | Güncel hedef ve sağlık metrikleri backend'ini geliştir (H4) | `G08`, `G05/calculation` | 498 |
 | 19 | G13 | 21 günlük döngü ve takvim API'sini geliştir (U3) | `G09` | 522 |
@@ -95,5 +97,5 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 - A slash marks a deliverable inside G05. Record verification of that deliverable on the board or linked issue. It can unlock its dependent task while the rest of G05 is open. G18 may reuse the G15 adapter if available. Coordinate who owns the adapter.
 - T10 gates G34, as required by the release section of the source. T03 can start after T02. As the later SonarQube, integration and E2E checks become available, record their required-check enforcement before T10 is approved.
 - The source task headings and dependency clauses govern the G/T implementation tasks. The older H/U names can vary across documents. Use the G/T IDs and the explicit Scrum cross-references for tracking.
-- Pull one card per worker. Move it from its current section to the new section and keep its order, ID and prerequisites. Record evidence in the destination section. Use In Progress for claimed implementation, In Review once remaining work is review/merge, and Done for accepted work with test evidence and a merged PR or equivalent accepted deliverable. Record an external blocker with its next action rather than leaving a card eligible for pull.
+- Pull one card per worker. Move it from its current section to the new section and keep its order, ID and prerequisites. Record evidence in the destination section. Use Ready for unclaimed, unfinished cards with verified task prerequisites and no active review. Use Blocked for unmet task prerequisites, In Progress for claimed implementation, In Review once remaining work is review/merge, and Done for accepted work with test evidence and a merged PR or equivalent accepted deliverable. Record external access and setup requirements with their next action as delivery notes. Keep the card eligible when it meets the Ready criteria.
 - After any completion, recheck the affected dependents and move newly eligible cards to Ready. Update the summary row. When the live GitHub Project is accessible and in use, reconcile with its owner/status, issue links and PR evidence before claiming work. Keep multiple G/T references on an existing H-xx issue if it already covers them. Confirm completion against each G/T task's own acceptance criteria.
