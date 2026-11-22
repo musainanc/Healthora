@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| G09, G14 | G15, T04 | T06 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12 | T03 | See the dependency queue |
+| G13, G14, G18 | G15, T04 | T06 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09 | T03 | See the dependency queue |
 
 ## Done
 
@@ -30,6 +30,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | G10 | [Issue #37](https://github.com/musainanc/Healthora/issues/37) closed as completed after [PR #82](https://github.com/musainanc/Healthora/pull/82) merged into `main` at `33be946` on 2026-11-22. [CI](https://github.com/musainanc/Healthora/actions/runs/45006257143) and [Chat SQL](https://github.com/musainanc/Healthora/actions/runs/45006257203) passed. Independent local verification passed 72 frontend, 17 backend and 8 PostgreSQL integration tests. |
 | G11 | [Issue #38](https://github.com/musainanc/Healthora/issues/38) closed as completed after [PR #79](https://github.com/musainanc/Healthora/pull/79) merged into main on 2026-11-21. [Frontend and backend CI](https://github.com/musainanc/Healthora/actions/runs/44940459619) passed. Independent local verification passed 72 frontend, 15 backend and 5 Chromium tests, including 2 onboarding scenarios. |
 | G12 | [Issue #40](https://github.com/musainanc/Healthora/issues/40) closed as completed after [PR #85](https://github.com/musainanc/Healthora/pull/85) merged at `de4f9fb`. [Independent review](https://github.com/musainanc/Healthora/pull/85#pullrequestreview-6012146209) verified the shared PostgreSQL run with 16 passing tests, including H4 goal persistence, owner isolation, metrics, and published plan preservation. [SQL CI](https://github.com/musainanc/Healthora/actions/runs/45020921161/job/137203414393) · [Frontend and backend CI](https://github.com/musainanc/Healthora/actions/runs/45020921243) |
+| G09 | [PR #88](https://github.com/musainanc/Healthora/pull/88) merged into `main` at `9a5cae6` on 2026-11-22. [Issue #36](https://github.com/musainanc/Healthora/issues/36) remains open. Prerequisites: `G03`, `G05/plan JSON`. [Application CI](https://github.com/musainanc/Healthora/actions/runs/45026530987) passed with 41 backend tests and frontend lint, test, and build. [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45026530997) passed 17 tests, including plan persistence, activation, and check-in history. G18 owns dietary compliance verification. |
 
 ## Not planned
 
@@ -41,8 +42,9 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
-| 14 | G09 | 21 günlük planı kaydetme ve etkinleştirme sistemini geliştir (U2) | `G03`, `G05/plan JSON` | 397 | [#36](https://github.com/musainanc/Healthora/issues/36) |
+| 19 | G13 | 21 günlük döngü ve takvim API'sini geliştir (U3) | `G09` | 522 | [#41](https://github.com/musainanc/Healthora/issues/41) |
 | 20 | G14 | Profil, kilo, hedef ve beslenme tercihleri ekranlarını backend'e bağla | `G04`, `G08`, `G12` | 544 | [#42](https://github.com/musainanc/Healthora/issues/42) |
+| 24 | G18 | AI'ın 21 günlük beslenme programı önermesini sağla (U5 — Plan) | `G09`, `G12`, `G05/plan generation` | 634 | [#46](https://github.com/musainanc/Healthora/issues/46) |
 
 ## In Progress and In Review
 
@@ -58,10 +60,8 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line |
 | --- | --- | --- | --- | --- |
-| 19 | G13 | 21 günlük döngü ve takvim API'sini geliştir (U3) | `G09` | 522 |
 | 22 | G16 | Günlük Evet/Hayır uyum sistemini geliştir (H5) | `G03`, `G09`, `G13` | 587 |
 | 23 | G17 | Büyük ve dinamik takvim arayüzünü tamamla | `G07`, `G13` | 612 |
-| 24 | G18 | AI'ın 21 günlük beslenme programı önermesini sağla (U5 — Plan) | `G09`, `G12`, `G05/plan generation` | 634 |
 | 25 | G19 | AI sohbet frontend'ini tamamla | `G04`, `G10`, `G15` | 657 |
 | 26 | G20 | Beslenme programı önizleme, kaydetme ve etkinleştirme ekranını oluştur | `G04`, `G09`, `G18` | 679 |
 | 27 | G21 | Takvimin günlük Evet/Hayır işlemini backend'e bağla | `G04`, `G16`, `G17` | 702 |
