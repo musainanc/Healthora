@@ -115,3 +115,100 @@ test('G09 saves and activates owned plans transactionally in PostgreSQL', async 
     (SELECT status FROM public.nutrition_plans WHERE id = $2) AS replacement`, [active.id, replacement.id]);
   assert.deepEqual(states, { active: 'active', replacement: 'saved' });
 });
+
+test('G13 reads owned calendar history and repeats the original days without generating or storing new ones', async (t) => {
+  const generateReply = t.mock.fn(() => assert.fail('A calendar read called AI'));
+  const { alice, bob, admin, pool, base } = await accountFixture(t, 'g13', async (db, users) => {
+    await db.query(`DELETE FROM public.plan_check_ins WHERE user_id IN
+      (SELECT id FROM public.app_users WHERE firebase_uid = ANY($1::text[]))`, [users]);
+  }, { generateReply });
+
+  async function bootstrap(caller) {
+    const response = await fetch(base + '/auth/bootstrap', {
+      method: 'POST', headers: { Authorization: `Bearer ${caller}` },
+    });
+    assert.equal(response.status, 200);
+    return (await response.json()).userId;
+  }
+
+  async function storePlan(userId, key) {
+    const body = payload(key);
+    body.plan.days.find(({ dayNumber }) => dayNumber === 1).calorieTargetKcal = 2100.25;
+    body.plan.days.find(({ dayNumber }) => dayNumber === 21).meals[0].title = 'Last cycle breakfast';
+    return (await savePlan(pool, userId, readPlanSave(body))).plan.id;
+  }
+
+  async function publish(id, utcStart, end = null) {
+    await admin.query(`UPDATE public.nutrition_plans
+      SET status = CASE WHEN $3::date IS NULL THEN 'active' ELSE 'archived' END,
+          start_date = ($2::timestamptz AT TIME ZONE 'Europe/Istanbul')::date,
+          active_from = ($2::timestamptz AT TIME ZONE 'Europe/Istanbul')::date,
+          active_until = $3 WHERE id = $1`, [id, utcStart, end]);
+  }
+
+  async function calendar(caller, from, to = from) {
+    const response = await fetch(`${base}/calendar?from=${from}&to=${to}`, {
+      headers: { Authorization: `Bearer ${caller}` },
+    });
+    const body = await response.json();
+    assert.equal(response.status, 200, JSON.stringify(body));
+    return body.days;
+  }
+
+  const ownerId = await bootstrap(alice);
+  const otherId = await bootstrap(bob);
+  const historical = await storePlan(ownerId, 'historical');
+  const replacement = await storePlan(ownerId, 'replacement');
+  await storePlan(ownerId, 'saved');
+  const foreign = await storePlan(otherId, 'foreign');
+  await publish(historical, '2025-12-31T21:00:00Z', '2026-02-13');
+  await publish(replacement, '2026-02-12T21:00:00Z');
+  await publish(foreign, '2025-12-31T20:59:59Z');
+  await admin.query(`INSERT INTO public.plan_check_ins (user_id, plan_id, check_date, plan_day_number, followed_plan)
+    VALUES ($1, $2, '2026-01-01', 1, true), ($1, $2, '2026-01-22', 1, false)`, [ownerId, historical]);
+
+  const days = await calendar(alice, '2025-12-31', '2026-02-14');
+  const byDate = new Map(days.map((day) => [day.date, day]));
+  assert.equal(days.length, 46);
+  assert.deepEqual(days[0], {
+    date: '2025-12-31', planId: null, dayNumber: null, calorieTargetKcal: null,
+    proteinTargetG: null, followedPlan: null, meals: [],
+  });
+  const first = byDate.get('2026-01-01');
+  assert.deepEqual(first, {
+    date: '2026-01-01', planId: historical, dayNumber: 1, calorieTargetKcal: 2100.25,
+    proteinTargetG: null, followedPlan: true, meals: [
+      { mealType: 'breakfast', title: 'Oat bowl', description: null, portionDescription: null,
+        caloriesKcal: null, proteinG: null, carbsG: null, fatG: null },
+      { mealType: 'snack', title: 'Apple', description: null, portionDescription: null,
+        caloriesKcal: 0, proteinG: null, carbsG: null, fatG: null },
+    ],
+  });
+  for (const [date, dayNumber, title] of [
+    ['2026-01-21', 21, 'Last cycle breakfast'],
+    ['2026-01-22', 1, 'Oat bowl'],
+    ['2026-02-11', 21, 'Last cycle breakfast'],
+    ['2026-02-12', 1, 'Oat bowl'],
+  ]) {
+    const day = byDate.get(date);
+    assert.equal(day.planId, historical);
+    assert.equal(day.dayNumber, dayNumber);
+    assert.equal(day.meals[0].title, title);
+  }
+  assert.deepEqual(byDate.get('2026-01-22').meals, first.meals);
+  assert.equal(byDate.get('2026-01-22').followedPlan, false);
+  assert.equal(byDate.get('2026-02-12').followedPlan, null);
+  assert.deepEqual(days.slice(-2).map(({ planId, dayNumber }) => [planId, dayNumber]), [
+    [replacement, 1], [replacement, 2],
+  ]);
+
+  const [foreignDay] = await calendar(bob, '2026-01-01');
+  assert.equal(foreignDay.planId, foreign);
+  assert.equal(foreignDay.dayNumber, 2);
+  assert.equal(foreignDay.followedPlan, null);
+  assert.equal(generateReply.mock.callCount(), 0);
+  const { rows: [counts] } = await admin.query(`SELECT count(DISTINCT day.id)::int AS days,
+    count(meal.id)::int AS meals FROM public.plan_days AS day
+    JOIN public.plan_meals AS meal ON meal.plan_day_id = day.id WHERE day.plan_id = $1`, [historical]);
+  assert.deepEqual(counts, { days: 21, meals: 22 });
+});
