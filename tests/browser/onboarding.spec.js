@@ -14,8 +14,16 @@ async function register(page) {
   await page.getByRole("button", { name: "Sign Up", exact: true }).click();
 }
 
-async function installApi(page, { initialProfile = null, initialWeight = null, failFirstSave = false, failFirstLookup = false } = {}) {
+async function installApi(page, {
+  initialProfile = null, initialWeight = null, failFirstSave = false, failFirstLookup = false,
+  failFirstWeightWrite = false,
+} = {}) {
   let profile = initialProfile;
+  let measurements = initialWeight === null ? [] : [{
+    id: "9007199254740994", userId, weightKg: initialWeight, measuredAt: "2020-02-29T12:00:00Z",
+  }];
+  const currentWeight = () => measurements.at(-1)?.weightKg ?? null;
+  const weightWrites = [];
   const calls = [];
   const saves = [];
   await page.route("**/api/v1/**", async (route) => {
@@ -45,14 +53,104 @@ async function installApi(page, { initialProfile = null, initialWeight = null, f
       }
       case "GET /profile":
         break;
+      case "PUT /profile/goal":
+        profile = { ...profile, ...request.postDataJSON() };
+        break;
+      case "GET /weights":
+        return route.fulfill({ json: { measurements, currentWeightKg: currentWeight() } });
+      case "GET /metrics":
+        return route.fulfill({ json: {
+          currentWeightKg: currentWeight(), bmi: currentWeight() ? currentWeight() / (profile.heightCm / 100) ** 2 : null,
+          bmrKcalPerDay: 1805, maintenanceKcalPerDay: 2166, targetKcalPerDay: profile.goalType ? 1916 : null,
+        } });
+      case "POST /weights": {
+        const body = request.postDataJSON();
+        weightWrites.push(body);
+        if (failFirstWeightWrite && weightWrites.length === 1) {
+          return route.fulfill({ status: 422, json: { error: { code: "VALIDATION_FAILED" } } });
+        }
+        const weight = { id: "9007199254740995", userId, measuredAt: "2021-02-28T12:00:00Z", ...body };
+        measurements = [...measurements, weight];
+        return route.fulfill({ status: 201, json: { weight } });
+      }
+      case "PATCH /weights/9007199254740995": {
+        const weight = { ...measurements.at(-1), ...request.postDataJSON() };
+        measurements = [...measurements.slice(0, -1), weight];
+        return route.fulfill({ json: { weight } });
+      }
+      case "DELETE /weights/9007199254740995":
+        measurements = measurements.slice(0, -1);
+        return route.fulfill({ json: { id: "9007199254740995" } });
       default:
         throw new Error(`Unexpected API call ${call}`);
     }
 
-    return route.fulfill({ json: { profile, onboardingComplete: Boolean(profile), currentWeightKg: initialWeight } });
+    return route.fulfill({ json: { profile, onboardingComplete: Boolean(profile), currentWeightKg: currentWeight() } });
   });
-  return { calls, saves };
+  return { calls, saves, weightWrites };
 }
+
+test("saved profile, goal and weight changes survive a reload, with feedback for rejected writes", async ({ page }) => {
+  const { weightWrites, saves } = await installApi(page, {
+    initialProfile: {
+      userId, birthDate: "2000-02-29", heightCm: 180, activityLevel: "sedentary", sexForCalculation: "male",
+      goalType: "maintenance", targetWeightKg: 80, dietaryPreferences: { exclusions: ["peanuts"], note: "fixture" },
+    },
+    initialWeight: 80,
+    failFirstWeightWrite: true,
+  });
+  await page.goto("/");
+  await register(page);
+  await expect(page.getByRole("article").filter({ hasText: "Basal metabolic rate" })).toContainText("1,805");
+  await page.getByRole("link", { name: "My Goal" }).click();
+  await expect(page.getByLabel("Current weight (kg)")).toHaveValue("80");
+  await page.getByLabel("Height (cm)", { exact: true }).fill("181");
+  await page.getByLabel("Excluded foods").fill("peanuts, soy");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByText("Profile saved.")).toBeVisible();
+  expect(saves[0]).toMatchObject({
+    heightCm: 181, goalType: "maintenance", dietaryPreferences: { exclusions: ["peanuts", "soy"], note: "fixture" },
+  });
+
+  const weight = page.getByLabel("Measurement (kg)", { exact: true });
+  const add = page.getByRole("button", { name: "Add weight" });
+  await weight.fill("87.555");
+  await add.click();
+  await expect(page.getByText("Enter a weight between 0.01 and 999.99 kg with at most two decimal places.")).toBeVisible();
+  expect(weightWrites).toHaveLength(0);
+  await weight.fill("87,5");
+  await add.click();
+  await expect(page.getByText("The weight change could not be saved.")).toBeVisible();
+  await expect(page.getByText("Weight added.")).toHaveCount(0);
+  await expect(page.getByLabel("Current weight (kg)")).toHaveValue("80");
+  await add.click();
+  await expect(page.getByText("Weight added.")).toBeVisible();
+  await expect(page.getByLabel("Current weight (kg)")).toHaveValue("87.5");
+
+  const row = page.getByRole("row").filter({ hasText: "87.5" });
+  await row.getByRole("button", { name: "Edit" }).click();
+  await weight.fill("86");
+  await page.getByRole("button", { name: "Save weight edit" }).click();
+  await expect(page.getByText("Weight updated.")).toBeVisible();
+  await page.getByRole("radio", { name: /Lose Weight/i }).check();
+  await page.getByLabel("Target weight (kg)").fill("78");
+  await page.getByRole("button", { name: "Save goal" }).click();
+  await expect(page.getByText("Goal saved.")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByLabel("Height (cm)", { exact: true })).toHaveValue("181");
+  await expect(page.getByLabel("Excluded foods")).toHaveValue("peanuts, soy");
+  await expect(page.getByLabel("Current weight (kg)")).toHaveValue("86");
+  await expect(page.getByLabel("Target weight (kg)")).toHaveValue("78");
+  await expect(page.getByRole("radio", { name: /Lose Weight/i })).toBeChecked();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("row").filter({ hasText: "86" }).getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("Weight deleted.")).toBeVisible();
+  await expect(page.getByLabel("Current weight (kg)")).toHaveValue("80");
+  await page.reload();
+  await expect(page.getByLabel("Current weight (kg)")).toHaveValue("80");
+  await expect(page.getByRole("row").filter({ hasText: "86" })).toHaveCount(0);
+});
 
 test("a new account saves its profile before reaching the dashboard and can sign back in", async ({ page }) => {
   const { calls, saves } = await installApi(page, { failFirstSave: true });
