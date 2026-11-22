@@ -9,7 +9,7 @@
     "dev": "node --watch src/server.js",
     "migrate": "node src/db/migrate.js",
     "test": "node --test",
-    "test:integration": "node --test integration-tests/auth.js integration-tests/profile-weights.js integration-tests/chat.js"
+    "test:integration": "node --test integration-tests/auth.js integration-tests/profile-weights.js integration-tests/chat.js integration-tests/plans.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

@@ -1,0 +1,112 @@
+import { ApiError } from '../middleware/errors.js';
+
+const planColumns = `id::text AS id, title, version, status, repeat_mode AS "repeatMode",
+  start_date::text AS "startDate", active_from::text AS "activeFrom",
+  active_until::text AS "activeUntil", created_at AS "createdAt"`;
+
+async function withPlanTransaction(pool, userId, write) {
+  const client = await pool.connect();
+  let discardClient = false;
+  try {
+    await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
+    // Check-in writes must acquire the same owner lock before reading the active plan.
+    const { rowCount } = await client.query(
+      'SELECT id FROM public.app_users WHERE id = $1 FOR NO KEY UPDATE', [userId],
+    );
+    const result = rowCount ? await write(client) : null;
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    try {
+      await client.query('ROLLBACK');
+    } catch {
+      discardClient = true;
+    }
+    throw error;
+  } finally {
+    client.release(discardClient);
+  }
+}
+
+export function savePlan(pool, userId, { clientRequestId, title, days }) {
+  return withPlanTransaction(pool, userId, async (client) => {
+    const existing = await client.query(
+      `SELECT ${planColumns} FROM public.nutrition_plans WHERE user_id = $1 AND client_request_id = $2`,
+      [userId, clientRequestId],
+    );
+    if (existing.rowCount) return { plan: existing.rows[0], created: false };
+
+    const profile = await client.query(
+      'SELECT dietary_preferences FROM public.user_profiles WHERE user_id = $1 FOR SHARE', [userId],
+    );
+    const preferences = profile.rows[0]?.dietary_preferences;
+    if (preferences != null && (typeof preferences !== 'object' || Object.keys(preferences).length)) {
+      throw new ApiError(422, 'PLAN_DIET_UNVERIFIED', 'The plan could not be verified against your dietary preferences.');
+    }
+
+    const { rows: [plan] } = await client.query(
+      `INSERT INTO public.nutrition_plans (user_id, client_request_id, title, status)
+       VALUES ($1, $2, $3, 'saved') RETURNING ${planColumns}`,
+      [userId, clientRequestId, title],
+    );
+    await client.query(
+      `WITH input_days AS (
+         SELECT * FROM jsonb_to_recordset($2::jsonb)
+           AS day("dayNumber" integer, "calorieTargetKcal" numeric, "proteinTargetG" numeric, meals jsonb)
+       ), inserted_days AS (
+         INSERT INTO public.plan_days (plan_id, day_number, calorie_target, protein_target_g)
+         SELECT $1, "dayNumber", "calorieTargetKcal", "proteinTargetG" FROM input_days
+         RETURNING id, day_number
+       )
+       INSERT INTO public.plan_meals
+         (plan_day_id, sort_order, meal_type, title, description, portion_description, calories, protein_g, carbs_g, fat_g)
+       SELECT inserted_days.id, meal.position, meal.value->>'mealType', meal.value->>'title',
+              meal.value->>'description', meal.value->>'portionDescription',
+              (meal.value->>'caloriesKcal')::numeric, (meal.value->>'proteinG')::numeric,
+              (meal.value->>'carbsG')::numeric, (meal.value->>'fatG')::numeric
+       FROM inserted_days
+       JOIN input_days ON input_days."dayNumber" = inserted_days.day_number
+       CROSS JOIN LATERAL jsonb_array_elements(input_days.meals) WITH ORDINALITY AS meal(value, position)`,
+      [plan.id, JSON.stringify(days)],
+    );
+    return { plan, created: true };
+  });
+}
+
+export function activatePlan(pool, userId, planId) {
+  return withPlanTransaction(pool, userId, async (client) => {
+    const { rows: [plan] } = await client.query(
+      `SELECT ${planColumns} FROM public.nutrition_plans WHERE user_id = $1 AND id = $2 FOR UPDATE`,
+      [userId, planId],
+    );
+    if (!plan || plan.status === 'active') return plan;
+    if (plan.status !== 'saved') {
+      throw new ApiError(409, 'PLAN_NOT_SAVED', 'Only a saved plan can be activated.');
+    }
+
+    // The check-in trigger takes a share lock on this row. Read check-ins after acquiring it.
+    await client.query(
+      "SELECT id FROM public.nutrition_plans WHERE user_id = $1 AND status = 'active' FOR UPDATE", [userId],
+    );
+    const { rows: [{ today }] } = await client.query(
+      "SELECT (statement_timestamp() AT TIME ZONE 'Europe/Istanbul')::date::text AS today",
+    );
+    const checkIn = await client.query(
+      'SELECT 1 FROM public.plan_check_ins WHERE user_id = $1 AND check_date = $2', [userId, today],
+    );
+    if (checkIn.rowCount) {
+      throw new ApiError(409, 'PLAN_CHECK_IN_EXISTS', 'A check-in already exists for today.');
+    }
+
+    await client.query(
+      `UPDATE public.nutrition_plans SET status = 'archived', active_until = $2
+       WHERE user_id = $1 AND status = 'active'`, [userId, today],
+    );
+    const { rows: [activated] } = await client.query(
+      `UPDATE public.nutrition_plans SET status = 'active', start_date = $3,
+         active_from = $3, active_until = NULL
+       WHERE user_id = $1 AND id = $2 RETURNING ${planColumns}`, [userId, planId, today],
+    );
+    return activated;
+  });
+}

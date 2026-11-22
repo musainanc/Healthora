@@ -126,9 +126,18 @@ Both operational endpoints are public, take no request body or query parameters,
 | `GET /api/v1/health` | `200` with `{ "status": "ok" }` when Express responds. It performs no database query. | Standard error envelope for unexpected server errors. |
 | `GET /api/v1/ready` | `200` with `{ "status": "ready" }` when PostgreSQL answers `SELECT 1`. | `503 DATABASE_UNAVAILABLE` if the database check fails, with `details: null`. |
 
-### U2
+### U2 — Plan persistence and activation
 
-Endpoint contract pending module implementation.
+Both routes require a Firebase Bearer ID token and a bootstrapped account and return `Cache-Control: no-store`.
+
+| Method and path | Request | Success |
+| --- | --- | --- |
+| `POST /api/v1/plans` | JSON object with only `clientRequestId` (a trimmed nonblank string of up to 128 Unicode code points) and the approved `plan` (an object matching [Plan proposal v1](AI_CONTRACT.md#plan-proposal-v1)). | `201` with `{ "plan": { ... } }` for a new save. Returns `200` with the original plan's current metadata for a repeat request ID within the same account. The first save wins. |
+| `POST /api/v1/plans/:id/activate` | Positive decimal BIGINT ID. No body. | `200` with `{ "plan": { ... } }`. Repeating activation of the current active plan returns it unchanged. |
+
+Plan metadata includes `id`, `title`, `version`, `status`, `repeatMode`, `startDate`, `activeFrom`, `activeUntil` and `createdAt`. Effective dates are nullable. A save starts at version 1 with status `saved` and null dates. Activation sets the start and effective dates to today's Istanbul calendar date, archives the previous active plan with today's date as the exclusive end, and preserves all check-ins.
+
+The shared authentication, parsing and validation errors apply. A foreign or missing plan returns the shared `404`. Switching with a check-in today returns `409 PLAN_CHECK_IN_EXISTS`. Attempting to reactivate an archived plan returns `409 PLAN_NOT_SAVED`. Until the server can verify a proposal against recorded dietary constraints, a new save with nonempty dietary preferences returns `422 PLAN_DIET_UNVERIFIED`.
 
 ### U3
 
