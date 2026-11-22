@@ -44,6 +44,19 @@ Return `413` for excess bytes, `415` for an unsupported media type or signature,
 
 ## G05 fixtures and validation cases
 
+### Live Gemini verification
+
+The project AI lead ran these requests locally using a server-side API key and synthetic inputs:
+
+| Request | Model | Client timeout | Observed result |
+| --- | --- | --- | --- |
+| Generate a short greeting | `gemini-3.5-flash-lite` | 15 seconds | HTTP 200 with nonblank assistant text. |
+| Generate the minimal 21-day plan fixture | `gemini-3.5-flash-lite` | 45 seconds | HTTP 200 with parseable JSON, the expected fixture fields, and 21 distinct day numbers from 1 to 21 with one breakfast per day. |
+
+Earlier greeting attempts with `gemini-3.8-flash` returned HTTP 503 and a client timeout. Use the verified model for subsequent synthetic checks. These requests verified direct provider access and the positive fixture. Adapter error mapping, negative cases, and PDF upload and processing remain covered by their implementing tasks.
+
+### Deterministic validation cases
+
 | Fixture | Expected outcome |
 | --- | --- |
 | Build a plan titled `Fixture plan` from integers 1–21, each with `meals: [{ "mealType": "breakfast", "title": "Oat bowl" }]` | Pass. Omitted nutrition maps to null. Reorder days and confirm normalized ordering and stable meal order. |
