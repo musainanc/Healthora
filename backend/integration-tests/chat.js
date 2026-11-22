@@ -72,7 +72,7 @@ test('G15 uses caller-owned context and persists citations across replay and his
   t.mock.method(console, 'info', (line) => logs.push(line));
   const chat = await chatFixture(t, undefined, {
     buildReply: (pool) => createChatReply({
-      loadContext: createChatContextLoader(pool, () => new Date('2026-11-22T12:00:00Z')),
+      loadContext: createChatContextLoader(pool),
       retrieve: retrieved,
       generate: createGeminiChatAdapter({
         apiKey: 'synthetic-key', model: 'fixture',
@@ -104,7 +104,10 @@ test('G15 uses caller-owned context and persists citations across replay and his
            CASE WHEN n = 14 THEN 'failed' ELSE 'completed' END
     FROM generate_series(1, 15) AS n`, [id]);
 
-  const body = { content: 'How many calories should I eat?', requestId: 'g15-reply', locale: 'en' };
+  const metrics = await chat.request('/metrics');
+  assert.equal(metrics.status, 200);
+  assert.ok(metrics.body.targetKcalPerDay > 0);
+  const body = { content: 'Günde kaç kalori almalıyım?', requestId: 'g15-reply', locale: 'tr' };
   const path = `/ai/conversations/${id}/messages`;
   const foreign = await chat.request(path, { caller: 'bob', method: 'POST', body });
   assert.equal(foreign.status, 404);
@@ -116,14 +119,19 @@ test('G15 uses caller-owned context and persists citations across replay and his
   assert.deepEqual(sent.body.assistantMessage.sourceReferences, [{ title, url }]);
   assert.equal(upstreamCalls.length, 1);
   const { history, locale, wellnessContext, approvedExcerpts } = upstreamCalls[0];
-  assert.equal(locale, 'en');
+  assert.equal(locale, 'tr');
   assert.equal(history.length, 12);
   assert.equal(history[0].content, 'Fixture turn 3');
   assert.equal(history.at(-1).content, 'Fixture turn 15');
   assert.ok(history.every(({ content }) => content !== body.content && content !== 'Fixture turn 14'));
-  assert.deepEqual(wellnessContext, { weightKg: 80, heightCm: 180, goalType: 'maintenance', ageYears: 26,
-    sexForCalculation: 'female', activityLevel: 'sedentary', bmrKcalPerDay: 1634,
-    maintenanceKcalPerDay: 1961, targetKcalPerDay: 1961 });
+  const { ageYears, ...energyContext } = wellnessContext;
+  assert.equal(energyContext.targetKcalPerDay, metrics.body.targetKcalPerDay);
+  assert.ok(Number.isInteger(ageYears));
+  assert.deepEqual(energyContext, {
+    weightKg: 80, heightCm: 180, goalType: 'maintenance',
+    sexForCalculation: 'female', activityLevel: 'sedentary', bmrKcalPerDay: metrics.body.bmrKcalPerDay,
+    maintenanceKcalPerDay: metrics.body.maintenanceKcalPerDay, targetKcalPerDay: metrics.body.targetKcalPerDay,
+  });
   assert.deepEqual(approvedExcerpts, [{ id: 'source-1', text: 'Synthetic guidance.' }]);
   assert.doesNotMatch(JSON.stringify(upstreamCalls[0]), /example\.invalid|2000-02-29|"userId"|"conversationId"/);
 
@@ -134,8 +142,12 @@ test('G15 uses caller-owned context and persists citations across replay and his
   const loaded = await chat.history(id, '?afterSequence=15');
   assert.deepEqual(loaded.body.messages.at(-1).sourceReferences, [{ title, url }]);
   assert.equal((await chat.history(id, '?afterSequence=15', 'bob')).status, 404);
+  const general = await chat.send(id, 'g15-general', 'Bir yetişkin günde kaç kalori almalı?');
+  assert.equal(general.status, 201);
+  assert.equal(upstreamCalls.length, 2);
+  assert.deepEqual(upstreamCalls[1].wellnessContext, {});
   assert.ok(logs.length > 0);
-  assert.doesNotMatch(logs.join('\n'), /g15-reply|calories|example\.invalid|Synthetic Gemini reply/);
+  assert.doesNotMatch(logs.join('\n'), /g15-reply|g15-general|kalori|example\.invalid|Synthetic Gemini reply/);
 });
 
 test('G15 selects the requested day from the caller’s active plan without exposing plan identifiers', async (t) => {

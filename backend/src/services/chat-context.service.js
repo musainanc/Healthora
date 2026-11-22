@@ -8,6 +8,7 @@ const privateText = /@|%PDF-|\b(?:https?:\/\/|bearer\s)|[\p{Cc}\p{Cf}]/iu;
 const activityLevels = new Set(['sedentary', 'lightly_active', 'moderately_active', 'very_active', 'extremely_active']);
 const goals = new Set(['weight_loss', 'weight_gain', 'maintenance']);
 const mealTypes = new Set(['breakfast', 'lunch', 'dinner', 'snack']);
+const personalEnergyVerb = /\b(almaliyim|tuketmeliyim|yemeliyim|icmeliyim|yakmaliyim)\b/;
 
 function requestedPlanDay(query) {
   const match = query.match(/\bday\s+(\d{1,2})\b|\b(\d{1,2})(?:\.\s*|\s+)gun\w*\b/);
@@ -47,7 +48,7 @@ export function createChatContextLoader(pool, now = () => new Date()) {
     const personal = /\b(my|me|i|mine|today|ben|benim|bana|bugun\w*|menum\w*|planim\w*|hedefim\w*|kilom\w*|yasim\w*)\b/.test(query);
     const planRelevant = /\b(my (?:(?:meal|nutrition|diet) )?(?:plan|menu)|(?:current|active) (?:meal )?plan|planim\w*|menum\w*|aktif (?:beslenme )?plani\w*)\b/.test(query);
     const dayNumber = planRelevant ? requestedPlanDay(query) : undefined;
-    const energyRelevant = personal && topics.includes('energy');
+    const energyRelevant = topics.includes('energy') && (personal || personalEnergyVerb.test(query));
     const bmiRelevant = personal && /\b(bmi|vki|vucut kitle indeksi)\b/.test(query);
     const metricsRelevant = energyRelevant || bmiRelevant || (personal && topics.includes('body-metrics'));
     const goalRelevant = energyRelevant || (personal && /\b(goal|target|hedef\w*)\b/.test(query));

@@ -42,3 +42,14 @@ test('chat omits G12 metrics that are unavailable', async () => {
     assert.equal(Object.hasOwn(context, field), false);
   }
 });
+
+test('chat recognizes personal Turkish calorie questions and keeps general calorie questions unpersonalized', async () => {
+  const { ask, calls } = fixture(80);
+  assert.equal((await ask('Günde kaç kalori almalıyım?')).targetKcalPerDay, 1916);
+  assert.equal((await ask('Günde kaç kalori tüketmeliyim?')).targetKcalPerDay, 1916);
+  assert.deepEqual(await ask('Bir yetişkin günde kaç kalori almalı?'), {});
+  assert.deepEqual(await ask('Günde kaç kalori almalıyız?'), {});
+  assert.deepEqual(calls, [
+    ['1', '2', 3], ['1'], ['1', '2', 3], ['1'], ['1', '2', 3], ['1', '2', 3],
+  ]);
+});
