@@ -1,8 +1,18 @@
 const testAccountUid = "browser-test-account";
 const listeners = new Set();
-let account;
+const accountKey = "healthora-test-account";
+const sessionKey = "healthora-test-session";
 
-export const auth = { currentUser: null, authStateReady: async () => {} };
+function restoreUser() {
+  const stored = JSON.parse(sessionStorage.getItem(accountKey));
+  return stored && { ...stored, getIdToken: async () => "browser-test-token" };
+}
+
+let account = restoreUser();
+export const auth = {
+  currentUser: sessionStorage.getItem(sessionKey) ? account : null,
+  authStateReady: async () => {},
+};
 export const missingFirebaseConfig = [];
 export const firebaseSetupError = "";
 
@@ -16,6 +26,8 @@ export function onAuthStateChanged(_auth, notify) {
 
 function setUser(user) {
   auth.currentUser = user;
+  if (user) sessionStorage.setItem(sessionKey, "true");
+  else sessionStorage.removeItem(sessionKey);
   listeners.forEach((notify) => notify(user));
 }
 
@@ -32,6 +44,7 @@ export async function registerWithEmail(email) {
 
 export async function saveDisplayName(user, displayName) {
   user.displayName = displayName.trim();
+  sessionStorage.setItem(accountKey, JSON.stringify(user));
 }
 
 export async function loginWithEmail(email) {

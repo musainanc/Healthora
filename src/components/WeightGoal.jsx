@@ -3,21 +3,28 @@ import { useTranslation } from "react-i18next";
 import { getLocale } from "../services/i18n";
 import HeightForm from "./HeightForm";
 import DashboardIcon from "./DashboardIcon";
+import ProfileOnboarding from "./auth/ProfileOnboarding";
+import WeightHistory from "./WeightHistory";
 import {
   formatDashboardNumber,
   goalOptions,
   isMeasurementInRange,
+  parseApiMeasurement,
   parsePositiveDecimal,
   strategyOptions,
   validateWeightGoal,
   weightRangeKg,
 } from "../services/dashboardGoals";
 
+const apiGoalTypes = { lose: "weight_loss", maintain: "maintenance", gain: "weight_gain" };
+
 function initialWeightInput(weightKg) {
   return isMeasurementInRange(weightKg, weightRangeKg) ? String(weightKg) : "";
 }
 
-export default function WeightGoal({ profile, goal, savedTargetCaloriesKcal, onApplyWeight, savedHeightCm, onApplyHeight }) {
+export default function WeightGoal({
+  profile, goal, savedTargetCaloriesKcal, onApplyWeight, savedHeightCm, onApplyHeight, accountEdits, measurements,
+}) {
   const { t, i18n } = useTranslation();
   const formatNumber = (value, digits = 0) => formatDashboardNumber(value, digits, getLocale(i18n.resolvedLanguage));
   const [draftWeightKg, setWeightKgInput] = useState(null);
@@ -26,9 +33,15 @@ export default function WeightGoal({ profile, goal, savedTargetCaloriesKcal, onA
   const [draftStrategy, setStrategy] = useState(null);
   const [error, setError] = useState(null);
   const [status, setStatus] = useState("");
-  const weightKgInput = draftWeightKg ?? initialWeightInput(profile.weightKg);
-  const goalType = draftGoalType ?? (goalOptions.some(({ value }) => value === goal?.type) ? goal.type : "");
-  const targetWeightKgInput = draftTargetWeightKg ?? initialWeightInput(goal?.targetWeightKg);
+  const goalDisabled = accountEdits?.disabled || accountEdits?.goalUnavailable;
+  const savedGoalType = accountEdits
+    ? goalOptions.find(({ value }) => apiGoalTypes[value] === profile.goalType)?.value
+    : goal?.type;
+  const savedTargetWeightKg = accountEdits ? profile.targetWeightKg : goal?.targetWeightKg;
+  const weightKgInput = accountEdits ? String(profile.weightKg ?? "") : draftWeightKg ?? initialWeightInput(profile.weightKg);
+  const goalType = draftGoalType ?? savedGoalType ?? "";
+  const targetWeightKgInput = draftTargetWeightKg ?? (accountEdits
+    ? String(savedTargetWeightKg ?? "") : initialWeightInput(savedTargetWeightKg));
   const savedStrategy = goal?.strategy ?? strategyOptions[0].value;
   const strategy = draftStrategy ?? savedStrategy;
   const isMaintaining = goalType === "maintain";
@@ -38,7 +51,10 @@ export default function WeightGoal({ profile, goal, savedTargetCaloriesKcal, onA
   const hasMaintenance = Number.isFinite(profile.maintenanceCaloriesKcal) && profile.maintenanceCaloriesKcal > 0;
   const selectedGoal = goalOptions.find((option) => option.value === goalType);
   const selectedStrategy = strategyOptions.find((option) => option.value === strategy);
-  const matchesSavedGoal = selectedGoal && goalType === goal?.type
+  const matchesSavedGoal = accountEdits
+    ? selectedGoal && goalType === savedGoalType && (draftTargetWeightKg === null
+      || (draftTargetWeightKg.trim() ? parseApiMeasurement(draftTargetWeightKg) : null) === savedTargetWeightKg)
+    : selectedGoal && goalType === savedGoalType
     && (draftWeightKg === null || parsePositiveDecimal(draftWeightKg) === profile.weightKg)
     && savedHeightCm === profile.heightCm
     && (isMaintaining || (strategy === savedStrategy
@@ -57,11 +73,36 @@ export default function WeightGoal({ profile, goal, savedTargetCaloriesKcal, onA
     clearFeedback();
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setStatus("");
     if (!selectedGoal) {
       setError({ field: "goal", messageKey: "validation.goalType" });
+      return;
+    }
+
+    if (accountEdits) {
+      if (goalDisabled) return;
+      const targetWeightKg = targetWeightKgInput.trim() ? parseApiMeasurement(targetWeightKgInput) : null;
+      let messageKey;
+      if (Number.isNaN(targetWeightKg)) messageKey = "accountEdits.invalidWeight";
+      if (targetWeightKg !== null && Number.isFinite(profile.weightKg)) {
+        if (goalType === "lose" && targetWeightKg >= profile.weightKg) messageKey = "validation.loseWeight";
+        if (goalType === "gain" && targetWeightKg <= profile.weightKg) messageKey = "validation.gainWeight";
+      }
+      if (messageKey) {
+        setError({ field: "target", messageKey });
+        return;
+      }
+      setError(null);
+      try {
+        await accountEdits.saveGoal({ goalType: apiGoalTypes[goalType], targetWeightKg });
+        setGoalType(null);
+        setTargetWeightKgInput(null);
+        setStatus("accountEdits.goalSaved");
+      } catch {
+        setError({ messageKey: "accountEdits.goalError" });
+      }
       return;
     }
 
@@ -94,10 +135,14 @@ export default function WeightGoal({ profile, goal, savedTargetCaloriesKcal, onA
         </div>
         <span className="dashboard-icon-tile"><DashboardIcon name="target" /></span>
       </div>
-      <HeightForm savedHeightCm={savedHeightCm} onApplyHeight={onApplyHeight} />
+      {accountEdits ? <div className="account-edit-section">
+        <h3>{t("accountEdits.profileTitle")}</h3>
+        <ProfileOnboarding profile={profile} onSave={accountEdits.saveProfile} disabled={accountEdits.disabled} editing />
+      </div> : <HeightForm savedHeightCm={savedHeightCm} onApplyHeight={onApplyHeight} />}
       <form onSubmit={handleSubmit} noValidate className="weight-goal-layout">
         <div className="weight-goal-fields">
-          <fieldset className="goal-options" aria-describedby={goalInvalid ? "weight-goal-error" : undefined}>
+          <fieldset className="goal-options" disabled={goalDisabled}
+            aria-describedby={goalInvalid ? "weight-goal-error" : undefined}>
             <legend className="form-label">{t("goals.chooseGoal")}</legend>
             <div className="goal-options-grid">
               {goalOptions.map((option) => (
@@ -138,6 +183,7 @@ export default function WeightGoal({ profile, goal, savedTargetCaloriesKcal, onA
                   inputMode="decimal"
                   placeholder={t("goals.currentPlaceholder")}
                   value={weightKgInput}
+                  readOnly={Boolean(accountEdits)}
                   onChange={(event) => {
                     const value = event.target.value;
                     setWeightKgInput(value);
@@ -161,24 +207,25 @@ export default function WeightGoal({ profile, goal, savedTargetCaloriesKcal, onA
                   type="text"
                   inputMode="decimal"
                   placeholder={t("goals.targetPlaceholder")}
-                  value={isMaintaining ? weightKgInput : targetWeightKgInput}
-                  readOnly={isMaintaining}
+                  value={!accountEdits && isMaintaining ? weightKgInput : targetWeightKgInput}
+                  readOnly={!accountEdits && isMaintaining}
+                  disabled={goalDisabled}
                   onChange={(event) => {
                     setTargetWeightKgInput(event.target.value);
                     clearFeedback();
                   }}
-                  required
+                  required={!accountEdits}
                   aria-invalid={targetWeightInvalid}
                   aria-describedby={targetWeightInvalid ? "weight-goal-error target-weight-hint" : "target-weight-hint"}
                 />
                 <span aria-hidden="true">kg</span>
               </div>
               <span id="target-weight-hint" className="dashboard-muted goal-field-hint">
-                {isMaintaining && t("goals.targetFollowsCurrent")}
+                {accountEdits ? t("accountEdits.targetOptional") : isMaintaining && t("goals.targetFollowsCurrent")}
               </span>
             </div>
           </div>
-          <div className="form-group">
+          {!accountEdits && <div className="form-group">
             <label className="form-label" htmlFor="goal-strategy">{t("goals.strategy")}</label>
             <select
               id="goal-strategy"
@@ -198,13 +245,13 @@ export default function WeightGoal({ profile, goal, savedTargetCaloriesKcal, onA
                 </option>
               ))}
             </select>
-          </div>
+          </div>}
           {error && !goalInvalid && <p id="weight-goal-error" className="error-message" role="alert">{t(error.messageKey, { min: weightRangeKg.min, max: weightRangeKg.max })}</p>}
           <div className="goal-save-row">
-            <button type="submit" className="auth-submit-btn goal-save-button">
-              {t("goals.applyMeasurements")} <DashboardIcon name="arrow" />
+            <button type="submit" className="auth-submit-btn goal-save-button" disabled={goalDisabled}>
+              {t(accountEdits ? "accountEdits.saveGoal" : "goals.applyMeasurements")} <DashboardIcon name="arrow" />
             </button>
-            <span className="dashboard-muted">{t("goals.sessionOnly")}</span>
+            {!accountEdits && <span className="dashboard-muted">{t("goals.sessionOnly")}</span>}
           </div>
           {status && (
             <p className="goal-save-status" role="status">
@@ -220,7 +267,7 @@ export default function WeightGoal({ profile, goal, savedTargetCaloriesKcal, onA
           <h3>{t("goals.previewTitle")}</h3>
           <p className="dashboard-muted">{t("metrics.calorieTarget")}</p>
           <p className="goal-preview-calories">
-            <output htmlFor="goal-strategy" aria-live="polite">
+            <output htmlFor={accountEdits ? "target-weight-kg" : "goal-strategy"} aria-live="polite">
               {formatNumber(targetCaloriesKcal)}
             </output>
             {targetCaloriesKcal !== null && <span>{t("common.kcalPerDay")}</span>}
@@ -231,7 +278,7 @@ export default function WeightGoal({ profile, goal, savedTargetCaloriesKcal, onA
               <dd>{hasMaintenance ? `${formatNumber(profile.maintenanceCaloriesKcal)} kcal` : t("common.unavailable")}</dd>
             </div>
             <div><dt>{t("goals.selectedGoal")}</dt><dd>{selectedGoal ? t(selectedGoal.labelKey) : "—"}</dd></div>
-            <div><dt>{t("goals.selectedStrategy")}</dt><dd>{isMaintaining ? t("goals.balance") : selectedStrategy ? t(selectedStrategy.labelKey) : "—"}</dd></div>
+            {!accountEdits && <div><dt>{t("goals.selectedStrategy")}</dt><dd>{isMaintaining ? t("goals.balance") : selectedStrategy ? t(selectedStrategy.labelKey) : "—"}</dd></div>}
           </dl>
           <p id="goal-preview-note" className="goal-preview-note">
             <DashboardIcon name="info" />
@@ -239,6 +286,7 @@ export default function WeightGoal({ profile, goal, savedTargetCaloriesKcal, onA
           </p>
         </aside>
       </form>
+      {accountEdits && <WeightHistory measurements={measurements} accountEdits={accountEdits} />}
     </section>
   );
 }

@@ -100,8 +100,7 @@ export default function Dashboard(props) {
   return <DashboardSession key={props.user?.uid} {...props} />;
 }
 
-// The caller supplies view data and request status once the dashboard API is connected.
-function DashboardSession({ user, onLogout, data, status = "ready" }) {
+function DashboardSession({ user, onLogout, data, status = "ready", accountEdits }) {
   const { t, i18n } = useTranslation();
   const [hash, setHash] = useState(() => globalThis.window?.location.hash ?? "");
   const mainRef = useRef(null);
@@ -111,7 +110,7 @@ function DashboardSession({ user, onLogout, data, status = "ready" }) {
   const suppliedProfile = data?.profile ?? {};
   const savedHeightCm = appliedHeightCm ?? suppliedProfile.heightCm;
   const weightKg = appliedWeightKg ?? suppliedProfile.weightKg;
-  const profile = {
+  const profile = accountEdits ? suppliedProfile : {
     ...withUpdatedMeasurements(suppliedProfile, weightKg, savedHeightCm),
     weightKg,
     heightCm: savedHeightCm,
@@ -146,7 +145,7 @@ function DashboardSession({ user, onLogout, data, status = "ready" }) {
     // The fragment target may have been hidden when the browser followed the link.
     mainRef.current.focus({ preventScroll: true });
     document.getElementById(activeView)?.scrollIntoView();
-  }, [hash, activeView]);
+  }, [hash, activeView, ready]);
 
   function skipToContent(event) {
     event.preventDefault();
@@ -172,7 +171,12 @@ function DashboardSession({ user, onLogout, data, status = "ready" }) {
       <main id="dashboard-main" className="dashboard-main" tabIndex={-1} ref={mainRef}>
         {logoutError && <div className="status-alert error" role="alert">{t(logoutError)}</div>}
         {status === "loading" && <p className="dashboard-card dashboard-data-status" role="status">{t("dashboard.loading")}</p>}
-        {status === "error" && <p className="status-alert error" role="alert">{t("dashboard.loadError")}</p>}
+        {(status === "error" || accountEdits?.loadFailed) && (
+          <div className="status-alert error">
+            <p role="alert">{t("dashboard.loadError")}</p>
+            {accountEdits && <button type="button" className="auth-secondary-btn" onClick={accountEdits.retry}>{t("onboarding.retry")}</button>}
+          </div>
+        )}
         <div data-dashboard-view="dashboard-main" hidden={activeView !== "dashboard-main"}>
           <section className="dashboard-card dashboard-welcome" aria-labelledby="dashboard-welcome-title">
             <div className="dashboard-welcome-content">
@@ -216,14 +220,16 @@ function DashboardSession({ user, onLogout, data, status = "ready" }) {
           />}
         </div>
         <div data-dashboard-view="weight-goal" hidden={!ready || activeView !== "weight-goal"}>
-          <WeightGoal
+          {(ready || !accountEdits) && <WeightGoal
             profile={ready ? suppliedProfile : {}}
             goal={ready ? data?.goal : null}
             savedTargetCaloriesKcal={ready ? data?.targetCaloriesKcal : null}
             onApplyWeight={setWeightKg}
             savedHeightCm={ready ? savedHeightCm : null}
             onApplyHeight={setHeightCm}
-          />
+            accountEdits={accountEdits}
+            measurements={data?.measurements}
+          />}
         </div>
         <div data-dashboard-view="upcoming-features" hidden={activeView !== "upcoming-features"}>
           <FutureFeatures />

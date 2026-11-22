@@ -78,8 +78,17 @@ test('H3 persists profiles and weight history with deterministic ordering and ow
   const repeated = await request(alice, '/profile', { method: 'PUT', body: profileInput });
   assert.equal(repeated.profile.goalStartedAt, saved.profile.goalStartedAt);
   assert.equal(repeated.profile.goalStartWeightKg, 71.25);
+  const dietaryPreferences = { exclusions: ['soy'], note: 'synthetic preference' };
+  const editedProfile = await request(alice, '/profile', {
+    method: 'PUT', body: { ...profileInput, heightCm: 181, dietaryPreferences },
+  });
+  assert.deepEqual((await request(alice, '/profile')).profile, editedProfile.profile);
+  assert.equal(editedProfile.profile.heightCm, 181);
+  assert.deepEqual(editedProfile.profile.dietaryPreferences, dietaryPreferences);
+  assert.equal(editedProfile.profile.goalStartedAt, saved.profile.goalStartedAt);
+  assert.equal((await request(bob, '/profile')).profile, null);
   const changed = await request(alice, '/profile', {
-    method: 'PUT', body: { ...profileInput, targetWeightKg: 67 },
+    method: 'PUT', body: { ...profileInput, heightCm: 181, dietaryPreferences, targetWeightKg: 67 },
   });
   assert.equal(changed.profile.goalStartWeightKg, 74.5);
   assert.deepEqual(await request(alice, `/weights/${corrected.id}`, { method: 'DELETE' }), { id: corrected.id });
