@@ -1,0 +1,44 @@
+name: Chat SQL
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  chat-sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local-test-password
+          POSTGRES_DB: healthora_chat_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d healthora_chat_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci --prefix backend
+      - name: Apply the schema and test chat
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:local-test-password@127.0.0.1:${{ job.services.postgres.ports[5432] }}/healthora_chat_test
+          PGSSL_MODE: disable
+        run: |
+          psql -X --set ON_ERROR_STOP=1 "$TEST_DATABASE_URL" --file backend/integration-tests/supabase-compat.sql
+          DATABASE_URL="$TEST_DATABASE_URL" npm --prefix backend run migrate
+          node --test backend/integration-tests/chat.js

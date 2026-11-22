@@ -134,9 +134,21 @@ Endpoint contract pending module implementation.
 
 Endpoint contract pending module implementation.
 
-### U4
+### U4 — AI conversations and message history
 
-Endpoint contract pending module implementation.
+All routes require a Firebase Bearer ID token and a bootstrapped account and return `Cache-Control: no-store`. Conversation IDs are positive decimal strings within the PostgreSQL BIGINT range. An absent or foreign conversation returns the shared `404 NOT_FOUND`. JSON writes require an object with only the documented fields. The shared authentication, parser and validation errors apply.
+
+| Method and path | Request | Success |
+| --- | --- | --- |
+| `POST /api/v1/ai/conversations` | JSON object with optional `title` (null or nonblank, up to 120 characters after trimming). | `201` with `{ "conversation": { ... } }`. |
+| `GET /api/v1/ai/conversations` | No body. | `200` with `{ "conversations": [...] }`, most recently updated first, with descending ID as the tie-breaker. |
+| `DELETE /api/v1/ai/conversations/:id` | No body. | `200` with `{ "id": "9007199254740993" }`. Deletion also removes its messages. |
+| `GET /api/v1/ai/conversations/:id/messages` | Optional `afterSequence` (0 to 2147483647, default 0) and `limit` (1 to 100, default 25), as decimal integers. | `200` with `{ "messages": [...], "nextAfterSequence": null }`. Messages are ordered by ascending sequence and exclude the cursor position. `nextAfterSequence` is the last returned sequence when another page exists, otherwise null. |
+| `POST /api/v1/ai/conversations/:id/messages` | Required `content` and `requestId`, nonblank strings up to 4000 and 128 characters after trimming, respectively. | `201` with `{ "userMessage": { ... }, "assistantMessage": { ... } }` for the first completed attempt, `200` for a successful retry or completed replay, and `202` when the same turn is already pending. |
+
+A conversation exposes `id`, `title`, `createdAt` and `updatedAt`. A message exposes `id`, `conversationId`, `sequenceNumber`, `role`, `content`, `status`, `requestId`, `sourceReferences`, `createdAt` and `updatedAt`. Legacy rows may have a null `requestId`. Source references are nullable and newly recorded G10 turns use null until G15 maps the upstream metadata. The user message is complete when accepted. The assistant message has empty content while pending or failed. Poll history from a cursor preceding a pending sequence to refresh its state.
+
+Reusing a request ID within the same conversation with different normalized content returns `409 REQUEST_ID_CONFLICT`. A retry after a failed reply reuses the same two messages and sequence positions. A reply failure returns the shared `502` or `504`; if the conversation was deleted before finalization the request returns `404`. Without a configured reply adapter, a valid send to an owned conversation returns `503 CHAT_UNAVAILABLE` without writing messages. An interrupted process can leave a turn pending; reconciliation of interrupted generation attempts is outside this module.
 
 ### U5 — AI integration
 

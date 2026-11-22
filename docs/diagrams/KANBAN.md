@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| T04, T05 | G05 | G10, T06 | H1, U1, G01, G02, G06, T02, T01, G03, G04, G07, G08, G11 | T03 | See the dependency queue |
+| T04, T05 | G05 | T06 | H1, U1, G01, G02, G06, T02, T01, G03, G04, G07, G08, G10, G11 | T03 | See the dependency queue |
 
 ## Done
 
@@ -25,6 +25,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | G04 | Issue [#31](https://github.com/musainanc/Healthora/issues/31) closed as completed after [PR #74](https://github.com/musainanc/Healthora/pull/74) merged into `main` on 2026-11-21. Session-isolation review fixes submitted. 70 frontend and 12 backend tests passed. Build and requirements traceability passed. Lint exited 0 with two existing warnings. |
 | G07 | Issue [#34](https://github.com/musainanc/Healthora/issues/34) closed as completed after [PR #71](https://github.com/musainanc/Healthora/pull/71) merged into `main` on 2026-11-21. 37 frontend, 2 Chromium, and 3 backend tests passed. Build passed and lint exited 0 with two existing warnings. |
 | G08 | Issue [#35](https://github.com/musainanc/Healthora/issues/35) closed as completed after [PR #75](https://github.com/musainanc/Healthora/pull/75) merged into `main` on 2026-11-21. Passed 38 frontend, 15 backend and 2 isolated PostgreSQL tests. Build passed and lint exited 0 with two existing warnings. Review feedback addressed in 7bd5b0a. |
+| G10 | [Issue #37](https://github.com/musainanc/Healthora/issues/37) closed as completed after [PR #82](https://github.com/musainanc/Healthora/pull/82) merged into `main` at `33be946` on 2026-11-22. [CI](https://github.com/musainanc/Healthora/actions/runs/45006257143) and [Chat SQL](https://github.com/musainanc/Healthora/actions/runs/45006257203) passed. Independent local verification passed 72 frontend, 17 backend and 8 PostgreSQL integration tests. |
 | G11 | [Issue #38](https://github.com/musainanc/Healthora/issues/38) closed as completed after [PR #79](https://github.com/musainanc/Healthora/pull/79) merged into main on 2026-11-21. [Frontend and backend CI](https://github.com/musainanc/Healthora/actions/runs/44940459619) passed. Independent local verification passed 72 frontend, 15 backend and 5 Chromium tests, including 2 onboarding scenarios. |
 
 ## Not planned
@@ -50,8 +51,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 10 | G05 | Hesaplama ve AI servisi sözleşmelerindeki açık kararları tamamla | `G02` | 306 | @musainanc · [#32](https://github.com/musainanc/Healthora/issues/32) | **In Progress** · `task/issue-32-g05`. G02 acceptance and ownership verified. Coordinating calculation and AI service contracts. |
-| 15 | G10 | AI sohbet ve mesaj geçmişi backend'ini geliştir (U4) | `G03` | 421 | @tahaufkun · [#37](https://github.com/musainanc/Healthora/issues/37) | **In Review** · `task/issue-37-g10` · [PR #82](https://github.com/musainanc/Healthora/pull/82). Local backend and isolated SQL suites passed. [CI](https://github.com/musainanc/Healthora/actions/runs/45006257143) and [chat SQL](https://github.com/musainanc/Healthora/actions/runs/45006257203) passed on the PR head. Human review pending. |
+| 10 | G05 | Hesaplama ve AI servisi sözleşmelerindeki açık kararları tamamla | `G02` | 306 | @musainanc · [#32](https://github.com/musainanc/Healthora/issues/32) | **In Progress** · `task/issue-32-g05`. [Draft PR #83](https://github.com/musainanc/Healthora/pull/83) specifies the calculation and Gemini contracts. Local frontend and backend tests, lint and build passed. AI team review and synthetic live verification are pending. |
 | 17 | T06 | Playwright ile gerçek tarayıcıdan otomatik E2E testi kur (Yeni: End-to-End Testing) | `G11`, `T02` | 466 | `saltugsmc-hx` · [#39](https://github.com/musainanc/Healthora/issues/39) | **In Review** · [PR #80](https://github.com/musainanc/Healthora/pull/80) is open for review. Frontend, backend and E2E checks passed. |
 
 ## Blocked by task dependencies
