@@ -1,10 +1,12 @@
-import { localTestConnectionString } from "../../../backend/integration-tests/local-database.js";
+import { localTestConnectionString } from "../../../backend/test/helpers/test-database.js";
 import { createPool } from "../../../backend/src/db/pool.js";
 
 export function databaseUrl() {
   try {
-    const url = new URL(localTestConnectionString(process.env.T06_DATABASE_URL));
-    if (url.pathname === "/healthora_e2e" && url.username === "healthora_e2e" && url.port && url.password) {
+    const input = new URL(process.env.T06_DATABASE_URL);
+    if (!input.port) throw new Error("Missing database port.");
+    const url = new URL(localTestConnectionString(input.href));
+    if (url.pathname === "/healthora_e2e" && url.username === "healthora_e2e" && url.password) {
       return url.href;
     }
   } catch {

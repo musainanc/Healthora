@@ -12,5 +12,5 @@ export default mergeConfig(appConfig, {
       replacement: fileURLToPath(new URL("./support/firebaseAdapter.js", import.meta.url)),
     }],
   },
-  server: { proxy: { "/api/v1": backendOrigin, "/__e2e/ai": backendOrigin } },
+  server: { proxy: { "/api/v1": backendOrigin } },
 });

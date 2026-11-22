@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_USER: healthora_e2e
           POSTGRES_DB: healthora_e2e
@@ -53,7 +53,7 @@ jobs:
         ports:
           - '127.0.0.1:55439:5432'
         options: >-
-          --health-cmd "pg_isready -U healthora_e2e -d healthora_e2e"
+          --health-cmd "pg_isready -h 127.0.0.1 -U healthora_e2e -d healthora_e2e"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -68,14 +68,16 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             backend/package-lock.json
-      - run: npm ci
-      - run: npm ci --prefix backend
-      - run: npx playwright install --with-deps chromium
+      - run: npm ci --ignore-scripts
+      - run: npm ci --ignore-scripts --prefix backend
+      - run: ./node_modules/.bin/playwright install --with-deps chromium
       - name: Run Chromium end-to-end tests
         id: run-e2e
-        env:
-          T06_DATABASE_URL: postgresql://healthora_e2e:unused@127.0.0.1:55439/healthora_e2e
-        run: npx playwright test
+        run: |
+          # The disposable service uses loopback trust; the setup helper requires a URL password field.
+          export T06_DATABASE_URL="postgresql://healthora_e2e:$(openssl rand -hex 16)@127.0.0.1:55439/healthora_e2e"
+          TEST_DATABASE_URL="$T06_DATABASE_URL" npm --prefix backend run test:integration:setup
+          npm run test:e2e
       - name: Prepare synthetic failure artifacts
         id: e2e-artifacts
         if: failure() && steps.run-e2e.outcome == 'failure'

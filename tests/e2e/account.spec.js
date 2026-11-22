@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import { test } from "./support/fixtures.js";
+import { fixtureToken, fixtureUid } from "./support/identity.js";
 
 function apiResponse(page, method, path) {
   return page.waitForResponse((response) => {
@@ -79,10 +80,34 @@ test("a synthetic account completes onboarding and reloads its saved profile", a
   await expect(onboarding).toHaveCount(0);
 });
 
-test("the local AI fixture returns a deterministic response", async ({ request }) => {
-  for (const prompt of ["Synthetic question one", "Synthetic question two"]) {
-    const response = await request.post("/__e2e/ai/chat", { data: { prompt } });
-    expect(response.status()).toBe(200);
-    expect(await response.json()).toEqual({ text: "Synthetic wellness response.", sources: [] });
-  }
+test("an authenticated account sends a chat message and reads the deterministic reply history", async ({ request, account }) => {
+  const conversationsPath = "/api/v1/ai/conversations";
+  const data = { title: "Synthetic wellness conversation" };
+  expect((await request.post(conversationsPath, { data })).status()).toBe(401);
+
+  const headers = { Authorization: "Bearer " + fixtureToken(fixtureUid(account.email)) };
+  expect((await request.post("/api/v1/auth/bootstrap", { headers, data: {} })).status()).toBe(200);
+
+  const created = await request.post(conversationsPath, { headers, data });
+  expect(created.status()).toBe(201);
+  const { conversation } = await created.json();
+  expect(conversation.title).toBe(data.title);
+
+  const messagesPath = conversationsPath + "/" + conversation.id + "/messages";
+  const turn = { content: "Synthetic wellness question", requestId: "t06-chat-turn" };
+  const sent = await request.post(messagesPath, { headers, data: turn });
+  expect(sent.status()).toBe(201);
+  const { userMessage, assistantMessage } = await sent.json();
+  expect(userMessage).toMatchObject({
+    conversationId: conversation.id, role: "user", status: "completed",
+    content: turn.content, requestId: turn.requestId, sequenceNumber: 1,
+  });
+  expect(assistantMessage).toMatchObject({
+    conversationId: conversation.id, role: "assistant", status: "completed",
+    content: "Synthetic wellness response.", requestId: turn.requestId, sequenceNumber: 2,
+  });
+
+  const history = await request.get(messagesPath, { headers });
+  expect(history.status()).toBe(200);
+  expect(await history.json()).toEqual({ messages: [userMessage, assistantMessage], nextAfterSequence: null });
 });
