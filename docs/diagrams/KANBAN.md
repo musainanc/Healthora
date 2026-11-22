@@ -47,7 +47,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 5 | T03 | Pull request kalite kapısını zorunlu kıl ve branch koruması kur (Yeni: CI Enforcement) | `T02` | 160 | @EgeTimor · [#27](https://github.com/musainanc/Healthora/issues/27) | **In Progress** · `task/issue-27-t03`. Document the required checks and the activation and verification procedure. The repository rules API returns HTTP 403. Repository-owner action is required for activation. |
+| 5 | T03 | Pull request kalite kapısını zorunlu kıl ve branch koruması kur (Yeni: CI Enforcement) | `T02` | 160 | @EgeTimor · [#27](https://github.com/musainanc/Healthora/issues/27) | **In Progress** · `task/issue-27-t03` · [Draft PR #81](https://github.com/musainanc/Healthora/pull/81). The branch protection procedure is documented. Frontend and backend checks passed on [push](https://github.com/musainanc/Healthora/actions/runs/45004522250) and [pull request](https://github.com/musainanc/Healthora/actions/runs/45004557787). Repository-owner activation and live red/green merge-gate verification are pending (rules API HTTP 403). |
 | 17 | T06 | Playwright ile gerçek tarayıcıdan otomatik E2E testi kur (Yeni: End-to-End Testing) | `G11`, `T02` | 466 | `saltugsmc-hx` · [#39](https://github.com/musainanc/Healthora/issues/39) | **In Review** · [PR #80](https://github.com/musainanc/Healthora/pull/80) is open for review. Frontend, backend and E2E checks passed. |
 
 ## Blocked by task dependencies
