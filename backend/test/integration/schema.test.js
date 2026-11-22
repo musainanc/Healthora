@@ -5,6 +5,7 @@ import { after, test } from 'node:test';
 import pg from 'pg';
 import { localTestConnectionString } from '../../integration-tests/local-database.js';
 import { insertAccount, insertSavedPlan, planRequest, planStart, seedFixtureAccounts } from '../helpers/sql-fixtures.js';
+import { assertPreparedTestDatabase } from '../helpers/test-database.js';
 
 const pool = new pg.Pool({ connectionString: localTestConnectionString(process.env.TEST_DATABASE_URL), ssl: false });
 after(() => pool.end());
@@ -27,6 +28,18 @@ async function inRolledBackTransaction(run) {
     }
   }
 }
+
+test('the fixture preflight rejects a migrated database without the test-only marker', async () => {
+  await inRolledBackTransaction(async (client) => {
+    const { rows: [{ name, migrated }] } = await client.query(`
+      SELECT current_database() AS name, to_regclass('healthora_internal.schema_migrations') IS NOT NULL AS migrated
+    `);
+    assert.equal(migrated, true);
+    // Change the marker only in this transaction. Other suites still see the committed value.
+    await client.query(`COMMENT ON DATABASE ${pg.escapeIdentifier(name)} IS NULL`);
+    await assert.rejects(assertPreparedTestDatabase(client), /require a disposable database prepared by test:integration:setup/);
+  });
+});
 
 test('the migration ledger matches the source checksums and all nine tables enforce RLS', async () => {
   const directory = new URL('../../../database/migrations/', import.meta.url);

@@ -2,7 +2,9 @@
 
 [T05](https://github.com/musainanc/Healthora/issues/29) runs the real Healthora migration and backend integration tests in the `backend-integration` job on every push and pull request. The job replaces the chat-only SQL job and continues to run its tests. Each run gets a disposable PostgreSQL 18 service on the runner with synthetic credentials and a dynamically published port. Review the result alongside `frontend-checks` and `backend-checks` before merging. [Workflow](../../.github/workflows/integration.yml)
 
-The setup command accepts `TEST_DATABASE_URL` for a fresh loopback database with an explicit username, password, and database name. It loads the [test-only Supabase compatibility SQL](../../backend/integration-tests/supabase-compat.sql), then invokes the unchanged migration runner. The migration process gets its database settings from the validated URL and a temporary environment path. The setup does not load `backend/.env`. Use a dedicated local cluster that you can discard after the run.
+The setup command accepts `TEST_DATABASE_URL` for a fresh loopback database with an explicit username, password, and database name. Setup and test runs both use port `5432` when the URL omits a port. Setup loads the [test-only Supabase compatibility SQL](../../backend/integration-tests/supabase-compat.sql), then invokes the unchanged migration runner. The migration process gets its database settings from the validated URL and a temporary environment path. Use a dedicated local cluster that you can discard after the run.
+
+After a successful migration, setup marks the disposable database with a PostgreSQL database comment. The integration command and standalone SQL suites check that marker before creating fixture data. If you previously migrated a test database by hand, create a fresh database and use the setup command.
 
 ## Run locally
 

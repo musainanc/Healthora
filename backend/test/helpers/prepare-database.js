@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import pg from 'pg';
-import { localTestConnectionString } from '../../integration-tests/local-database.js';
+import { localTestConnectionString, markPreparedTestDatabase } from './test-database.js';
 
 const compatSql = new URL('../../integration-tests/supabase-compat.sql', import.meta.url);
 const migrationRunner = fileURLToPath(new URL('../../src/db/migrate.js', import.meta.url));
@@ -15,8 +15,6 @@ const execute = promisify(execFile);
 async function prepareDatabase() {
   const database = new URL(localTestConnectionString(process.env.TEST_DATABASE_URL));
   assert.ok(database.password, 'Set an explicit password for the disposable test database.');
-  // Set the port explicitly so local PGPORT settings cannot redirect setup.
-  database.port ||= '5432';
   const client = new pg.Client({
     connectionString: database.href,
     ssl: false,
@@ -26,8 +24,8 @@ async function prepareDatabase() {
 
   try {
     await client.connect();
-    const { rows: [{ fresh }] } = await client.query(`
-      SELECT NOT EXISTS (
+    const { rows: [{ name, fresh }] } = await client.query(`
+      SELECT current_database() AS name, NOT EXISTS (
         SELECT FROM pg_catalog.pg_class AS relation
         JOIN pg_catalog.pg_namespace AS namespace ON namespace.oid = relation.relnamespace
         WHERE namespace.nspname = 'public' AND relation.relkind IN ('r', 'p', 'v', 'm', 'f')
@@ -35,15 +33,19 @@ async function prepareDatabase() {
     `);
     assert.ok(fresh, 'Integration setup requires a fresh, disposable PostgreSQL database.');
     await client.query(await readFile(compatSql, 'utf8'));
+    await applyMigrations(database.href);
+    await markPreparedTestDatabase(client, name);
   } finally {
     await client.end();
   }
+}
 
+async function applyMigrations(connectionString) {
   const temporary = await mkdtemp(join(tmpdir(), 'healthora-sql-'));
   try {
     const { stdout } = await execute(process.execPath, [migrationRunner], {
       env: {
-        DATABASE_URL: database.href,
+        DATABASE_URL: connectionString,
         HEALTHORA_ENV_FILE: join(temporary, 'unused.env'),
         PGSSL_MODE: 'disable',
         SystemRoot: process.env.SystemRoot,
