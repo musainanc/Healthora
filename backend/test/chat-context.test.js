@@ -47,9 +47,11 @@ test('chat recognizes personal Turkish calorie questions and keeps general calor
   const { ask, calls } = fixture(80);
   assert.equal((await ask('Günde kaç kalori almalıyım?')).targetKcalPerDay, 1916);
   assert.equal((await ask('Günde kaç kalori tüketmeliyim?')).targetKcalPerDay, 1916);
+  assert.equal((await ask('Günlük kalori ihtiyacım ne kadar?')).targetKcalPerDay, 1916);
   assert.deepEqual(await ask('Bir yetişkin günde kaç kalori almalı?'), {});
   assert.deepEqual(await ask('Günde kaç kalori almalıyız?'), {});
   assert.deepEqual(calls, [
-    ['1', '2', 3], ['1'], ['1', '2', 3], ['1'], ['1', '2', 3], ['1', '2', 3],
+    ['1', '2', 3], ['1'], ['1', '2', 3], ['1'], ['1', '2', 3], ['1'],
+    ['1', '2', 3], ['1', '2', 3],
   ]);
 });

@@ -142,12 +142,18 @@ test('G15 uses caller-owned context and persists citations across replay and his
   const loaded = await chat.history(id, '?afterSequence=15');
   assert.deepEqual(loaded.body.messages.at(-1).sourceReferences, [{ title, url }]);
   assert.equal((await chat.history(id, '?afterSequence=15', 'bob')).status, 404);
+  const personal = await chat.request(path, {
+    method: 'POST',
+    body: { content: 'Günlük kalori ihtiyacım ne kadar?', requestId: 'g15-personal-need', locale: 'tr' },
+  });
+  assert.equal(personal.status, 201);
+  assert.equal(upstreamCalls[1].wellnessContext.targetKcalPerDay, metrics.body.targetKcalPerDay);
   const general = await chat.send(id, 'g15-general', 'Bir yetişkin günde kaç kalori almalı?');
   assert.equal(general.status, 201);
-  assert.equal(upstreamCalls.length, 2);
-  assert.deepEqual(upstreamCalls[1].wellnessContext, {});
+  assert.equal(upstreamCalls.length, 3);
+  assert.deepEqual(upstreamCalls[2].wellnessContext, {});
   assert.ok(logs.length > 0);
-  assert.doesNotMatch(logs.join('\n'), /g15-reply|g15-general|kalori|example\.invalid|Synthetic Gemini reply/);
+  assert.doesNotMatch(logs.join('\n'), /g15-reply|g15-personal-need|g15-general|kalori|example\.invalid|Synthetic Gemini reply/);
 });
 
 test('G15 selects the requested day from the caller’s active plan without exposing plan identifiers', async (t) => {
