@@ -16,7 +16,18 @@ Express validates upstream responses before returning a proposal or persisting g
 
 ## Gemini transport
 
-Use `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` for all three flows. Configure the stable Flash model with `GEMINI_MODEL`. Use the `x-goog-api-key` header with the server-only `GEMINI_API_KEY` from the backend service. Keep request bodies and credentials out of logs. Use request deadlines of 15 seconds for chat, 45 seconds for plan generation and 30 seconds total for PDF processing, including parsing. Cancel pending upstream work on expiry and return `504 AI_TIMEOUT`. Map upstream errors, empty completions and invalid structured output to `502 AI_UPSTREAM_ERROR`. An unconfigured adapter is unavailable (`503 AI_UNAVAILABLE`). [Gemini API reference](https://ai.google.dev/api/generate-content)
+Use `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` for all three flows. Configure the stable Flash model with `GEMINI_MODEL`. Use the `x-goog-api-key` header with the server-only `GEMINI_API_KEY` from the backend service. Keep request bodies and credentials out of logs. Map upstream errors, empty completions and invalid structured output to `502 AI_UPSTREAM_ERROR`. An unconfigured adapter is unavailable (`503 AI_UNAVAILABLE`). [Gemini API reference](https://ai.google.dev/api/generate-content)
+
+### Request deadlines
+
+| Operation | Deadline | Starts when |
+| --- | --- | --- |
+| Chat reply | 15 seconds | The server starts the Gemini request. |
+| Full 21-day plan proposal | 45 seconds | The server starts the Gemini request. |
+| AI proposal to replace a single meal | 15 seconds | The server starts the Gemini request for the replacement. |
+| PDF explanation | 30 seconds in total | The server receives the complete upload and begins PDF processing. Validation, parsing, text preparation and the Gemini request share this deadline. |
+
+Each request has its own deadline. A user can request a meal replacement immediately after receiving a full plan proposal. Saving and activating a plan follow the existing plan approval and versioning rules. On expiry, cancel pending work, discard any late result, and return `504 AI_TIMEOUT`. For PDFs, pass only the remaining time to Gemini and skip the upstream call if local processing has already exhausted the budget.
 
 ## Chat v1
 
@@ -66,5 +77,7 @@ Earlier greeting attempts with `gemini-3.8-flash` returned HTTP 503 and a client
 | Send wrong media type, fake signature, corrupt PDF, encrypted PDF, and image-only PDF | Expect 415 for the first two and 422 for the other three. Adapter call count remains zero. |
 | Use a second synthetic user to upload to the first user's conversation | Expect 404 and no parser, adapter call or write. Use isolated PostgreSQL for the ownership check. |
 | Use deterministic adapter responses for timeout, malformed output, and valid assistant text | Expect 504, 502 and success respectively. Assert PDF requests never persist file bytes or extracted text. Verify cleanup after all three outcomes. |
+| Start a single-meal proposal immediately after a full plan proposal completes, using a fake clock. | The meal request starts without a cooldown and receives its own 15-second budget. |
+| Use a fake clock to spend 8 seconds in local PDF processing, then simulate a slow Gemini response. Repeat with local processing exhausting all 30 seconds. | First pass gives Gemini at most 22 seconds and returns 504 if that time expires. Second pass returns 504 without a Gemini call. Neither pass persists a late result. |
 
 Run these cases in routine CI as the implementing modules land. Use a deterministic provider stub and synthetic inputs. Include boundary tests for chat length, role validation, refusal, missing citations, duplicate URLs and invalid citation metadata.
