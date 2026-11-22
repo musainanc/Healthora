@@ -261,3 +261,29 @@ test("an existing partial profile can be completed without clearing its goal or 
   await page.getByRole("link", { name: "My Goal" }).click();
   await expect(page.getByLabel("Current weight (kg)")).toHaveValue("80");
 });
+
+test("clearing the last excluded food saves no exclusion and stays empty after a reload", async ({ page }) => {
+  const { calls, saves } = await installApi(page, {
+    initialProfile: {
+      userId, birthDate: "2000-02-29", heightCm: 180, activityLevel: "sedentary",
+      dietaryPreferences: { exclusions: ["soy"] },
+    },
+  });
+  await page.goto("/");
+  await register(page);
+  await page.getByRole("link", { name: "My Goal" }).click();
+
+  const exclusions = page.getByLabel("Excluded foods");
+  await expect(exclusions).toHaveValue("soy");
+  await exclusions.clear();
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByText("Profile saved.")).toBeVisible();
+  expect(saves).toHaveLength(1);
+  expect(saves[0].dietaryPreferences).toEqual({});
+
+  const beforeReload = calls.length;
+  await page.reload();
+  await expect(exclusions).toBeVisible();
+  await expect(exclusions).toHaveValue("");
+  expect(calls.slice(beforeReload)).toContain("GET /profile");
+});

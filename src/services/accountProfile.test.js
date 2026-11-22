@@ -23,3 +23,12 @@ test("retains legacy preference arrays and structured entries when editing the f
   expect(profileUpdate(profile, { heightCm: 181 }).dietaryPreferences).toEqual(dietaryPreferences);
   expect(profileUpdate(profile, { exclusions: [] }).dietaryPreferences).toEqual([{ label: "legacy entry" }]);
 });
+
+test.each([
+  [{ exclusions: ["soy"] }, {}],
+  [{ exclusions: ["soy"], allergies: ["milk"], note: "fixture" }, { allergies: ["milk"], note: "fixture" }],
+  [{ exclusions: [{ label: "legacy entry" }, "soy"] }, { exclusions: [{ label: "legacy entry" }] }],
+  [["soy"], []],
+])("clearing the last editable exclusion in %j saves %j", (dietaryPreferences, expected) => {
+  expect(profileUpdate({ dietaryPreferences }, { exclusions: [] }).dietaryPreferences).toEqual(expected);
+});

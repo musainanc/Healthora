@@ -14,7 +14,14 @@ export function profileUpdate(profile, { exclusions, ...fields }) {
     const previous = legacyList ? dietaryPreferences : dietaryPreferences?.exclusions;
     const otherEntries = Array.isArray(previous) ? previous.filter((item) => typeof item !== "string") : [];
     const updated = [...otherEntries, ...exclusions];
-    dietaryPreferences = legacyList ? updated : { ...dietaryPreferences, exclusions: updated };
+    if (legacyList) {
+      dietaryPreferences = updated;
+    } else {
+      const preferences = { ...dietaryPreferences };
+      if (updated.length) preferences.exclusions = updated;
+      else delete preferences.exclusions;
+      dietaryPreferences = preferences;
+    }
   }
   return { birthDate, heightCm, activityLevel, sexForCalculation, goalType, targetWeightKg, dietaryPreferences, ...fields };
 }
