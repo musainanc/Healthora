@@ -105,7 +105,7 @@ Use `401 UNAUTHORIZED` for invalid authentication and `404 NOT_FOUND` for a miss
 
 ### H4
 
-Endpoint contract pending module implementation. Resolve the BMR and activity multiplier policy before finalizing calculation fields. [Decisions](DECISIONS.md)
+G12 defines the endpoint and response envelope. Calculation results use the rounding and null behavior in the [H4 calculation rules](DECISIONS.md#g05--h4-calculation-rules).
 
 ### H5
 
@@ -140,7 +140,7 @@ Endpoint contract pending module implementation.
 
 ### U5 — AI integration
 
-Public endpoint contract pending module implementation. Coordinate upstream request and response details with the AI team. [AI contract](AI_CONTRACT.md)
+The implementing modules define public routes and response envelopes. Use the [AI contract](AI_CONTRACT.md) for chat and plan shapes, upload validation, source metadata, and upstream error mapping.
 
 ### U6
 
