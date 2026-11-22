@@ -52,6 +52,8 @@ Send goal type, available energy estimate, dietary restrictions, allergies, and 
 
 Titles are trimmed nonblank strings (maximum 200 Unicode code points). Optional descriptions are nullable strings (maximum 1,000 code points). `mealType` is `breakfast`, `lunch`, `dinner`, or `snack`. Each day has at least one meal. Require exactly 21 days, with integer `dayNumber` values forming the set 1–21, and order by number for output. Preserve meal order and derive the one-based database `sort_order`. Nutrition values are finite nonnegative JSON numbers with at most two decimal places, bounded by 99,999.99 kcal and 9,999.99 g. Missing or explicit null values normalize to null. A literal zero stays zero. Validate day-number uniqueness and business rules in Express even with provider-side JSON Schema.
 
+Before returning a proposal or revision preview, check that the normalized plan serialized as compact UTF-8 JSON uses at most 2,096,128 bytes. This reserves 1 KiB for the save wrapper and an escaped `clientRequestId`, keeping the compact request within the [2 MiB plan-save limit](API_CONTRACT.md#u2--plan-persistence-and-activation). Reject oversized proposals before preview.
+
 ### Conversational plan revisions
 
 Users can discuss their diet and request plan changes in natural language in the same conversation. A change may target any combination of meals or days, introduce or update a dietary constraint or goal across the plan, or rebuild the entire program. Ask for clarification in chat when the intended plan or change is ambiguous. When the user requests a revision and the intent is clear, submit the instruction, the current owned plan or latest preview, and the applicable goals and dietary constraints to the plan proposal flow.
