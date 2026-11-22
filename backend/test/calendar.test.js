@@ -5,8 +5,8 @@ import { createApp } from '../src/app.js';
 
 test('calendar requires an owned account and a bounded range of Istanbul dates', async (t) => {
   const pool = {
-    async query(_sql, [identity]) {
-      return { rows: identity === 'owner' ? [{ id: '1' }] : [] };
+    async query(query) {
+      return { rows: query.values?.[0] === 'owner' ? [{ id: '1' }] : [] };
     },
   };
   const server = createApp({ allowedOrigins: [], pool, verifyIdToken: async (uid) => ({ uid }) })
