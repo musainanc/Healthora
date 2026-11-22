@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| G16, G17, G18, G19, G26 | — | T06, T04 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14 | T03 | See the dependency queue |
+| G16, G17, G18, G19, G26 | — | T04 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06 | T03 | See the dependency queue |
 
 ## Done
 
@@ -33,6 +33,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | G09 | [PR #88](https://github.com/musainanc/Healthora/pull/88) merged into `main` at `9a5cae6` on 2026-11-22. [Issue #36](https://github.com/musainanc/Healthora/issues/36) remains open. Prerequisites: `G03`, `G05/plan JSON`. [Application CI](https://github.com/musainanc/Healthora/actions/runs/45026530987) passed with 41 backend tests and frontend lint, test, and build. [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45026530997) passed 17 tests, including plan persistence, activation, and check-in history. G18 owns dietary compliance verification. |
 | G13 | [Issue #41](https://github.com/musainanc/Healthora/issues/41) closed as completed after [PR #89](https://github.com/musainanc/Healthora/pull/89) merged into `main` at `afb688e` on 2026-11-22. [Application CI](https://github.com/musainanc/Healthora/actions/runs/45029536481) passed. [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45029536449) passed all 19 tests, including cycle reuse and calendar history before and after HTTP plan activation. |
 | G15 | [PR #86](https://github.com/musainanc/Healthora/pull/86) merged into `main` at `b608449` on 2026-11-22. [Issue #43](https://github.com/musainanc/Healthora/issues/43) remains open. [Application CI](https://github.com/musainanc/Healthora/actions/runs/45040139084) and [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45040139113) passed on `739c44d`, including the Turkish calorie-needs regression. The project owner confirmed the live Railway preview smoke test with the approved nutrition corpus. |
+| T06 | [Issue #39](https://github.com/musainanc/Healthora/issues/39) closed as completed after [PR #80](https://github.com/musainanc/Healthora/pull/80) merged into main at adc6b6f on 2026-11-22. [Application and Chromium E2E CI](https://github.com/musainanc/Healthora/actions/runs/45042622925), [dashboard browser CI](https://github.com/musainanc/Healthora/actions/runs/45042622955), and [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45042622892) passed on 4fd41d0. |
 
 ## Not planned
 
@@ -57,7 +58,6 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
 | 6 | T04 | SonarQube Cloud ile statik kod analizi, güvenlik ve Quality Gate kur (Yeni: Security/Code Quality) | `T02` | 182 | @EgeTimor · [#28](https://github.com/musainanc/Healthora/issues/28) | **In Review** · `task/issue-28-t04` · [PR #87](https://github.com/musainanc/Healthora/pull/87). [SonarQube](https://github.com/musainanc/Healthora/actions/runs/45031638606) passed with 94.9% new-code coverage and imported all three LCOV reports. Application CI and PostgreSQL integration passed. Review is pending. Record the first `main` workflow analysis after merge. |
-| 17 | T06 | Playwright ile gerçek tarayıcıdan otomatik E2E testi kur (Yeni: End-to-End Testing) | `G11`, `T02` | 466 | `saltugsmc-hx` · [#39](https://github.com/musainanc/Healthora/issues/39) | **In Review** · [PR #80](https://github.com/musainanc/Healthora/pull/80) is open for review. Frontend, backend and E2E checks passed. |
 | 20 | G14 | Profil, kilo, hedef ve beslenme tercihleri ekranlarını backend'e bağla | `G04`, `G08`, `G12` | 544 | @musainanc · [#42](https://github.com/musainanc/Healthora/issues/42) | **Done** · [PR #90](https://github.com/musainanc/Healthora/pull/90) merged via `7409592`. Reviewed `f226af7` and verified that clearing the last excluded food removes the empty key while preserving other preferences. [Application CI](https://github.com/musainanc/Healthora/actions/runs/45040604917), [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45040604888), and [Chromium CI](https://github.com/musainanc/Healthora/actions/runs/45040604851) passed. |
 
 ## Blocked by task dependencies
