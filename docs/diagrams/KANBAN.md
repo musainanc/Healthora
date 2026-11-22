@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| G14, G18 | G13, G15, T04 | T06 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09 | T03 | See the dependency queue |
+| G14, G18 | G13, T04 | T06, G15 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09 | T03 | See the dependency queue |
 
 ## Done
 
@@ -54,7 +54,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | 6 | T04 | SonarQube Cloud ile statik kod analizi, güvenlik ve Quality Gate kur (Yeni: Security/Code Quality) | `T02` | 182 | @EgeTimor · [#28](https://github.com/musainanc/Healthora/issues/28) | **In Progress** · `task/issue-28-t04` · [Draft PR #87](https://github.com/musainanc/Healthora/pull/87). Local coverage verification passed 72 frontend and 18 backend tests. A repository administrator must connect SonarQube Cloud and configure the Actions variables and secret before the first analysis and Quality Gate can be verified. |
 | 17 | T06 | Playwright ile gerçek tarayıcıdan otomatik E2E testi kur (Yeni: End-to-End Testing) | `G11`, `T02` | 466 | `saltugsmc-hx` · [#39](https://github.com/musainanc/Healthora/issues/39) | **In Review** · [PR #80](https://github.com/musainanc/Healthora/pull/80) is open for review. Frontend, backend and E2E checks passed. |
 | 19 | G13 | 21 günlük döngü ve takvim API'sini geliştir (U3) | `G09` | 522 | @musainanc · [#41](https://github.com/musainanc/Healthora/issues/41) | **In Progress** · `task/issue-41-g13` · Shared file: `backend/src/app.js` (calendar route mount). Next: implement and verify the calendar API and PostgreSQL history tests. |
-| 21 | G15 | Gerçek AI sohbet servisini backend'e bağla (U5 — Chat) | `G10`, `G05/chat`, `G08` | 565 | @Sathiyat96 · [#43](https://github.com/musainanc/Healthora/issues/43) | **In Progress** · `task/issue-43-g15` · [Draft PR #86](https://github.com/musainanc/Healthora/pull/86). G12 metrics now feed relevant chat context. [Frontend and backend CI](https://github.com/musainanc/Healthora/actions/runs/45021680256) and [shared PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45021680252) passed on `d90b686`. Live preview verification awaits the approved nutrition corpus and backend Gemini key. |
+| 21 | G15 | Gerçek AI sohbet servisini backend'e bağla (U5 — Chat) | `G10`, `G05/chat`, `G08` | 565 | @Sathiyat96 · [#43](https://github.com/musainanc/Healthora/issues/43) | **In Review** · `task/issue-43-g15` · [PR #86](https://github.com/musainanc/Healthora/pull/86). [CI](https://github.com/musainanc/Healthora/actions/runs/45021680256), [19 PostgreSQL tests](https://github.com/musainanc/Healthora/actions/runs/45021680252) and SonarCloud passed on `d90b686`. The requester verified a live Gemini reply, G12 metrics and citation persistence with synthetic fixtures. Independent review and approved-corpus preview acceptance are pending. |
 
 ## Blocked by task dependencies
 
