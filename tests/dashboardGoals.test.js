@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parsePositiveDecimal, validateWeightGoal, withUpdatedMeasurements } from "../src/services/dashboardGoals.js";
+import { parseApiMeasurement, parsePositiveDecimal, validateWeightGoal, withUpdatedMeasurements } from "../src/services/dashboardGoals.js";
 
 test("accepts Turkish and dot decimals and rejects invalid weight inputs", () => {
   assert.equal(parsePositiveDecimal(" 72,5 "), 72.5);
@@ -15,6 +15,14 @@ test("validates a goal against the newly entered current weight", () => {
   assert.equal(validateWeightGoal(75, 76, "lose"), "validation.loseWeight");
   assert.equal(validateWeightGoal(75, 76, "maintain"), "validation.maintainWeight");
   assert.equal(validateWeightGoal(75, 75, "maintain"), "");
+});
+
+test("accepts the API measurement range and rejects excess precision", () => {
+  assert.equal(parseApiMeasurement("0,01"), 0.01);
+  assert.equal(parseApiMeasurement(" 999.99 "), 999.99);
+  for (const input of ["0", "1000", "81.125", "-10", "1e2"]) {
+    assert.ok(Number.isNaN(parseApiMeasurement(input)), input);
+  }
 });
 
 test("refreshes BMI and classification while keeping the configured calorie baseline", () => {

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { checkProfileResponse, profileUpdate } from "../../services/accountProfile.js";
 import { apiClient } from "../../services/apiClient.js";
-import { withUpdatedMeasurements } from "../../services/dashboardGoals.js";
 import { auth } from "../../services/firebase.js";
-import Dashboard from "../Dashboard";
+import AccountDashboard from "../AccountDashboard";
 import LanguageSwitcher from "../LanguageSwitcher";
 import ProfileOnboarding from "./ProfileOnboarding";
 
@@ -11,14 +11,6 @@ function hasRequiredProfile({ profile, onboardingComplete }) {
   return onboardingComplete && Boolean(
     profile?.birthDate && profile.heightCm > 0 && typeof profile.activityLevel === "string" && profile.activityLevel.trim(),
   );
-}
-
-function checkProfileResponse(response, userId) {
-  if (!response || typeof response.onboardingComplete !== "boolean" || (
-    response.onboardingComplete ? response.profile?.userId !== userId : response.profile !== null
-  )) {
-    throw new Error("Unexpected profile response");
-  }
 }
 
 export default function AccountSession({ user, onLogout }) {
@@ -56,13 +48,16 @@ export default function AccountSession({ user, onLogout }) {
     return () => controller.abort();
   }, [attempt, user]);
 
-  const saveProfile = async (fields, signal) => {
+  const saveProfile = async (fields, signal, changes) => {
     if (auth.currentUser !== user) throw new Error("Session changed");
-    // PUT replaces the editable profile, so keep the fields this form does not edit.
-    const { goalType, targetWeightKg, dietaryPreferences } = account.response.profile ?? {};
+    const fresh = await apiClient.request("/profile", { signal });
+    if (signal.aborted || auth.currentUser !== user) return;
+    checkProfileResponse(fresh, account.userId);
+    const profile = fresh.profile ?? {};
+    const missingFields = Object.fromEntries(Object.entries(fields).filter(([key]) => profile[key] == null));
     const response = await apiClient.request("/profile", {
       method: "PUT",
-      body: { ...fields, goalType, targetWeightKg, dietaryPreferences },
+      body: profileUpdate(profile, { ...missingFields, ...changes }),
       signal,
     });
     if (signal.aborted || auth.currentUser !== user) return;
@@ -84,11 +79,7 @@ export default function AccountSession({ user, onLogout }) {
   };
 
   if (account && hasRequiredProfile(account.response)) {
-    const { profile, currentWeightKg } = account.response;
-    return <Dashboard user={user} onLogout={onLogout} data={{
-      profile: { ...withUpdatedMeasurements(profile, currentWeightKg), weightKg: currentWeightKg },
-      profileComplete: true,
-    }} />;
+    return <AccountDashboard user={user} userId={account.userId} profileResponse={account.response} onLogout={onLogout} />;
   }
 
   return (
