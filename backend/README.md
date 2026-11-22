@@ -72,17 +72,4 @@ A Firebase token sent to Express does not automatically set a role or JWT claims
 
 ## Test the API with isolated PostgreSQL
 
-The default backend suite exercises Firebase verification failures and trusted UID handling with an injected verifier. The integration command exercises concurrent bootstrap and per-user lookup against the real migration. Use a disposable local PostgreSQL database and connect as its setup role, which must be able to assume `service_role` and `authenticated`. Include the test database name and user in `TEST_DATABASE_URL`. Use `127.0.0.1`, `[::1]`, or `localhost`, which resolves to `127.0.0.1` for this test. The test requires a connection URL without query parameters.
-
-From the repository root, set the test connection details for a fresh local test cluster. Load the test-only fixture before applying the production migration.
-
-```powershell
-$env:TEST_DATABASE_URL = 'postgresql://postgres:local-test-password@127.0.0.1:5432/healthora_auth_test'
-$env:DATABASE_URL = $env:TEST_DATABASE_URL
-$env:PGSSL_MODE = 'disable'
-psql -X --set ON_ERROR_STOP=1 $env:TEST_DATABASE_URL --file backend/integration-tests/supabase-compat.sql
-npm --prefix backend run migrate
-npm --prefix backend run test:integration
-```
-
-The suites use synthetic token claims and remove their fixture accounts on exit. They cover account bootstrap, profile and weights, and chat persistence. To run chat alone, use `node --test backend/integration-tests/chat.js` from the repository root. GitHub Actions runs the chat suite against a disposable PostgreSQL service with a deterministic reply adapter. See the [U4 HTTP contract](../docs/backend/API_CONTRACT.md#u4--ai-conversations-and-message-history).
+The [test database guide](../docs/testing/TEST_DATABASE.md) covers setup and cleanup for the real PostgreSQL suite. It exercises the migration ledger, schema and RLS, transaction rollback, readiness, and the account, profile, weight, and chat endpoints. To run chat alone after setup, use `node --test backend/integration-tests/chat.js` from the repository root with the same `TEST_DATABASE_URL`. See the [U4 HTTP contract](../docs/backend/API_CONTRACT.md#u4--ai-conversations-and-message-history).
