@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Blocked |
 | --- | --- | --- | --- | --- |
-| T04, T05, G05, G10 | T03 | T06 | H1, U1, G01, G02, G06, T02, T01, G03, G04, G07, G08, G11 | See the dependency queue |
+| T04, T05, G05 | T03, G10 | T06 | H1, U1, G01, G02, G06, T02, T01, G03, G04, G07, G08, G11 | See the dependency queue |
 
 ## Done
 
@@ -34,7 +34,6 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | 6 | T04 | SonarQube Cloud ile statik kod analizi, güvenlik ve Quality Gate kur (Yeni: Security/Code Quality) | `T02` | 182 | [#28](https://github.com/musainanc/Healthora/issues/28) |
 | 7 | T05 | Gerçek SQL ile izole backend entegrasyon testleri oluştur (Yeni: Database Integration Testing) | `G01`, `T02` | 238 | [#29](https://github.com/musainanc/Healthora/issues/29) |
 | 10 | G05 | Hesaplama ve AI servisi sözleşmelerindeki açık kararları tamamla | `G02` | 306 | [#32](https://github.com/musainanc/Healthora/issues/32) |
-| 15 | G10 | AI sohbet ve mesaj geçmişi backend'ini geliştir (U4) | `G03` | 421 | [#37](https://github.com/musainanc/Healthora/issues/37) |
 
 ### Delivery notes
 
@@ -49,6 +48,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | --- | --- | --- | --- | --- | --- | --- |
 | 5 | T03 | Pull request kalite kapısını zorunlu kıl ve branch koruması kur (Yeni: CI Enforcement) | `T02` | 160 | @EgeTimor · [#27](https://github.com/musainanc/Healthora/issues/27) | **In Progress** · `task/issue-27-t03` · [Draft PR #81](https://github.com/musainanc/Healthora/pull/81). The branch protection procedure is documented. Frontend and backend checks passed on [push](https://github.com/musainanc/Healthora/actions/runs/45004522250) and [pull request](https://github.com/musainanc/Healthora/actions/runs/45004557787). Repository-owner activation and live red/green merge-gate verification are pending (rules API HTTP 403). |
 | 17 | T06 | Playwright ile gerçek tarayıcıdan otomatik E2E testi kur (Yeni: End-to-End Testing) | `G11`, `T02` | 466 | `saltugsmc-hx` · [#39](https://github.com/musainanc/Healthora/issues/39) | **In Review** · [PR #80](https://github.com/musainanc/Healthora/pull/80) is open for review. Frontend, backend and E2E checks passed. |
+| 15 | G10 | AI sohbet ve mesaj geçmişi backend'ini geliştir (U4) | `G03` | 421 | @tahaufkun · [#37](https://github.com/musainanc/Healthora/issues/37) | **In Progress** · `task/issue-37-g10` · Backend conversation routes and SQL tests. |
 
 ## Blocked by task dependencies
 
