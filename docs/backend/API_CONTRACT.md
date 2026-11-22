@@ -152,9 +152,13 @@ Plan metadata includes `id`, `title`, `version`, `status`, `repeatMode`, `startD
 
 The shared authentication, parsing and validation errors apply. A foreign or missing plan returns the shared `404`. Switching with a check-in today returns `409 PLAN_CHECK_IN_EXISTS`. Attempting to reactivate an archived plan returns `409 PLAN_NOT_SAVED`. Until the server can verify a proposal against recorded dietary constraints, a new save with nonempty dietary preferences returns `422 PLAN_DIET_UNVERIFIED`.
 
-### U3
+### U3 — 21-day calendar
 
-Endpoint contract pending module implementation.
+`GET /api/v1/calendar?from=YYYY-MM-DD&to=YYYY-MM-DD` requires a Firebase Bearer ID token and a bootstrapped account. It returns `200` with `{ "days": [...] }` and `Cache-Control: no-store`. Both query parameters are required Istanbul calendar dates. The range is inclusive and can span 1–62 days. Query validation uses `422 VALIDATION_FAILED` for missing, invalid, repeated or unsupported parameters, reversed bounds and longer ranges. The shared `401` and `404` rules apply.
+
+The response has one entry per requested date in ascending order. Each entry contains `date`, `planId` (a decimal string), `dayNumber`, `calorieTargetKcal`, `proteinTargetG`, `followedPlan` and `meals`. Meals follow saved order and each exposes `mealType`, `title`, `description`, `portionDescription`, `caloriesKcal`, `proteinG`, `carbsG` and `fatG`. Missing optional meal fields and targets are null. A check-in for the applicable plan supplies `followedPlan` as `true` or `false`. An unanswered date has `followedPlan: null`. A date without a plan has `meals: []` and null for every field except `date`.
+
+The calendar resolves the authenticated user's active and archived plans by effective local date, starting at the later of `startDate` and `activeFrom` and ending before `activeUntil` when present. A missing `activeFrom` falls back to `startDate`. If periods overlap, the latest effective start takes precedence, followed by the highest plan ID. Each date reads the original saved cycle day using the [21-day rule](DECISIONS.md#21-day-plan-cycle). Calendar reads neither write data nor call AI.
 
 ### U4 — AI conversations and message history
 
