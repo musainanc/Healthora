@@ -2,9 +2,10 @@ import { Router } from 'express';
 import { authenticateFirebase, requireAppUser } from '../middleware/auth.js';
 import { ApiError, notFound } from '../middleware/errors.js';
 import {
-  addWeight, editWeight, findProfile, listWeights, removeWeight, saveProfile,
+  addWeight, editWeight, findProfile, listWeights, removeWeight, saveGoal, saveProfile,
 } from '../repositories/profile-weights.repository.js';
-import { readProfile, readWeight, readWeightId } from '../validation/profile-weights.js';
+import { calculateHealthMetrics } from '../services/health-metrics.service.js';
+import { readGoal, readProfile, readWeight, readWeightId } from '../validation/profile-weights.js';
 
 function requireJson(req, _res, next) {
   const mediaType = req.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase();
@@ -32,6 +33,15 @@ export function createProfileWeightRoutes(verifyIdToken, parseJson) {
   });
   routes.put('/profile', write, async (req, res) => {
     res.json(await saveProfile(req.app.locals.pool, req.appUser.id, readProfile(req.body)));
+  });
+  routes.put('/profile/goal', write, async (req, res, next) => {
+    const result = await saveGoal(req.app.locals.pool, req.appUser.id, readGoal(req.body));
+    if (!result) return notFound(req, res, next);
+    res.json(result);
+  });
+  routes.get('/metrics', owned, async (req, res) => {
+    const { profile, currentWeightKg } = await findProfile(req.app.locals.pool, req.appUser.id);
+    res.json({ currentWeightKg, ...calculateHealthMetrics(profile, currentWeightKg) });
   });
 
   routes.get('/weights', owned, async (req, res) => {

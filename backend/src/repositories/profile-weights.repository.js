@@ -83,6 +83,37 @@ export async function saveProfile(pool, userId, profile) {
   }));
 }
 
+export async function saveGoal(pool, userId, { goalType, targetWeightKg }) {
+  const result = await pool.query({
+    text: `WITH latest AS (${latestWeight}), requested AS (
+             SELECT $2::text AS goal_type, $3::numeric AS target_weight_kg
+           ), saved AS (
+             UPDATE public.user_profiles AS p
+             SET goal_type = requested.goal_type,
+                 target_weight_kg = requested.target_weight_kg,
+                 goal_started_at = CASE
+                   WHEN requested.goal_type IS NULL AND requested.target_weight_kg IS NULL THEN NULL
+                   WHEN (p.goal_type, p.target_weight_kg) IS NOT DISTINCT FROM
+                        (requested.goal_type, requested.target_weight_kg) THEN p.goal_started_at
+                   ELSE statement_timestamp()
+                 END,
+                 goal_start_weight_kg = CASE
+                   WHEN requested.goal_type IS NULL AND requested.target_weight_kg IS NULL THEN NULL
+                   WHEN (p.goal_type, p.target_weight_kg) IS NOT DISTINCT FROM
+                        (requested.goal_type, requested.target_weight_kg) THEN p.goal_start_weight_kg
+                   ELSE (SELECT weight_kg FROM latest)
+                 END,
+                 updated_at = statement_timestamp()
+             FROM requested
+             WHERE p.user_id = $1
+             RETURNING ${profileColumns}
+           )
+           SELECT saved.*, (SELECT weight_kg FROM latest)::float8 AS "currentWeightKg" FROM saved`,
+    values: [userId, goalType, targetWeightKg],
+  });
+  return result.rows.length ? profileResult(result) : null;
+}
+
 export async function listWeights(pool, userId) {
   const { rows } = await pool.query({
     text: `SELECT ${weightColumns} FROM public.weight_measurements AS w

@@ -1,3 +1,4 @@
+import { isCalendarDate, istanbulCalendarDate } from '../calendar-date.js';
 import { ApiError } from '../middleware/errors.js';
 
 const profileFields = new Set([
@@ -5,8 +6,8 @@ const profileFields = new Set([
   'goalType', 'targetWeightKg', 'dietaryPreferences',
 ]);
 const weightFields = new Set(['weightKg', 'measuredAt']);
+const goalFields = new Set(['goalType', 'targetWeightKg']);
 const goalTypes = new Set(['weight_loss', 'weight_gain', 'maintenance']);
-const istanbulDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Istanbul' });
 const instantPattern = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
 
 function invalid(field) {
@@ -16,12 +17,6 @@ function invalid(field) {
 function checkBody(body, fields) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) invalid('body');
   if (Object.keys(body).some((field) => !fields.has(field))) invalid('body');
-}
-
-function validDate(value) {
-  if (typeof value !== 'string' || !/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
 function positiveDecimal(value, field) {
@@ -65,21 +60,38 @@ function preferencesJson(value) {
   }
 }
 
+function readGoalType(value) {
+  if (value != null && !goalTypes.has(value)) invalid('goalType');
+  return value ?? null;
+}
+
+function readTargetWeight(value) {
+  return value == null ? null : positiveDecimal(value, 'targetWeightKg');
+}
+
+export function readGoal(body) {
+  checkBody(body, goalFields);
+  return {
+    goalType: readGoalType(body.goalType),
+    targetWeightKg: readTargetWeight(body.targetWeightKg),
+  };
+}
+
 export function readProfile(body) {
   checkBody(body, profileFields);
-  const { birthDate, heightCm, sexForCalculation, activityLevel, goalType, targetWeightKg, dietaryPreferences } = body;
-  if (birthDate != null && (!validDate(birthDate) || birthDate > istanbulDate.format(new Date()))) {
+  const { birthDate, heightCm, sexForCalculation, activityLevel, dietaryPreferences } = body;
+  if (birthDate != null && (!isCalendarDate(birthDate) || birthDate > istanbulCalendarDate(new Date()))) {
     invalid('birthDate');
   }
-  if (goalType != null && !goalTypes.has(goalType)) invalid('goalType');
+  const goalType = readGoalType(body.goalType);
 
   return {
     birthDate: birthDate ?? null,
     heightCm: heightCm == null ? null : positiveDecimal(heightCm, 'heightCm'),
     sexForCalculation: optionalText(sexForCalculation, 'sexForCalculation'),
     activityLevel: optionalText(activityLevel, 'activityLevel'),
-    goalType: goalType ?? null,
-    targetWeightKg: targetWeightKg == null ? null : positiveDecimal(targetWeightKg, 'targetWeightKg'),
+    goalType,
+    targetWeightKg: readTargetWeight(body.targetWeightKg),
     dietaryPreferences: preferencesJson(dietaryPreferences),
   };
 }
@@ -94,7 +106,7 @@ export function readWeight(body, { partial }) {
 
   const parts = typeof measuredAt === 'string' && instantPattern.exec(measuredAt);
   const time = parts ? Date.parse(measuredAt) : NaN;
-  if (!parts || !validDate(parts[1]) || !Number.isFinite(time) || time > Date.now()) invalid('measuredAt');
+  if (!parts || !isCalendarDate(parts[1]) || !Number.isFinite(time) || time > Date.now()) invalid('measuredAt');
   const instant = new Date(time);
   if (instant.getUTCFullYear() < 1) invalid('measuredAt');
   return { weightKg: weight, measuredAt: instant.toISOString() };
