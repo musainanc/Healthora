@@ -105,7 +105,7 @@ Use `401 UNAUTHORIZED` for invalid authentication and `404 NOT_FOUND` for a miss
 
 ### H4
 
-Endpoint contract pending module implementation. Resolve the BMR and activity multiplier policy before finalizing calculation fields. [Decisions](DECISIONS.md)
+G12 defines the endpoint and response envelope. Calculation results use the rounding and null behavior in the [H4 calculation rules](DECISIONS.md#g05--h4-calculation-rules).
 
 ### H5
 
@@ -144,7 +144,7 @@ All routes require a Firebase Bearer ID token and a bootstrapped account and ret
 | `GET /api/v1/ai/conversations` | No body. | `200` with `{ "conversations": [...] }`, most recently updated first, with descending ID as the tie-breaker. |
 | `DELETE /api/v1/ai/conversations/:id` | No body. | `200` with `{ "id": "9007199254740993" }`. Deletion also removes its messages. |
 | `GET /api/v1/ai/conversations/:id/messages` | Optional `afterSequence` (0 to 2147483647, default 0) and `limit` (1 to 100, default 25), as decimal integers. | `200` with `{ "messages": [...], "nextAfterSequence": null }`. Messages are ordered by ascending sequence and exclude the cursor position. `nextAfterSequence` is the last returned sequence when another page exists, otherwise null. |
-| `POST /api/v1/ai/conversations/:id/messages` | Required `content` and `requestId`, nonblank strings up to 4000 and 128 characters after trimming, respectively. | `201` with `{ "userMessage": { ... }, "assistantMessage": { ... } }` for the first completed attempt, `200` for a successful retry or completed replay, and `202` when the same turn is already pending. |
+| `POST /api/v1/ai/conversations/:id/messages` | Required `content` and `requestId`, nonblank strings up to 4,000 and 128 UTF-16 code units after trimming, respectively. | `201` with `{ "userMessage": { ... }, "assistantMessage": { ... } }` for the first completed attempt, `200` for a successful retry or completed replay, and `202` when the same turn is already pending. |
 
 A conversation exposes `id`, `title`, `createdAt` and `updatedAt`. A message exposes `id`, `conversationId`, `sequenceNumber`, `role`, `content`, `status`, `requestId`, `sourceReferences`, `createdAt` and `updatedAt`. Legacy rows may have a null `requestId`. Source references are nullable and newly recorded G10 turns use null until G15 maps the upstream metadata. The user message is complete when accepted. The assistant message has empty content while pending or failed. Poll history from a cursor preceding a pending sequence to refresh its state.
 
@@ -152,7 +152,7 @@ Reusing a request ID within the same conversation with different normalized cont
 
 ### U5 — AI integration
 
-Public endpoint contract pending module implementation. Coordinate upstream request and response details with the AI team. [AI contract](AI_CONTRACT.md)
+The implementing modules define public routes and response envelopes. Use the [AI contract](AI_CONTRACT.md) for chat and plan shapes, upload validation, source metadata, and upstream error mapping.
 
 ### U6
 

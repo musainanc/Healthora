@@ -27,10 +27,40 @@ Activating a `saved` plan archives the current `active` plan, when one exists, a
 - Resolve the local date once per write operation so each request uses a consistent date if it crosses midnight.
 - Serialize activation and check-in writes for the same user, then evaluate both rules inside their respective transactions. This prevents concurrent requests from bypassing the same-day switch rule.
 
+## G05 — H4 calculation rules
+
+Use the latest owned weight ordered by `measured_at DESC, created_at DESC, id DESC`. Compute completed years from `birthDate` on the current Europe/Istanbul calendar date. For a February 29 birthday, advance the age on March 1 in non-leap years.
+
+BMI is `weightKg / (heightCm / 100)²`. For adults (18 and older), estimate BMR in kcal/day using Mifflin–St Jeor: `10 × weightKg + 6.25 × heightCm − 5 × ageYears + adjustment`. The adjustment is +5 for `male` and −161 for `female`. Use positive valid weight and height values from H3. Accept existing profile records as stored and treat absent or unsupported calculation inputs as unavailable.
+
+| Activity level | Multiplier |
+| --- | ---: |
+| `sedentary` | 1.2 |
+| `lightly_active` | 1.375 |
+| `moderately_active` | 1.55 |
+| `very_active` | 1.725 |
+| `extremely_active` | 1.9 |
+
+Treat a raw BMR of zero or less as unavailable. Return `null` for BMR, maintenance and goal energy in this case, and still calculate BMI when its inputs are valid. Estimate maintenance energy as raw BMR × activity multiplier. Apply the v1 goal adjustment to that estimate: −250 kcal/day for `weight_loss`, +250 for `weight_gain`, and zero for `maintenance`. These are product defaults for educational estimates. Treat a loss target at or above current weight, a gain target at or below current weight, and an estimate below raw BMR as unavailable. A missing target weight does not prevent a goal estimate because it does not determine the adjustment. A missing or unsupported activity level or goal type leaves the dependent estimate unavailable.
+
+Calculate using unrounded intermediates. Return BMI to two decimal places and round energy to the nearest whole kcal/day. Use JSON `null` for each unavailable metric independently.
+
+| Inputs (unless changed, 80 kg, 180 cm, 25 years, male, sedentary) | BMI | BMR | Maintenance | Goal estimate |
+| --- | ---: | ---: | ---: | ---: |
+| Loss, target 75 kg | 24.69 | 1805 | 2166 | 1916 |
+| Gain, target 85 kg | 24.69 | 1805 | 2166 | 2416 |
+| Maintenance, moderately active | 24.69 | 1805 | 2798 | 2798 |
+| Female, lightly active, maintenance | 24.69 | 1639 | 2254 | 2254 |
+| Loss, target 85 kg | 24.69 | 1805 | 2166 | null |
+| Missing birth date, maintenance | 24.69 | null | null | null |
+| Unsupported activity, maintenance | 24.69 | 1805 | null | null |
+| Missing goal | 24.69 | 1805 | 2166 | null |
+| 20 kg, 80 cm, 110 years, female, sedentary, maintenance | 31.25 | null | null | null |
+| No weight measurement | null | null | null | null |
+
 ## Open module dependencies
 
 | Module | Pending decision |
 | --- | --- |
-| H4 | Confirm the BMR formula, supported inputs and missing-input behavior, and activity levels and their multipliers. |
-| U5 | Obtain AI team agreement on PDF size and page limits and other upstream contract details. |
+| U5 | Review the [Gemini integration contract](AI_CONTRACT.md) with the AI team. Verify deployment credentials and live behavior with synthetic inputs before enabling the adapter. Verify provider retention before enabling real PDF submissions. |
 | U7 | Select the hosting target for the Express service and confirm its deployment requirements. |
