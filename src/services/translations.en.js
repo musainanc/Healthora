@@ -1,3 +1,4 @@
+import { calendarPlanTranslations } from "./calendarPlanTranslations.js";
 import { chatTranslations } from "./chatTranslations.js";
 
 export default {
@@ -255,6 +256,7 @@ export default {
     "applied": "Your height was updated for this session."
   },
   "calendar": {
+    ...calendarPlanTranslations("en"),
     "navigation": "Calendar",
     "title": "Your health calendar",
     "today": "Back to today",

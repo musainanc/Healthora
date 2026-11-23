@@ -220,6 +220,7 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
             today={today}
             onRefreshToday={() => setToday(getCalendarToday())}
             summaries={data?.calendarSummaries}
+            isVisible={activeView === "calendar"}
           />}
         </div>
         <div data-dashboard-view="weight-goal" hidden={!ready || activeView !== "weight-goal"}>
