@@ -19,13 +19,16 @@ const responseSchema = {
   required: ['content', 'excerptIds'],
 };
 
-function readReply(payload) {
+function readStructuredResponse(payload) {
   const candidate = payload?.candidates?.[0];
   const parts = candidate?.content?.parts;
   if (candidate?.finishReason !== 'STOP' || !Array.isArray(parts)) throw new Error('Incomplete reply');
   const text = parts.filter((part) => !part?.thought && typeof part?.text === 'string')
     .map(({ text: value }) => value).join('');
-  const reply = JSON.parse(text);
+  return JSON.parse(text);
+}
+
+function readReply(reply) {
   if (typeof reply?.content !== 'string' || !reply.content.isWellFormed() || reply.content.includes('\0') ||
       !reply.content.trim() || !Array.isArray(reply.excerptIds) || reply.excerptIds.length > 3 ||
       !reply.excerptIds.every((id) => typeof id === 'string')) {
@@ -34,29 +37,36 @@ function readReply(payload) {
   return { content: reply.content.trim(), excerptIds: reply.excerptIds };
 }
 
-export function createGeminiChatAdapter({ apiKey, model, fetchImpl = fetch }) {
+export function createGeminiStructuredGenerator({ apiKey, model, fetchImpl = fetch }) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-  return async ({ message, history, locale, wellnessContext, approvedExcerpts, signal }) => {
+  return async ({ instruction, input, schema, maxOutputTokens, signal }) => {
     signal?.throwIfAborted();
-    const request = {
-      systemInstruction: { parts: [{ text: systemInstruction }] },
-      contents: [{
-        role: 'user',
-        parts: [{ text: JSON.stringify({ message, history, locale, wellnessContext, approvedExcerpts }) }],
-      }],
-      generationConfig: { responseMimeType: 'application/json', responseJsonSchema: responseSchema, maxOutputTokens: 4096 },
-    };
+    const response = await fetchImpl(endpoint, {
+      method: 'POST', redirect: 'error', signal,
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: instruction }] },
+        contents: [{ role: 'user', parts: [{ text: JSON.stringify(input) }] }],
+        generationConfig: { responseMimeType: 'application/json', responseJsonSchema: schema, maxOutputTokens },
+      }),
+    });
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new Error('Provider request failed');
+    }
+    return readStructuredResponse(await response.json());
+  };
+}
+
+export function createGeminiChatAdapter(options) {
+  const generate = createGeminiStructuredGenerator(options);
+  return async ({ message, history, locale, wellnessContext, approvedExcerpts, signal }) => {
     try {
-      const response = await fetchImpl(endpoint, {
-        method: 'POST', redirect: 'error', signal,
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify(request),
-      });
-      if (!response.ok) {
-        await response.body?.cancel();
-        throw new Error('Provider request failed');
-      }
-      return readReply(await response.json());
+      return readReply(await generate({
+        instruction: systemInstruction,
+        input: { message, history, locale, wellnessContext, approvedExcerpts },
+        schema: responseSchema, maxOutputTokens: 4096, signal,
+      }));
     } catch {
       signal?.throwIfAborted();
       throw new ApiError(502, 'AI_UPSTREAM_ERROR', 'The assistant could not complete the reply.');

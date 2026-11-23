@@ -1,5 +1,7 @@
 import { ApiError } from '../middleware/errors.js';
 
+export const maxPreviewPlanBytes = 2_096_128;
+
 const mealTypes = ['breakfast', 'lunch', 'dinner', 'snack'];
 
 function invalid(field) {
@@ -47,7 +49,11 @@ function readMeal(input, field) {
 export function readPlanSave(body) {
   const input = object(body, ['clientRequestId', 'plan'], 'body');
   const clientRequestId = text(input.clientRequestId, 128, 'clientRequestId');
-  const plan = object(input.plan, ['title', 'days'], 'plan');
+  return { clientRequestId, ...readPlan(input.plan) };
+}
+
+export function readPlan(value) {
+  const plan = object(value, ['title', 'days'], 'plan');
   const title = text(plan.title, 200, 'plan.title');
   if (!Array.isArray(plan.days) || plan.days.length !== 21) invalid('plan.days');
 
@@ -67,10 +73,42 @@ export function readPlanSave(body) {
   });
   if (new Set(days.map((day) => day.dayNumber)).size !== 21) invalid('plan.days');
   days.sort((left, right) => left.dayNumber - right.dayNumber);
-  return { clientRequestId, title, days };
+  return { title, days };
 }
 
 export function readPlanId(id) {
   if (!/^[1-9][0-9]{0,18}$/.test(id) || BigInt(id) > 9223372036854775807n) invalid('id');
   return id;
+}
+
+export function readProposalRequest(body) {
+  const input = object(body, ['locale', 'currentPlan', 'planId', 'changeRequest', 'dayNumbers', 'mealTargets', 'dietaryPreference'], 'body');
+  const { locale = 'tr', dayNumbers, dietaryPreference } = input;
+  if (!['tr', 'en'].includes(locale)) invalid('locale');
+  if (dietaryPreference !== undefined && !['vegetarian', 'vegan'].includes(dietaryPreference)) invalid('dietaryPreference');
+  const changeRequest = input.changeRequest === undefined ? undefined : text(input.changeRequest, 1000, 'changeRequest');
+  const currentPlan = input.currentPlan === undefined ? undefined : readPlan(input.currentPlan);
+  if (currentPlan && Buffer.byteLength(JSON.stringify(currentPlan)) > maxPreviewPlanBytes) invalid('currentPlan');
+  if (input.planId !== undefined && typeof input.planId !== 'string') invalid('planId');
+  const planId = input.planId === undefined ? undefined : readPlanId(input.planId);
+  if (planId && currentPlan) invalid('planId');
+  if (dayNumbers !== undefined &&
+      ((!currentPlan && !planId) || !changeRequest || dietaryPreference !== undefined ||
+       !Array.isArray(dayNumbers) || !dayNumbers.length || new Set(dayNumbers).size !== dayNumbers.length ||
+       dayNumbers.some((day) => !Number.isInteger(day) || day < 1 || day > 21))) invalid('dayNumbers');
+  let mealTargets;
+  if (input.mealTargets !== undefined) {
+    if ((!currentPlan && !planId) || !changeRequest || dietaryPreference !== undefined ||
+        !Array.isArray(input.mealTargets) || !input.mealTargets.length || input.mealTargets.length > 100) invalid('mealTargets');
+    mealTargets = input.mealTargets.map((item) => {
+      const { dayNumber, position } = object(item, ['dayNumber', 'position'], 'mealTargets');
+      if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 21 || dayNumbers?.includes(dayNumber) ||
+          !Number.isSafeInteger(position) || position < 1) invalid('mealTargets');
+      return { dayNumber, position };
+    });
+    if (new Set(mealTargets.map(({ dayNumber, position }) => `${dayNumber}:${position}`)).size !== mealTargets.length) {
+      invalid('mealTargets');
+    }
+  }
+  return { locale, currentPlan, planId, changeRequest, dayNumbers, mealTargets, dietaryPreference };
 }
