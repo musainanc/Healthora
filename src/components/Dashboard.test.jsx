@@ -189,3 +189,31 @@ test("calendar aborts the previous month request and keeps the newly selected mo
   expect(screen.getByRole("heading", { name: "December 2026" })).toBeTruthy();
   expect(screen.getByText("No meal plan for this day.")).toBeTruthy();
 });
+
+test("calendar reloads the same month on tab return, day selection, and back to today", async () => {
+  const makeDay = (date, title) => ({
+    date, planId: title ? "1" : null, dayNumber: title ? 1 : null,
+    meals: title ? [{ mealType: "breakfast", title }] : [],
+  });
+  const request = vi.spyOn(apiClient, "request")
+    .mockResolvedValueOnce({ days: [makeDay("2026-11-21")] })
+    .mockResolvedValueOnce({ days: [makeDay("2026-11-21", "Activated breakfast")] })
+    .mockResolvedValueOnce({ days: [makeDay("2026-11-22", "Replacement lunch")] })
+    .mockResolvedValueOnce({ days: [makeDay("2026-11-21", "Replacement breakfast")] });
+
+  render(<DashboardCalendar today={new Date("2026-11-21T00:00:00Z")} onRefreshToday={() => {}} isVisible />);
+  expect(await screen.findByText("No meal plan for this day.")).toBeTruthy();
+
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  fireEvent(document, new Event("visibilitychange"));
+  expect(request).toHaveBeenCalledTimes(1);
+  hidden.mockReturnValue(false);
+  fireEvent.focus(window);
+  expect(await screen.findByText("Activated breakfast")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /November 22, 2026/ }));
+  expect(await screen.findByText("Replacement lunch")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Back to today" }));
+  expect(await screen.findByText("Replacement breakfast")).toBeTruthy();
+  expect(screen.queryByText("Activated breakfast")).toBeNull();
+  expect(request.mock.calls.map(([path]) => path)).toEqual(Array(4).fill("/calendar?from=2026-11-01&to=2026-11-30"));
+});

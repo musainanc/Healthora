@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getLocale } from "../services/i18n";
 import DashboardIcon from "./DashboardIcon";
@@ -93,9 +93,34 @@ export default function DashboardCalendar({ today, onRefreshToday, summaries, is
     return () => controller.abort();
   }, [range, isVisible, attempt]);
 
+  const refreshMonth = useCallback(() => {
+    setAttempt((previous) => previous + 1);
+  }, []);
+
+  useEffect(() => {
+    if (!isVisible) return;
+
+    function revalidateOnReturn() {
+      if (!document.hidden) refreshMonth();
+    }
+
+    window.addEventListener("focus", revalidateOnReturn);
+    document.addEventListener("visibilitychange", revalidateOnReturn);
+    return () => {
+      window.removeEventListener("focus", revalidateOnReturn);
+      document.removeEventListener("visibilitychange", revalidateOnReturn);
+    };
+  }, [isVisible, refreshMonth]);
+
   function returnToToday() {
     onRefreshToday();
     setChosenDay(null);
+    refreshMonth();
+  }
+
+  function selectDay(day) {
+    setChosenDay(day);
+    refreshMonth();
   }
 
   return (
@@ -140,7 +165,7 @@ export default function DashboardCalendar({ today, onRefreshToday, summaries, is
                   aria-label={programDay ? `${label}, ${t("calendar.programDay", { count: programDay })}` : label}
                   aria-current={day.getTime() === today.getTime() ? "date" : undefined}
                   aria-pressed={date === selectedDate}
-                  onClick={() => setChosenDay(day)}
+                  onClick={() => selectDay(day)}
                 >
                   <span>{day.getUTCDate()}</span>
                   {programDay && (
@@ -178,7 +203,7 @@ export default function DashboardCalendar({ today, onRefreshToday, summaries, is
             ) : null}
           </div>
           {isVisible && monthRequest?.failed && (
-            <button className="dashboard-calendar-retry" type="button" onClick={() => setAttempt(attempt + 1)}>
+            <button className="dashboard-calendar-retry" type="button" onClick={refreshMonth}>
               {t("calendar.retry")}
             </button>
           )}
