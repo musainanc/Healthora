@@ -203,6 +203,8 @@ test("changes the revision action when a targeted preview edit would change its 
 
 test("a failed save keeps the approval and request ID while activation remains a separate action", async () => {
   const pending = Promise.withResolvers();
+  const activation = Promise.withResolvers();
+  const onPlanActivated = vi.fn();
   const proposal = preview();
   const active = { ...saved, status: "active" };
   const request = vi.spyOn(apiClient, "request")
@@ -211,10 +213,10 @@ test("a failed save keeps the approval and request ID while activation remains a
     .mockReturnValueOnce(pending.promise)
     .mockResolvedValueOnce({ plan: saved })
     .mockResolvedValueOnce(page([saved]))
-    .mockRejectedValueOnce(failure("PLAN_CHECK_IN_EXISTS", 409))
+    .mockReturnValueOnce(activation.promise)
     .mockResolvedValueOnce({ plan: active })
     .mockResolvedValueOnce(page([active]));
-  render(<NutritionPlans />);
+  render(<NutritionPlans onPlanActivated={onPlanActivated} />);
 
   await screen.findByText("You have no saved plans yet.");
   buttonClick("Generate a plan");
@@ -239,14 +241,21 @@ test("a failed save keeps the approval and request ID while activation remains a
   expect(request.mock.calls[3][1].body.plan).toEqual(proposal.plan);
   expect(request.mock.calls.some(([path]) => path === paths.activate)).toBe(false);
 
-  buttonClick("Activate Plan");
-  expect((await screen.findByRole("alert")).textContent).toContain("already checked in today");
-  expect(button("Activate Plan")).toBeTruthy();
-  buttonClick("Activate Plan");
+  const activate = await screen.findByRole("button", { name: "Activate Plan" });
+  fireEvent.click(activate);
+  expect(activate.disabled).toBe(true);
+  await act(async () => activation.reject(failure("PLAN_CHECK_IN_EXISTS", 409)));
+  expect(screen.getByRole("alert").textContent).toContain("already checked in today");
+  expect(activate.isConnected).toBe(true);
+  expect(activate.disabled).toBe(false);
+  expect(onPlanActivated).not.toHaveBeenCalled();
+
+  fireEvent.click(activate);
   await screen.findByText("Plan activated. View your meals in the calendar.");
   expect(screen.getByRole("link", { name: "Calendar" }).getAttribute("href")).toBe("#calendar");
   expect(await screen.findByRole("button", { name: "Saved plan · Active" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Activate Plan" })).toBeNull();
+  expect(onPlanActivated).toHaveBeenCalledTimes(1);
 });
 
 test.each([["PLAN_NOT_SAVED", 409], ["NOT_FOUND", 404]])(
