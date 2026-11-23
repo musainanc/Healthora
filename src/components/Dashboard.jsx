@@ -6,6 +6,7 @@ import DailySummary from "./DailySummary";
 import HealthMetrics from "./HealthMetrics";
 import WeightGoal from "./WeightGoal";
 import DashboardCalendar from "./DashboardCalendar";
+import AssistantChat from "./AssistantChat";
 import { getCalendarToday, watchCalendarDay } from "./calendarDates";
 import DashboardIcon from "./DashboardIcon";
 import { withUpdatedMeasurements } from "../services/dashboardGoals";
@@ -16,6 +17,7 @@ const dashboardLinks = [
   { id: "dashboard-main", labelKey: "dashboard.overview" },
   { id: "calendar", labelKey: "calendar.navigation" },
   { id: "weight-goal", labelKey: "dashboard.myGoal" },
+  { id: "assistant", labelKey: "chat.title" },
   { id: "upcoming-features", labelKey: "common.comingSoon" },
 ];
 
@@ -23,7 +25,6 @@ const futureFeatures = [
   { id: "meals", icon: "meals" },
   { id: "progress", icon: "progress" },
   { id: "blood", icon: "blood" },
-  { id: "assistant", icon: "assistant" },
 ];
 
 function FutureFeatures() {
@@ -105,6 +106,7 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
   const [hash, setHash] = useState(() => globalThis.window?.location.hash ?? "");
   const mainRef = useRef(null);
   const activeView = dashboardLinks.find(({ id }) => hash === `#${id}`)?.id ?? "dashboard-main";
+  const [openedAssistant, setOpenedAssistant] = useState(activeView === "assistant");
   const [appliedWeightKg, setWeightKg] = useState(null);
   const [appliedHeightCm, setHeightCm] = useState(null);
   const suppliedProfile = data?.profile ?? {};
@@ -132,6 +134,7 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
   useEffect(() => {
     function syncHash() {
       setHash(window.location.hash);
+      if (window.location.hash === "#assistant") setOpenedAssistant(true);
     }
 
     window.addEventListener("hashchange", syncHash);
@@ -217,6 +220,7 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
             today={today}
             onRefreshToday={() => setToday(getCalendarToday())}
             summaries={data?.calendarSummaries}
+            isVisible={activeView === "calendar"}
           />}
         </div>
         <div data-dashboard-view="weight-goal" hidden={!ready || activeView !== "weight-goal"}>
@@ -233,6 +237,9 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
         </div>
         <div data-dashboard-view="upcoming-features" hidden={activeView !== "upcoming-features"}>
           <FutureFeatures />
+        </div>
+        <div data-dashboard-view="assistant" hidden={activeView !== "assistant"}>
+          {ready && (openedAssistant || activeView === "assistant") && <AssistantChat visible={activeView === "assistant"} />}
         </div>
         <footer className="dashboard-footer">
           <span><DashboardIcon name="leaf" />{t("dashboard.footer")}</span>

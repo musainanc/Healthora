@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test";
+import { adminPool } from "./support/database.js";
 import { test } from "./support/fixtures.js";
 import { fixtureToken, fixtureUid } from "./support/identity.js";
 
@@ -110,4 +111,122 @@ test("an authenticated account sends a chat message and reads the deterministic 
   const history = await request.get(messagesPath, { headers });
   expect(history.status()).toBe(200);
   expect(await history.json()).toEqual({ messages: [userMessage, assistantMessage], nextAfterSequence: null });
+});
+
+async function registerCalendarAccount(page, account) {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Create Account" }).click();
+  await page.getByLabel("Display Name").fill(account.displayName);
+  await fillCredentials(page, account);
+  await page.getByLabel("Confirm Password").fill(account.password);
+  await page.getByRole("button", { name: "Sign Up", exact: true }).click();
+  await page.getByLabel("Date of birth").fill("2000-02-29");
+  await page.getByLabel("Height (cm)", { exact: true }).fill("172.55");
+  await page.getByLabel("Activity level").selectOption("moderately_active");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByRole("link", { name: "Calendar" })).toBeVisible();
+
+}
+
+test("calendar reads the saved plan on its 22nd day and shows dates before activation as empty", async ({ page, account }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await registerCalendarAccount(page, account);
+
+  const headers = { Authorization: "Bearer " + fixtureToken(fixtureUid(account.email)) };
+  const saved = await page.request.post("/api/v1/plans", {
+    headers,
+    data: {
+      clientRequestId: "g17-calendar-plan",
+      plan: {
+        title: "Synthetic calendar plan",
+        days: Array.from({ length: 21 }, (_, index) => ({
+          dayNumber: index + 1,
+          ...(index === 0 && { calorieTargetKcal: 1800 }),
+          meals: [{ mealType: "breakfast", title: "Synthetic breakfast " + (index + 1) }],
+        })),
+      },
+    },
+  });
+  expect(saved.status()).toBe(201);
+  const { plan } = await saved.json();
+  const activated = await page.request.post("/api/v1/plans/" + plan.id + "/activate", { headers });
+  expect(activated.status()).toBe(200);
+  const { plan: { startDate } } = await activated.json();
+  const start = Date.parse(startDate + "T12:00:00Z");
+  const cycleDay22 = new Date(start + 21 * 86_400_000);
+  const beforeActivation = new Date(start - 86_400_000);
+
+  await page.clock.setFixedTime(cycleDay22);
+  const calendar = apiResponse(page, "GET", "/calendar");
+  await page.goto("/?view=calendar#calendar");
+  expect((await calendar).status()).toBe(200);
+  const summary = page.getByRole("region", { name: "Daily summary" });
+  await expect(summary).toContainText("Program day 1");
+  await expect(summary).toContainText("Synthetic breakfast 1");
+  await expect(summary).toContainText("1,800 kcal");
+  await expect(summary).not.toContainText("Planned protein");
+
+  if (beforeActivation.getUTCMonth() !== cycleDay22.getUTCMonth()) {
+    await page.getByRole("button", { name: "Previous month" }).click();
+  }
+  const formattedDate = new Intl.DateTimeFormat("en-US", { dateStyle: "full", timeZone: "UTC" }).format(beforeActivation);
+  await page.getByRole("button", { name: formattedDate, exact: true }).click();
+  await expect(summary).toContainText("No meal plan for this day.");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test("calendar shows the archived and active plans on their effective dates in the same month", async ({ page, account }) => {
+  await registerCalendarAccount(page, account);
+  const headers = { Authorization: "Bearer " + fixtureToken(fixtureUid(account.email)) };
+  const planIds = [];
+  for (const meal of ["Archived plan breakfast", "Active plan breakfast"]) {
+    const response = await page.request.post("/api/v1/plans", {
+      headers,
+      data: {
+        clientRequestId: meal,
+        plan: {
+          title: meal,
+          days: Array.from({ length: 21 }, (_, index) => ({
+            dayNumber: index + 1,
+            meals: [{ mealType: "breakfast", title: meal }],
+          })),
+        },
+      },
+    });
+    expect(response.status()).toBe(201);
+    const { plan } = await response.json();
+    planIds.push(plan.id);
+  }
+
+  // Seed effective dates in the disposable database so the boundary is independent of today's date.
+  const pool = adminPool();
+  try {
+    const { rowCount } = await pool.query(`
+      UPDATE public.nutrition_plans AS plan
+      SET status = fixture.status, start_date = fixture.effective_date,
+          active_from = fixture.effective_date, active_until = fixture.until_date
+      FROM public.app_users AS account, (
+        VALUES ($1::bigint, 'archived', DATE '2026-02-10', DATE '2026-02-15'),
+               ($2::bigint, 'active', DATE '2026-02-15', NULL)
+      ) AS fixture(id, status, effective_date, until_date)
+      WHERE plan.id = fixture.id AND plan.user_id = account.id
+        AND account.firebase_uid = $3 AND plan.status = 'saved'
+    `, [...planIds, fixtureUid(account.email)]);
+    expect(rowCount).toBe(2);
+  } finally {
+    await pool.end();
+  }
+
+  await page.clock.setFixedTime(new Date("2026-02-14T12:00:00Z"));
+  await page.goto("/?view=calendar-history#calendar");
+  const summary = page.getByRole("region", { name: "Daily summary" });
+  await expect(summary).toContainText("February 14, 2026");
+  await expect(summary).toContainText("Archived plan breakfast");
+  await expect(summary).not.toContainText("Active plan breakfast");
+
+  await page.getByRole("button", { name: /February 15, 2026/ }).click();
+  await expect(summary).toContainText("February 15, 2026");
+  await expect(summary).toContainText("Active plan breakfast");
+  await expect(summary).not.toContainText("Archived plan breakfast");
+  await expect(page.getByRole("heading", { name: "February 2026" })).toBeVisible();
 });

@@ -1,15 +1,16 @@
 import { ApiError } from '../middleware/errors.js';
+import { allowedPlanMeals, verifyPlanDiet } from '../services/plan-diet.service.js';
 
 const planColumns = `id::text AS id, title, version, status, repeat_mode AS "repeatMode",
   start_date::text AS "startDate", active_from::text AS "activeFrom",
   active_until::text AS "activeUntil", created_at AS "createdAt"`;
 
-async function withPlanTransaction(pool, userId, write) {
+export async function withPlanTransaction(pool, userId, write) {
   const client = await pool.connect();
   let discardClient = false;
   try {
     await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
-    // Check-in writes must acquire the same owner lock before reading the active plan.
+    // Activation and check-ins serialize before reading today's plan or answer.
     const { rowCount } = await client.query(
       'SELECT id FROM public.app_users WHERE id = $1 FOR NO KEY UPDATE', [userId],
     );
@@ -28,6 +29,13 @@ async function withPlanTransaction(pool, userId, write) {
   }
 }
 
+export async function readPlanWriteDate(client) {
+  const { rows: [{ today }] } = await client.query(
+    "SELECT to_char(statement_timestamp() AT TIME ZONE 'Europe/Istanbul', 'YYYY-MM-DD') AS today",
+  );
+  return today;
+}
+
 export function savePlan(pool, userId, { clientRequestId, title, days }) {
   return withPlanTransaction(pool, userId, async (client) => {
     const existing = await client.query(
@@ -39,10 +47,7 @@ export function savePlan(pool, userId, { clientRequestId, title, days }) {
     const profile = await client.query(
       'SELECT dietary_preferences FROM public.user_profiles WHERE user_id = $1 FOR SHARE', [userId],
     );
-    const preferences = profile.rows[0]?.dietary_preferences;
-    if (preferences != null && (typeof preferences !== 'object' || Object.keys(preferences).length)) {
-      throw new ApiError(422, 'PLAN_DIET_UNVERIFIED', 'The plan could not be verified against your dietary preferences.');
-    }
+    verifyPlanDiet({ days }, allowedPlanMeals(profile.rows[0]?.dietary_preferences));
 
     const { rows: [plan] } = await client.query(
       `INSERT INTO public.nutrition_plans (user_id, client_request_id, title, status)
@@ -88,9 +93,7 @@ export function activatePlan(pool, userId, planId) {
     await client.query(
       "SELECT id FROM public.nutrition_plans WHERE user_id = $1 AND status = 'active' FOR UPDATE", [userId],
     );
-    const { rows: [{ today }] } = await client.query(
-      "SELECT (statement_timestamp() AT TIME ZONE 'Europe/Istanbul')::date::text AS today",
-    );
+    const today = await readPlanWriteDate(client);
     const checkIn = await client.query(
       'SELECT 1 FROM public.plan_check_ins WHERE user_id = $1 AND check_date = $2', [userId, today],
     );
@@ -109,4 +112,26 @@ export function activatePlan(pool, userId, planId) {
     );
     return activated;
   });
+}
+
+
+export async function findOwnedPlanForProposal(pool, userId, planId) {
+  const { rows } = await pool.query(
+    `SELECT p.title, (
+       SELECT jsonb_agg(jsonb_build_object(
+         'dayNumber', d.day_number, 'calorieTargetKcal', d.calorie_target,
+         'proteinTargetG', d.protein_target_g, 'meals', (
+           SELECT jsonb_agg(jsonb_build_object(
+             'mealType', m.meal_type, 'title', m.title, 'description', m.description,
+             'portionDescription', m.portion_description, 'caloriesKcal', m.calories,
+             'proteinG', m.protein_g, 'carbsG', m.carbs_g, 'fatG', m.fat_g
+           ) ORDER BY m.sort_order)
+           FROM public.plan_meals m WHERE m.plan_day_id = d.id
+         )
+       ) ORDER BY d.day_number)
+       FROM public.plan_days d WHERE d.plan_id = p.id
+     ) AS days FROM public.nutrition_plans p WHERE p.user_id = $1 AND p.id = $2`,
+    [userId, planId],
+  );
+  return rows[0] ?? null;
 }

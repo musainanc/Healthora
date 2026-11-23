@@ -150,7 +150,7 @@ The save route accepts JSON request bodies up to 2 MiB (2,097,152 bytes), includ
 
 Plan metadata includes `id`, `title`, `version`, `status`, `repeatMode`, `startDate`, `activeFrom`, `activeUntil` and `createdAt`. Effective dates are nullable. A save starts at version 1 with status `saved` and null dates. Activation sets the start and effective dates to today's Istanbul calendar date, archives the previous active plan with today's date as the exclusive end, and preserves all check-ins.
 
-The shared authentication, parsing and validation errors apply. A foreign or missing plan returns the shared `404`. Switching with a check-in today returns `409 PLAN_CHECK_IN_EXISTS`. Attempting to reactivate an archived plan returns `409 PLAN_NOT_SAVED`. Until the server can verify a proposal against recorded dietary constraints, a new save with nonempty dietary preferences returns `422 PLAN_DIET_UNVERIFIED`.
+The shared authentication, parsing and validation errors apply. A foreign or missing plan returns the shared `404`. Switching with a check-in today returns `409 PLAN_CHECK_IN_EXISTS`. Attempting to reactivate an archived plan returns `409 PLAN_NOT_SAVED`. A new save returns `422 PLAN_DIET_UNVERIFIED` when the server cannot verify the plan against the dietary constraints currently recorded for the caller.
 
 ### U3 — 21-day calendar
 
@@ -159,6 +159,19 @@ The shared authentication, parsing and validation errors apply. A foreign or mis
 The response has one entry per requested date in ascending order. Each entry contains `date`, `planId` (a decimal string), `dayNumber`, `calorieTargetKcal`, `proteinTargetG`, `followedPlan` and `meals`. Meals follow saved order and each exposes `mealType`, `title`, `description`, `portionDescription`, `caloriesKcal`, `proteinG`, `carbsG` and `fatG`. Missing optional meal fields and targets are null. A check-in for the applicable plan supplies `followedPlan` as `true` or `false`. An unanswered date has `followedPlan: null`. A date without a plan has `meals: []` and null for every field except `date`.
 
 The calendar resolves the authenticated user's active and archived plans by effective local date, starting at the later of `startDate` and `activeFrom` and ending before `activeUntil` when present. A missing `activeFrom` falls back to `startDate`. If periods overlap, the latest effective start takes precedence, followed by the highest plan ID. Each date reads the original saved cycle day using the [21-day rule](DECISIONS.md#21-day-plan-cycle). Calendar reads neither write data nor call AI.
+
+### H5 — Daily adherence check-ins
+
+Both routes require a Firebase Bearer ID token and a bootstrapped account and return `Cache-Control: no-store`.
+
+| Method and path | Request | Success |
+| --- | --- | --- |
+| `PUT /api/v1/check-ins/today` | JSON object with boolean `followedPlan` and optional `expected` containing both `checkDate` (`YYYY-MM-DD`) and `planId` (positive decimal BIGINT string). | `200` with `{ "checkIn": { ... } }` for both the initial answer and an update. |
+| `GET /api/v1/check-ins?from=YYYY-MM-DD&to=YYYY-MM-DD` | Required inclusive Istanbul calendar dates spanning 1–62 days, using the calendar range validation rules. | `200` with `{ "checkIns": [...] }`, one entry per date in ascending order. |
+
+A check-in contains `checkDate`, `planId` as a decimal string, `planDayNumber`, and `followedPlan`. `true` means Yes and `false` means No. For dates without a stored answer, history returns `checkDate` with null for the other three fields. History keeps the plan originally recorded for each answered date, including archived versions.
+
+The write route derives today's Istanbul date once after taking the same owner lock as plan activation. It resolves the applicable plan and cycle day using the calendar rules. The calendar sends the displayed date and plan in `expected`. A mismatch, including a plan that no longer applies, returns `409 CHECK_IN_CONTEXT_CHANGED` before inserting or updating a row. The server always derives the write target. Unknown fields, invalid preconditions, query parameters, and non-boolean answers return `422 VALIDATION_FAILED`. Requests without `expected` return `409 CHECK_IN_NO_PLAN` if no plan applies. If today's existing answer belongs to a different plan, the API returns `409 CHECK_IN_PLAN_CHANGED` and preserves the answer. A plan switch after a same-day answer still returns `409 PLAN_CHECK_IN_EXISTS`.
 
 ### U4 — AI conversations and message history
 
@@ -193,3 +206,32 @@ Endpoint contract pending module implementation.
 ### U7 — Express hosting
 
 Deployment and any applicable operational endpoint contracts are pending the hosting decision. [Decisions](DECISIONS.md)
+
+
+### G18 · Plan previews
+
+`POST /api/v1/ai/plan-proposals` requires authentication and an initialized app user. Send an
+`application/json` object, up to 2 MiB plus 32 KiB of revision metadata. An empty object requests a new plan. Supported fields:
+
+| Field | Meaning |
+| --- | --- |
+| `locale` | `tr` (default) or `en`. |
+| `currentPreview`, `currentPlan`, or `planId` | Supply at most one. Send the previous preview response as `currentPreview` to carry its plan-only dietary preference forward. `currentPlan` accepts the plan alone. `planId` accepts the decimal string ID of an owned saved, active or archived plan. An unknown or foreign ID returns `404`. |
+| `changeRequest` | Nonblank change instruction up to 1,000 Unicode code points. A targeted revision requires this field and a starting plan. |
+| `dayNumbers` | Unique targeted whole days, using integers 1–21. |
+| `mealTargets` | Up to 100 unique objects with `dayNumber` and one-based meal `position`. Whole-day targets and meal targets cannot overlap. |
+| `dietaryPreference` | Proposal-wide `vegetarian` or `vegan` preference. Use this field for a dietary change or to carry the preference forward when sending `currentPlan`. A targeted revision cannot override a preference carried by `currentPreview`. The field does not modify the profile. |
+
+For a targeted revision, the server copies the original title and unselected days or meals from
+the starting plan. Meal-only revisions also preserve the day’s calorie and protein targets.
+Existing links in unchanged text are preserved. New or changed model text cannot include links.
+The complete result must still satisfy its effective dietary constraints.
+A successful response is `200` with `{ "plan": { ... }, "sourceReferences": [] }` and a
+`dietaryPreference` field when a plan-only preference applies. Source references are catalog-backed `{ title, url }`
+objects, when available. The preview writes no plan records. An approved plan must still be
+submitted to `POST /api/v1/plans`.
+
+Errors include `422 PLAN_DIET_UNVERIFIED`, `502 AI_UPSTREAM_ERROR`, `503 AI_UNAVAILABLE`, and
+`504 AI_TIMEOUT`. The server validates supported vegetarian or vegan rules and known food exclusions
+against its fixed ingredient catalog, and rejects diets outside that catalog's verifiable scope.
+Recorded food allergies fail closed because the catalog cannot verify cross-contact safety.

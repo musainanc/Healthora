@@ -37,4 +37,15 @@ test('writes both application coverage reports and records the supplied revision
     const { total } = JSON.parse(readReport(`${suite}/coverage-summary.json`));
     assert.ok(total.lines.covered > 0, `No ${suite} source lines were exercised`);
   }
+
+  const calendar = readReport('frontend/lcov.info').split('end_of_record')
+    .find((record) => /^SF:src[\\/]components[\\/]DashboardCalendar\.jsx$/m.test(record));
+  assert.ok(calendar, 'Missing calendar component coverage');
+  const source = readFileSync(new URL('../../src/components/DashboardCalendar.jsx', import.meta.url), 'utf8');
+  const lines = source.split('\n');
+  for (const marker of ['throw new Error("Invalid calendar response")', 'setRequest((previous) => ({']) {
+    const line = lines.findIndex((text) => text.includes(marker)) + 1;
+    assert.ok(line > 0, `Missing calendar source marker: ${marker}`);
+    assert.match(calendar, new RegExp(`^DA:${line},[1-9][0-9]*$`, 'm'), `Missing executed JSX line ${line}`);
+  }
 });
