@@ -89,7 +89,7 @@ export default function DashboardCalendar({ today, onRefreshToday, summaries, is
       }
     }
 
-    loadMonth();
+    void loadMonth();
     return () => controller.abort();
   }, [range, isVisible, attempt]);
 
