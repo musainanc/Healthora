@@ -21,6 +21,24 @@ const app = createApp({
   allowedOrigins: [],
   pool,
   verifyIdToken: verifyFixtureToken,
+  planProposals: {
+    generate: async ({ changeRequest, currentPlan }) => ({
+      plan: changeRequest && currentPlan ? {
+        title: "Synthetic revised meal plan",
+        days: currentPlan.days.map((day) => ({
+          ...day,
+          meals: day.meals.map((meal) => ({ ...meal, title: "Revised oat bowl" })),
+        })),
+      } : {
+        title: "Synthetic meal plan",
+        days: Array.from({ length: 21 }, (_, index) => ({
+          dayNumber: index + 1,
+          meals: [{ mealType: "breakfast", title: "Oat bowl", portionDescription: "1 bowl", fatG: 0 }],
+        })),
+      },
+      excerptIds: [],
+    }),
+  },
   generateReply: async ({ content, conversationId, requestId }) => {
     if (content !== "Synthetic retry scenario") return "Synthetic wellness response.";
     const key = conversationId + ":" + requestId;

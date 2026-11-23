@@ -82,3 +82,26 @@ test('plan saves accept large valid proposals and reject bodies over 2 MiB', asy
   assert.equal(profile.status, 413);
   assert.equal((await profile.json()).error.code, 'PAYLOAD_TOO_LARGE');
 });
+
+test('plan reads require authentication and return an empty owned list', async (t) => {
+  const pool = {
+    async query(sql, params) {
+      if (sql.text?.includes('FROM public.app_users')) return { rows: [{ id: '7' }] };
+      assert.equal(params[0], '7');
+      return { rows: [] };
+    },
+  };
+  const server = createApp({ allowedOrigins: [], pool, verifyIdToken: async () => ({ uid: 'fixture' }) })
+    .listen(0, '127.0.0.1');
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  await once(server, 'listening');
+  const url = `http://127.0.0.1:${server.address().port}/api/v1/plans`;
+  const headers = { Authorization: 'Bearer fixture' };
+  assert.equal((await fetch(url)).status, 401);
+  const response = await fetch(url, { headers });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await response.json(), { plans: [], nextBeforeId: null });
+  assert.equal((await fetch(url + '?beforeId=0', { headers })).status, 422);
+  assert.equal((await fetch(url + '/42', { headers })).status, 404);
+});

@@ -139,10 +139,12 @@ Both operational endpoints are public, take no request body or query parameters,
 
 ### U2 — Plan persistence and activation
 
-Both routes require a Firebase Bearer ID token and a bootstrapped account and return `Cache-Control: no-store`.
+All plan routes require a Firebase Bearer ID token and a bootstrapped account and return `Cache-Control: no-store`.
 
 | Method and path | Request | Success |
 | --- | --- | --- |
+| `GET /api/v1/plans` | Optional `beforeId`, a positive decimal BIGINT cursor. | `200` with `{ "plans": [...], "nextBeforeId": null }`. Returns up to 25 owned plan metadata records in descending numeric ID order, including saved, active, and archived plans. Pass the returned cursor as `beforeId` to read the next page. Invalid cursors return `422`. |
+| `GET /api/v1/plans/:id` | Positive decimal BIGINT ID. | `200` with `{ "plan": { ... } }` including metadata and the original 21 ordered `days` with meals in saved order. Nutrition uses JSON numbers or `null`. Foreign and missing plans return `404`. |
 | `POST /api/v1/plans` | JSON object with only `clientRequestId` (a trimmed nonblank string of up to 128 Unicode code points) and the approved `plan` (an object matching [Plan proposal v1](AI_CONTRACT.md#plan-proposal-v1)). | `201` with `{ "plan": { ... } }` for a new save. Returns `200` with the original plan's current metadata for a repeat request ID within the same account. The first save wins. |
 | `POST /api/v1/plans/:id/activate` | Positive decimal BIGINT ID. No body. | `200` with `{ "plan": { ... } }`. Repeating activation of the current active plan returns it unchanged. |
 
