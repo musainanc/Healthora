@@ -29,6 +29,8 @@ Track the first dashboard load measurement in [T07 / issue #52](https://github.c
 
 ## Revision 2 acceptance status
 
+For T09, reuse G28's backend and SQL tests for authenticated account quotas, refusal persistence, active-plan preservation, deadline cancellation, approved citation mapping, safe upstream errors, and sanitized logging. The PDF test includes a synthetic document note and verifies that only recognized topic IDs reach the provider and that neither raw document details nor account tokens appear in request logs. Routine CI uses provider stubs. A separate AI-team check with synthetic input in an approved test environment is needed to assess live provider classifications.
+
 [Test specifications](../diagrams/test_specifications.md) and the [requirements report](../diagrams/requirement_specification_report.md#11-traceability-and-verification) define the release scenarios. The nine scenario bodies from the former Jest-style specification remain under [planned acceptance scenarios](../../tests/acceptance/functional.scenarios.js) for the integration harness. The baseline already aligned them with Revision 2. They exercise plan adherence from check-ins, planned meals, nullable nutrients and transient PDF explanations. Actual meal logging, consumed or remaining calorie totals, weight-entry streaks and biomarker classification are outside the Revision 2 scope.
 
 | Release scenario | Executable T01 coverage | Pending acceptance work |

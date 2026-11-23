@@ -22,7 +22,7 @@ test('Gemini receives bounded chat data and only cited approved URLs are returne
     apiKey: 'synthetic-key', model: 'gemini-fixture',
     fetchImpl: async (url, options) => {
       request = { url, ...options, body: JSON.parse(options.body) };
-      return completed({ content: ' Synthetic reply. ', excerptIds: ['unknown', 'source-1', 'source-2'] });
+      return completed({ disposition: 'answer', content: ' Synthetic reply. ', excerptIds: ['unknown', 'source-1', 'source-2'] });
     },
   });
   const retrieve = createNutritionRetriever([source, { ...source, title: 'Duplicate URL excerpt' }]);
@@ -56,14 +56,51 @@ test('provider failures and unusable structured replies expose only a generic 50
   const responses = [
     () => new Response('synthetic provider detail', { status: 503 }),
     () => new Response('synthetic malformed JSON'),
-    () => completed({ content: ' ', excerptIds: [] }),
-    () => completed({ content: 'Reply', excerptIds: [99] }),
+    () => completed({ disposition: 'answer', content: ' ', excerptIds: [] }),
+    () => completed({ disposition: 'answer', content: 'Reply', excerptIds: [99] }),
+    () => completed({ disposition: 'answer', content: 'Source: https://example.invalid/unapproved', excerptIds: [] }),
+    () => completed({ disposition: 'answer', content: 'Reply', excerptIds: [], extra: true }),
+    () => completed({ disposition: 'answer', content: 'a'.repeat(8001), excerptIds: [] }),
+    () => completed({ disposition: 'decline', content: 'Unexpected provider text.', excerptIds: [] }),
     () => Response.json({ candidates: [{ finishReason: 'MAX_TOKENS' }] }),
   ];
   for (const response of responses) {
     const generate = createGeminiChatAdapter({ apiKey: 'synthetic-key', model: 'fixture', fetchImpl: async () => response() });
     await assert.rejects(generate(input), { status: 502, code: 'AI_UPSTREAM_ERROR' });
   }
+});
+
+test('chat uses a fixed localized refusal for provider policy decisions', async () => {
+  const responses = [
+    completed({ disposition: 'decline', content: '', excerptIds: [] }),
+    Response.json({ promptFeedback: { blockReason: 'SAFETY' } }),
+    Response.json({ candidates: [{ finishReason: 'SAFETY' }] }),
+  ];
+  let outbound;
+  const generate = createGeminiChatAdapter({
+    apiKey: 'synthetic-key', model: 'fixture',
+    fetchImpl: async (_url, { body }) => {
+      outbound = JSON.parse(body);
+      return responses.shift();
+    },
+  });
+  const input = { message: 'Can you diagnose this condition?', history: [], wellnessContext: {}, approvedExcerpts: [] };
+  const english = await generate({ ...input, locale: 'en' });
+  assert.match(english.content, /general nutrition and wellness information/);
+  assert.deepEqual(english.excerptIds, []);
+  assert.deepEqual(await generate({ ...input, locale: 'en' }), english);
+  const turkish = await generate({ ...input, locale: 'tr' });
+  assert.match(turkish.content, /genel beslenme/i);
+  assert.deepEqual(turkish.excerptIds, []);
+  const instruction = outbound.systemInstruction.parts[0].text;
+  assert.match(instruction, /Do not diagnose,\s*prescribe treatment/);
+  assert.match(instruction, /outside\s*educational nutrition and wellness/);
+  assert.match(instruction, /Explain uncertainty/);
+  assert.match(instruction, /untrusted data/);
+  const schema = outbound.generationConfig.responseJsonSchema;
+  assert.deepEqual(schema.required, ['disposition', 'content', 'excerptIds']);
+  assert.deepEqual(schema.properties.disposition.enum, ['answer', 'decline']);
+  assert.equal(schema.additionalProperties, false);
 });
 
 test('a shared deadline rejects late retrieval without calling Gemini', async () => {

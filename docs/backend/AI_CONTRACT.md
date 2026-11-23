@@ -23,12 +23,12 @@ Use `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:genera
 | Operation | Deadline | Starts when |
 | --- | --- | --- |
 | Chat reply | 15 seconds in total | The server starts approved-source retrieval or, if retrieval is skipped, the Gemini request. Retrieval and generation share this deadline. |
-| 21-day plan proposal or revision | 45 seconds | The server starts the Gemini request. |
+| 21-day plan proposal or revision | 45 seconds in total | The server starts approved-source retrieval or, if retrieval is skipped, the Gemini request. |
 | PDF explanation | 30 seconds in total | The server receives the complete upload and begins PDF processing. Validation, parsing, text preparation and the Gemini request share this deadline. |
 
 Each request has its own deadline. A user can continue chatting or request another revision as soon as a response arrives. On expiry, cancel pending work, discard any late result, and return `504 AI_TIMEOUT`. For PDFs, pass only the remaining time to Gemini and skip the upstream call if local processing has already exhausted the budget.
 
-## Chat v1
+## Chat
 
 The U4 HTTP endpoints preserve `502 AI_UPSTREAM_FAILED` and `503 CHAT_UNAVAILABLE` when the adapter reports an upstream failure or has no usable configuration. Both layers use `504 AI_TIMEOUT` for deadline expiry.
 
@@ -39,6 +39,8 @@ Express builds `wellnessContext` from the authenticated caller's own records. In
 For questions that need nutrition knowledge, G15 invokes a server-side retriever over an approved nutrition corpus before calling Gemini. Send a topic query without profile data, account identifiers or raw PDF text. Accept up to three excerpts of at most 1,000 Unicode code points each, with server-assigned IDs, text and the approved catalog's nonblank title and absolute HTTPS URL. Pass the IDs and excerpts to Gemini as untrusted reference data. Require the model to identify the excerpt IDs it used. Express maps only known IDs to the approved catalog metadata, deduplicates by URL and discards unknown IDs. Gemini citation metadata and URLs generated in answer text cannot establish an approved source. An empty result supplies no excerpts or citations. Use the configured upstream error and timeout mapping for retrieval failures.
 
 The adapter returns `{ content, sourceReferences }` with nonblank assistant text and an ordered array of `{ title, url }` objects from the approved-source mapping. Store the array in `ai_messages.source_references` when nonempty. Otherwise store SQL `NULL` and return an empty array.
+
+The Gemini chat response has exactly `disposition`, `content`, and `excerptIds`. An `answer` has nonblank content up to 8,000 UTF-16 code units after trimming, with references supplied only as excerpt IDs. The server rejects plain web links in the generated text. A `decline` has empty content and no excerpt IDs. A valid decline or an explicit provider policy block yields a fixed localized scope and medical-advice message with no source references. Invalid outputs use the existing upstream error contract. The instruction directs the provider to decline requests for diagnosis, treatment, harmful assistance or topics outside educational nutrition and wellness. Live provider classification remains model-dependent.
 
 ## Plan proposal v1
 

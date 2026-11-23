@@ -64,13 +64,8 @@ export async function proposePlan({ generate, retrieve, deadlineMs = 45_000 }, r
     weightKg: currentWeightKg, heightCm: profile?.heightCm, activityLevel: profile?.activityLevel,
     goalType: profile?.goalType, targetWeightKg: profile?.targetWeightKg, targetKcalPerDay, dietaryPreferences,
   };
-  let excerpts;
-  try {
-    excerpts = await retrieve?.(['meal-planning', 'balanced-diet']) ?? [];
-  } catch {
-    throw upstreamFailure();
-  }
   const controller = new AbortController();
+  const { signal } = controller;
   const timeout = new ApiError(504, 'AI_TIMEOUT', 'The assistant did not respond in time.');
   const started = performance.now();
   let timer;
@@ -80,15 +75,23 @@ export async function proposePlan({ generate, retrieve, deadlineMs = 45_000 }, r
       reject(timeout);
     }, deadlineMs);
   });
+  function checkDeadline() {
+    if (performance.now() - started >= deadlineMs) controller.abort(timeout);
+    signal.throwIfAborted();
+  }
   let plan;
   let excerptIds;
+  let excerpts;
   try {
-    const result = await Promise.race([deadline, generate({
-      ...request, wellnessContext, allowedMeals, signal: controller.signal,
-      approvedExcerpts: excerpts.map(({ id, text: excerpt }) => ({ id, text: excerpt })),
-    })]);
-    if (performance.now() - started >= deadlineMs) controller.abort(timeout);
-    controller.signal.throwIfAborted();
+    const result = await Promise.race([deadline, (async () => {
+      excerpts = await retrieve?.(['meal-planning', 'balanced-diet'], signal) ?? [];
+      checkDeadline();
+      return generate({
+        ...request, wellnessContext, allowedMeals, signal,
+        approvedExcerpts: excerpts.map(({ id, text: excerpt }) => ({ id, text: excerpt })),
+      });
+    })()]);
+    checkDeadline();
     ({ excerptIds } = result);
     if (!Array.isArray(excerptIds) || excerptIds.length > 3 || excerptIds.some((id) => typeof id !== 'string')) {
       throw upstreamFailure();
@@ -114,7 +117,7 @@ export async function proposePlan({ generate, retrieve, deadlineMs = 45_000 }, r
       throw upstreamFailure();
     }
   } catch {
-    controller.signal.throwIfAborted();
+    signal.throwIfAborted();
     throw upstreamFailure();
   } finally {
     clearTimeout(timer);

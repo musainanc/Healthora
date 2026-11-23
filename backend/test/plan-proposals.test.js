@@ -95,6 +95,26 @@ test('the plan deadline aborts the model and discards late output', async () => 
   resolveProvider({ plan: fixture(), excerptIds: [] });
 });
 
+test('a stalled plan retrieval is cancelled without starting the model', async () => {
+  const { proposePlan } = await import('../src/services/plan-proposal.service.js');
+  let signal;
+  let releaseRetrieval;
+  let generationCalls = 0;
+  const pending = proposePlan({
+    deadlineMs: 15,
+    retrieve: (_topics, deadline) => {
+      signal = deadline;
+      return new Promise((resolve) => { releaseRetrieval = resolve; });
+    },
+    generate: () => { generationCalls += 1; },
+  }, {}, { profile: null, currentWeightKg: null });
+  await assert.rejects(pending, { status: 504, code: 'AI_TIMEOUT' });
+  assert.equal(signal.aborted, true);
+  releaseRetrieval([]);
+  await new Promise(setImmediate);
+  assert.equal(generationCalls, 0);
+});
+
 test('Gemini receives a minimal plan schema while Healthora enforces business rules', async () => {
   const { createGeminiPlanAdapter } = await import('../src/services/plan-proposal.service.js');
   const generate = createGeminiPlanAdapter(async ({ schema, instruction }) => {

@@ -1,13 +1,13 @@
 import { ApiError } from '../middleware/errors.js';
 import { finishTurn, ownsConversation, reserveTurn } from '../repositories/chat.repository.js';
 
-export async function sendChatTurn(pool, userId, id, input, generateReply) {
+export async function sendChatTurn(pool, userId, id, input, generateReply, admitTurn) {
   if (!generateReply) {
     if (!(await ownsConversation(pool, userId, id))) return null;
     throw new ApiError(503, 'CHAT_UNAVAILABLE', 'Chat replies are temporarily unavailable.');
   }
 
-  const turn = await reserveTurn(pool, userId, id, input);
+  const turn = await reserveTurn(pool, userId, id, input, admitTurn);
   if (!turn) return null;
   const { kind, userMessage, assistantMessage } = turn;
   if (kind === 'replay') {

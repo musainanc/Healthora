@@ -5,19 +5,22 @@ import { test } from 'node:test';
 import pg from 'pg';
 import apiContract from '../../tests/fixtures/api-contract.json' with { type: 'json' };
 import { createApp } from '../src/app.js';
+import { createAiRateLimit } from '../src/middleware/ai-rate-limit.js';
+import { savePlan } from '../src/repositories/plans.repository.js';
 import { createChatContextLoader } from '../src/services/chat-context.service.js';
 import { createChatReply } from '../src/services/chat-reply.service.js';
 import { createGeminiChatAdapter } from '../src/services/gemini-chat.service.js';
 import { createNutritionRetriever } from '../src/services/nutrition-retrieval.service.js';
 import { localTestConnectionString } from './local-database.js';
 
-async function chatFixture(t, generateReply, { buildReply } = {}) {
+async function chatFixture(t, generateReply, { buildReply, aiRateLimit, planProposals } = {}) {
   const connectionString = localTestConnectionString(process.env.TEST_DATABASE_URL);
   const pool = new pg.Pool({ connectionString, options: '-c role=service_role' });
   const suffix = randomUUID();
   const users = { alice: `chat-alice-${suffix}`, bob: `chat-bob-${suffix}` };
   const app = createApp({
     allowedOrigins: [], pool, generateReply: buildReply ? buildReply(pool) : generateReply,
+    aiRateLimit, planProposals,
     verifyIdToken: async (token) => ({ uid: users[token] }),
   });
   const server = app.listen(0, '127.0.0.1');
@@ -42,7 +45,8 @@ async function chatFixture(t, generateReply, { buildReply } = {}) {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(5000),
     });
-    return { status: response.status, body: await response.json() };
+    const retryAfter = response.headers.get('retry-after');
+    return { status: response.status, body: await response.json(), ...(retryAfter && { retryAfter }) };
   }
 
   for (const caller of Object.keys(users)) {
@@ -63,6 +67,79 @@ async function chatFixture(t, generateReply, { buildReply } = {}) {
   return { conversations, create, request, send, history, remove, pool };
 }
 
+test('G28 persists a safe refusal, preserves the active plan, and rate limits by account and operation', async (t) => {
+  const logs = [];
+  t.mock.method(console, 'info', (line) => logs.push(JSON.parse(line)));
+  const apiKey = 'synthetic-private-provider-key';
+  const prompt = 'Please diagnose my synthetic result.';
+  let chatCalls = 0;
+  let planCalls = 0;
+  const generate = createGeminiChatAdapter({
+    apiKey, model: 'fixture',
+    fetchImpl: async (_url, { headers }) => {
+      chatCalls += 1;
+      assert.equal(headers['x-goog-api-key'], apiKey);
+      return Response.json({ candidates: [{ finishReason: 'SAFETY' }] });
+    },
+  });
+  const chat = await chatFixture(t, createChatReply({
+    generate, retrieve: () => [], loadContext: async () => ({ history: [], wellnessContext: {} }),
+  }), {
+    aiRateLimit: createAiRateLimit({ limits: { chat: 1, plan: 1 } }),
+    planProposals: { generate: async () => { planCalls += 1; throw new Error(apiKey); } },
+  });
+  const { body: { userId } } = await chat.request('/auth/bootstrap', { method: 'POST' });
+  const { plan } = await savePlan(chat.pool, userId, {
+    clientRequestId: 'g28-plan', title: 'Synthetic plan',
+    days: Array.from({ length: 21 }, (_, index) => ({
+      dayNumber: index + 1, meals: [{ mealType: 'breakfast', title: 'Oat bowl' }],
+    })),
+  });
+  assert.equal((await chat.request(`/plans/${plan.id}/activate`, { method: 'POST' })).status, 200);
+  const before = (await chat.request('/plans')).body;
+
+  const { id } = await chat.create();
+  const refusal = await chat.send(id, 'g28-refusal', prompt);
+  assert.equal(refusal.status, 201);
+  assert.match(refusal.body.assistantMessage.content, /genel beslenme/i);
+  assert.equal(refusal.body.assistantMessage.sourceReferences, null);
+  const limited = await chat.send(id, 'g28-limited', prompt);
+  assert.equal(limited.status, 429);
+  assert.equal(limited.body.error.code, 'AI_RATE_LIMITED');
+  assert.match(limited.retryAfter, /^[1-9]\d*$/);
+  assert.equal((await chat.send('9223372036854775807', 'g28-missing', prompt)).status, 404);
+  const { body: { messages } } = await chat.history(id);
+  assert.deepEqual(messages, [refusal.body.userMessage, refusal.body.assistantMessage]);
+  assert.deepEqual((await chat.request('/plans')).body, before);
+
+  const foreign = await chat.request(chat.conversations, { caller: 'bob', method: 'POST', body: {} });
+  assert.equal(foreign.status, 201);
+  assert.equal((await chat.send(foreign.body.conversation.id, 'g28-foreign', prompt)).status, 404);
+  assert.equal((await chat.send(foreign.body.conversation.id, 'g28-bob', prompt, 'bob')).status, 201);
+  assert.equal(chatCalls, 2);
+  const propose = () => chat.request('/ai/plan-proposals', { method: 'POST', body: {} });
+  const failure = await propose();
+  assert.deepEqual(failure.body, {
+    error: { code: 'AI_UPSTREAM_ERROR', message: 'The assistant could not produce a valid plan.', details: null },
+  });
+  assert.equal(failure.status, 502);
+  assert.equal((await propose()).status, 429);
+  assert.equal(planCalls, 1);
+  assert.ok(logs.length > 0);
+  for (const log of logs) assert.deepEqual(Object.keys(log), ['event', 'status', 'durationMs']);
+  assert.doesNotMatch(JSON.stringify(logs), /synthetic-private-provider-key|synthetic result|Bearer/);
+});
+
+test('G28 retains the disabled-chat response independently of quota state', async (t) => {
+  const quota = t.mock.fn(() => 60);
+  const chat = await chatFixture(t, undefined, { aiRateLimit: quota });
+  const { id } = await chat.create();
+  const disabled = await chat.send(id, 'g28-disabled', 'Synthetic message');
+  assert.equal(disabled.status, 503);
+  assert.equal(disabled.body.error.code, 'CHAT_UNAVAILABLE');
+  assert.equal(quota.mock.callCount(), 0);
+});
+
 test('G15 uses caller-owned context and persists citations across replay and history reads', async (t) => {
   const title = 'Synthetic approved nutrition source';
   const url = 'https://example.invalid/nutrition';
@@ -80,7 +157,7 @@ test('G15 uses caller-owned context and persists citations across replay and his
           const request = JSON.parse(body);
           upstreamCalls.push(JSON.parse(request.contents[0].parts[0].text));
           return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{
-            text: JSON.stringify({ content: 'Synthetic Gemini reply.', excerptIds: ['source-1'] }),
+            text: JSON.stringify({ disposition: 'answer', content: 'Synthetic Gemini reply.', excerptIds: ['source-1'] }),
           }] } }] });
         },
       }),

@@ -6,7 +6,7 @@ import { createApp } from '../src/app.js';
 import { localTestConnectionString } from './local-database.js';
 
 export async function accountFixture(t, prefix, beforeAccountCleanup, {
-  dateStyle, generateReply, planProposals, explainPdf,
+  dateStyle, generateReply, planProposals, explainPdf, aiRateLimit,
 } = {}) {
   const connectionString = localTestConnectionString(process.env.TEST_DATABASE_URL);
   const suffix = randomUUID();
@@ -22,6 +22,7 @@ export async function accountFixture(t, prefix, beforeAccountCleanup, {
     generateReply,
     planProposals,
     explainPdf,
+    aiRateLimit,
   });
   const server = app.listen(0, '127.0.0.1');
   t.after(async () => {

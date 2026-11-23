@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { enforceAiRateLimit } from '../middleware/ai-rate-limit.js';
 import { authenticateFirebase, requireAppUser } from '../middleware/auth.js';
 import { ApiError, notFound } from '../middleware/errors.js';
 import { readPdfUpload } from '../middleware/pdf-upload.js';
@@ -16,6 +17,7 @@ export function createPdfInsightsRoutes(verifyIdToken, explainPdf) {
       if (!(await ownsConversation(pool, userId, id))) return notFound(req, res, next);
       if (!explainPdf) throw new ApiError(503, 'PDF_INSIGHTS_UNAVAILABLE', 'PDF explanations are temporarily unavailable.');
 
+      enforceAiRateLimit(req, res, 'pdf');
       const pdf = await readPdfUpload(req);
       const locale = req.acceptsLanguages('en', 'tr') === 'tr' ? 'tr' : 'en';
       const content = await explainPdfUpload(pdf, locale, explainPdf);

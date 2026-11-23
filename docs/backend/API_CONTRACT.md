@@ -48,6 +48,7 @@ Return failures as JSON using this envelope. `code` is a stable machine-readable
 | `413 Content Too Large` | The request or upload exceeds the configured size limit. |
 | `415 Unsupported Media Type` | The request or upload has an unsupported media type. |
 | `422 Unprocessable Content` | The request is readable but fails field or domain validation. |
+| `429 Too Many Requests` | An AI operation's short-term request quota was reached. Use the `Retry-After` header as the minimum wait in seconds. |
 | `500 Internal Server Error` | An unexpected server error occurred. Return a generic client-safe message. |
 | `502 Bad Gateway` | The upstream AI service failed or returned an unusable response. |
 | `503 Service Unavailable` | The database readiness check failed. |
@@ -198,6 +199,12 @@ Reusing a request ID within the same conversation with different normalized cont
 ### U5 — AI integration
 
 G15 uses the U4 send and history endpoints. The backend reserves a turn and releases the SQL transaction before context retrieval or provider I/O. The reply and approved source metadata are finalized together. Keep the public `502 AI_UPSTREAM_FAILED` and `504 AI_TIMEOUT` error codes for provider and retrieval failures. Timeouts share the AI contract's 15-second retrieval and generation budget. The [AI contract](AI_CONTRACT.md) defines upstream chat and plan shapes, upload validation, and source metadata.
+
+#### AI request quotas
+
+The application limits generation requests per verified application account and operation. Within 60 seconds of the first admitted request, accept up to 20 chat sends, 10 plan proposals and 6 PDF upload attempts. Chat retries and replays use the chat quota. An owned, enabled PDF route enforces its quota before parsing the upload. History reads and ordinary plan saves do not consume these quotas. A rejected request returns `429 AI_RATE_LIMITED` with `Retry-After` in whole seconds, exposed to allowed CORS origins. Clients can retry after that delay.
+
+The counters live in each Express process and reset at expiry or restart. If an operation is already tracking 10,000 active account windows, a new window also returns `429` until capacity becomes available. A deployment with multiple processes needs a shared quota store or an equivalent gateway policy for a fleet-wide limit.
 
 #### `POST /api/v1/conversations/:id/pdf-insights`
 

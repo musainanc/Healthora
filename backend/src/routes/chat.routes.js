@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { enforceAiRateLimit } from '../middleware/ai-rate-limit.js';
 import { authenticateFirebase, requireAppUser } from '../middleware/auth.js';
 import { ApiError, notFound } from '../middleware/errors.js';
 import {
@@ -43,7 +44,10 @@ export function createChatRoutes(verifyIdToken, parseJson, generateReply) {
   });
   routes.post('/ai/conversations/:id/messages', write, async (req, res, next) => {
     const id = readConversationId(req.params.id);
-    const turn = await sendChatTurn(req.app.locals.pool, req.appUser.id, id, readTurn(req.body), generateReply);
+    const turn = await sendChatTurn(
+      req.app.locals.pool, req.appUser.id, id, readTurn(req.body), generateReply,
+      () => enforceAiRateLimit(req, res, 'chat'),
+    );
     if (!turn) return notFound(req, res, next);
     const { status, userMessage, assistantMessage } = turn;
     res.status(status).json({ userMessage, assistantMessage });

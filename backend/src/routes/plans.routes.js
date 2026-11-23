@@ -1,4 +1,5 @@
 import { Router, json } from 'express';
+import { enforceAiRateLimit } from '../middleware/ai-rate-limit.js';
 import { authenticateFirebase, requireAppUser } from '../middleware/auth.js';
 import { ApiError, notFound } from '../middleware/errors.js';
 import { activatePlan, findOwnedPlan, listOwnedPlans, savePlan } from '../repositories/plans.repository.js';
@@ -31,6 +32,7 @@ export function createPlanRoutes(verifyIdToken, planProposals) {
       const { title, days } = startingPlan;
       input.currentPlan = { title, days };
     }
+    enforceAiRateLimit(req, res, 'plan');
     const profile = await findProfile(pool, req.appUser.id);
     res.json(await proposePlan(planProposals, input, profile));
   });

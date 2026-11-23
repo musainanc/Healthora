@@ -6,12 +6,13 @@ import { test } from 'node:test';
 import { Worker } from 'node:worker_threads';
 import { createApp } from '../src/app.js';
 import { configurePdfInsights } from '../src/config/pdf-insights.js';
+import { createAiRateLimit } from '../src/middleware/ai-rate-limit.js';
 import { maxPdfBytes } from '../src/middleware/pdf-upload.js';
 import { createGeminiPdfAdapter } from '../src/services/gemini-pdf.service.js';
 import { explainPdfUpload } from '../src/services/pdf-insights.service.js';
 import { syntheticPdf } from './helpers/pdf-fixture.js';
 
-async function startPdfFixture(t, explainPdf, { owned = true } = {}) {
+async function startPdfFixture(t, explainPdf, { owned = true, aiRateLimit } = {}) {
   const inserted = [];
   const client = {
     async query(sql, values) {
@@ -35,6 +36,7 @@ async function startPdfFixture(t, explainPdf, { owned = true } = {}) {
       connect: async () => client,
     },
     explainPdf,
+    aiRateLimit,
   });
   const server = app.listen(0, '127.0.0.1');
   t.after(() => new Promise((resolve) => server.close(resolve)));
@@ -71,6 +73,25 @@ test('an owned conversation saves only the educational explanation of a syntheti
   const expectedInput = { analyteIds: ['hemoglobin'], locale: 'en' };
   assert.deepEqual(providerInputs, [expectedInput, expectedInput]);
   assert.deepEqual(inserted, [['1', assistantMessage.content], ['1', assistantMessage.content]]);
+});
+
+test('PDF limits per-account attempts before parsing or provider calls', async (t) => {
+  let calls = 0;
+  const { send } = await startPdfFixture(t, async ({ analyteIds }) => {
+    calls += 1;
+    return analyteIds;
+  });
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const response = await send('not a multipart document');
+    assert.equal(response.status, 415);
+    await response.json();
+  }
+  const limited = await send(pdfForm(syntheticPdf()));
+  assert.equal(limited.status, 429);
+  assert.ok(Number(limited.headers.get('retry-after')) >= 1);
+  assert.equal(limited.headers.get('cache-control'), 'no-store');
+  assert.equal((await limited.json()).error.code, 'AI_RATE_LIMITED');
+  assert.equal(calls, 0);
 });
 
 test('PDF persistence rejects free text regardless of how a lab value is written', async (t) => {
@@ -166,7 +187,7 @@ test('only one valid PDF within the byte and page limits reaches the provider', 
   const { inserted, send } = await startPdfFixture(t, async ({ analyteIds }) => {
     topics.push(analyteIds);
     return analyteIds;
-  });
+  }, { aiRateLimit: createAiRateLimit({ limits: { pdf: 20 } }) });
   const doubled = pdfForm(syntheticPdf());
   doubled.append('file', new Blob([syntheticPdf()], { type: 'application/pdf' }), 'second.pdf');
   const encrypted = await readFile(new URL('./fixtures/g26-encrypted-synthetic.pdf', import.meta.url));

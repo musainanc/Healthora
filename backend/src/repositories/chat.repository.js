@@ -134,8 +134,9 @@ export function appendPdfExplanation(pool, userId, id, content) {
   });
 }
 
-export function reserveTurn(pool, userId, id, { requestId, content }) {
+export function reserveTurn(pool, userId, id, { requestId, content }, admitTurn) {
   return withLockedConversation(pool, userId, id, async (client) => {
+    admitTurn();
     const { rows } = await client.query(
       `SELECT ${messageColumns} FROM public.ai_messages AS m
        WHERE m.conversation_id = $1 AND m.request_id = $2 ORDER BY m.sequence_number`,
