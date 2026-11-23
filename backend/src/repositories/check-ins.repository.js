@@ -22,7 +22,7 @@ export function saveTodayCheckIn(pool, userId, followedPlan) {
        VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (user_id, check_date) DO UPDATE SET followed_plan = excluded.followed_plan
        WHERE stored.plan_id = excluded.plan_id
-       RETURNING check_date::text AS "checkDate", plan_id::text AS "planId",
+       RETURNING to_char(check_date, 'YYYY-MM-DD') AS "checkDate", plan_id::text AS "planId",
                  plan_day_number AS "planDayNumber", followed_plan AS "followedPlan"`,
       [userId, today, plan.id, plan.day_number, followedPlan],
     );
@@ -39,7 +39,7 @@ export async function readCheckInHistory(pool, userId, { from, to }) {
        SELECT $2::date + day_offset AS check_date
        FROM generate_series(0, $3::date - $2::date) AS offsets(day_offset)
      )
-     SELECT dates.check_date::text AS "checkDate", check_in.plan_id::text AS "planId",
+     SELECT to_char(dates.check_date, 'YYYY-MM-DD') AS "checkDate", check_in.plan_id::text AS "planId",
             check_in.plan_day_number AS "planDayNumber", check_in.followed_plan AS "followedPlan"
      FROM dates
      LEFT JOIN public.plan_check_ins AS check_in ON check_in.user_id = $1

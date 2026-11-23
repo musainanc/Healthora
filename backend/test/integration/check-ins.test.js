@@ -101,6 +101,30 @@ async function waitForOwnerLock(admin, blockers) {
   assert.fail('The request did not queue on the shared PostgreSQL owner lock');
 }
 
+test('G16 serializes check-in and history dates as ISO in a non-ISO session', async (t) => {
+  const { alice, admin, pool, base } = await accountFixture(t, 'g16-date-style', deleteCheckIns, {
+    dateStyle: 'SQL,DMY',
+  });
+  const { rows: [{ dateStyle }] } = await pool.query('SELECT current_setting(\'DateStyle\') AS "dateStyle"');
+  assert.equal(dateStyle, 'SQL, DMY');
+
+  const request = api(base, alice);
+  const { userId } = expectStatus(await request('POST', '/auth/bootstrap'), 200);
+  const planId = await fixturePlan(pool, userId, 'date-style');
+  expectStatus(await request('POST', `/plans/${planId}/activate`), 200);
+
+  const { checkIn } = expectStatus(await request('PUT', '/check-ins/today', { followedPlan: false }), 200);
+  const { rows: [{ date, nextDate }] } = await admin.query(
+    `SELECT to_char(check_date, 'YYYY-MM-DD') AS date, to_char(check_date + 1, 'YYYY-MM-DD') AS "nextDate"
+     FROM public.plan_check_ins WHERE user_id = $1`, [userId],
+  );
+  const { checkIns } = expectStatus(await request('GET', `/check-ins?from=${date}&to=${nextDate}`), 200);
+  assert.deepEqual({ written: checkIn.checkDate, history: checkIns.map(({ checkDate }) => checkDate) }, {
+    written: date,
+    history: [date, nextDate],
+  });
+});
+
 for (const firstOperation of ['check-in', 'activation']) {
   test(`G16 serializes a check-in racing activation with ${firstOperation} first`, async (t) => {
     const { alice, admin, pool, base } = await accountFixture(t, 'g16-race', deleteCheckIns);

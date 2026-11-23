@@ -5,13 +5,14 @@ import apiContract from '../../tests/fixtures/api-contract.json' with { type: 'j
 import { createApp } from '../src/app.js';
 import { localTestConnectionString } from './local-database.js';
 
-export async function accountFixture(t, prefix, beforeAccountCleanup, { generateReply } = {}) {
+export async function accountFixture(t, prefix, beforeAccountCleanup, { dateStyle, generateReply } = {}) {
   const connectionString = localTestConnectionString(process.env.TEST_DATABASE_URL);
   const suffix = randomUUID();
   const alice = `${prefix}-alice-${suffix}`;
   const bob = `${prefix}-bob-${suffix}`;
   const admin = new pg.Pool({ connectionString });
-  const pool = new pg.Pool({ connectionString, options: '-c role=service_role' });
+  const options = dateStyle ? `-c role=service_role -c DateStyle=${dateStyle}` : '-c role=service_role';
+  const pool = new pg.Pool({ connectionString, options });
   const app = createApp({
     allowedOrigins: [],
     pool,
