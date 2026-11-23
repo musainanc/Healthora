@@ -4,7 +4,9 @@ import { ApiError, notFound } from '../middleware/errors.js';
 import {
   addWeight, editWeight, findProfile, listWeights, removeWeight, saveGoal, saveProfile,
 } from '../repositories/profile-weights.repository.js';
+import { readProgress } from '../repositories/progress.repository.js';
 import { calculateHealthMetrics } from '../services/health-metrics.service.js';
+import { calculateWeightProgress } from '../services/weight-progress.service.js';
 import { readGoal, readProfile, readWeight, readWeightId } from '../validation/profile-weights.js';
 
 function requireJson(req, _res, next) {
@@ -42,6 +44,10 @@ export function createProfileWeightRoutes(verifyIdToken, parseJson) {
   routes.get('/metrics', owned, async (req, res) => {
     const { profile, currentWeightKg } = await findProfile(req.app.locals.pool, req.appUser.id);
     res.json({ currentWeightKg, ...calculateHealthMetrics(profile, currentWeightKg) });
+  });
+  routes.get('/progress', owned, async (req, res) => {
+    const progress = await readProgress(req.app.locals.pool, req.appUser.id);
+    res.json({ ...progress, ...calculateWeightProgress(progress) });
   });
 
   routes.get('/weights', owned, async (req, res) => {
