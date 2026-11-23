@@ -1,9 +1,9 @@
 const weightOrder = 'w.measured_at DESC, w.created_at DESC, w.id DESC';
-export const latestWeight = `SELECT w.weight_kg
-                       FROM public.weight_measurements AS w
+const latestOwnedWeight = `FROM public.weight_measurements AS w
                        WHERE w.user_id = $1
                        ORDER BY ${weightOrder}
                        LIMIT 1`;
+export const latestWeight = `SELECT w.weight_kg ${latestOwnedWeight}`;
 
 const profileColumns = `
   p.user_id::text AS "userId",
@@ -121,6 +121,14 @@ export async function listWeights(pool, userId) {
     values: [userId],
   });
   return { measurements: rows.toReversed(), currentWeightKg: rows[0]?.weightKg ?? null };
+}
+
+export async function findLatestWeight(pool, userId) {
+  const { rows } = await pool.query({
+    text: `SELECT ${weightColumns} ${latestOwnedWeight}`,
+    values: [userId],
+  });
+  return rows[0] ?? null;
 }
 
 export async function addWeight(pool, userId, { weightKg, measuredAt }) {

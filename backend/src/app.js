@@ -7,6 +7,7 @@ import { createAuthRoutes } from './routes/auth.routes.js';
 import { createCalendarRoutes } from './routes/calendar.routes.js';
 import { createChatRoutes } from './routes/chat.routes.js';
 import { createCheckInRoutes } from './routes/check-ins.routes.js';
+import { createDashboardRoutes } from './routes/dashboard.routes.js';
 import { healthRoutes } from './routes/health.routes.js';
 import { createPlanRoutes } from './routes/plans.routes.js';
 import { createProfileWeightRoutes } from './routes/profile-weights.routes.js';
@@ -23,6 +24,7 @@ export function createApp({ allowedOrigins, pool, verifyIdToken, generateReply, 
   app.use('/api/v1', cors({ origin: allowedOrigins }));
   app.use('/api/v1', createAuthRoutes(verifyIdToken, parseJson));
   app.use('/api/v1', createProfileWeightRoutes(verifyIdToken, parseJsonValue));
+  app.use('/api/v1', createDashboardRoutes(verifyIdToken));
   app.use('/api/v1', createChatRoutes(verifyIdToken, parseJsonValue, generateReply));
   app.use('/api/v1', createPlanRoutes(verifyIdToken, planProposals));
   app.use('/api/v1', createCalendarRoutes(verifyIdToken));

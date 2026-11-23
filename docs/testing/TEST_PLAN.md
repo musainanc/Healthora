@@ -19,6 +19,14 @@ T01 establishes the executable baseline for Revision 2 and identifies the covera
 | Browser end-to-end | Planned `npx playwright test` | Planned `tests/e2e/` | T06 covers browser flows starting with sign-in and profile persistence. G32 runs broader frontend acceptance. | Every push and PR once T06 adds the separate `e2e` job. |
 | Performance, security and release | Commands defined by T07–T10 | Test directories and workflows delivered by each task | T07 covers API performance, T08 covers frontend performance and accessibility, T09 covers security controls, and T10 collects release evidence. | Per task. Release approval is required before production deployment. |
 
+## G23 dashboard baseline for T07
+
+Track the first dashboard load measurement in [T07 / issue #52](https://github.com/musainanc/Healthora/issues/52). The G23 SQL suite verifies the response with synthetic fixtures; performance measurements are pending the T07 k6 harness.
+
+1. Deploy a recorded revision to the approved Railway test/staging environment. Seed a synthetic Firebase account with a complete profile and goal, multiple weights, an active 21-day plan with meal nutrients, and consecutive check-ins. Use a valid test ID token throughout the run and normal Firebase authentication.
+2. Add a k6 scenario for `GET /api/v1/dashboard` that checks HTTP 200 and the expected plan-day and meal fields. Start with 5 virtual users for 30 seconds. Run the dashboard scenario separately or tag its requests so other endpoints do not affect its metrics.
+3. Record the commit, environment, workload, request count, dashboard-only `http_req_duration` p95, `http_req_failed` rate, and response-check failures. Attach the run summary in T07 and set an endpoint-specific threshold after obtaining a repeatable baseline.
+
 ## Revision 2 acceptance status
 
 [Test specifications](../diagrams/test_specifications.md) and the [requirements report](../diagrams/requirement_specification_report.md#11-traceability-and-verification) define the release scenarios. The nine scenario bodies from the former Jest-style specification remain under [planned acceptance scenarios](../../tests/acceptance/functional.scenarios.js) for the integration harness. The baseline already aligned them with Revision 2. They exercise plan adherence from check-ins, planned meals, nullable nutrients and transient PDF explanations. Actual meal logging, consumed or remaining calorie totals, weight-entry streaks and biomarker classification are outside the Revision 2 scope.

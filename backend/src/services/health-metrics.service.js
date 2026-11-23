@@ -49,12 +49,16 @@ function estimateTarget({ goalType, targetWeightKg }, weight, bmr, maintenance) 
 }
 
 export function calculateHealthMetrics(profile, currentWeightKg, now = new Date()) {
+  return calculateHealthMetricsOnDate(profile, currentWeightKg, istanbulCalendarDate(now));
+}
+
+export function calculateHealthMetricsOnDate(profile, currentWeightKg, today) {
   const inputs = profile ?? {};
   const weight = toHundredths(currentWeightKg);
   const height = toHundredths(inputs.heightCm);
   // Convert stored hundredths of kg and cm to hundredths of kg/m² before rounding.
   const bmi = weight === null || height === null ? null : Math.round(weight * 100_000_000 / height ** 2) / 100;
-  const bmr = estimateBmr(inputs, weight, height, istanbulCalendarDate(now));
+  const bmr = estimateBmr(inputs, weight, height, today);
   const multiplier = activityMultipliers.get(inputs.activityLevel);
   const maintenance = bmr === null || multiplier === undefined ? null : bmr * multiplier;
   const target = estimateTarget(inputs, weight, bmr, maintenance);

@@ -17,6 +17,14 @@ export async function listOwnedPlans(pool, userId, beforeId) {
   return { plans, nextBeforeId: rows.length > pageSize ? plans.at(-1).id : null };
 }
 
+export async function findActivePlan(pool, userId) {
+  const { rows } = await pool.query(
+    `SELECT ${planColumns} FROM public.nutrition_plans WHERE user_id = $1 AND status = 'active'`,
+    [userId],
+  );
+  return rows[0] ?? null;
+}
+
 export async function withPlanTransaction(pool, userId, write) {
   const client = await pool.connect();
   let discardClient = false;
