@@ -43,7 +43,7 @@ test('writes both application coverage reports and records the supplied revision
   assert.ok(calendar, 'Missing calendar component coverage');
   const source = readFileSync(new URL('../../src/components/DashboardCalendar.jsx', import.meta.url), 'utf8');
   const lines = source.split('\n');
-  for (const marker of ['throw new Error("Invalid calendar response")', 'setRequest({ range, attempt, failed: true })']) {
+  for (const marker of ['throw new Error("Invalid calendar response")', 'setRequest((previous) => ({']) {
     const line = lines.findIndex((text) => text.includes(marker)) + 1;
     assert.ok(line > 0, `Missing calendar source marker: ${marker}`);
     assert.match(calendar, new RegExp(`^DA:${line},[1-9][0-9]*$`, 'm'), `Missing executed JSX line ${line}`);

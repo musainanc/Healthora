@@ -36,7 +36,11 @@ test('check-in validation rejects invalid writes before acquiring a transaction'
   expectError(await put('{}', { mediaType: 'text/plain' }), 415, 'UNSUPPORTED_MEDIA_TYPE');
   expectError(await put(), 415, 'UNSUPPORTED_MEDIA_TYPE');
   for (const value of [null, true, [], {}, { followedPlan: null }, { followedPlan: 1 },
-    { followedPlan: 'true' }, { followedPlan: true, planId: '1' }]) {
+    { followedPlan: 'true' }, { followedPlan: true, planId: '1' },
+    ...[null, {}, { checkDate: '2026-02-30', planId: '1' }, { checkDate: '2026-01-01', planId: 1 },
+      { checkDate: '2026-01-01', planId: '9223372036854775808' },
+      { checkDate: '2026-01-01', planId: '1', userId: '2' }]
+      .map((expected) => ({ followedPlan: true, expected }))]) {
     expectError(await put(JSON.stringify(value)), 422, 'VALIDATION_FAILED');
   }
   expectError(await request('?from=2028-03-01&to=2028-02-29'), 422, 'VALIDATION_FAILED');
@@ -77,14 +81,18 @@ test('check-in writes bind the verified owner, calculate one local date and pres
       };
     },
   });
-  const put = () => request('/today', { method: 'PUT', raw: '{"followedPlan":false}' });
+  const put = (expected) => request('/today', { method: 'PUT', raw: JSON.stringify({ followedPlan: false, expected }) });
   const begin = ['BEGIN ISOLATION LEVEL READ COMMITTED'];
   const owned = [...ownerLock, [{ id: ownerId }]];
 
   steps.push(begin, owned, dateQuery, planQuery, [...upsert, [checkIn]], ['COMMIT']);
-  assert.deepEqual(await put(), { status: 200, body: { checkIn } });
+  assert.deepEqual(await put({ checkDate: today, planId }), { status: 200, body: { checkIn } });
   assert.deepEqual(await request(`?from=${today}&to=${today}`), { status: 200, body: { checkIns: [checkIn] } });
 
+  for (const expected of [{ checkDate: '2026-12-31', planId }, { checkDate: today, planId: '1' }]) {
+    steps.push(begin, owned, dateQuery, planQuery, ['ROLLBACK']);
+    expectError(await put(expected), 409, 'CHECK_IN_CONTEXT_CHANGED');
+  }
   steps.push(begin, owned, dateQuery, planQuery, upsert, ['ROLLBACK']);
   expectError(await put(), 409, 'CHECK_IN_PLAN_CHANGED');
   steps.push(begin, owned, dateQuery, planQuery.slice(0, 2), ['ROLLBACK']);
@@ -92,5 +100,5 @@ test('check-in writes bind the verified owner, calculate one local date and pres
   steps.push(begin, ownerLock, ['COMMIT']);
   expectError(await put(), 404, 'NOT_FOUND');
   assert.equal(steps.length, 0);
-  assert.deepEqual(release.mock.calls.map(({ arguments: args }) => args), [[false], [false], [false], [false]]);
+  assert.deepEqual(release.mock.calls.map(({ arguments: args }) => args), Array.from({ length: 6 }, () => [false]));
 });

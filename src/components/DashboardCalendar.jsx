@@ -98,7 +98,11 @@ export default function DashboardCalendar({ today, onRefreshToday, summaries, is
           setRequest({ range, attempt, days: new Map(days.map((day) => [day.date, day])) });
         }
       } catch {
-        if (!controller.signal.aborted) setRequest({ range, attempt, failed: true });
+        if (!controller.signal.aborted) {
+          setRequest((previous) => ({
+            range, attempt, failed: true, days: previous?.range === range ? previous.days : undefined,
+          }));
+        }
       }
     }
 
@@ -143,12 +147,13 @@ export default function DashboardCalendar({ today, onRefreshToday, summaries, is
       return;
     }
 
+    const expected = { checkDate: selectedDate, planId: selectedPlanDay.planId };
     setCheckInWrite({ date: selectedDate, saving: true });
     try {
       const { checkIn } = await apiClient.request("/check-ins/today", {
-        method: "PUT", body: { followedPlan },
+        method: "PUT", body: { followedPlan, expected },
       });
-      if (typeof checkIn?.checkDate !== "string" || typeof checkIn.planId !== "string" ||
+      if (checkIn?.checkDate !== expected.checkDate || checkIn.planId !== expected.planId ||
         checkIn.followedPlan !== followedPlan) {
         throw new Error("Invalid check-in response");
       }
@@ -160,8 +165,9 @@ export default function DashboardCalendar({ today, onRefreshToday, summaries, is
         return { ...previous, days };
       });
       setCheckInWrite(null);
-    } catch {
-      setCheckInWrite({ date: selectedDate, failed: true });
+    } catch (error) {
+      const errorKey = error?.code === "CHECK_IN_CONTEXT_CHANGED" ? "contextChanged" : "saveError";
+      setCheckInWrite({ date: selectedDate, errorKey });
     }
   }
 
@@ -239,7 +245,9 @@ export default function DashboardCalendar({ today, onRefreshToday, summaries, is
           <div aria-live="polite" aria-atomic="true">
             <time dateTime={selectedDate}>{dayFormat.format(selectedDay)}</time>
             {isVisible && !monthRequest && <p className="dashboard-calendar-empty">{t("calendar.loading")}</p>}
-            {isVisible && monthRequest?.failed && <p className="dashboard-calendar-empty">{t("calendar.loadError")}</p>}
+            {isVisible && monthRequest?.failed && (
+              <p className="dashboard-calendar-empty">{t(monthRequest.days ? "calendar.refreshError" : "calendar.loadError")}</p>
+            )}
             {monthRequest?.days && <DayPlan day={selectedPlanDay} locale={locale} />}
             {Number.isFinite(weightKg) ? (
               <dl className="dashboard-calendar-metrics">
@@ -273,7 +281,9 @@ export default function DashboardCalendar({ today, onRefreshToday, summaries, is
             </div>
           )}
           {checkInWrite?.date === selectedDate && savingCheckIn && <p role="status">{t("calendar.checkIn.saving")}</p>}
-          {checkInWrite?.date === selectedDate && checkInWrite.failed && <p role="alert">{t("calendar.checkIn.saveError")}</p>}
+          {checkInWrite?.date === selectedDate && checkInWrite.errorKey && (
+            <p role="alert">{t(`calendar.checkIn.${checkInWrite.errorKey}`)}</p>
+          )}
           {isVisible && monthRequest?.failed && (
             <button className="dashboard-calendar-retry" type="button" onClick={refreshMonth}>
               {t("calendar.retry")}

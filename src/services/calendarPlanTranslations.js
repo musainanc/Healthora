@@ -7,6 +7,7 @@ const messages = {
   noPlan: { en: "No meal plan for this day.", tr: "Bu gün için öğün planı yok." },
   loading: { en: "Loading your meal plan…", tr: "Öğün planın yükleniyor…" },
   loadError: { en: "The meal plan could not be loaded.", tr: "Öğün planı yüklenemedi." },
+  refreshError: { en: "The meal plan could not be refreshed.", tr: "Öğün planı yenilenemedi." },
   retry: { en: "Try again", tr: "Tekrar dene" },
 };
 
@@ -24,6 +25,10 @@ const checkIn = {
   unanswered: { en: "Unanswered", tr: "Cevapsız" },
   saving: { en: "Saving check-in…", tr: "Yanıt kaydediliyor…" },
   saveError: { en: "The check-in could not be saved.", tr: "Yanıt kaydedilemedi." },
+  contextChanged: {
+    en: "The date or meal plan changed. Check the calendar before answering again.",
+    tr: "Tarih veya öğün planı değişti. Tekrar yanıtlamadan önce takvimi kontrol et.",
+  },
 };
 
 function localize(dictionary, language) {

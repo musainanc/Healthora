@@ -72,11 +72,16 @@ test("calendar shows only confirmed answers, supports changes and restores histo
       const query = "/api/v1/check-ins?from=" + dates.today + "&to=" + dates.today;
       const beforeSave = await page.request.get(query, { headers });
       expect(await beforeSave.json()).toMatchObject({ checkIns: [{ followedPlan: null }] });
+      await page.route("**/api/v1/calendar?*", (route) => route.abort("failed"), { times: 1 });
     } finally {
       gate.resolve();
     }
     await expect(yes).toHaveAttribute("aria-pressed", "true");
     await expect(todayCell).toHaveAccessibleName(/Yes$/);
+    await expect(summary.getByText("The meal plan could not be refreshed.")).toBeVisible();
+    await expect(yes).toHaveAttribute("aria-pressed", "true");
+    await summary.getByRole("button", { name: "Try again" }).click();
+    await expect(yes).toHaveAttribute("aria-pressed", "true");
 
     await page.route("**/api/v1/check-ins/today", (route) => route.abort("failed"), { times: 1 });
     await no.click();

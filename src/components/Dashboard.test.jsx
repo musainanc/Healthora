@@ -233,7 +233,9 @@ test("calendar applies a confirmed check-in while it revalidates the month", asy
   expect(await screen.findByText("Unanswered")).toBeTruthy();
   const no = screen.getByRole("button", { name: "No", exact: true });
   await act(async () => fireEvent.click(no));
-  expect(request.mock.calls[1]).toEqual(["/check-ins/today", { method: "PUT", body: { followedPlan: false } }]);
+  expect(request.mock.calls[1]).toEqual(["/check-ins/today", {
+    method: "PUT", body: { followedPlan: false, expected: { checkDate: date, planId: "1" } },
+  }]);
   expect(no.getAttribute("aria-pressed")).toBe("true");
   expect(screen.getByRole("button", { name: /Program day 1, No$/ })).toBeTruthy();
   expect(request).toHaveBeenCalledTimes(3);
@@ -256,4 +258,38 @@ test("calendar keeps the previously confirmed answer when a write response is in
   expect(screen.getByRole("alert").textContent).toBe("The check-in could not be saved.");
   expect(screen.getByRole("button", { name: "Yes", exact: true }).getAttribute("aria-pressed")).toBe("true");
   expect(no.getAttribute("aria-pressed")).toBe("false");
+});
+
+test("calendar retains a confirmed check-in when refreshing its month fails", async () => {
+  const today = getCalendarToday();
+  const date = today.toISOString().slice(0, 10);
+  vi.spyOn(apiClient, "request")
+    .mockResolvedValueOnce({ days: [{ date, planId: "1", dayNumber: 1, followedPlan: null, meals: [] }] })
+    .mockResolvedValueOnce({ checkIn: { checkDate: date, planId: "1", planDayNumber: 1, followedPlan: true } })
+    .mockRejectedValueOnce(new Error("Synthetic refresh failure"));
+
+  render(<DashboardCalendar today={today} isVisible />);
+  const yes = await screen.findByRole("button", { name: "Yes", exact: true });
+  await act(async () => fireEvent.click(yes));
+  expect(await screen.findByText("The meal plan could not be refreshed.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Yes", exact: true }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: /Program day 1, Yes$/ })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+});
+
+test("calendar reloads the active plan when a stale check-in is rejected", async () => {
+  const today = getCalendarToday();
+  const date = today.toISOString().slice(0, 10);
+  const day = { date, planId: "1", dayNumber: 1, followedPlan: null, meals: [] };
+  vi.spyOn(apiClient, "request")
+    .mockResolvedValueOnce({ days: [day] })
+    .mockRejectedValueOnce(Object.assign(new Error("Stale context"), { code: "CHECK_IN_CONTEXT_CHANGED" }))
+    .mockResolvedValueOnce({ days: [{ ...day, planId: "2", dayNumber: 2 }] });
+
+  render(<DashboardCalendar today={today} isVisible />);
+  const yes = await screen.findByRole("button", { name: "Yes", exact: true });
+  await act(async () => fireEvent.click(yes));
+  expect(screen.getByRole("alert").textContent).toMatch(/The date or meal plan changed/);
+  expect(screen.getByRole("heading", { name: "Program day 2" })).toBeTruthy();
+  expect(yes.getAttribute("aria-pressed")).toBe("false");
 });

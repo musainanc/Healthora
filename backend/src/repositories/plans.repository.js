@@ -31,7 +31,7 @@ export async function withPlanTransaction(pool, userId, write) {
 
 export async function readPlanWriteDate(client) {
   const { rows: [{ today }] } = await client.query(
-    "SELECT (statement_timestamp() AT TIME ZONE 'Europe/Istanbul')::date::text AS today",
+    "SELECT to_char(statement_timestamp() AT TIME ZONE 'Europe/Istanbul', 'YYYY-MM-DD') AS today",
   );
   return today;
 }
