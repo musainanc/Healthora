@@ -1,3 +1,5 @@
+export const apiGoalTypes = { lose: "weight_loss", maintain: "maintenance", gain: "weight_gain" };
+
 export const goalOptions = [
   { value: "lose", labelKey: "goals.lose.label", descriptionKey: "goals.lose.description", icon: "trend-down" },
   { value: "maintain", labelKey: "goals.maintain.label", descriptionKey: "goals.maintain.description", icon: "balance" },

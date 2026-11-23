@@ -1,10 +1,11 @@
+import { emptyDashboard } from "../fixtures/dashboard-response.js";
 import { expect, test } from "@playwright/test";
 
 const userId = "9007199254740993";
 const account = { id: userId, firebaseUid: "browser-test-account", displayName: "Synthetic Member" };
 const credentials = { email: "onboarding@example.test", password: "SyntheticPassword123" };
 const lookup = ["POST /auth/bootstrap", "GET /users/me", "GET /profile"];
-const dashboardReads = ["GET /weights", "GET /metrics"];
+const dashboardReads = ["GET /dashboard", "GET /weights"];
 
 async function register(page) {
   await page.getByRole("button", { name: "Create Account" }).click();
@@ -17,8 +18,7 @@ async function register(page) {
 
 async function installApi(page, {
   initialProfile = null, initialWeight = null, failFirstSave = false, failFirstLookup = false,
-  failFirstWeightWrite = false, failFirstGoalWrite = false,
-  failMetricsAfterDelete = false,
+  failFirstWeightWrite = false, failFirstGoalWrite = false, failHistoryAfterDelete = false,
 } = {}) {
   let profile = initialProfile;
   let measurements = initialWeight === null ? [] : [{
@@ -63,15 +63,20 @@ async function installApi(page, {
         profile = { ...profile, ...request.postDataJSON() };
         break;
       case "GET /weights":
-        return route.fulfill({ json: { measurements, currentWeightKg: currentWeight() } });
-      case "GET /metrics":
-        if (failMetricsAfterDelete && calls.includes("DELETE /weights/9007199254740995")) {
-          failMetricsAfterDelete = false;
-          return route.fulfill({ status: 500, json: { error: { code: "INTERNAL_ERROR" } } });
+        if (failHistoryAfterDelete && calls.includes("DELETE /weights/9007199254740995")) {
+          failHistoryAfterDelete = false;
+          return route.fulfill({ status: 503, json: { error: { code: "SERVICE_UNAVAILABLE" } } });
         }
+        return route.fulfill({ json: { measurements, currentWeightKg: currentWeight() } });
+      case "GET /dashboard":
         return route.fulfill({ json: {
-          currentWeightKg: currentWeight(), bmi: currentWeight() ? currentWeight() / (profile.heightCm / 100) ** 2 : null,
-          bmrKcalPerDay: 1805, maintenanceKcalPerDay: 2166, targetKcalPerDay: profile.goalType ? 1916 : null,
+          ...emptyDashboard(profile, "2026-11-23"),
+          latestWeight: measurements.at(-1) ?? null,
+          metrics: {
+            currentWeightKg: currentWeight(), bmi: currentWeight() ? currentWeight() / (profile.heightCm / 100) ** 2 : null,
+            bmrKcalPerDay: 1805, maintenanceKcalPerDay: 2166, targetKcalPerDay: profile.goalType ? 1916 : null,
+          },
+          goal: profile?.goalType ? { goalType: profile.goalType, targetWeightKg: profile.targetWeightKg } : null,
         } });
       case "POST /weights": {
         const body = request.postDataJSON();
@@ -109,13 +114,15 @@ test("saved profile, goal and weight changes survive a reload, with feedback for
     initialWeight: 80,
     failFirstWeightWrite: true,
     failFirstGoalWrite: true,
-    failMetricsAfterDelete: true,
+    failHistoryAfterDelete: true,
   });
   await page.goto("/");
   await register(page);
   await expect(page.getByRole("article").filter({ hasText: "Basal metabolic rate" })).toContainText("1,805");
   await page.getByRole("link", { name: "My Goal" }).click();
   await expect(page.getByLabel("Current weight (kg)")).toHaveValue("80");
+  const targetWeight = page.getByLabel("Target weight (kg)");
+  await expect(targetWeight).toHaveValue("80");
   updateProfile({
     goalType: "weight_gain", targetWeightKg: 90, activityLevel: "lightly_active",
     dietaryPreferences: { exclusions: ["peanuts"], note: "updated in another tab" },
@@ -129,6 +136,7 @@ test("saved profile, goal and weight changes survive a reload, with feedback for
     dietaryPreferences: { exclusions: ["peanuts", "soy"], note: "updated in another tab" },
   });
   await expect(page.getByLabel("Activity level")).toHaveValue("lightly_active");
+  await expect(targetWeight).toHaveValue("90");
 
   const weight = page.getByLabel("Measurement (kg)", { exact: true });
   const measuredAt = page.getByLabel("Measurement date and time", { exact: true });
@@ -175,13 +183,13 @@ test("saved profile, goal and weight changes survive a reload, with feedback for
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("row").filter({ hasText: "86" }).getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("Weight deleted.")).toBeVisible();
-  await expect(page.getByText("Your dashboard data could not be loaded.")).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: "86" })).toHaveCount(0);
   await expect(page.getByLabel("Current weight (kg)")).toHaveValue("80");
-  await expect(add).toBeEnabled();
+  await expect(add).toBeDisabled();
+  await expect(page.getByRole("alert")).toHaveText("Your weight history could not be loaded.");
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByText("Your dashboard data could not be loaded.")).toHaveCount(0);
   await expect(add).toBeEnabled();
+  await expect(page.getByRole("alert")).toHaveCount(0);
   await page.reload();
   await expect(page.getByLabel("Current weight (kg)")).toHaveValue("80");
   await expect(page.getByRole("row").filter({ hasText: "86" })).toHaveCount(0);

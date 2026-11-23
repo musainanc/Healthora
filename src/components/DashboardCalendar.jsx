@@ -61,7 +61,7 @@ function DayPlan({ day, locale }) {
   );
 }
 
-export default function DashboardCalendar({ today, onRefreshToday, summaries, isVisible = false }) {
+export default function DashboardCalendar({ today, onRefreshToday, onCheckInSaved, summaries, isVisible = false }) {
   const { t, i18n } = useTranslation();
   const locale = getLocale(i18n.resolvedLanguage);
   const monthFormat = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" });
@@ -165,6 +165,7 @@ export default function DashboardCalendar({ today, onRefreshToday, summaries, is
         return { ...previous, days };
       });
       setCheckInWrite(null);
+      onCheckInSaved?.();
     } catch (error) {
       const errorKey = error?.code === "CHECK_IN_CONTEXT_CHANGED" ? "contextChanged" : "saveError";
       setCheckInWrite({ date: selectedDate, errorKey });

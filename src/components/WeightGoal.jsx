@@ -6,6 +6,7 @@ import DashboardIcon from "./DashboardIcon";
 import ProfileOnboarding from "./auth/ProfileOnboarding";
 import WeightHistory from "./WeightHistory";
 import {
+  apiGoalTypes,
   formatDashboardNumber,
   goalOptions,
   isMeasurementInRange,
@@ -15,8 +16,6 @@ import {
   validateWeightGoal,
   weightRangeKg,
 } from "../services/dashboardGoals";
-
-const apiGoalTypes = { lose: "weight_loss", maintain: "maintenance", gain: "weight_gain" };
 
 function initialWeightInput(weightKg) {
   return isMeasurementInRange(weightKg, weightRangeKg) ? String(weightKg) : "";
@@ -35,9 +34,9 @@ export default function WeightGoal({
   const [status, setStatus] = useState("");
   const goalDisabled = accountEdits?.disabled || accountEdits?.goalUnavailable;
   const savedGoalType = accountEdits
-    ? goalOptions.find(({ value }) => apiGoalTypes[value] === profile.goalType)?.value
+    ? goalOptions.find(({ value }) => apiGoalTypes[value] === goal?.goalType)?.value
     : goal?.type;
-  const savedTargetWeightKg = accountEdits ? profile.targetWeightKg : goal?.targetWeightKg;
+  const savedTargetWeightKg = goal?.targetWeightKg;
   const weightKgInput = accountEdits ? String(profile.weightKg ?? "") : draftWeightKg ?? initialWeightInput(profile.weightKg);
   const goalType = draftGoalType ?? savedGoalType ?? "";
   const targetWeightKgInput = draftTargetWeightKg ?? (accountEdits

@@ -49,7 +49,7 @@ test("a populated profile can have no weight or active plan, and a supplied zero
   expect(screen.getByText("No weight measurement yet.")).toBeTruthy();
   expect(screen.getByText("No active nutrition plan.")).toBeTruthy();
 
-  rerender(<Dashboard data={{ profile: { heightCm: 181, weightKg: 83 }, activePlan: { title: "Synthetic plan" }, streakDays: 0 }} />);
+  rerender(<Dashboard data={{ profile: { heightCm: 181, weightKg: 83 }, activePlan: { title: "Synthetic plan" }, adherence: { todayStatus: "unanswered", streakCount: 0 } }} />);
   expect(screen.getByText("Synthetic plan")).toBeTruthy();
   expect(screen.getByText("Current streak: 0 days")).toBeTruthy();
   expect(screen.queryByText("No weight measurement yet.")).toBeNull();
