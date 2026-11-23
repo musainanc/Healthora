@@ -1,4 +1,3 @@
-import { isDeepStrictEqual } from 'node:util';
 import { ApiError } from '../middleware/errors.js';
 import { maxPreviewPlanBytes, readPlan } from '../validation/plans.js';
 import { citedSources } from './chat-reply.service.js';
@@ -26,8 +25,8 @@ portionDescription, caloriesKcal, proteinG, carbsG, and fatG. Omit unknown nutri
 If allowedMeals is supplied, use only exact titles from it and omit both description fields.
 If dayNumbers or mealTargets is supplied, change only those days or one-based meal positions.
 For meal-only days, preserve meal count and order, but update dependent daily totals as needed.
-Copy the plan title and all unselected content exactly. Cite only provided
-excerpt IDs in excerptIds, up to three. Never add URLs to the plan.`,
+The server carries forward unselected content. Cite only provided excerpt IDs that support
+new or revised meals, up to three. Never add URLs to the plan.`,
     input, signal, maxOutputTokens: 16384,
     schema: object({
       plan: planSchema, excerptIds: { type: 'array', items: text },
@@ -86,22 +85,27 @@ export async function proposePlan({ generate, retrieve, deadlineMs = 45_000 }, r
       throw upstreamFailure();
     }
     plan = readPlan(result.plan);
+    if (dayNumbers || positions.size) {
+      plan = {
+        title: currentPlan.title,
+        days: plan.days.map((entry, index) => {
+          if (dayNumbers?.includes(entry.dayNumber)) return entry;
+          const previous = currentPlan.days[index];
+          const allowed = positions.get(entry.dayNumber);
+          if (!allowed) return previous;
+          if (entry.meals.length !== previous.meals.length) throw upstreamFailure();
+          return {
+            ...entry,
+            meals: previous.meals.map((meal, position) => allowed.has(position + 1) ? entry.meals[position] : meal),
+          };
+        }),
+      };
+    }
     if (Buffer.byteLength(JSON.stringify(plan)) > maxPreviewPlanBytes ||
         [plan.title, ...plan.days.flatMap(({ meals }) => meals.flatMap(
           ({ title, description, portionDescription }) => [title, description, portionDescription],
         ))].some((part) => /https?:\/\/|www\./i.test(part ?? ''))) throw upstreamFailure();
-    if (dayNumbers || positions.size) {
-      const changedOutsideScope = plan.days.some((entry, index) => {
-        if (dayNumbers?.includes(entry.dayNumber)) return false;
-        const previous = currentPlan.days[index];
-        const allowed = positions.get(entry.dayNumber);
-        if (!allowed) return !isDeepStrictEqual(entry, previous);
-        return entry.meals.length !== previous.meals.length || entry.meals.some(
-          (meal, position) => !allowed.has(position + 1) && !isDeepStrictEqual(meal, previous.meals[position]),
-        );
-      });
-      if (plan.title !== currentPlan.title || changedOutsideScope) throw upstreamFailure();
-    }
+
   } catch {
     controller.signal.throwIfAborted();
     throw upstreamFailure();
@@ -109,5 +113,5 @@ export async function proposePlan({ generate, retrieve, deadlineMs = 45_000 }, r
     clearTimeout(timer);
   }
   verifyPlanDiet(plan, allowedMeals);
-  return { plan, sourceReferences: citedSources(excerptIds, excerpts) };
+  return { plan, sourceReferences: citedSources(excerptIds, excerpts), ...(dietaryPreference && { dietaryPreference }) };
 }

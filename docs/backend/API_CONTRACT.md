@@ -197,14 +197,16 @@ Deployment and any applicable operational endpoint contracts are pending the hos
 | Field | Meaning |
 | --- | --- |
 | `locale` | `tr` (default) or `en`. |
-| `currentPlan` or `planId` | The latest preview in Plan proposal v1 format, or the decimal string ID of an owned saved, active or archived plan. Supply at most one. An unknown or foreign ID returns `404`. |
+| `currentPreview`, `currentPlan`, or `planId` | Supply at most one. Send the previous preview response as `currentPreview` to carry its plan-only dietary preference forward. `currentPlan` accepts the plan alone. `planId` accepts the decimal string ID of an owned saved, active or archived plan. An unknown or foreign ID returns `404`. |
 | `changeRequest` | Nonblank change instruction up to 1,000 Unicode code points. A targeted revision requires this field and a starting plan. |
 | `dayNumbers` | Unique targeted whole days, using integers 1–21. |
 | `mealTargets` | Up to 100 unique objects with `dayNumber` and one-based meal `position`. Whole-day targets and meal targets cannot overlap. |
-| `dietaryPreference` | Proposal-wide `vegetarian` or `vegan` preference. Use this field for a dietary change. It cannot accompany targeted days or meals and does not modify the profile. |
+| `dietaryPreference` | Proposal-wide `vegetarian` or `vegan` preference. Use this field for a dietary change or to carry the preference forward when sending `currentPlan`. A targeted revision cannot override a preference carried by `currentPreview`. The field does not modify the profile. |
 
-The server verifies that targeted revisions preserve unselected content and returns `200` with
-`{ "plan": { ... }, "sourceReferences": [] }`. Source references are catalog-backed `{ title, url }`
+For a targeted revision, the server copies the original title and unselected days or meals from
+the starting plan. The complete result must still satisfy its effective dietary constraints.
+A successful response is `200` with `{ "plan": { ... }, "sourceReferences": [] }` and a
+`dietaryPreference` field when a plan-only preference applies. Source references are catalog-backed `{ title, url }`
 objects, when available. The preview writes no plan records. An approved plan must still be
 submitted to `POST /api/v1/plans`.
 

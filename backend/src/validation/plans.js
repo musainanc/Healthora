@@ -82,23 +82,34 @@ export function readPlanId(id) {
 }
 
 export function readProposalRequest(body) {
-  const input = object(body, ['locale', 'currentPlan', 'planId', 'changeRequest', 'dayNumbers', 'mealTargets', 'dietaryPreference'], 'body');
-  const { locale = 'tr', dayNumbers, dietaryPreference } = input;
+  const input = object(body, ['locale', 'currentPlan', 'currentPreview', 'planId', 'changeRequest', 'dayNumbers', 'mealTargets', 'dietaryPreference'], 'body');
+  const { locale = 'tr', dayNumbers } = input;
+  const preview = input.currentPreview === undefined ? undefined :
+    object(input.currentPreview, ['plan', 'dietaryPreference', 'sourceReferences'], 'currentPreview');
+  if (preview && (input.currentPlan !== undefined || input.planId !== undefined)) invalid('currentPreview');
+  if (preview?.dietaryPreference !== undefined && !['vegetarian', 'vegan'].includes(preview.dietaryPreference)) {
+    invalid('currentPreview.dietaryPreference');
+  }
+  if ((dayNumbers !== undefined || input.mealTargets !== undefined) &&
+      preview?.dietaryPreference && input.dietaryPreference !== undefined &&
+      input.dietaryPreference !== preview.dietaryPreference) invalid('dietaryPreference');
+  const dietaryPreference = input.dietaryPreference ?? preview?.dietaryPreference;
   if (!['tr', 'en'].includes(locale)) invalid('locale');
-  if (dietaryPreference !== undefined && !['vegetarian', 'vegan'].includes(dietaryPreference)) invalid('dietaryPreference');
+  if (input.dietaryPreference !== undefined && !['vegetarian', 'vegan'].includes(input.dietaryPreference)) invalid('dietaryPreference');
   const changeRequest = input.changeRequest === undefined ? undefined : text(input.changeRequest, 1000, 'changeRequest');
-  const currentPlan = input.currentPlan === undefined ? undefined : readPlan(input.currentPlan);
+  const currentPlan = preview ? readPlan(preview.plan) :
+    input.currentPlan === undefined ? undefined : readPlan(input.currentPlan);
   if (currentPlan && Buffer.byteLength(JSON.stringify(currentPlan)) > maxPreviewPlanBytes) invalid('currentPlan');
   if (input.planId !== undefined && typeof input.planId !== 'string') invalid('planId');
   const planId = input.planId === undefined ? undefined : readPlanId(input.planId);
   if (planId && currentPlan) invalid('planId');
   if (dayNumbers !== undefined &&
-      ((!currentPlan && !planId) || !changeRequest || dietaryPreference !== undefined ||
+      ((!currentPlan && !planId) || !changeRequest ||
        !Array.isArray(dayNumbers) || !dayNumbers.length || new Set(dayNumbers).size !== dayNumbers.length ||
        dayNumbers.some((day) => !Number.isInteger(day) || day < 1 || day > 21))) invalid('dayNumbers');
   let mealTargets;
   if (input.mealTargets !== undefined) {
-    if ((!currentPlan && !planId) || !changeRequest || dietaryPreference !== undefined ||
+    if ((!currentPlan && !planId) || !changeRequest ||
         !Array.isArray(input.mealTargets) || !input.mealTargets.length || input.mealTargets.length > 100) invalid('mealTargets');
     mealTargets = input.mealTargets.map((item) => {
       const { dayNumber, position } = object(item, ['dayNumber', 'position'], 'mealTargets');

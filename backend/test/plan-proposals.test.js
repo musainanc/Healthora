@@ -75,7 +75,8 @@ test('plan previews validate provider output and never write through the HTTP ro
   assert.equal(invalidTarget.status, 422);
   await invalidTarget.text();
   output.days[0].meals[0].title = 'Undesired change';
-  assert.equal((await (await post({ currentPlan: preview.plan, changeRequest: 'Change day two', dayNumbers: [2] })).json()).error.code, 'AI_UPSTREAM_ERROR');
+  const restored = await (await post({ currentPlan: preview.plan, changeRequest: 'Change day two', dayNumbers: [2] })).json();
+  assert.deepEqual(restored.plan.days[0], preview.plan.days[0]);
 });
 
 test('the plan deadline aborts the model and discards late output', async () => {
@@ -106,4 +107,55 @@ test('Gemini receives a minimal plan schema while Healthora enforces business ru
     assert.match(instruction, /caloriesKcal/);
   });
   await generate({ locale: 'tr' });
+});
+
+test('scoped revisions carry forward portions and nutrition omitted by the Gemini schema', async () => {
+  const { createGeminiPlanAdapter, proposePlan } = await import('../src/services/plan-proposal.service.js');
+  const { readPlan } = await import('../src/validation/plans.js');
+  const original = fixture();
+  original.days[0].calorieTargetKcal = 320;
+  original.days[0].meals[0].portionDescription = 'One apple';
+  original.days[0].meals[0].proteinG = 1;
+  original.days[1].meals.push({ mealType: 'lunch', title: 'Rice and lentils', portionDescription: 'One bowl' });
+  const currentPlan = readPlan(original);
+  const generate = createGeminiPlanAdapter(async ({ schema }) => {
+    const dayFields = schema.properties.plan.properties.days.items.properties;
+    const select = (value, fields) => Object.fromEntries(Object.keys(fields).map((key) => [key, value[key]]));
+    const days = original.days.map((day) => ({
+      ...select(day, dayFields),
+      meals: day.meals.map((meal) => select(meal, dayFields.meals.items.properties)),
+    }));
+    days[1].meals[0].title = 'Banana';
+    return { plan: { title: 'Attempted rename', days }, excerptIds: [] };
+  });
+  const profile = { profile: null, currentWeightKg: null };
+  const wholeDay = await proposePlan({ generate }, { currentPlan, dayNumbers: [2] }, profile);
+  assert.equal(wholeDay.plan.title, currentPlan.title);
+  assert.deepEqual(wholeDay.plan.days[0], currentPlan.days[0]);
+  assert.equal(wholeDay.plan.days[1].meals[0].title, 'Banana');
+  const oneMeal = await proposePlan({ generate }, { currentPlan, mealTargets: [{ dayNumber: 2, position: 1 }] }, profile);
+  assert.deepEqual(oneMeal.plan.days[1].meals[1], currentPlan.days[1].meals[1]);
+});
+
+test('a vegan preview carries its constraint into the next targeted revision', async () => {
+  const { proposePlan } = await import('../src/services/plan-proposal.service.js');
+  const { readProposalRequest } = await import('../src/validation/plans.js');
+  const profile = { profile: null, currentWeightKg: null };
+  const provider = (plan) => ({ generate: async () => ({ plan, excerptIds: [] }) });
+  const preview = await proposePlan(provider(fixture()), { dietaryPreference: 'vegan' }, profile);
+  assert.equal(preview.dietaryPreference, 'vegan');
+
+  const payload = { currentPreview: preview, changeRequest: 'Replace day two', dayNumbers: [2] };
+  const revision = readProposalRequest(payload);
+  assert.throws(() => readProposalRequest({ ...payload, dietaryPreference: 'vegetarian' }), { status: 422 });
+  const changed = fixture();
+  changed.days[1].meals[0].title = 'Chicken and rice';
+  await assert.rejects(proposePlan(provider(changed), revision, profile), { code: 'PLAN_DIET_UNVERIFIED' });
+  changed.days[1].meals[0].title = 'Banana';
+  const revised = await proposePlan(provider(changed), revision, profile);
+  assert.equal(revised.dietaryPreference, 'vegan');
+  assert.equal(revised.plan.days[1].meals[0].title, 'Banana');
+  assert.equal(readProposalRequest({
+    currentPlan: preview.plan, dietaryPreference: 'vegan', changeRequest: 'Replace day two', dayNumbers: [2],
+  }).dietaryPreference, 'vegan');
 });
