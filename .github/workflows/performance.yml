@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       deployed_revision:
-        description: Full Git commit SHA deployed to the approved staging backend
+        description: Refresh the staging fixture per PERFORMANCE_BASELINE.md before entering the full deployed Git SHA.
         required: true
         type: string
 
