@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| G17 | G18, G26 | G16 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19 | T03 | See the dependency queue |
+| G17 | G26 | G16, G18 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19 | T03 | See the dependency queue |
 
 ## Done
 
@@ -58,7 +58,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | --- | --- | --- | --- | --- | --- | --- |
 | 22 | G16 | Günlük Evet/Hayır uyum sistemini geliştir (H5) | `G03`, `G09`, `G13` | 587 | @EgeTimor · [#44](https://github.com/musainanc/Healthora/issues/44) | **In Review** · `task/issue-44-g16` · [PR #92](https://github.com/musainanc/Healthora/pull/92). Addressed DateStyle review on `585ec18`. Ege verified the isolated suite locally. [SQL CI](https://github.com/musainanc/Healthora/actions/runs/45152416285) passed 26 tests, including the non-ISO date regression. Application and browser CI passed, and [SonarQube](https://github.com/musainanc/Healthora/actions/runs/45152416316) passed with 99.4% new-code coverage. Re-review is pending. Coordinate shared Express and plan files with [G18 PR #91](https://github.com/musainanc/Healthora/pull/91). |
 | 34 | G26 | Kan tahlili PDF açıklama backend'ini geliştir (U5 — PDF) | `G10`, `G15`, `G05/PDF` | 901 | @tahaufkun · [#56](https://github.com/musainanc/Healthora/issues/56) | **In Progress** · `task/issue-56-g26` · [PR #94](https://github.com/musainanc/Healthora/pull/94) · Draft. Local checks and GitHub SQL integration passed. Run the live Gemini smoke test with synthetic data in isolated preview before review. |
-| 24 | G18 | AI'ın 21 günlük beslenme programı önermesini sağla (U5 — Plan) | `G09`, `G12`, `G05/plan generation` | 634 | @musainanc · [#46](https://github.com/musainanc/Healthora/issues/46) | **In Progress** · `task/issue-46-g18` · [Draft PR #91](https://github.com/musainanc/Healthora/pull/91). Endpoint, dietary validation and automated tests are implemented. Local application checks passed. [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45146083300) passed all 23 tests, including ownership and no writes before explicit approval. A synthetic live Gemini staging check is pending. |
+| 24 | G18 | AI'ın 21 günlük beslenme programı önermesini sağla (U5 — Plan) | `G09`, `G12`, `G05/plan generation` | 634 | @musainanc · [#46](https://github.com/musainanc/Healthora/issues/46) | **In Review** · `task/issue-46-g18` · [PR #91](https://github.com/musainanc/Healthora/pull/91) is ready for review at `2bf0960`. The project owner verified a 21-day preview with live Gemini on Railway staging and confirmed zero plan rows before approval. [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45152642132) passed 23 tests. [Application, browser, deployment and SonarCloud checks](https://github.com/musainanc/Healthora/pull/91/checks) passed. Human review is pending. |
 
 ## Blocked by task dependencies
 
