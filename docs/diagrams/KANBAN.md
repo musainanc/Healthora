@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| G25, G28, G29 | T08 | G27 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24 | T03 | See the dependency queue |
+| G25, G29 | T08, G28 | G27 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24 | T03 | See the dependency queue |
 
 ## Done
 
@@ -59,7 +59,6 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
 | 33 | G25 | Görsel progress tracker ve kilo grafiğini geliştir | `G17`, `G21`, `G22`, `G24` | 878 | [#55](https://github.com/musainanc/Healthora/issues/55) |
-| 36 | G28 | AI güvenlik ve içerik kontrollerini tamamla | `G15`, `G18`, `G26` | 946 | [#58](https://github.com/musainanc/Healthora/issues/58) |
 | 37 | G29 | Backend modüllerini tek Express uygulamasında birleştir | `G08`, `G09`, `G10`, `G12`, `G13`, `G15`, `G16`, `G18`, `G22`, `G23`, `G26` | 970 | [#59](https://github.com/musainanc/Healthora/issues/59) |
 
 ## In Progress and In Review
@@ -70,6 +69,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | --- | --- | --- | --- | --- | --- | --- |
 | 32 | T08 | Lighthouse CI ile frontend performansı ve erişilebilirliği ölç (Yeni: Frontend Performance Testing) | `G24`, `T02` | 835 | @EgeTimor · [#54](https://github.com/musainanc/Healthora/issues/54) | **In Progress** · `task/issue-54-t08` · [PR #104](https://github.com/musainanc/Healthora/pull/104). Local Lighthouse baseline passed. First PR checks are pending. |
 | 35 | G27 | Chat ekranına PDF yükleme özelliğini ekle | `G19`, `G26` | 925 | @Sathiyat96 · [#57](https://github.com/musainanc/Healthora/issues/57) | **In Review** · `task/issue-57-g27` · [PR #102](https://github.com/musainanc/Healthora/pull/102) · [Application and E2E CI](https://github.com/musainanc/Healthora/actions/runs/45199812814), [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45199812453), [dashboard Chromium](https://github.com/musainanc/Healthora/actions/runs/45199812287), and [SonarQube](https://github.com/musainanc/Healthora/actions/runs/45199812280) passed at `9a4623c`. |
+| 36 | G28 | AI güvenlik ve içerik kontrollerini tamamla | `G15`, `G18`, `G26` | 946 | @saltugsmc-hx · [#58](https://github.com/musainanc/Healthora/issues/58) | **In Progress** · `task/issue-58-g28` · [Draft PR #103](https://github.com/musainanc/Healthora/pull/103). Synthetic PDF passed in English and Turkish on Railway at `f6634fc`. Live chat verification awaits the approved G15 nutrition corpus. |
 
 ## Blocked by task dependencies
 
