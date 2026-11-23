@@ -208,7 +208,29 @@ test("PDF upload reports invalid files and interrupted requests without adding a
   await page.route("**/conversations/*/pdf-insights", (route) => route.abort("failed"), { times: 1 });
   await input.setInputFiles({ name: "synthetic-lab.pdf", mimeType: "application/pdf", buffer: syntheticPdf() });
   await upload.click();
-  await expect(page.getByRole("alert")).toContainText("The PDF could not be processed.");
+  await expect(page.getByRole("alert")).toContainText("The upload could not be confirmed.");
   await expect(page.locator(".assistant-messages > li")).toHaveCount(0);
   await expect(input).toHaveValue("");
+});
+
+test("PDF upload recovers the saved explanation when its HTTP response is lost", async ({ page, account }) => {
+  await openChat(page, account, "PDF lost response");
+  let uploads = 0;
+  let savedStatus;
+  await page.route("**/conversations/*/pdf-insights", async (route) => {
+    uploads++;
+    const response = await route.fetch({ maxRetries: 0 });
+    savedStatus = response.status();
+    await route.abort("failed");
+  });
+  const input = page.getByLabel("Blood test PDF");
+  await input.setInputFiles({ name: "synthetic-lab.pdf", mimeType: "application/pdf", buffer: syntheticPdf() });
+  await page.getByRole("button", { name: "Upload PDF" }).click();
+
+  const messages = page.locator(".assistant-messages > li");
+  await expect(messages).toHaveCount(1);
+  await expect(messages).toContainText("This explanation does not replace professional medical advice.");
+  expect(savedStatus).toBe(201);
+  expect(uploads).toBe(1);
+  await expect(page.getByRole("alert")).toContainText("The upload could not be confirmed.");
 });

@@ -91,6 +91,45 @@ test.each([
   expect(screen.queryByText("Processing PDF…")).toBeNull();
 });
 
+test.each(["NETWORK_ERROR", "INVALID_API_RESPONSE"])(
+  "refreshes the conversation before reporting an unconfirmed PDF upload (%s)",
+  async (code) => {
+    const history = Promise.withResolvers();
+    const explanation = { ...answer, id: "21", requestId: null, sequenceNumber: 3, content: "Saved PDF explanation." };
+    apiClient.request.mockResolvedValueOnce({ conversations: [conversation] })
+      .mockResolvedValueOnce(page([question, answer])).mockRejectedValueOnce({ code })
+      .mockReturnValueOnce(history.promise);
+    render(<AssistantChat visible />);
+    const input = await screen.findByLabelText("Blood test PDF");
+    const file = new File(["%PDF-synthetic"], "synthetic.pdf", { type: "application/pdf" });
+    await act(async () => {
+      fireEvent.change(input, { target: { files: [file] } });
+      fireEvent.submit(input.form);
+    });
+
+    expect(apiClient.request).toHaveBeenLastCalledWith(messagesPath + "?limit=100&afterSequence=0", expect.anything());
+    expect(screen.getByText("Processing PDF…")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    await act(async () => history.resolve(page([question, answer, explanation])));
+    expect(screen.getAllByText(explanation.content)).toHaveLength(1);
+    expect(screen.getByRole("alert").textContent).toBe("The upload could not be confirmed. Check the conversation before uploading again.");
+    expect(apiClient.request.mock.calls.filter(([, options]) => options.method === "POST")).toHaveLength(1);
+  },
+);
+
+test("asks the user to reload if history cannot be refreshed after an unconfirmed PDF upload", async () => {
+  apiClient.request.mockResolvedValueOnce({ conversations: [conversation] })
+    .mockResolvedValueOnce(page([question, answer]))
+    .mockRejectedValueOnce({ code: "NETWORK_ERROR" }).mockRejectedValueOnce(retryable);
+  render(<AssistantChat visible />);
+  const input = await screen.findByLabelText("Blood test PDF");
+  const file = new File(["%PDF-synthetic"], "synthetic.pdf", { type: "application/pdf" });
+  fireEvent.change(input, { target: { files: [file] } });
+  fireEvent.submit(input.form);
+  expect((await screen.findByRole("alert")).textContent).toBe("The upload could not be confirmed. Reload the page to check the conversation before uploading again.");
+  expect(screen.getByText(answer.content)).toBeTruthy();
+});
+
 test("cancels the PDF request when its chat is unmounted", async () => {
   const pending = Promise.withResolvers();
   apiClient.request.mockResolvedValueOnce({ conversations: [conversation] })

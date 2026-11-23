@@ -204,7 +204,17 @@ function ChatThread({ id, visible, onActivity }) {
       setMessages((previous) => mergeMessages(previous, [assistantMessage]));
       onActivity(id);
     } catch (error) {
-      if (!controller.signal.aborted) setPdfError(pdfErrors[error.status] ?? "pdfFailed");
+      if (controller.signal.aborted) return;
+      if (!uncertainSendErrors.has(error.code)) {
+        setPdfError(pdfErrors[error.status] ?? "pdfFailed");
+        return;
+      }
+
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(recoveryTimeoutMs)]);
+      const history = await chatApi.history(id, signal).catch(() => null);
+      if (controller.signal.aborted) return;
+      if (history) setMessages((previous) => mergeMessages(previous, history));
+      setPdfError(history ? "pdfOutcomeUnknown" : "pdfHistoryUnavailable");
     } finally {
       activeSend.current = null;
       if (!controller.signal.aborted) setUploading(false);
