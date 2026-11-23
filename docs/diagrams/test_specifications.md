@@ -79,7 +79,8 @@ The test paths below follow the `/api/v1` namespace and shared conventions in [r
 | `/api/v1/metrics` | GET | currentWeightKg, bmi, bmrKcalPerDay, maintenanceKcalPerDay and targetKcalPerDay, with null for unavailable values |
 | `/api/v1/profile/goal` | PUT | goalType and targetWeightKg |
 | `/api/v1/weights` | GET, POST | weightKg and measuredAt, GET returns chronological measurements |
-| `/api/v1/nutrition/check-ins` | PUT | checkDate and followedPlan |
+| `/api/v1/check-ins/today` | PUT | followedPlan, returns checkIn with the server-derived checkDate |
+| `/api/v1/check-ins` | GET | Inclusive from and to dates, returns checkIns ordered by date |
 | `/api/v1/progress` | GET | checkDate, todayStatus (unanswered, yes or no) and streakCount |
 | `/api/v1/nutrition/plans/proposals` | POST | Explicit generation request, returns proposal with repeatMode, days and meals |
 | `/api/v1/nutrition/plans` | POST | Approved proposal and clientRequestId, returns planId |

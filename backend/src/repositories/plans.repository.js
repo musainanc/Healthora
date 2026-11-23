@@ -4,12 +4,12 @@ const planColumns = `id::text AS id, title, version, status, repeat_mode AS "rep
   start_date::text AS "startDate", active_from::text AS "activeFrom",
   active_until::text AS "activeUntil", created_at AS "createdAt"`;
 
-async function withPlanTransaction(pool, userId, write) {
+export async function withPlanTransaction(pool, userId, write) {
   const client = await pool.connect();
   let discardClient = false;
   try {
     await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
-    // Check-in writes must acquire the same owner lock before reading the active plan.
+    // Activation and check-ins serialize before reading today's plan or answer.
     const { rowCount } = await client.query(
       'SELECT id FROM public.app_users WHERE id = $1 FOR NO KEY UPDATE', [userId],
     );
@@ -26,6 +26,13 @@ async function withPlanTransaction(pool, userId, write) {
   } finally {
     client.release(discardClient);
   }
+}
+
+export async function readPlanWriteDate(client) {
+  const { rows: [{ today }] } = await client.query(
+    "SELECT (statement_timestamp() AT TIME ZONE 'Europe/Istanbul')::date::text AS today",
+  );
+  return today;
 }
 
 export function savePlan(pool, userId, { clientRequestId, title, days }) {
@@ -88,9 +95,7 @@ export function activatePlan(pool, userId, planId) {
     await client.query(
       "SELECT id FROM public.nutrition_plans WHERE user_id = $1 AND status = 'active' FOR UPDATE", [userId],
     );
-    const { rows: [{ today }] } = await client.query(
-      "SELECT (statement_timestamp() AT TIME ZONE 'Europe/Istanbul')::date::text AS today",
-    );
+    const today = await readPlanWriteDate(client);
     const checkIn = await client.query(
       'SELECT 1 FROM public.plan_check_ins WHERE user_id = $1 AND check_date = $2', [userId, today],
     );

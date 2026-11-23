@@ -24,7 +24,8 @@ const routes = {
   metrics: '/api/v1/metrics',
   weightGoal: '/api/v1/profile/goal',
   weights: '/api/v1/weights',
-  checkIn: '/api/v1/nutrition/check-ins',
+  checkIn: '/api/v1/check-ins/today',
+  checkInHistory: '/api/v1/check-ins',
   progress: '/api/v1/progress',
   proposal: '/api/v1/nutrition/plans/proposals',
   plans: '/api/v1/nutrition/plans',
@@ -186,18 +187,30 @@ describe('Healthora Revision 2 functional requirements', () => {
         ['2026-11-17', fixtures.archivedPlanId, true],
         [localYesterday, fixtures.activePlanId, true],
       ]);
+    const historyPath = `${routes.checkInHistory}?from=${localYesterday}&to=${localToday}`;
+    const history = await api.get(historyPath);
+    expect(history.status).toBe(200);
+    expect(history.body.checkIns).toMatchObject([
+      { checkDate: localYesterday, planId: fixtures.activePlanId, followedPlan: true },
+      { checkDate: localToday, planId: null, planDayNumber: null, followedPlan: null },
+    ]);
 
     const previousDay = await api.put(routes.checkIn, { checkDate: localYesterday, followedPlan: false });
     expect(previousDay.status).toBe(422);
 
     for (const [followedPlan, streakCount] of [[true, 3], [false, 0]]) {
-      const saved = await api.put(routes.checkIn, { checkDate: localToday, followedPlan });
-      expect([200, 201]).toContain(saved.status);
+      const saved = await api.put(routes.checkIn, { followedPlan });
+      expect(saved.status).toBe(200);
       const checkIns = await harness.readCheckIns();
       expect(checkIns.slice(0, -1)).toEqual(before);
       expect(checkIns.filter(({ checkDate }) => checkDate === localToday)).toEqual([
         expect.objectContaining({ planId: fixtures.activePlanId, planDayNumber: 2, followedPlan }),
       ]);
+      const updatedHistory = await api.get(historyPath);
+      expect(updatedHistory.status).toBe(200);
+      expect(updatedHistory.body.checkIns[1]).toEqual({
+        checkDate: localToday, planId: fixtures.activePlanId, planDayNumber: 2, followedPlan,
+      });
       const progress = await api.get(routes.progress);
       expect(progress.status).toBe(200);
       expect(progress.body).toMatchObject({
@@ -286,8 +299,8 @@ describe('Healthora Revision 2 functional requirements', () => {
     expect(await harness.readCheckIns()).toEqual(history);
 
     for (const followedPlan of [true, false]) {
-      const checkIn = await api.put(routes.checkIn, { checkDate: localToday, followedPlan });
-      expect([200, 201]).toContain(checkIn.status);
+      const checkIn = await api.put(routes.checkIn, { followedPlan });
+      expect(checkIn.status).toBe(200);
       const checkIns = await harness.readCheckIns();
       const alternative = routes.activate.replace(':planId', fixtures.otherSavedPlanId);
       const blocked = await api.post(alternative, {});

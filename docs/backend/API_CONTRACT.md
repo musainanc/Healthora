@@ -160,6 +160,19 @@ The response has one entry per requested date in ascending order. Each entry con
 
 The calendar resolves the authenticated user's active and archived plans by effective local date, starting at the later of `startDate` and `activeFrom` and ending before `activeUntil` when present. A missing `activeFrom` falls back to `startDate`. If periods overlap, the latest effective start takes precedence, followed by the highest plan ID. Each date reads the original saved cycle day using the [21-day rule](DECISIONS.md#21-day-plan-cycle). Calendar reads neither write data nor call AI.
 
+### H5 — Daily adherence check-ins
+
+Both routes require a Firebase Bearer ID token and a bootstrapped account and return `Cache-Control: no-store`.
+
+| Method and path | Request | Success |
+| --- | --- | --- |
+| `PUT /api/v1/check-ins/today` | JSON object with only `followedPlan` as a boolean. | `200` with `{ "checkIn": { ... } }` for both the initial answer and an update. |
+| `GET /api/v1/check-ins?from=YYYY-MM-DD&to=YYYY-MM-DD` | Required inclusive Istanbul calendar dates spanning 1–62 days, using the calendar range validation rules. | `200` with `{ "checkIns": [...] }`, one entry per date in ascending order. |
+
+A check-in contains `checkDate`, `planId` as a decimal string, `planDayNumber`, and `followedPlan`. `true` means Yes and `false` means No. For dates without a stored answer, history returns `checkDate` with null for the other three fields. History keeps the plan originally recorded for each answered date, including archived versions.
+
+The write route derives today's Istanbul date once after taking the same owner lock as plan activation. It resolves the applicable plan and cycle day using the calendar rules. Caller-supplied dates, plan IDs, owner IDs, query parameters, and non-boolean answers return `422 VALIDATION_FAILED`. If no plan applies, the API returns `409 CHECK_IN_NO_PLAN`. If today's existing answer belongs to a different plan, it returns `409 CHECK_IN_PLAN_CHANGED` and preserves the answer. A plan switch after a same-day answer still returns `409 PLAN_CHECK_IN_EXISTS`.
+
 ### U4 — AI conversations and message history
 
 All routes require a Firebase Bearer ID token and a bootstrapped account and return `Cache-Control: no-store`. Conversation IDs are positive decimal strings within the PostgreSQL BIGINT range. An absent or foreign conversation returns the shared `404 NOT_FOUND`. JSON writes require an object with only the documented fields. The shared authentication, parser and validation errors apply.
