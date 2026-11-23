@@ -1,8 +1,10 @@
 import { calendarPlanTranslations } from "./calendarPlanTranslations.js";
 import { chatTranslations } from "./chatTranslations.js";
+import { nutritionPlanTranslations } from "./nutritionPlanTranslations.js";
 
 export default {
   "chat": chatTranslations.tr,
+  "nutritionPlans": nutritionPlanTranslations.tr,
   "accountEdits": {
     "profileTitle": "Sağlık profili",
     "exclusions": "Hariç tutulan yiyecekler",

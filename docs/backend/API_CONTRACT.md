@@ -122,9 +122,13 @@ Use the shared authentication and server errors. A missing account or a goal wri
 
 Endpoint contract pending module implementation.
 
-### H6
+### H6 — Adherence streak and weight progress
 
-Endpoint contract pending module implementation.
+`GET /api/v1/progress` requires a verified Firebase Bearer token and a bootstrapped account. It has no body, ignores query parameters, and returns `200` with `Cache-Control: no-store`. The shared `401` and `404` errors apply. Every read uses the resolved account ID.
+
+The response includes `checkDate` (today in Istanbul as `YYYY-MM-DD`), `todayStatus` (`yes`, `no`, or `unanswered`), and `streakCount` (a nonnegative integer). The streak follows the [adherence rules](DECISIONS.md#adherence-streak) and is calculated on every read, including across plan changes.
+
+The weight fields are `currentWeightKg`, `goalType`, `targetWeightKg`, `goalStartWeightKg`, `weightChangeKg`, `remainingWeightKg`, and `goalReached`. Current weight comes from the latest owned measurement using the H3 ordering. `weightChangeKg` is the current weight minus the measurement captured when the goal began, or null if either is unavailable. A weight-loss goal is reached at or below its target and a weight-gain goal at or above it. A maintenance goal is reached at its target and reports the absolute difference otherwise. `remainingWeightKg` is zero when reached. Both remaining distance and completion are null without a current measurement, goal type, or target. Weight entries and goal updates do not affect the adherence streak.
 
 ### U1 — Operational endpoints and migration runner
 
@@ -139,10 +143,12 @@ Both operational endpoints are public, take no request body or query parameters,
 
 ### U2 — Plan persistence and activation
 
-Both routes require a Firebase Bearer ID token and a bootstrapped account and return `Cache-Control: no-store`.
+All plan routes require a Firebase Bearer ID token and a bootstrapped account and return `Cache-Control: no-store`.
 
 | Method and path | Request | Success |
 | --- | --- | --- |
+| `GET /api/v1/plans` | Optional `beforeId`, a positive decimal BIGINT cursor. | `200` with `{ "plans": [...], "nextBeforeId": null }`. Returns up to 25 owned plan metadata records in descending numeric ID order, including saved, active, and archived plans. Pass the returned cursor as `beforeId` to read the next page. Invalid cursors return `422`. |
+| `GET /api/v1/plans/:id` | Positive decimal BIGINT ID. | `200` with `{ "plan": { ... } }` including metadata and the original 21 ordered `days` with meals in saved order. Nutrition uses JSON numbers or `null`. Foreign and missing plans return `404`. |
 | `POST /api/v1/plans` | JSON object with only `clientRequestId` (a trimmed nonblank string of up to 128 Unicode code points) and the approved `plan` (an object matching [Plan proposal v1](AI_CONTRACT.md#plan-proposal-v1)). | `201` with `{ "plan": { ... } }` for a new save. Returns `200` with the original plan's current metadata for a repeat request ID within the same account. The first save wins. |
 | `POST /api/v1/plans/:id/activate` | Positive decimal BIGINT ID. No body. | `200` with `{ "plan": { ... } }`. Repeating activation of the current active plan returns it unchanged. |
 
@@ -199,9 +205,21 @@ Requires Firebase authentication and an owned conversation. Send `multipart/form
 
 Nonexistent, deleted, and other users' conversations return `404 NOT_FOUND`. An oversized file returns `413 PAYLOAD_TOO_LARGE`. A wrong upload or PDF media type or missing PDF signature returns `415 UNSUPPORTED_MEDIA_TYPE`. An invalid multipart form, malformed or encrypted PDF, page-limit violation, or unsupported text layout returns `422 VALIDATION_ERROR`. Provider errors and processing timeouts return `502 AI_UPSTREAM_FAILED` and `504 AI_TIMEOUT`. The endpoint returns `503 PDF_INSIGHTS_UNAVAILABLE` for an owned conversation while PDF insights are disabled.
 
-### U6
+### U6 — Unified dashboard
 
-Endpoint contract pending module implementation.
+`GET /api/v1/dashboard` requires a Firebase Bearer ID token and a bootstrapped application account. It has no request body, ignores query parameters, and returns `200` with `Cache-Control: no-store`. The server uses only the resolved application account ID. The shared `401 UNAUTHORIZED`, `404 NOT_FOUND` and `500 INTERNAL_ERROR` responses apply.
+
+| Response field | Shape and availability |
+| --- | --- |
+| `profile`, `onboardingComplete` | Same as H3. An absent profile is `null` and onboarding is `false`. A profile with unset fields is returned as stored. |
+| `latestWeight` | The H3 weight object for the newest owned measurement by `measuredAt`, `createdAt`, then `id`, or `null` without a measurement. |
+| `metrics` | The H4 metrics fields `currentWeightKg`, `bmi`, `bmrKcalPerDay`, `maintenanceKcalPerDay`, and `targetKcalPerDay`. Each unavailable value is `null`. |
+| `goal` | The current `goalType`, `targetWeightKg`, `goalStartedAt`, `goalStartWeightKg`, `weightChangeKg`, `remainingWeightKg`, and `goalReached`, using H3 and H6 rules. This is `null` when both stored goal fields are unset. A partial goal keeps its unset fields and unavailable progress values as `null`. |
+| `activePlan` | The owned active plan's U2 metadata, or `null` when no plan has active status. |
+| `today` | One U3 calendar entry for today's Istanbul date. If no plan applies, the date is still present, `meals` is `[]`, and all other fields are `null`. Optional planned targets and nutrients retain their stored values, including `null` and zero. |
+| `adherence` | `checkDate`, `todayStatus`, and `streakCount` from H6. Without an answer, `todayStatus` is `unanswered`; the streak can still include consecutive Yes answers through yesterday. |
+
+The dashboard reads from one database snapshot. Calendar selection, streak, and age-dependent metrics use the same Istanbul date. The response describes planned meals and nutrition values.
 
 ### U7 — Express hosting
 

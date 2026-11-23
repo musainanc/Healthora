@@ -1,0 +1,147 @@
+.nutrition-plans,
+.nutrition-plan-review,
+.nutrition-plan-history {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nutrition-plan-controls,
+.nutrition-plan-revision,
+.nutrition-plan-approval,
+.nutrition-plan-history-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.nutrition-plan-controls,
+.nutrition-plan-review,
+.nutrition-plan-history {
+  padding: clamp(0.9rem, 4vw, 1.5rem);
+}
+
+.nutrition-plan-field {
+  display: grid;
+  flex: 1 1 16rem;
+  min-width: 0;
+  gap: 0.35rem;
+}
+
+.nutrition-plan-field textarea {
+  resize: vertical;
+}
+
+.nutrition-plan-targets {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.nutrition-plan-targets > p {
+  padding: 0 0.9rem 0.75rem;
+}
+
+.nutrition-plan-targets fieldset {
+  margin: 0;
+  min-width: 0;
+}
+
+.nutrition-plan-targets label {
+  display: flex;
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.nutrition-plan-approval {
+  align-items: center;
+}
+
+.nutrition-plan-history-heading {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nutrition-plan-approval label {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.nutrition-plans button,
+.nutrition-plan-week summary {
+  min-height: 44px;
+}
+
+.nutrition-plans button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.nutrition-plans :is(h3, h4, p, ul, dl, dd) {
+  margin: 0;
+}
+
+.nutrition-plan-week,
+.nutrition-plan-day {
+  border: 1px solid var(--dashboard-border);
+  border-radius: 0.75rem;
+}
+
+.nutrition-plan-week summary {
+  align-content: center;
+  padding: 0.65rem 0.9rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.nutrition-plan-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+  padding: 0 0.75rem 0.75rem;
+}
+
+.nutrition-plan-day {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  padding: 0.75rem;
+}
+
+.nutrition-plan-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+}
+
+.nutrition-plan-values dt,
+.nutrition-plan-meals > li > p {
+  font-size: 0.875rem;
+}
+
+.nutrition-plan-values dd {
+  font-weight: 650;
+}
+
+.nutrition-plan-meals,
+.nutrition-plan-history ul {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+
+.nutrition-plan-meals > li {
+  border-top: 1px solid var(--dashboard-border);
+  padding-top: 0.5rem;
+}
+
+.nutrition-plan-history button {
+  text-align: start;
+  white-space: normal;
+  max-width: 100%;
+}

@@ -2,8 +2,28 @@ import { ApiError } from '../middleware/errors.js';
 import { allowedPlanMeals, verifyPlanDiet } from '../services/plan-diet.service.js';
 
 const planColumns = `id::text AS id, title, version, status, repeat_mode AS "repeatMode",
-  start_date::text AS "startDate", active_from::text AS "activeFrom",
-  active_until::text AS "activeUntil", created_at AS "createdAt"`;
+  to_char(start_date, 'YYYY-MM-DD') AS "startDate", to_char(active_from, 'YYYY-MM-DD') AS "activeFrom",
+  to_char(active_until, 'YYYY-MM-DD') AS "activeUntil", created_at AS "createdAt"`;
+
+export async function listOwnedPlans(pool, userId, beforeId) {
+  const pageSize = 25;
+  const { rows } = await pool.query(
+    `SELECT ${planColumns} FROM public.nutrition_plans
+     WHERE user_id = $1 AND ($2::bigint IS NULL OR nutrition_plans.id < $2)
+     ORDER BY nutrition_plans.id DESC LIMIT $3`,
+    [userId, beforeId, pageSize + 1],
+  );
+  const plans = rows.slice(0, pageSize);
+  return { plans, nextBeforeId: rows.length > pageSize ? plans.at(-1).id : null };
+}
+
+export async function findActivePlan(pool, userId) {
+  const { rows } = await pool.query(
+    `SELECT ${planColumns} FROM public.nutrition_plans WHERE user_id = $1 AND status = 'active'`,
+    [userId],
+  );
+  return rows[0] ?? null;
+}
 
 export async function withPlanTransaction(pool, userId, write) {
   const client = await pool.connect();
@@ -115,9 +135,9 @@ export function activatePlan(pool, userId, planId) {
 }
 
 
-export async function findOwnedPlanForProposal(pool, userId, planId) {
+export async function findOwnedPlan(pool, userId, planId) {
   const { rows } = await pool.query(
-    `SELECT p.title, (
+    `SELECT ${planColumns}, (
        SELECT jsonb_agg(jsonb_build_object(
          'dayNumber', d.day_number, 'calorieTargetKcal', d.calorie_target,
          'proteinTargetG', d.protein_target_g, 'meals', (
