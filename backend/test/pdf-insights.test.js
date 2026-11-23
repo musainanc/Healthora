@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as wait } from 'node:timers/promises';
 import { test } from 'node:test';
+import { Worker } from 'node:worker_threads';
 import { createApp } from '../src/app.js';
 import { configurePdfInsights } from '../src/config/pdf-insights.js';
 import { maxPdfBytes } from '../src/middleware/pdf-upload.js';
@@ -77,6 +78,18 @@ test('authentication and ownership precede upload parsing and deployment default
   assert.equal(configurePdfInsights({ GEMINI_API_KEY: 'synthetic-key' }), undefined);
   assert.deepEqual(inaccessible.inserted, []);
   assert.deepEqual(disabled.inserted, []);
+});
+
+test('PDF insights require a valid explicit provider configuration before rollout', (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const enabled = { G26_PDF_INSIGHTS_ENABLED: 'true' };
+  assert.equal(configurePdfInsights(enabled), undefined);
+  assert.equal(configurePdfInsights({ ...enabled, GEMINI_API_KEY: 'synthetic-key', GEMINI_MODEL: 'invalid/model' }), undefined);
+  assert.equal(typeof configurePdfInsights({ ...enabled, GEMINI_API_KEY: 'synthetic-key' }), 'function');
+  assert.deepEqual(warn.mock.calls.map(({ arguments: [message] }) => JSON.parse(message)), [
+    { event: 'pdf_insights_configuration_unavailable' },
+    { event: 'pdf_insights_configuration_unavailable' },
+  ]);
 });
 
 test('only one valid PDF within the byte and page limits reaches the provider', async (t) => {
@@ -181,4 +194,59 @@ test('Gemini receives only measurement data and the locale within a separate sys
     measurements: 'Hemoglobin: 13.5 g/dL',
     locale: 'en',
   });
+});
+
+test('PDF provider rejections cancel the body and incomplete replies produce no explanation', async () => {
+  const request = { excerpt: 'Hemoglobin: 13.5 g/dL', locale: 'en', signal: new AbortController().signal };
+  let canceled = false;
+  const body = new ReadableStream({
+    cancel() { canceled = true; },
+  });
+  const rejected = createGeminiPdfAdapter({
+    apiKey: 'synthetic-key',
+    model: 'fixture',
+    fetchImpl: async () => new Response(body, { status: 503 }),
+  });
+  await assert.rejects(rejected(request), { code: 'AI_UPSTREAM_FAILED', status: 502 });
+  assert.equal(canceled, true);
+
+  const incomplete = createGeminiPdfAdapter({
+    apiKey: 'synthetic-key',
+    model: 'fixture',
+    fetchImpl: async () => Response.json({
+      candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: 'Partial explanation.' }] } }],
+    }),
+  });
+  assert.equal(await incomplete(request), null);
+});
+
+test('the PDF worker emits only distinct measurements and rejects encrypted and unsupported reports', async () => {
+  async function extract(pdf) {
+    const input = Uint8Array.from(pdf);
+    // Forward only the test runner's coverage directory. Let the worker exit after cleanup
+    // so V8 can write the coverage data for the extraction code.
+    const coveragePath = process.env.NODE_V8_COVERAGE;
+    const worker = new Worker(new URL('../src/services/pdf-extract.worker.js', import.meta.url), {
+      workerData: input,
+      transferList: [input.buffer],
+      execArgv: [],
+      env: coveragePath ? { NODE_V8_COVERAGE: coveragePath } : {},
+    });
+    const result = once(worker, 'message');
+    const exit = once(worker, 'exit');
+    const [[message], [code]] = await Promise.all([result, exit]);
+    assert.equal(code, 0);
+    return message;
+  }
+
+  const report = syntheticPdf({
+    text: 'Patient: Synthetic User) Tj 0 -15 Td (Glucose 95 mg/dL 70-100) Tj 0 -15 Td (Platelets 220',
+    pages: 2,
+  });
+  assert.deepEqual(await extract(report), { excerpt: 'Glucose: 95 mg/dL\nPlatelets: 220' });
+  assert.deepEqual(await extract(syntheticPdf({ pages: 11 })), { reason: 'pages' });
+  assert.deepEqual(await extract(syntheticPdf({ text: 'Unsupported report header' })), { reason: 'layout' });
+  assert.deepEqual(await extract(Buffer.from('%PDF-1.4\n corrupt')), { reason: 'unreadable' });
+  const encrypted = await readFile(new URL('./fixtures/g26-encrypted-synthetic.pdf', import.meta.url));
+  assert.deepEqual(await extract(encrypted), { reason: 'unreadable' });
 });
