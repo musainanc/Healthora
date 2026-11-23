@@ -77,6 +77,8 @@ test('reformatted measurement values fail before the route records an assistant 
     'Ölçüm sonucu １３,５ g / dL olarak kaydedilmiş.',
     'The report shows 1.35e1 g/dL.',
     'The reported value was 13.5.',
+    'The reported hemoglobin concentration was 135 g/L.',
+    'The reported hemoglobin concentration was 135 grams per liter.',
   ]) {
     reply = echo;
     const response = await send(pdfForm(syntheticPdf()));
@@ -84,6 +86,29 @@ test('reformatted measurement values fail before the route records an assistant 
     assert.equal((await response.json()).error.code, 'AI_UPSTREAM_FAILED');
   }
   assert.deepEqual(inserted, []);
+});
+
+test('analyte names with digits are educational text while an actual numeric result is rejected', async (t) => {
+  const explanation = 'Vitamin B12 supports red blood cell formation. HbA1c and free T4 are different tests.';
+  let reply = explanation;
+  const { inserted, send } = await startPdfFixture(t, async () => reply);
+  const upload = () => send(pdfForm(syntheticPdf({ text: 'Vitamin B12: 12 pg/mL' })));
+  const accepted = await upload();
+  assert.equal(accepted.status, 201);
+  const { assistantMessage } = await accepted.json();
+  assert.equal(assistantMessage.content, `${explanation}\n\nThis explanation does not replace professional medical advice.`);
+
+  for (const echo of [
+    'Vitamin B12 was measured at 12 pg/mL.',
+    'Vitamin B12: ١٢ pg/mL.',
+    'The value was 12pg/mL.',
+  ]) {
+    reply = echo;
+    const rejected = await upload();
+    assert.equal(rejected.status, 502);
+    assert.equal((await rejected.json()).error.code, 'AI_UPSTREAM_FAILED');
+  }
+  assert.deepEqual(inserted, [['1', assistantMessage.content]]);
 });
 
 test('authentication and ownership precede upload parsing and deployment defaults to disabled', async (t) => {

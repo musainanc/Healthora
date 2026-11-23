@@ -36,24 +36,29 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
     assert.equal(result.status, 201);
     return result.body.conversation.id;
   };
-  const upload = (id, caller = alice, locale) => {
+  const upload = (id, { caller = alice, locale, pdf = fixture } = {}) => {
     const body = new FormData();
-    body.set('file', new Blob([fixture], { type: 'application/pdf' }), 'private-fixture.pdf');
+    body.set('file', new Blob([pdf], { type: 'application/pdf' }), 'private-fixture.pdf');
     return request(`/conversations/${id}/pdf-insights`, { caller, method: 'POST', body, locale });
   };
 
   const id = await create();
-  assert.equal((await upload(id, bob)).status, 404);
+  assert.equal((await upload(id, { caller: bob })).status, 404);
   assert.equal(inputs.length, 0);
   providerFailure = new Error('Synthetic upstream failure');
   assert.equal((await upload(id)).body.error.code, 'AI_UPSTREAM_FAILED');
   providerFailure = new DOMException('Synthetic timeout', 'TimeoutError');
   assert.equal((await upload(id)).body.error.code, 'AI_TIMEOUT');
   providerFailure = undefined;
-  reply = 'The reported hemoglobin result was 13.50 grams per deciliter.';
-  const echo = await upload(id);
-  assert.equal(echo.status, 502);
-  assert.equal(echo.body.error.code, 'AI_UPSTREAM_FAILED');
+  for (const restatement of [
+    'The reported hemoglobin result was 13.50 grams per deciliter.',
+    'The reported hemoglobin result was 135 g/L.',
+  ]) {
+    reply = restatement;
+    const echo = await upload(id);
+    assert.equal(echo.status, 502);
+    assert.equal(echo.body.error.code, 'AI_UPSTREAM_FAILED');
+  }
   const emptyHistory = await request(`/ai/conversations/${id}/messages`);
   assert.deepEqual(emptyHistory.body.messages, []);
   reply = explanation;
@@ -65,7 +70,7 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
   assert.equal(assistantMessage.requestId, null);
   assert.equal(assistantMessage.content, `${explanation}\n\nThis explanation does not replace professional medical advice.`);
   reply = 'Hemoglobin oksijen taşınmasına yardımcı olan bir proteindir.';
-  const turkish = await upload(id, alice, 'tr-TR');
+  const turkish = await upload(id, { locale: 'tr-TR' });
   assert.equal(turkish.status, 201);
   const turkishMessage = turkish.body.assistantMessage;
   assert.equal(turkishMessage.content, `${reply}\n\nBu açıklama profesyonel tıbbi tavsiyenin yerini tutmaz.`);
@@ -79,6 +84,18 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
     role: 'assistant', content, source_references: null,
   })));
 
+  const vitaminId = await create();
+  const vitaminPdf = { pdf: syntheticPdf({ text: 'Vitamin B12: 12 pg/mL' }) };
+  reply = 'Vitamin B12 supports red blood cell formation.';
+  const vitamin = await upload(vitaminId, vitaminPdf);
+  assert.equal(vitamin.status, 201);
+  assert.equal(vitamin.body.assistantMessage.content, `${reply}\n\nThis explanation does not replace professional medical advice.`);
+  reply = 'Vitamin B12 was measured at 12 pg/mL.';
+  assert.equal((await upload(vitaminId, vitaminPdf)).status, 502);
+  const vitaminHistory = await request(`/ai/conversations/${vitaminId}/messages`);
+  assert.deepEqual(vitaminHistory.body.messages, [vitamin.body.assistantMessage]);
+
+  reply = explanation;
   const deletedId = await create();
   beforeReply = async () => {
     const deleted = await request(`/ai/conversations/${deletedId}`, { method: 'DELETE' });
@@ -86,6 +103,10 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
   };
   assert.equal((await upload(deletedId)).status, 404);
   assert.equal((await upload(deletedId)).status, 404);
-  assert.deepEqual(inputs, Array(6).fill('Hemoglobin: 13.5 g/dL'));
-  assert.doesNotMatch(JSON.stringify({ logs, rows }), /Synthetic Patient Secret|private-fixture|%PDF-|13\.5 g\/dL/);
+  assert.deepEqual(inputs, [
+    ...Array(6).fill('Hemoglobin: 13.5 g/dL'),
+    'Vitamin B12: 12 pg/mL', 'Vitamin B12: 12 pg/mL',
+    'Hemoglobin: 13.5 g/dL',
+  ]);
+  assert.doesNotMatch(JSON.stringify({ logs, rows }), /Synthetic Patient Secret|private-fixture|%PDF-|13\.5 g\/dL|135 g\/L/);
 });

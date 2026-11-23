@@ -44,18 +44,11 @@ function usingAbort(signal, reject, subscribe) {
   });
 }
 
-const numericToken = /[+−-]?\d+(?:[.,]\d+)?(?:e[+−-]?\d+)?/gi;
+const numericAnalyteNames = /(?<![\p{L}\p{N}])(?:hba1c|a1c|b12|t4)(?![\p{L}\p{N}])/giu;
 
-function numericValues(text) {
-  return [...text.normalize('NFKC').matchAll(numericToken)]
-    .map(([value]) => Number(value.replace(',', '.').replaceAll('−', '-')));
-}
-
-function repeatsMeasurement(excerpt, content) {
-  // The worker emits each row as "analyte: value unit". Read only the result,
-  // since an analyte name or unit can contain digits of its own.
-  const measurements = new Set(excerpt.split('\n').map((line) => numericValues(line.slice(line.indexOf(':') + 1))[0]));
-  return numericValues(content).some((value) => measurements.has(value));
+function hasNumericQuantity(content) {
+  const prose = content.normalize('NFKC').replace(numericAnalyteNames, '');
+  return /\p{N}/u.test(prose);
 }
 
 export async function explainPdfUpload(pdf, locale, explain, {
@@ -99,7 +92,7 @@ export async function explainPdfUpload(pdf, locale, explain, {
     if (typeof content !== 'string' || !content.isWellFormed() || content.includes('\0') || !content.trim()) {
       throw upstreamFailure();
     }
-    if (repeatsMeasurement(excerpt, content)) throw upstreamFailure();
+    if (hasNumericQuantity(content)) throw upstreamFailure();
     return `${content.trim()}\n\n${disclaimers[locale]}`;
   } finally {
     clearTimeout(timer);
