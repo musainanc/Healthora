@@ -6,6 +6,22 @@ import { istanbulCalendarDate } from '../../src/calendar-date.js';
 import { savePlan } from '../../src/repositories/plans.repository.js';
 
 const dayMs = 86_400_000;
+const beforeMidnight = '2026-01-22T20:59:59.999Z';
+const afterMidnight = '2026-01-22T21:00:00.000Z';
+const planClockExpression = /statement_timestamp\(\)(?= AT TIME ZONE 'Europe\/Istanbul')/;
+
+function setPlanClock(pool, now = () => beforeMidnight) {
+  // Substitute only the clock input. PostgreSQL still resolves the Istanbul date and runs every write.
+  pool.on('connect', (client) => {
+    const query = client.query.bind(client);
+    client.query = (sql, ...args) => {
+      if (typeof sql === 'string' && planClockExpression.test(sql)) {
+        return query(sql.replace(planClockExpression, '$1::timestamptz'), [now()]);
+      }
+      return query(sql, ...args);
+    };
+  });
+}
 
 async function deleteCheckIns(admin, users) {
   await admin.query(`DELETE FROM public.plan_check_ins WHERE user_id IN
@@ -39,6 +55,7 @@ function expectStatus(result, status, code) {
 
 test('G16 stores only today and reads owned Yes, No and unanswered history', async (t) => {
   const { alice, bob, admin, pool, base } = await accountFixture(t, 'g16-history', deleteCheckIns);
+  setPlanClock(pool);
   const request = api(base, alice);
   const other = api(base, bob);
   const { userId } = expectStatus(await request('POST', '/auth/bootstrap'), 200);
@@ -49,7 +66,7 @@ test('G16 stores only today and reads owned Yes, No and unanswered history', asy
   expectStatus(await request('PUT', '/check-ins/today', { followedPlan: true }), 409, 'CHECK_IN_NO_PLAN');
 
   const oldId = await fixturePlan(pool, userId, 'historical');
-  const now = Date.now();
+  const now = Date.parse(beforeMidnight);
   const dateAt = (offset) => istanbulCalendarDate(new Date(now + offset * dayMs));
   const past = dateAt(-22);
   const today = dateAt(0);
@@ -105,6 +122,7 @@ test('G16 serializes check-in and history dates as ISO in a non-ISO session', as
   const { alice, admin, pool, base } = await accountFixture(t, 'g16-date-style', deleteCheckIns, {
     dateStyle: 'SQL,DMY',
   });
+  setPlanClock(pool);
   const { rows: [{ dateStyle }] } = await pool.query('SELECT current_setting(\'DateStyle\') AS "dateStyle"');
   assert.equal(dateStyle, 'SQL, DMY');
 
@@ -125,9 +143,66 @@ test('G16 serializes check-in and history dates as ISO in a non-ISO session', as
   });
 });
 
+test('G16 applies the new Istanbul date to check-ins and activation at midnight', async (t) => {
+  const { alice, pool, base } = await accountFixture(t, 'g16-rollover', deleteCheckIns);
+  let instant = beforeMidnight;
+  setPlanClock(pool, () => instant);
+  const request = api(base, alice);
+  const { userId } = expectStatus(await request('POST', '/auth/bootstrap'), 200);
+  const previousId = await fixturePlan(pool, userId, 'previous');
+  const replacementId = await fixturePlan(pool, userId, 'replacement');
+  expectStatus(await request('POST', `/plans/${previousId}/activate`), 200);
+
+  const { checkIn: previous } = expectStatus(await request('PUT', '/check-ins/today', { followedPlan: true }), 200);
+  assert.deepEqual(previous, {
+    checkDate: '2026-01-22', planId: previousId, planDayNumber: 1, followedPlan: true,
+  });
+  const activateReplacement = () => request('POST', `/plans/${replacementId}/activate`);
+  expectStatus(await activateReplacement(), 409, 'PLAN_CHECK_IN_EXISTS');
+
+  instant = afterMidnight;
+  const { plan: replacement } = expectStatus(await activateReplacement(), 200);
+  assert.equal(replacement.activeFrom, '2026-01-23');
+  const { checkIn: next } = expectStatus(await request('PUT', '/check-ins/today', { followedPlan: false }), 200);
+  assert.deepEqual(next, {
+    checkDate: '2026-01-23', planId: replacementId, planDayNumber: 1, followedPlan: false,
+  });
+  const history = await request('GET', '/check-ins?from=2026-01-22&to=2026-01-23');
+  assert.deepEqual(expectStatus(history, 200).checkIns, [previous, next]);
+});
+
+test('G16 returns CHECK_IN_PLAN_CHANGED and preserves the original row for an overlapping plan', async (t) => {
+  const { alice, admin, pool, base } = await accountFixture(t, 'g16-overlap', deleteCheckIns);
+  setPlanClock(pool);
+  const request = api(base, alice);
+  const { userId } = expectStatus(await request('POST', '/auth/bootstrap'), 200);
+  const archivedId = await fixturePlan(pool, userId, 'historical');
+  const currentId = await fixturePlan(pool, userId, 'current');
+  expectStatus(await request('POST', `/plans/${currentId}/activate`), 200);
+
+  // An imported historical plan can overlap the newer effective plan for the same date.
+  await admin.query(`UPDATE public.nutrition_plans SET status = 'archived', start_date = '2026-01-21',
+    active_from = '2026-01-21', active_until = '2026-01-23' WHERE id = $1`, [archivedId]);
+  await admin.query(`INSERT INTO public.plan_check_ins (user_id, plan_id, check_date, plan_day_number, followed_plan)
+    VALUES ($1, $2, '2026-01-22', 2, true)`, [userId, archivedId]);
+
+  const storedRows = async () => (await admin.query('SELECT * FROM public.plan_check_ins WHERE user_id = $1', [userId])).rows;
+  const original = await storedRows();
+  assert.equal(original.length, 1);
+  const updated = await request('PUT', '/check-ins/today', { followedPlan: false });
+  expectStatus(updated, 409, 'CHECK_IN_PLAN_CHANGED');
+  assert.deepEqual(await storedRows(), original);
+
+  const history = await request('GET', '/check-ins?from=2026-01-22&to=2026-01-22');
+  assert.deepEqual(expectStatus(history, 200).checkIns, [{
+    checkDate: '2026-01-22', planId: archivedId, planDayNumber: 2, followedPlan: true,
+  }]);
+});
+
 for (const firstOperation of ['check-in', 'activation']) {
   test(`G16 serializes a check-in racing activation with ${firstOperation} first`, async (t) => {
     const { alice, admin, pool, base } = await accountFixture(t, 'g16-race', deleteCheckIns);
+    setPlanClock(pool);
     const request = api(base, alice);
     const { userId } = expectStatus(await request('POST', '/auth/bootstrap'), 200);
     const oldId = await fixturePlan(pool, userId, 'old');
