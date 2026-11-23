@@ -1,0 +1,388 @@
+[
+  {
+    "id": "blood-count",
+    "labels": [
+      "complete blood count"
+    ],
+    "en": "A complete blood count looks at several kinds of blood cells.",
+    "tr": "Tam kan sayımı, kandaki farklı hücre türlerini inceler."
+  },
+  {
+    "id": "hemoglobin",
+    "labels": [
+      "hemoglobin",
+      "haemoglobin",
+      "hgb"
+    ],
+    "en": "Carrying oxygen is one of the roles of hemoglobin.",
+    "tr": "Hemoglobin, oksijen taşınmasına yardımcı olan bir proteindir."
+  },
+  {
+    "id": "a1c",
+    "labels": [
+      "hemoglobin a1c",
+      "hba1c"
+    ],
+    "en": "HbA1c reflects how much glucose has attached to hemoglobin over time.",
+    "tr": "HbA1c, zaman içinde hemoglobine bağlanan glukozu yansıtır."
+  },
+  {
+    "id": "hematocrit",
+    "labels": [
+      "hematocrit",
+      "haematocrit",
+      "hct",
+      "hematokrit"
+    ],
+    "en": "Hematocrit describes the share of blood volume occupied by red blood cells.",
+    "tr": "Hematokrit, kan hacminin alyuvarlardan oluşan payını gösterir."
+  },
+  {
+    "id": "glucose",
+    "labels": [
+      "glucose",
+      "fasting glucose",
+      "glukoz"
+    ],
+    "en": "Glucose is a sugar that cells use for energy.",
+    "tr": "Glukoz, hücrelerin enerji için kullandığı bir şekerdir."
+  },
+  {
+    "id": "creatinine",
+    "labels": [
+      "creatinine",
+      "kreatinin"
+    ],
+    "en": "Creatinine is a waste product that the kidneys filter from the blood.",
+    "tr": "Kreatinin, böbreklerin kandan süzdüğü bir atık üründür."
+  },
+  {
+    "id": "urea",
+    "labels": [
+      "urea",
+      "üre",
+      "bun"
+    ],
+    "en": "Urea is a waste product of protein breakdown. BUN measures the nitrogen in urea.",
+    "tr": "Üre, proteinlerin parçalanmasıyla oluşan bir atık üründür. BUN, üredeki azotu ölçer."
+  },
+  {
+    "id": "egfr",
+    "labels": [
+      "egfr"
+    ],
+    "en": "Estimated glomerular filtration rate describes how well the kidneys filter blood.",
+    "tr": "Tahmini glomerüler filtrasyon hızı, böbreklerin kanı süzme işlevini gösterir."
+  },
+  {
+    "id": "sodium",
+    "labels": [
+      "sodium",
+      "sodyum"
+    ],
+    "en": "Sodium helps regulate fluid balance and supports nerve function.",
+    "tr": "Sodyum, sıvı dengesinin düzenlenmesine ve sinirlerin çalışmasına yardımcı olur."
+  },
+  {
+    "id": "potassium",
+    "labels": [
+      "potassium",
+      "potasyum"
+    ],
+    "en": "Potassium supports the activity of nerves and muscles, including the heart.",
+    "tr": "Potasyum, kalp dahil olmak üzere kasların ve sinirlerin çalışmasına yardımcı olur."
+  },
+  {
+    "id": "chloride",
+    "labels": [
+      "chloride"
+    ],
+    "en": "Chloride helps maintain fluid and acid-base balance.",
+    "tr": "Klorür, sıvı ve asit-baz dengesinin korunmasına yardımcı olur."
+  },
+  {
+    "id": "calcium",
+    "labels": [
+      "calcium",
+      "kalsiyum"
+    ],
+    "en": "Calcium supports bones, muscle contraction, and nerve signaling.",
+    "tr": "Kalsiyum, kemik sağlığını, kas kasılmasını ve sinir iletimini destekler."
+  },
+  {
+    "id": "magnesium",
+    "labels": [
+      "magnesium"
+    ],
+    "en": "Magnesium supports muscle and nerve function and helps many enzymes work.",
+    "tr": "Magnezyum, kas ve sinir işlevini destekler ve birçok enzimin çalışmasına yardımcı olur."
+  },
+  {
+    "id": "iron",
+    "labels": [
+      "iron",
+      "demir"
+    ],
+    "en": "Iron is used to make hemoglobin, which helps red blood cells carry oxygen.",
+    "tr": "Demir, alyuvarların oksijen taşımasına yardımcı olan hemoglobinin yapımında kullanılır."
+  },
+  {
+    "id": "ferritin",
+    "labels": [
+      "ferritin"
+    ],
+    "en": "Ferritin is a protein that stores iron.",
+    "tr": "Ferritin, demir depolayan bir proteindir."
+  },
+  {
+    "id": "transferrin",
+    "labels": [
+      "transferrin"
+    ],
+    "en": "Transferrin is a protein that carries iron in the blood.",
+    "tr": "Transferrin, kanda demir taşıyan bir proteindir."
+  },
+  {
+    "id": "vitamin-d",
+    "labels": [
+      "vitamin d",
+      "d vitamini"
+    ],
+    "en": "Vitamin D helps the body absorb calcium and supports bone health.",
+    "tr": "D vitamini, kalsiyum emilimine yardımcı olur ve kemik sağlığını destekler."
+  },
+  {
+    "id": "vitamin-b12",
+    "labels": [
+      "vitamin b12",
+      "b12 vitamini"
+    ],
+    "en": "Vitamin B12 supports red blood cell formation and nerve function.",
+    "tr": "B12 vitamini, alyuvar oluşumunu ve sinirlerin çalışmasını destekler."
+  },
+  {
+    "id": "folate",
+    "labels": [
+      "folate"
+    ],
+    "en": "Folate supports cell division and red blood cell formation.",
+    "tr": "Folat, hücre bölünmesini ve alyuvar oluşumunu destekler."
+  },
+  {
+    "id": "cholesterol",
+    "labels": [
+      "total cholesterol",
+      "cholesterol",
+      "kolesterol"
+    ],
+    "en": "Total cholesterol describes the cholesterol carried in different particles in the blood.",
+    "tr": "Toplam kolesterol, kanda farklı parçacıklarla taşınan kolesterolü gösterir."
+  },
+  {
+    "id": "hdl",
+    "labels": [
+      "hdl cholesterol"
+    ],
+    "en": "HDL particles help carry cholesterol back to the liver.",
+    "tr": "HDL parçacıkları, kolesterolün karaciğere geri taşınmasına yardımcı olur."
+  },
+  {
+    "id": "ldl",
+    "labels": [
+      "ldl cholesterol"
+    ],
+    "en": "LDL particles carry cholesterol through the blood to tissues.",
+    "tr": "LDL parçacıkları, kolesterolü kan yoluyla dokulara taşır."
+  },
+  {
+    "id": "triglycerides",
+    "labels": [
+      "triglycerides",
+      "trigliserid"
+    ],
+    "en": "Triglycerides are a form of fat the body uses to store energy.",
+    "tr": "Trigliseritler, vücudun enerji depolamak için kullandığı bir yağ türüdür."
+  },
+  {
+    "id": "tsh",
+    "labels": [
+      "tsh"
+    ],
+    "en": "TSH signals the thyroid gland to make thyroid hormones.",
+    "tr": "TSH, tiroit bezine hormon üretmesi için sinyal verir."
+  },
+  {
+    "id": "free-t4",
+    "labels": [
+      "free t4"
+    ],
+    "en": "Free T4 measures the portion of thyroxine that is not bound to proteins.",
+    "tr": "Serbest T4 testi, proteinlere bağlı olmayan tiroksini ölçer."
+  },
+  {
+    "id": "bilirubin",
+    "labels": [
+      "bilirubin"
+    ],
+    "en": "Bilirubin forms when the body breaks down old red blood cells.",
+    "tr": "Bilirubin, yaşlanan alyuvarlar parçalandığında oluşur."
+  },
+  {
+    "id": "albumin",
+    "labels": [
+      "albumin"
+    ],
+    "en": "Albumin is a blood protein that helps keep fluid in blood vessels.",
+    "tr": "Albümin, sıvının damar içinde kalmasına yardımcı olan bir kan proteinidir."
+  },
+  {
+    "id": "total-protein",
+    "labels": [
+      "total protein"
+    ],
+    "en": "Total protein measures several proteins in the blood together, including albumin.",
+    "tr": "Toplam protein testi, albümin dahil kandaki çeşitli proteinleri birlikte ölçer."
+  },
+  {
+    "id": "crp",
+    "labels": [
+      "crp"
+    ],
+    "en": "C-reactive protein can change in response to inflammation.",
+    "tr": "C-reaktif protein, iltihabi süreçlere yanıt olarak değişebilir."
+  },
+  {
+    "id": "alt",
+    "labels": [
+      "alt"
+    ],
+    "en": "ALT is an enzyme found mainly in the liver.",
+    "tr": "ALT, ağırlıklı olarak karaciğerde bulunan bir enzimdir."
+  },
+  {
+    "id": "ast",
+    "labels": [
+      "ast"
+    ],
+    "en": "AST is an enzyme found in the liver, muscles, and other tissues.",
+    "tr": "AST, karaciğerde, kaslarda ve diğer dokularda bulunan bir enzimdir."
+  },
+  {
+    "id": "alp",
+    "labels": [
+      "alp"
+    ],
+    "en": "ALP is an enzyme found in several tissues, including the liver and bones.",
+    "tr": "ALP, karaciğer ve kemikler dahil çeşitli dokularda bulunan bir enzimdir."
+  },
+  {
+    "id": "ggt",
+    "labels": [
+      "ggt"
+    ],
+    "en": "GGT is an enzyme found in the liver and bile ducts.",
+    "tr": "GGT, karaciğerde ve safra yollarında bulunan bir enzimdir."
+  },
+  {
+    "id": "wbc",
+    "labels": [
+      "wbc",
+      "lökosit"
+    ],
+    "en": "White blood cells help the immune system respond to infections and other threats.",
+    "tr": "Akyuvarlar, bağışıklık sisteminin enfeksiyonlara ve diğer tehditlere yanıt vermesine yardımcı olur."
+  },
+  {
+    "id": "rbc",
+    "labels": [
+      "rbc",
+      "eritrosit"
+    ],
+    "en": "Red blood cells carry oxygen from the lungs to the tissues.",
+    "tr": "Alyuvarlar, oksijeni akciğerlerden dokulara taşır."
+  },
+  {
+    "id": "mcv",
+    "labels": [
+      "mcv"
+    ],
+    "en": "MCV describes the average size of red blood cells.",
+    "tr": "MCV, alyuvarların ortalama büyüklüğünü gösterir."
+  },
+  {
+    "id": "mch",
+    "labels": [
+      "mch"
+    ],
+    "en": "MCH describes the average amount of hemoglobin in a red blood cell.",
+    "tr": "MCH, bir alyuvardaki ortalama hemoglobin miktarını gösterir."
+  },
+  {
+    "id": "mchc",
+    "labels": [
+      "mchc"
+    ],
+    "en": "MCHC describes the average concentration of hemoglobin in red blood cells.",
+    "tr": "MCHC, alyuvarlardaki ortalama hemoglobin yoğunluğunu gösterir."
+  },
+  {
+    "id": "rdw",
+    "labels": [
+      "rdw"
+    ],
+    "en": "RDW describes how much red blood cells vary in size.",
+    "tr": "RDW, alyuvarların büyüklüklerinin birbirinden ne kadar farklı olduğunu gösterir."
+  },
+  {
+    "id": "platelets",
+    "labels": [
+      "plt",
+      "platelets",
+      "trombosit"
+    ],
+    "en": "Platelets help form clots to stop bleeding.",
+    "tr": "Trombositler, kanamayı durdurmak için pıhtı oluşumuna yardımcı olur."
+  },
+  {
+    "id": "neutrophils",
+    "labels": [
+      "neutrophils",
+      "nötrofil"
+    ],
+    "en": "Neutrophils are white blood cells involved in the early response to infection.",
+    "tr": "Nötrofiller, enfeksiyona karşı erken yanıtta görev alan akyuvarlardır."
+  },
+  {
+    "id": "lymphocytes",
+    "labels": [
+      "lymphocytes",
+      "lenfosit"
+    ],
+    "en": "Lymphocytes help the immune system recognize and respond to specific threats.",
+    "tr": "Lenfositler, bağışıklık sisteminin belirli tehditleri tanımasına ve yanıt vermesine yardımcı olur."
+  },
+  {
+    "id": "monocytes",
+    "labels": [
+      "monocytes"
+    ],
+    "en": "Monocytes are white blood cells that help clear microbes and damaged cells.",
+    "tr": "Monositler, mikropların ve hasarlı hücrelerin temizlenmesine yardımcı olan akyuvarlardır."
+  },
+  {
+    "id": "eosinophils",
+    "labels": [
+      "eosinophils"
+    ],
+    "en": "Eosinophils are white blood cells involved in allergic responses and defense against some parasites.",
+    "tr": "Eozinofiller, alerjik yanıtlarda ve bazı parazitlere karşı savunmada görev alan akyuvarlardır."
+  },
+  {
+    "id": "basophils",
+    "labels": [
+      "basophils"
+    ],
+    "en": "Basophils are white blood cells involved in inflammatory and allergic responses.",
+    "tr": "Bazofiller, iltihabi ve alerjik yanıtlarda görev alan akyuvarlardır."
+  }
+]

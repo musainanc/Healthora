@@ -5,7 +5,9 @@ import apiContract from '../../tests/fixtures/api-contract.json' with { type: 'j
 import { createApp } from '../src/app.js';
 import { localTestConnectionString } from './local-database.js';
 
-export async function accountFixture(t, prefix, beforeAccountCleanup, { dateStyle, generateReply, planProposals } = {}) {
+export async function accountFixture(t, prefix, beforeAccountCleanup, {
+  dateStyle, generateReply, planProposals, explainPdf,
+} = {}) {
   const connectionString = localTestConnectionString(process.env.TEST_DATABASE_URL);
   const suffix = randomUUID();
   const alice = `${prefix}-alice-${suffix}`;
@@ -19,6 +21,7 @@ export async function accountFixture(t, prefix, beforeAccountCleanup, { dateStyl
     verifyIdToken: async (token) => token === alice || token === bob ? { uid: token } : undefined,
     generateReply,
     planProposals,
+    explainPdf,
   });
   const server = app.listen(0, '127.0.0.1');
   t.after(async () => {

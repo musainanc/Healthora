@@ -1,6 +1,6 @@
 # Healthora Backend
 
-This Node.js and Express application is the Healthora API for CMPE 331. It includes PostgreSQL connection and migration management, public operational probes, and Firebase-authenticated account endpoints. Install Node.js 22 or newer before running the commands below.
+This Node.js and Express application is the Healthora API for CMPE 331. It includes PostgreSQL connection and migration management, public operational probes, and Firebase-authenticated account endpoints. Install Node.js 22.13.0 or newer before running the commands below.
 
 ## Install and configure
 
@@ -79,6 +79,12 @@ Provide a UTF-8 JSON file readable by the backend. Its array entries contain `to
 Chat context uses relevant fields from the caller's profile, latest weight, and active plan. Personal BMI and energy questions use the shared G12 calculations from `GET /api/v1/metrics`. Unavailable metrics are omitted from the provider request.
 
 For preview verification, create the backend key in Google AI Studio under **API keys → Create API key**. In Railway's preview backend service, mount the approved corpus through **Volumes**, put the file in the mounted path, and set `GEMINI_API_KEY`, `G15_NUTRITION_CORPUS_FILE`, and optionally `GEMINI_MODEL` under **Variables**. Verify with a synthetic account and an educational message that matches one catalog topic. Check that the reply and its source are returned and visible after reloading the conversation history. Routine CI uses deterministic fakes and requires no Gemini key.
+
+### Blood-test PDF explanations (G26)
+
+The worker detects cataloged lab tests in memory. Gemini receives only their IDs and the requested locale and returns an ordered list of IDs. The backend assembles a general educational explanation from its English or Turkish catalog. Values, units, PDF text, and the provider's response text are excluded from the stored message.
+
+The API leaves PDF insights disabled by default. To verify with synthetic data, open the isolated Railway preview backend service, select **Variables**, and set `G26_PDF_INSIGHTS_ENABLED=true`, a server-side `GEMINI_API_KEY`, and optionally `GEMINI_MODEL`. Deploy the preview. With a synthetic Firebase account, create a conversation, then submit a synthetic text PDF containing a supported measurement such as `Hemoglobin: 13.5 g/dL` in the `file` part of `POST /api/v1/conversations/:id/pdf-insights`. Check for HTTP 201 and reload the conversation to verify that only the assistant explanation and localized disclaimer were recorded. Routine CI uses deterministic provider stubs. Enable real uploads only after the project owner has verified the provider's allowed use and retention terms for this deployment.
 
 ## Test the API with isolated PostgreSQL
 

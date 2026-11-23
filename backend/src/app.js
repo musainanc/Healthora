@@ -9,10 +9,11 @@ import { createChatRoutes } from './routes/chat.routes.js';
 import { createCheckInRoutes } from './routes/check-ins.routes.js';
 import { createDashboardRoutes } from './routes/dashboard.routes.js';
 import { healthRoutes } from './routes/health.routes.js';
+import { createPdfInsightsRoutes } from './routes/pdf-insights.routes.js';
 import { createPlanRoutes } from './routes/plans.routes.js';
 import { createProfileWeightRoutes } from './routes/profile-weights.routes.js';
 
-export function createApp({ allowedOrigins, pool, verifyIdToken, generateReply, planProposals }) {
+export function createApp({ allowedOrigins, pool, verifyIdToken, generateReply, planProposals, explainPdf }) {
   const app = express();
   const jsonOptions = { limit: '100kb' };
   const parseJson = express.json(jsonOptions);
@@ -26,6 +27,7 @@ export function createApp({ allowedOrigins, pool, verifyIdToken, generateReply, 
   app.use('/api/v1', createProfileWeightRoutes(verifyIdToken, parseJsonValue));
   app.use('/api/v1', createDashboardRoutes(verifyIdToken));
   app.use('/api/v1', createChatRoutes(verifyIdToken, parseJsonValue, generateReply));
+  app.use('/api/v1', createPdfInsightsRoutes(verifyIdToken, explainPdf));
   app.use('/api/v1', createPlanRoutes(verifyIdToken, planProposals));
   app.use('/api/v1', createCalendarRoutes(verifyIdToken));
   app.use('/api/v1', createCheckInRoutes(verifyIdToken, parseJsonValue));
