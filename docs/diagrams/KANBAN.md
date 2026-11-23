@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| G28, G29 | G24 | G27 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07 | T03 | See the dependency queue |
+| T08, G25, G28, G29 | — | G27 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24 | T03 | See the dependency queue |
 
 ## Done
 
@@ -46,6 +46,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | G23 | @saltugsmc-hx · [Issue #51](https://github.com/musainanc/Healthora/issues/51) closed as completed after [PR #99](https://github.com/musainanc/Healthora/pull/99) merged into `main` at `4627d45` on 2026-11-23. Order 29. Prerequisites: `G12`, `G13`, `G16`, `G22`. [Backend CI](https://github.com/musainanc/Healthora/actions/runs/45189054072/job/137742222793) passed 67 tests and [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45189054091/job/137742228586) passed 35 tests at `d14443c`, including account isolation, missing data, and Istanbul cycle rollover. [SonarCloud](https://sonarcloud.io/dashboard?id=musainanc_Healthora&pullRequest=99) passed. The dashboard p95 and error-rate baseline remains tracked in [T07 / #52](https://github.com/musainanc/Healthora/issues/52). |
 | G26 | @tahaufkun · [Issue #56](https://github.com/musainanc/Healthora/issues/56) closed as completed after [PR #94](https://github.com/musainanc/Healthora/pull/94) merged into `main` at `101271c` on 2026-11-23. Order 34. Prerequisites: `G10`, `G15`, `G05/PDF`. PDF insights use canonical analyte IDs and server catalog text. [Application CI](https://github.com/musainanc/Healthora/actions/runs/45193027009) passed 78 backend tests, [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45193027268) passed 36 tests, and [SonarQube](https://github.com/musainanc/Healthora/actions/runs/45193027004) passed at `37d55a5`. The merge was authorized on the assumption that live validation and independent review were complete. The [recorded Railway smoke test](https://github.com/musainanc/Healthora/pull/94#issuecomment-7099677489) tested `e02d61a`. |
 | T07 | @EgeTimor · [Issue #52](https://github.com/musainanc/Healthora/issues/52) closed as completed after [PR #100](https://github.com/musainanc/Healthora/pull/100) merged into `main` at `1813db4` on 2026-11-23. Order 30. Prerequisites: `G23`, `G06`, `T05`. [CI](https://github.com/musainanc/Healthora/actions/runs/45201812380), [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45201812422), [dashboard browser CI](https://github.com/musainanc/Healthora/actions/runs/45201812485), and [SonarQube](https://github.com/musainanc/Healthora/actions/runs/45201812722) passed at `cef45f2`. All four Railway staging checks passed in Amsterdam. Dashboard p95 was 201.14 ms with 0% HTTP failures. [The baseline and fixture refresh procedure](../testing/PERFORMANCE_BASELINE.md) are on `main`. |
+| G24 | @ilayydasenn · [Issue #53](https://github.com/musainanc/Healthora/issues/53) · Order 31. Prerequisites: `G04`, `G07`, `G23`. [PR #101](https://github.com/musainanc/Healthora/pull/101) merged into `main` at `8b05058` on 2026-11-23. Review verified that temporary dashboard refresh failures preserve the open assistant and unsent draft. [Application and E2E CI](https://github.com/musainanc/Healthora/actions/runs/45202959561) passed, including 12 Chromium tests. [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45202959346), [dashboard browser CI](https://github.com/musainanc/Healthora/actions/runs/45202959337), and [SonarCloud](https://sonarcloud.io/dashboard?id=musainanc_Healthora&pullRequest=101) passed at `8e662cc`. |
 
 ## Not planned
 
@@ -57,6 +58,8 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
+| 32 | T08 | Lighthouse CI ile frontend performansı ve erişilebilirliği ölç (Yeni: Frontend Performance Testing) | `G24`, `T02` | 835 | [#54](https://github.com/musainanc/Healthora/issues/54) |
+| 33 | G25 | Görsel progress tracker ve kilo grafiğini geliştir | `G17`, `G21`, `G22`, `G24` | 878 | [#55](https://github.com/musainanc/Healthora/issues/55) |
 | 36 | G28 | AI güvenlik ve içerik kontrollerini tamamla | `G15`, `G18`, `G26` | 946 | [#58](https://github.com/musainanc/Healthora/issues/58) |
 | 37 | G29 | Backend modüllerini tek Express uygulamasında birleştir | `G08`, `G09`, `G10`, `G12`, `G13`, `G15`, `G16`, `G18`, `G22`, `G23`, `G26` | 970 | [#59](https://github.com/musainanc/Healthora/issues/59) |
 
@@ -66,15 +69,12 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 31 | G24 | Dashboard kartlarını gerçek backend verisine bağla | `G04`, `G07`, `G23` | 813 | @ilayydasenn · [#53](https://github.com/musainanc/Healthora/issues/53) | **In Progress** · Work reported by the project owner. |
 | 35 | G27 | Chat ekranına PDF yükleme özelliğini ekle | `G19`, `G26` | 925 | @Sathiyat96 · [#57](https://github.com/musainanc/Healthora/issues/57) | **In Review** · `task/issue-57-g27` · [PR #102](https://github.com/musainanc/Healthora/pull/102) · [Application and E2E CI](https://github.com/musainanc/Healthora/actions/runs/45199812814), [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45199812453), [dashboard Chromium](https://github.com/musainanc/Healthora/actions/runs/45199812287), and [SonarQube](https://github.com/musainanc/Healthora/actions/runs/45199812280) passed at `9a4623c`. |
 
 ## Blocked by task dependencies
 
 | Order | Task | Title | Prerequisites | Source line |
 | --- | --- | --- | --- | --- |
-| 32 | T08 | Lighthouse CI ile frontend performansı ve erişilebilirliği ölç (Yeni: Frontend Performance Testing) | `G24`, `T02` | 835 |
-| 33 | G25 | Görsel progress tracker ve kilo grafiğini geliştir | `G17`, `G21`, `G22`, `G24` | 878 |
 | 38 | T09 | Uygulama güvenliği, bağımlılık, secret ve OWASP kontrollerini ekle (Yeni: Security Testing) | `G28`, `G29`, `T04`, `T05` | 994 |
 | 39 | G30 | Frontend ekranlarını tek uygulamada birleştir | `G11`, `G14`, `G19`, `G20`, `G21`, `G24`, `G25`, `G27` | 1026 |
 | 40 | G31 | Backend sınır durumlarını ve veri güvenliğini test et | `G28`, `G29` | 1048 |
