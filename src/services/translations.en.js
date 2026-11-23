@@ -156,6 +156,7 @@ export default {
     "artCaption": "A more balanced you.",
     "loading": "Loading your dashboard…",
     "loadError": "Your dashboard data could not be loaded.",
+    "refreshError": "Dashboard cards could not be refreshed. Showing the last loaded data.",
     "sessionExpired": "Your session could not be verified. Please sign in again.",
     "profileIncomplete": "Your health profile is incomplete.",
     "futureTitle": "The next steps in your journey",

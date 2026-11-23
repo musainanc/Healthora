@@ -121,9 +121,12 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
     heightCm: savedHeightCm,
   };
   const ready = status === "ready";
-  const dataError = status === "error"
-    ? loadError ?? "dashboard.loadError"
-    : activeView === "weight-goal" && accountEdits?.historyFailed ? "accountEdits.historyUnavailable" : null;
+  const refreshFailed = ready && Boolean(loadError);
+  const showErrorNearCards = refreshFailed && activeView === "dashboard-main";
+  const historyFailed = activeView === "weight-goal" && accountEdits?.historyFailed;
+  const dataError = (status === "error" && (loadError ?? "dashboard.loadError"))
+    || (refreshFailed && "dashboard.refreshError")
+    || (historyFailed && "accountEdits.historyUnavailable");
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const [today, setToday] = useState(getCalendarToday);
@@ -182,6 +185,17 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
     }
   };
 
+  const dashboardAlert = dataError && (
+    <div className="status-alert error">
+      <p role="alert">{t(dataError)}</p>
+      {accountEdits?.retry && (
+        <button type="button" className="auth-secondary-btn" disabled={accountEdits.retryDisabled} onClick={accountEdits.retry}>
+          {t("onboarding.retry")}
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <div className="dashboard-page">
       <a className="dashboard-skip-link" href="#dashboard-main" onClick={skipToContent}>{t("dashboard.skip")}</a>
@@ -189,12 +203,7 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
       <main id="dashboard-main" className="dashboard-main" tabIndex={-1} ref={mainRef}>
         {logoutError && <div className="status-alert error" role="alert">{t(logoutError)}</div>}
         {status === "loading" && <p className="dashboard-card dashboard-data-status" role="status">{t("dashboard.loading")}</p>}
-        {dataError && (
-          <div className="status-alert error">
-            <p role="alert">{t(dataError)}</p>
-            {accountEdits?.retry && <button type="button" className="auth-secondary-btn" disabled={accountEdits.disabled} onClick={accountEdits.retry}>{t("onboarding.retry")}</button>}
-          </div>
-        )}
+        {!showErrorNearCards && dashboardAlert}
         <div data-dashboard-view="dashboard-main" hidden={activeView !== "dashboard-main"}>
           <section className="dashboard-card dashboard-welcome" aria-labelledby="dashboard-welcome-title">
             <div className="dashboard-welcome-content">
@@ -220,6 +229,7 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
               <span className="welcome-art-caption">{t("dashboard.artCaption")}</span>
             </div>
           </section>
+          {showErrorNearCards && dashboardAlert}
           {ready && (
             <>
               {(!data?.profile || data.profileComplete === false) && (

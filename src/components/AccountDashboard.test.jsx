@@ -147,3 +147,32 @@ test("refreshes today's snapshot when Istanbul crosses midnight without reloadin
     vi.useRealTimers();
   }
 });
+
+test("labels retained dashboard cards after a 503 and clears them on a 401 retry", async () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-11-23T20:59:00Z"));
+    snapshot = emptyDashboard(profile, "2026-11-23");
+    const { container } = render(account());
+    await act(async () => {});
+    const overview = within(container.querySelector('[data-dashboard-view="dashboard-main"]'));
+    expect(overview.getByText("No weight measurement yet.")).toBeTruthy();
+
+    response = () => Response.json({ error: { code: "SERVICE_UNAVAILABLE" } }, { status: 503 });
+    vi.setSystemTime(new Date("2026-11-23T21:00:00Z"));
+    await act(async () => window.dispatchEvent(new Event("focus")));
+    expect(overview.getByRole("alert").textContent).toBe(
+      "Dashboard cards could not be refreshed. Showing the last loaded data.",
+    );
+    expect(overview.getByText("No weight measurement yet.")).toBeTruthy();
+
+    response = () => Response.json({ error: { code: "UNAUTHORIZED" } }, { status: 401 });
+    await act(async () => fireEvent.click(overview.getByRole("button", { name: "Try again" })));
+    expect(screen.getByRole("alert").textContent).toBe("Your session could not be verified. Please sign in again.");
+    expect(overview.queryByText("No weight measurement yet.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(user.getIdToken).toHaveBeenCalledWith(true);
+  } finally {
+    vi.useRealTimers();
+  }
+});

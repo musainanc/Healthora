@@ -156,6 +156,7 @@ export default {
     "artCaption": "Daha dengeli bir sen.",
     "loading": "Panelin yükleniyor…",
     "loadError": "Panel verilerin yüklenemedi.",
+    "refreshError": "Panel kartları yenilenemedi. Son yüklenen veriler gösteriliyor.",
     "sessionExpired": "Oturumun doğrulanamadı. Lütfen tekrar giriş yap.",
     "profileIncomplete": "Sağlık profilin eksik.",
     "futureTitle": "Yolculuğunun sıradaki adımları",

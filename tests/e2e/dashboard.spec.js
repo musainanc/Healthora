@@ -109,3 +109,50 @@ test("dashboard distinguishes temporary unavailability from an expired session",
   await expect(page.getByRole("button", { name: "Log Out" })).toBeVisible();
   expect(unauthorizedReads).toBe(2);
 });
+
+test("a dashboard refresh failure and retry preserve the open assistant draft", async ({ page, account }) => {
+  await page.clock.setFixedTime(new Date("2026-11-23T20:59:00Z"));
+  const headers = await openAccount(page, account);
+  expect((await page.request.post("/api/v1/ai/conversations", {
+    headers, data: { title: "Synthetic draft conversation" },
+  })).status()).toBe(201);
+  await page.goto("/");
+  await expect(page.getByText("No weight measurement yet.")).toBeVisible();
+  await page.getByRole("link", { name: "AI Assistant" }).click();
+  const assistant = page.getByRole("region", { name: "AI Assistant" });
+  const composer = assistant.getByRole("textbox", { name: "Message" });
+  const draft = "Synthetic unsent meal question";
+  await composer.fill(draft);
+  await expect(composer).toHaveValue(draft);
+
+  await page.route("**/api/v1/dashboard", (route) => route.fulfill({
+    status: 503, json: { error: { code: "SERVICE_UNAVAILABLE" } },
+  }), { times: 1 });
+  await page.clock.setFixedTime(new Date("2026-11-23T21:00:00Z"));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  const alert = page.getByRole("alert");
+  await expect(alert).toBeVisible();
+  await expect(assistant).toBeVisible({ timeout: 2_000 });
+  await expect(composer).toHaveValue(draft);
+  await expect(alert).toHaveText("Dashboard cards could not be refreshed. Showing the last loaded data.");
+
+  const gate = Promise.withResolvers();
+  await page.route("**/api/v1/dashboard", async (route) => {
+    await gate.promise;
+    await route.continue();
+  }, { times: 1 });
+  const retry = page.getByRole("button", { name: "Try again" });
+  const reloaded = page.waitForResponse("**/api/v1/dashboard");
+  try {
+    await retry.click();
+    await expect(retry).toBeDisabled();
+    await expect(assistant).toBeVisible();
+    await expect(composer).toHaveValue(draft);
+  } finally {
+    gate.resolve();
+  }
+  expect((await reloaded).status()).toBe(200);
+  await expect(alert).toHaveCount(0);
+  await expect(assistant).toBeVisible();
+  await expect(composer).toHaveValue(draft);
+});

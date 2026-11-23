@@ -59,12 +59,11 @@ function DashboardAccount({ user, userId, onLogout }) {
     ]);
     if (!isCurrent(active)) return;
     const unauthorized = dashboard.reason?.status === 401 || history.reason?.status === 401;
-    setSnapshot(unauthorized ? null : dashboard.value ?? null);
+    const temporaryFailure = dashboard.reason?.retryable && dashboard.reason.code !== "AUTH_UNAVAILABLE";
+    if (unauthorized || !temporaryFailure) setSnapshot(unauthorized ? null : dashboard.value ?? null);
     setLoadError(unauthorized ? "dashboard.sessionExpired" : dashboard.status === "rejected" ? "dashboard.loadError" : null);
-    if (includeHistory) {
-      setMeasurements(unauthorized ? null : history.value ?? null);
-      setHistoryFailed(history.status === "rejected");
-    }
+    if (unauthorized || includeHistory) setMeasurements(unauthorized ? null : history.value ?? null);
+    if (includeHistory) setHistoryFailed(history.status === "rejected");
   }, [isCurrent, userId]);
 
   const run = useCallback(async (active, includeHistory, write) => {
@@ -139,7 +138,7 @@ function DashboardAccount({ user, userId, onLogout }) {
   function retry() {
     const active = session.current;
     if (!isCurrent(active) || active.busy) return;
-    setLoadError(null);
+    if (!snapshot) setLoadError(null);
     setHistoryFailed(false);
     void run(active, true);
   }
@@ -166,7 +165,8 @@ function DashboardAccount({ user, userId, onLogout }) {
   return <Dashboard user={user} onLogout={onLogout} data={data} status={status}
     loadError={loadError} onOverviewChange={refreshOverview}
     accountEdits={{
-      disabled: busy,
+      disabled: busy || Boolean(loadError),
+      retryDisabled: busy,
       goalUnavailable: !snapshot?.profile || measurements === null,
       historyFailed,
       retry: loadError === "dashboard.sessionExpired" ? undefined : retry,
