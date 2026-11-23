@@ -17,10 +17,23 @@ const mealTypes = {
   snack: { en: "Snack", tr: "Ara öğün" },
 };
 
+const checkIn = {
+  label: { en: "Daily check-in", tr: "Günlük uyum" },
+  yes: { en: "Yes", tr: "Evet" },
+  no: { en: "No", tr: "Hayır" },
+  unanswered: { en: "Unanswered", tr: "Cevapsız" },
+  saving: { en: "Saving check-in…", tr: "Yanıt kaydediliyor…" },
+  saveError: { en: "The check-in could not be saved.", tr: "Yanıt kaydedilemedi." },
+};
+
 function localize(dictionary, language) {
   return Object.fromEntries(Object.entries(dictionary).map(([key, values]) => [key, values[language]]));
 }
 
 export function calendarPlanTranslations(language) {
-  return { ...localize(messages, language), mealTypes: localize(mealTypes, language) };
+  return {
+    ...localize(messages, language),
+    mealTypes: localize(mealTypes, language),
+    checkIn: localize(checkIn, language),
+  };
 }

@@ -2,10 +2,18 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getLocale } from "../services/i18n";
 import DashboardIcon from "./DashboardIcon";
-import { getMonthDays, shiftMonth } from "./calendarDates";
+import { getCalendarToday, getMonthDays, shiftMonth } from "./calendarDates";
 import { formatDashboardNumber } from "../services/dashboardGoals";
 import { apiClient } from "../services/apiClient";
 import "./dashboardCalendar.css";
+
+function checkInStatus(followedPlan) {
+  if (followedPlan === true) return "yes";
+  if (followedPlan === false) return "no";
+  return "unanswered";
+}
+
+const checkInSymbols = { yes: "✓", no: "×", unanswered: "–" };
 
 function NutritionValues({ calories, protein, locale }) {
   const { t } = useTranslation();
@@ -63,6 +71,8 @@ export default function DashboardCalendar({ today, onRefreshToday, summaries, is
   const [chosenDay, setChosenDay] = useState(null);
   const [request, setRequest] = useState(null);
   const [attempt, setAttempt] = useState(0);
+  const [checkInWrite, setCheckInWrite] = useState(null);
+  const savingCheckIn = checkInWrite?.saving === true;
   const selectedDay = chosenDay ?? today;
   const visibleMonth = selectedDay;
   const from = shiftMonth(visibleMonth, 0).toISOString().slice(0, 10);
@@ -70,11 +80,14 @@ export default function DashboardCalendar({ today, onRefreshToday, summaries, is
   const range = `from=${from}&to=${to}`;
   const monthRequest = request?.range === range && request.attempt === attempt ? request : null;
   const selectedDate = selectedDay.toISOString().slice(0, 10);
+  const todayDate = today.toISOString().slice(0, 10);
+  const selectedPlanDay = monthRequest?.days?.get(selectedDate);
+  const selectedStatus = checkInStatus(selectedPlanDay?.followedPlan);
   const weightKg = summaries?.[selectedDate]?.weightKg;
   const hasRecords = summaries && Object.values(summaries).some((summary) => Number.isFinite(summary?.weightKg));
 
   useEffect(() => {
-    if (!isVisible) return;
+    if (!isVisible || savingCheckIn) return;
     const controller = new AbortController();
 
     async function loadMonth() {
@@ -91,7 +104,7 @@ export default function DashboardCalendar({ today, onRefreshToday, summaries, is
 
     void loadMonth();
     return () => controller.abort();
-  }, [range, isVisible, attempt]);
+  }, [range, isVisible, attempt, todayDate, savingCheckIn]);
 
   const refreshMonth = useCallback(() => {
     setAttempt((previous) => previous + 1);
@@ -121,6 +134,35 @@ export default function DashboardCalendar({ today, onRefreshToday, summaries, is
   function selectDay(day) {
     setChosenDay(day);
     refreshMonth();
+  }
+
+  async function saveCheckIn(followedPlan) {
+    if (savingCheckIn) return;
+    if (selectedDate !== getCalendarToday().toISOString().slice(0, 10)) {
+      returnToToday();
+      return;
+    }
+
+    setCheckInWrite({ date: selectedDate, saving: true });
+    try {
+      const { checkIn } = await apiClient.request("/check-ins/today", {
+        method: "PUT", body: { followedPlan },
+      });
+      if (typeof checkIn?.checkDate !== "string" || typeof checkIn.planId !== "string" ||
+        checkIn.followedPlan !== followedPlan) {
+        throw new Error("Invalid check-in response");
+      }
+      setRequest((previous) => {
+        const day = previous?.days?.get(checkIn.checkDate);
+        if (!day || day.planId !== checkIn.planId || day.dayNumber !== checkIn.planDayNumber) return previous;
+        const days = new Map(previous.days);
+        days.set(day.date, { ...day, followedPlan: checkIn.followedPlan });
+        return { ...previous, days };
+      });
+      setCheckInWrite(null);
+    } catch {
+      setCheckInWrite({ date: selectedDate, failed: true });
+    }
   }
 
   return (
@@ -155,14 +197,17 @@ export default function DashboardCalendar({ today, onRefreshToday, summaries, is
               const planDay = monthRequest?.days?.get(date);
               const programDay = planDay?.dayNumber;
               const hasSummary = Number.isFinite(summaries?.[date]?.weightKg);
+              const status = planDay?.planId && date <= todayDate ? checkInStatus(planDay.followedPlan) : null;
 
-              const label = hasSummary ? t("calendar.recordDate", { date: dayFormat.format(day) }) : dayFormat.format(day);
+              const label = [hasSummary ? t("calendar.recordDate", { date: dayFormat.format(day) }) : dayFormat.format(day)];
+              if (programDay) label.push(t("calendar.programDay", { count: programDay }));
+              if (status) label.push(t(`calendar.checkIn.${status}`));
 
               return (
                 <button
                   key={date}
                   type="button"
-                  aria-label={programDay ? `${label}, ${t("calendar.programDay", { count: programDay })}` : label}
+                  aria-label={label.join(", ")}
                   aria-current={day.getTime() === today.getTime() ? "date" : undefined}
                   aria-pressed={date === selectedDate}
                   onClick={() => selectDay(day)}
@@ -171,6 +216,11 @@ export default function DashboardCalendar({ today, onRefreshToday, summaries, is
                   {programDay && (
                     <span className="dashboard-calendar-cycle" aria-hidden="true">
                       {t("calendar.shortProgramDay", { count: programDay })}
+                    </span>
+                  )}
+                  {status && (
+                    <span className="dashboard-calendar-check-in-mark" data-status={status} aria-hidden="true">
+                      {checkInSymbols[status]}
                     </span>
                   )}
                   {hasSummary && <span className="dashboard-calendar-record-dot" aria-hidden="true" />}
@@ -190,7 +240,7 @@ export default function DashboardCalendar({ today, onRefreshToday, summaries, is
             <time dateTime={selectedDate}>{dayFormat.format(selectedDay)}</time>
             {isVisible && !monthRequest && <p className="dashboard-calendar-empty">{t("calendar.loading")}</p>}
             {isVisible && monthRequest?.failed && <p className="dashboard-calendar-empty">{t("calendar.loadError")}</p>}
-            {monthRequest?.days && <DayPlan day={monthRequest.days.get(selectedDate)} locale={locale} />}
+            {monthRequest?.days && <DayPlan day={selectedPlanDay} locale={locale} />}
             {Number.isFinite(weightKg) ? (
               <dl className="dashboard-calendar-metrics">
                 <div>
@@ -202,6 +252,28 @@ export default function DashboardCalendar({ today, onRefreshToday, summaries, is
               <p className="dashboard-muted">{t("calendar.empty")}</p>
             ) : null}
           </div>
+          {selectedPlanDay?.planId && selectedDate <= todayDate && (
+            <div className="dashboard-calendar-check-in">
+              <p aria-live="polite">
+                {t("calendar.checkIn.label")}{" "}
+                <strong className="dashboard-calendar-check-in-status" data-status={selectedStatus}>
+                  {t(`calendar.checkIn.${selectedStatus}`)}
+                </strong>
+              </p>
+              {selectedDate === todayDate && (
+                <div className="dashboard-calendar-check-in-controls" role="group" aria-label={t("calendar.checkIn.label")}>
+                  <button type="button" disabled={savingCheckIn} aria-pressed={selectedStatus === "yes"} onClick={() => saveCheckIn(true)}>
+                    {t("calendar.checkIn.yes")}
+                  </button>
+                  <button type="button" disabled={savingCheckIn} aria-pressed={selectedStatus === "no"} onClick={() => saveCheckIn(false)}>
+                    {t("calendar.checkIn.no")}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+          {checkInWrite?.date === selectedDate && savingCheckIn && <p role="status">{t("calendar.checkIn.saving")}</p>}
+          {checkInWrite?.date === selectedDate && checkInWrite.failed && <p role="alert">{t("calendar.checkIn.saveError")}</p>}
           {isVisible && monthRequest?.failed && (
             <button className="dashboard-calendar-retry" type="button" onClick={refreshMonth}>
               {t("calendar.retry")}

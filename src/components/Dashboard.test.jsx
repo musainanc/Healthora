@@ -5,6 +5,7 @@ import { apiClient } from "../services/apiClient";
 import i18n from "../services/i18n";
 import Dashboard from "./Dashboard";
 import DashboardCalendar from "./DashboardCalendar";
+import { getCalendarToday } from "./calendarDates";
 
 beforeEach(async () => {
   window.history.replaceState(null, "", "/");
@@ -216,4 +217,43 @@ test("calendar reloads the same month on tab return, day selection, and back to 
   expect(await screen.findByText("Replacement breakfast")).toBeTruthy();
   expect(screen.queryByText("Activated breakfast")).toBeNull();
   expect(request.mock.calls.map(([path]) => path)).toEqual(Array(4).fill("/calendar?from=2026-11-01&to=2026-11-30"));
+});
+
+test("calendar applies a confirmed check-in while it revalidates the month", async () => {
+  const today = getCalendarToday();
+  const date = today.toISOString().slice(0, 10);
+  const day = { date, planId: "1", dayNumber: 1, followedPlan: null, meals: [] };
+  const revalidation = Promise.withResolvers();
+  const request = vi.spyOn(apiClient, "request")
+    .mockResolvedValueOnce({ days: [day] })
+    .mockResolvedValueOnce({ checkIn: { checkDate: date, planId: "1", planDayNumber: 1, followedPlan: false } })
+    .mockReturnValueOnce(revalidation.promise);
+
+  render(<DashboardCalendar today={today} isVisible />);
+  expect(await screen.findByText("Unanswered")).toBeTruthy();
+  const no = screen.getByRole("button", { name: "No", exact: true });
+  await act(async () => fireEvent.click(no));
+  expect(request.mock.calls[1]).toEqual(["/check-ins/today", { method: "PUT", body: { followedPlan: false } }]);
+  expect(no.getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: /Program day 1, No$/ })).toBeTruthy();
+  expect(request).toHaveBeenCalledTimes(3);
+  await act(async () => revalidation.resolve({ days: [{ ...day, followedPlan: false }] }));
+  expect(no.getAttribute("aria-pressed")).toBe("true");
+});
+
+test("calendar keeps the previously confirmed answer when a write response is invalid", async () => {
+  const today = getCalendarToday();
+  const date = today.toISOString().slice(0, 10);
+  const response = { days: [{ date, planId: "1", dayNumber: 1, followedPlan: true, meals: [] }] };
+  vi.spyOn(apiClient, "request")
+    .mockResolvedValueOnce(response)
+    .mockResolvedValueOnce({ checkIn: { checkDate: date, planId: "1", followedPlan: true } })
+    .mockResolvedValueOnce(response);
+
+  render(<DashboardCalendar today={today} isVisible />);
+  const no = await screen.findByRole("button", { name: "No", exact: true });
+  await act(async () => fireEvent.click(no));
+  expect(screen.getByRole("alert").textContent).toBe("The check-in could not be saved.");
+  expect(screen.getByRole("button", { name: "Yes", exact: true }).getAttribute("aria-pressed")).toBe("true");
+  expect(no.getAttribute("aria-pressed")).toBe("false");
 });
