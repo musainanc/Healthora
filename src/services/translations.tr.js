@@ -252,6 +252,21 @@ export default {
     "applied": "Boy bilgisi bu oturum için güncellendi."
   },
   "calendar": {
+    "programDay": "Program günü {{count}}",
+    "shortProgramDay": "Gün {{count}}",
+    "meals": "Planlı öğünler",
+    "plannedCalories": "Planlı kalori",
+    "plannedProtein": "Planlı protein",
+    "noPlan": "Bu gün için öğün planı yok.",
+    "loading": "Öğün planın yükleniyor…",
+    "loadError": "Öğün planı yüklenemedi.",
+    "retry": "Tekrar dene",
+    "mealTypes": {
+      "breakfast": "Kahvaltı",
+      "lunch": "Öğle yemeği",
+      "dinner": "Akşam yemeği",
+      "snack": "Ara öğün"
+    },
     "navigation": "Takvim",
     "title": "Sağlık takvimin",
     "today": "Bugüne dön",

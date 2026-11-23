@@ -66,7 +66,10 @@
 .dashboard-calendar-grid button {
   position: relative;
   min-width: 0;
-  padding: 0 0 5px;
+  align-content: center;
+  gap: 0.2rem;
+  min-height: clamp(46px, 6vw, 78px);
+  padding: 3px 0 9px;
   background: #f8fafc;
 }
 
@@ -184,4 +187,56 @@
   .dashboard-calendar-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+
+.dashboard-calendar-cycle {
+  font-size: clamp(0.625rem, 1.1vw, 0.75rem);
+  white-space: nowrap;
+}
+
+.dashboard-calendar-controls button:focus-visible,
+.dashboard-calendar-grid button:focus-visible,
+.dashboard-calendar-retry:focus-visible {
+  outline: 2px solid var(--dashboard-green-dark);
+  outline-offset: 2px;
+}
+
+.dashboard-calendar-plan,
+.dashboard-calendar-plan h5,
+.dashboard-calendar-retry {
+  margin-top: 0.85rem;
+}
+
+.dashboard-calendar-plan {
+  overflow-wrap: anywhere;
+}
+
+.dashboard-calendar-meals {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard-calendar-meals > li {
+  padding: 0.75rem;
+  border: 1px solid var(--dashboard-border);
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.dashboard-calendar-meals p {
+  margin: 0.2rem 0;
+}
+
+.dashboard-calendar-retry {
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--dashboard-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--dashboard-green-dark);
+  cursor: pointer;
 }

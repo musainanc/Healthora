@@ -111,3 +111,60 @@ test("an authenticated account sends a chat message and reads the deterministic 
   expect(history.status()).toBe(200);
   expect(await history.json()).toEqual({ messages: [userMessage, assistantMessage], nextAfterSequence: null });
 });
+
+test("calendar reads the saved plan on its 22nd day and shows dates before activation as empty", async ({ page, account }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Create Account" }).click();
+  await page.getByLabel("Display Name").fill(account.displayName);
+  await fillCredentials(page, account);
+  await page.getByLabel("Confirm Password").fill(account.password);
+  await page.getByRole("button", { name: "Sign Up", exact: true }).click();
+  await page.getByLabel("Date of birth").fill("2000-02-29");
+  await page.getByLabel("Height (cm)", { exact: true }).fill("172.55");
+  await page.getByLabel("Activity level").selectOption("moderately_active");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByRole("link", { name: "Calendar" })).toBeVisible();
+
+  const headers = { Authorization: "Bearer " + fixtureToken(fixtureUid(account.email)) };
+  const saved = await page.request.post("/api/v1/plans", {
+    headers,
+    data: {
+      clientRequestId: "g17-calendar-plan",
+      plan: {
+        title: "Synthetic calendar plan",
+        days: Array.from({ length: 21 }, (_, index) => ({
+          dayNumber: index + 1,
+          ...(index === 0 && { calorieTargetKcal: 1800 }),
+          meals: [{ mealType: "breakfast", title: "Synthetic breakfast " + (index + 1) }],
+        })),
+      },
+    },
+  });
+  expect(saved.status()).toBe(201);
+  const { plan } = await saved.json();
+  const activated = await page.request.post("/api/v1/plans/" + plan.id + "/activate", { headers });
+  expect(activated.status()).toBe(200);
+  const { plan: { startDate } } = await activated.json();
+  const start = Date.parse(startDate + "T12:00:00Z");
+  const cycleDay22 = new Date(start + 21 * 86_400_000);
+  const beforeActivation = new Date(start - 86_400_000);
+
+  await page.clock.setFixedTime(cycleDay22);
+  const calendar = apiResponse(page, "GET", "/calendar");
+  await page.goto("/?view=calendar#calendar");
+  expect((await calendar).status()).toBe(200);
+  const summary = page.getByRole("region", { name: "Daily summary" });
+  await expect(summary).toContainText("Program day 1");
+  await expect(summary).toContainText("Synthetic breakfast 1");
+  await expect(summary).toContainText("1,800 kcal");
+  await expect(summary).not.toContainText("Planned protein");
+
+  if (beforeActivation.getUTCMonth() !== cycleDay22.getUTCMonth()) {
+    await page.getByRole("button", { name: "Previous month" }).click();
+  }
+  const formattedDate = new Intl.DateTimeFormat("en-US", { dateStyle: "full", timeZone: "UTC" }).format(beforeActivation);
+  await page.getByRole("button", { name: formattedDate, exact: true }).click();
+  await expect(summary).toContainText("No meal plan for this day.");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});

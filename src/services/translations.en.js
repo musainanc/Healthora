@@ -252,6 +252,21 @@ export default {
     "applied": "Your height was updated for this session."
   },
   "calendar": {
+    "programDay": "Program day {{count}}",
+    "shortProgramDay": "Day {{count}}",
+    "meals": "Planned meals",
+    "plannedCalories": "Planned calories",
+    "plannedProtein": "Planned protein",
+    "noPlan": "No meal plan for this day.",
+    "loading": "Loading your meal plan…",
+    "loadError": "The meal plan could not be loaded.",
+    "retry": "Try again",
+    "mealTypes": {
+      "breakfast": "Breakfast",
+      "lunch": "Lunch",
+      "dinner": "Dinner",
+      "snack": "Snack"
+    },
     "navigation": "Calendar",
     "title": "Your health calendar",
     "today": "Back to today",
