@@ -6,6 +6,7 @@ import { logRequest } from './middleware/request-logger.js';
 import { createAuthRoutes } from './routes/auth.routes.js';
 import { createCalendarRoutes } from './routes/calendar.routes.js';
 import { createChatRoutes } from './routes/chat.routes.js';
+import { createCheckInRoutes } from './routes/check-ins.routes.js';
 import { healthRoutes } from './routes/health.routes.js';
 import { createPlanRoutes } from './routes/plans.routes.js';
 import { createProfileWeightRoutes } from './routes/profile-weights.routes.js';
@@ -25,6 +26,7 @@ export function createApp({ allowedOrigins, pool, verifyIdToken, generateReply, 
   app.use('/api/v1', createChatRoutes(verifyIdToken, parseJsonValue, generateReply));
   app.use('/api/v1', createPlanRoutes(verifyIdToken, planProposals));
   app.use('/api/v1', createCalendarRoutes(verifyIdToken));
+  app.use('/api/v1', createCheckInRoutes(verifyIdToken, parseJsonValue));
   app.use('/api/v1', parseJson, healthRoutes);
   app.use(notFound);
   app.use(handleError);
