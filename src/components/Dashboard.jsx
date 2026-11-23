@@ -6,6 +6,7 @@ import DailySummary from "./DailySummary";
 import HealthMetrics from "./HealthMetrics";
 import WeightGoal from "./WeightGoal";
 import DashboardCalendar from "./DashboardCalendar";
+import NutritionPlans from "./NutritionPlans";
 import AssistantChat from "./AssistantChat";
 import { getCalendarToday, watchCalendarDay } from "./calendarDates";
 import DashboardIcon from "./DashboardIcon";
@@ -16,6 +17,7 @@ import "./dashboard.css";
 const dashboardLinks = [
   { id: "dashboard-main", labelKey: "dashboard.overview" },
   { id: "calendar", labelKey: "calendar.navigation" },
+  { id: "nutrition-plans", labelKey: "nutritionPlans.title" },
   { id: "weight-goal", labelKey: "dashboard.myGoal" },
   { id: "assistant", labelKey: "chat.title" },
   { id: "upcoming-features", labelKey: "common.comingSoon" },
@@ -107,6 +109,7 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
   const mainRef = useRef(null);
   const activeView = dashboardLinks.find(({ id }) => hash === `#${id}`)?.id ?? "dashboard-main";
   const [openedAssistant, setOpenedAssistant] = useState(activeView === "assistant");
+  const [openedPlans, setOpenedPlans] = useState(activeView === "nutrition-plans");
   const [appliedWeightKg, setWeightKg] = useState(null);
   const [appliedHeightCm, setHeightCm] = useState(null);
   const suppliedProfile = data?.profile ?? {};
@@ -135,6 +138,7 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
     function syncHash() {
       setHash(window.location.hash);
       if (window.location.hash === "#assistant") setOpenedAssistant(true);
+      if (window.location.hash === "#nutrition-plans") setOpenedPlans(true);
     }
 
     window.addEventListener("hashchange", syncHash);
@@ -222,6 +226,9 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
             summaries={data?.calendarSummaries}
             isVisible={activeView === "calendar"}
           />}
+        </div>
+        <div data-dashboard-view="nutrition-plans" hidden={activeView !== "nutrition-plans"}>
+          {ready && (openedPlans || activeView === "nutrition-plans") && <NutritionPlans />}
         </div>
         <div data-dashboard-view="weight-goal" hidden={!ready || activeView !== "weight-goal"}>
           {(ready || !accountEdits) && <WeightGoal

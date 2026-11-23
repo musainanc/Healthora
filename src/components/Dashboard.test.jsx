@@ -219,6 +219,35 @@ test("calendar reloads the same month on tab return, day selection, and back to 
   expect(request.mock.calls.map(([path]) => path)).toEqual(Array(4).fill("/calendar?from=2026-11-01&to=2026-11-30"));
 });
 
+test("dashboard provides a nutrition plan view", () => {
+  render(<Dashboard user={{ uid: "plan-view", displayName: "Member" }} />);
+  expect(screen.getByRole("link", { name: "Nutrition Plans" }).getAttribute("href")).toBe("#nutrition-plans");
+});
+
+test("nutrition plan history retries a failed load and discards the previous account's pending details", async ({ onTestFinished }) => {
+  window.history.replaceState(null, "", "/#nutrition-plans");
+  const oldDetail = Promise.withResolvers();
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  onTestFinished(() => { delete HTMLElement.prototype.scrollIntoView; });
+  const request = vi.spyOn(apiClient, "request")
+    .mockRejectedValueOnce(new Error("Synthetic network failure"))
+    .mockResolvedValueOnce({ plans: [{ id: "7", status: "archived", title: "First account plan" }], nextBeforeId: null })
+    .mockReturnValueOnce(oldDetail.promise)
+    .mockResolvedValueOnce({ plans: [], nextBeforeId: null });
+
+  const { rerender } = render(<Dashboard user={{ uid: "first-account" }} />);
+  expect((await screen.findByRole("alert")).textContent).toBe("Your plans could not be loaded.");
+  fireEvent.click(screen.getByRole("button", { name: "Reload plans" }));
+  fireEvent.click(await screen.findByRole("button", { name: "First account plan · Archived" }));
+
+  rerender(<Dashboard user={{ uid: "second-account" }} />);
+  expect(request.mock.calls[2][1].signal.aborted).toBe(true);
+  await act(async () => oldDetail.resolve({ plan: { id: "7", title: "Private details", status: "archived", days: [] } }));
+  expect(await screen.findByText("You have no saved plans yet.")).toBeTruthy();
+  expect(screen.queryByText("First account plan")).toBeNull();
+  expect(screen.queryByText("Private details")).toBeNull();
+});
+
 test("calendar applies a confirmed check-in while it revalidates the month", async () => {
   const today = getCalendarToday();
   const date = today.toISOString().slice(0, 10);

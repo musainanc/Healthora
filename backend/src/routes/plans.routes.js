@@ -1,7 +1,7 @@
 import { Router, json } from 'express';
 import { authenticateFirebase, requireAppUser } from '../middleware/auth.js';
 import { ApiError, notFound } from '../middleware/errors.js';
-import { activatePlan, findOwnedPlanForProposal, savePlan } from '../repositories/plans.repository.js';
+import { activatePlan, findOwnedPlan, listOwnedPlans, savePlan } from '../repositories/plans.repository.js';
 import { findProfile } from '../repositories/profile-weights.repository.js';
 import { proposePlan } from '../services/plan-proposal.service.js';
 import { readPlanId, readPlanSave, readProposalRequest } from '../validation/plans.js';
@@ -26,11 +26,28 @@ export function createPlanRoutes(verifyIdToken, planProposals) {
     if (!planProposals) throw new ApiError(503, 'AI_UNAVAILABLE', 'Plan generation is unavailable.');
     const { pool } = req.app.locals;
     if (planId) {
-      input.currentPlan = await findOwnedPlanForProposal(pool, req.appUser.id, planId);
-      if (!input.currentPlan) return notFound(req, res, next);
+      const startingPlan = await findOwnedPlan(pool, req.appUser.id, planId);
+      if (!startingPlan) return notFound(req, res, next);
+      const { title, days } = startingPlan;
+      input.currentPlan = { title, days };
     }
     const profile = await findProfile(pool, req.appUser.id);
     res.json(await proposePlan(planProposals, input, profile));
+  });
+
+  routes.get('/plans', owned, async (req, res) => {
+    const { beforeId } = req.query;
+    if (beforeId !== undefined && typeof beforeId !== 'string') {
+      throw new ApiError(422, 'VALIDATION_FAILED', 'The request contains an invalid value.', { field: 'beforeId' });
+    }
+    const cursor = beforeId === undefined ? null : readPlanId(beforeId);
+    res.json(await listOwnedPlans(req.app.locals.pool, req.appUser.id, cursor));
+  });
+
+  routes.get('/plans/:id', owned, async (req, res, next) => {
+    const plan = await findOwnedPlan(req.app.locals.pool, req.appUser.id, readPlanId(req.params.id));
+    if (!plan) return notFound(req, res, next);
+    res.json({ plan });
   });
 
   routes.post('/plans', owned, requireJson, parsePlanJson, async (req, res, next) => {

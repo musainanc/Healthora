@@ -300,3 +300,58 @@ test('G18 previews and revisions use owned data and only explicit approval write
   assert.equal(inputs[1].currentPlan.days.length, 21);
   assert.equal(await planCount(), 1);
 });
+
+test('G20 lists owned plan states and reads archived details without exposing foreign plans', async (t) => {
+  const { alice, bob, base } = await accountFixture(t, 'g20');
+
+  async function request(caller, path, method = 'GET', data) {
+    const headers = { Authorization: `Bearer ${caller}` };
+    if (data) headers['Content-Type'] = 'application/json';
+    const response = await fetch(base + path, { method, headers, body: JSON.stringify(data) });
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    return { status: response.status, body: await response.json() };
+  }
+
+  async function save(caller, key) {
+    const { status, body } = await request(caller, '/plans', 'POST', payload(key));
+    assert.equal(status, 201);
+    return body.plan;
+  }
+
+  await request(alice, '/auth/bootstrap', 'POST');
+  await request(bob, '/auth/bootstrap', 'POST');
+  const archived = await save(alice, 'archive');
+  assert.equal((await request(alice, `/plans/${archived.id}/activate`, 'POST')).status, 200);
+  const foreign = await save(bob, 'private');
+  const active = await save(alice, 'active');
+  assert.equal((await request(alice, `/plans/${active.id}/activate`, 'POST')).status, 200);
+  const saved = [];
+  for (let index = 0; index < 24; index += 1) saved.push(await save(alice, `saved-${index}`));
+
+  const first = await request(alice, '/plans');
+  assert.equal(first.status, 200);
+  assert.deepEqual(first.body.plans.map(({ id }) => id), [...saved.toReversed().map(({ id }) => id), active.id]);
+  assert.deepEqual(first.body.plans.slice(-2).map(({ status }) => status), ['saved', 'active']);
+  assert.equal(first.body.nextBeforeId, active.id);
+  const older = await request(alice, `/plans?beforeId=${first.body.nextBeforeId}`);
+  assert.equal(older.status, 200);
+  assert.deepEqual(older.body.plans.map(({ id, status }) => ({ id, status })), [{ id: archived.id, status: 'archived' }]);
+  assert.equal(older.body.nextBeforeId, null);
+  assert.equal((await request(bob, '/plans')).body.plans[0].id, foreign.id);
+
+  const detail = await request(alice, `/plans/${archived.id}`);
+  assert.equal(detail.status, 200);
+  const { days, activeUntil, status } = detail.body.plan;
+  assert.equal(status, 'archived');
+  assert.match(activeUntil, /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual(days.map(({ dayNumber }) => dayNumber), Array.from({ length: 21 }, (_, index) => index + 1));
+  assert.deepEqual(days[0].meals.map(({ title, caloriesKcal }) => ({ title, caloriesKcal })), [
+    { title: 'Oat bowl', caloriesKcal: null }, { title: 'Apple', caloriesKcal: 0 },
+  ]);
+
+  for (const path of [`/plans/${foreign.id}`, '/plans/9223372036854775807']) {
+    const missing = await request(alice, path);
+    assert.equal(missing.status, 404);
+    assert.equal(missing.body.error.code, 'NOT_FOUND');
+  }
+});

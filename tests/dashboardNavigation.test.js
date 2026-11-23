@@ -17,6 +17,7 @@ test("dashboard URLs show the matching view and expose one current menu item", a
     const views = [
       ["#dashboard-main", "Genel Bakış"],
       ["#calendar", "Takvim"],
+      ["#nutrition-plans", "Beslenme Programları"],
       ["#weight-goal", "Hedefim"],
       ["#assistant", "AI Asistanı"],
       ["#upcoming-features", "Yakında"],
