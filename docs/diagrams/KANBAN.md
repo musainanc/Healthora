@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| G17, G18, G26 | G16, G19 | — | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04 | T03 | See the dependency queue |
+| G17, G26 | G16, G18, G19 | — | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04 | T03 | See the dependency queue |
 
 ## Done
 
@@ -48,7 +48,6 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
 | 23 | G17 | Büyük ve dinamik takvim arayüzünü tamamla | `G07`, `G13` | 612 | [#45](https://github.com/musainanc/Healthora/issues/45) |
-| 24 | G18 | AI'ın 21 günlük beslenme programı önermesini sağla (U5 — Plan) | `G09`, `G12`, `G05/plan generation` | 634 | [#46](https://github.com/musainanc/Healthora/issues/46) |
 | 34 | G26 | Kan tahlili PDF açıklama backend'ini geliştir (U5 — PDF) | `G10`, `G15`, `G05/PDF` | 901 | [#56](https://github.com/musainanc/Healthora/issues/56) |
 
 ## In Progress and In Review
@@ -58,6 +57,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
 | 22 | G16 | Günlük Evet/Hayır uyum sistemini geliştir (H5) | `G03`, `G09`, `G13` | 587 | @EgeTimor · [#44](https://github.com/musainanc/Healthora/issues/44) | **In Progress** · GitHub assignment verified. Publish the task branch and PR when available. |
+| 24 | G18 | AI'ın 21 günlük beslenme programı önermesini sağla (U5 — Plan) | `G09`, `G12`, `G05/plan generation` | 634 | @musainanc · [#46](https://github.com/musainanc/Healthora/issues/46) | **In Progress** · `task/issue-46-g18` · GitHub assignment and task branch verified. Proposal endpoint, dietary validation and SQL verification underway. |
 | 25 | G19 | AI sohbet frontend'ini tamamla | `G04`, `G10`, `G15` | 657 | @Sathiyat96 · [#47](https://github.com/musainanc/Healthora/issues/47) | **In Progress** · `task/issue-47-g19` · GitHub assignment and branch verified. Dashboard chat UI and browser coverage underway. |
 
 ## Blocked by task dependencies
