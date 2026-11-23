@@ -167,6 +167,91 @@ test("a lost send response recovers the matching stored reply without a second P
   expect(apiClient.request.mock.calls.filter(([, options]) => options.method === "POST")).toHaveLength(1);
 });
 
+test("an empty first history read can recover a reply committed after the disconnect", async () => {
+  const connectionLost = Object.assign(new Error("Connection lost"), { code: "NETWORK_ERROR", retryable: true });
+  let requestId;
+  apiClient.request
+    .mockResolvedValueOnce({ conversations: [conversation] })
+    .mockResolvedValueOnce(page([]))
+    .mockImplementationOnce(async (_path, { body }) => {
+      requestId = body.requestId;
+      throw connectionLost;
+    })
+    .mockResolvedValueOnce(page([]))
+    .mockImplementationOnce(async () => page([{ ...question, requestId }, { ...answer, requestId }]));
+  vi.useFakeTimers();
+  render(<AssistantChat visible />);
+  await act(async () => {});
+  await act(async () => sendQuestion(question.content));
+  await act(async () => vi.advanceTimersByTimeAsync(1000));
+  expect(screen.getByText(answer.content)).toBeTruthy();
+  expect(screen.getAllByText(question.content)).toHaveLength(1);
+  expect(screen.queryByRole("button", { name: "Retry message" })).toBeNull();
+  expect(apiClient.request.mock.calls.filter(([, options]) => options.method === "POST")).toHaveLength(1);
+});
+
+test("an ambiguous turn still absent after bounded history reads offers a manual retry", async () => {
+  const connectionLost = Object.assign(new Error("Connection lost"), { code: "NETWORK_ERROR", retryable: true });
+  apiClient.request
+    .mockResolvedValueOnce({ conversations: [conversation] })
+    .mockResolvedValueOnce(page([]))
+    .mockRejectedValueOnce(connectionLost)
+    .mockResolvedValueOnce(page([]))
+    .mockRejectedValueOnce(connectionLost)
+    .mockResolvedValueOnce(page([]));
+  vi.useFakeTimers();
+  render(<AssistantChat visible />);
+  await act(async () => {});
+  await act(async () => sendQuestion(question.content));
+  expect(screen.getByText("Waiting for the assistant…")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Retry message" })).toBeNull();
+  await act(async () => vi.advanceTimersByTimeAsync(3000));
+  expect(screen.getByRole("button", { name: "Retry message" })).toBeTruthy();
+  expect(apiClient.request).toHaveBeenCalledTimes(6);
+  await act(async () => vi.advanceTimersByTimeAsync(10000));
+  expect(apiClient.request).toHaveBeenCalledTimes(6);
+});
+
+test("a history request that stalls after a lost response is cancelled at the recovery deadline", async () => {
+  const connectionLost = Object.assign(new Error("Connection lost"), { code: "NETWORK_ERROR", retryable: true });
+  let historySignal;
+  apiClient.request
+    .mockResolvedValueOnce({ conversations: [conversation] })
+    .mockResolvedValueOnce(page([]))
+    .mockRejectedValueOnce(connectionLost)
+    .mockImplementationOnce((_path, { signal }) => new Promise((_resolve, reject) => {
+      historySignal = signal;
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    }));
+  vi.useFakeTimers();
+  render(<AssistantChat visible />);
+  await act(async () => {});
+  await act(async () => sendQuestion(question.content));
+  await act(async () => vi.advanceTimersByTimeAsync(5000));
+  expect(historySignal.aborted).toBe(true);
+  expect(screen.getByRole("button", { name: "Retry message" })).toBeTruthy();
+  expect(apiClient.request).toHaveBeenCalledTimes(4);
+});
+
+test("an unchanged failed reply does not end recovery of a later retry", async () => {
+  const connectionLost = Object.assign(new Error("Connection lost"), { code: "NETWORK_ERROR", retryable: true });
+  const previousFailure = { ...answer, content: "", status: "failed", updatedAt: "2026-11-23T10:00:00Z" };
+  apiClient.request
+    .mockResolvedValueOnce({ conversations: [conversation] })
+    .mockResolvedValueOnce(page([question, previousFailure]))
+    .mockRejectedValueOnce(connectionLost)
+    .mockResolvedValueOnce(page([previousFailure]))
+    .mockResolvedValueOnce(page([answer]));
+  vi.useFakeTimers();
+  render(<AssistantChat visible />);
+  await act(async () => {});
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Retry message" })));
+  expect(screen.getByText("Waiting for the assistant…")).toBeTruthy();
+  await act(async () => vi.advanceTimersByTimeAsync(1000));
+  expect(screen.getByText(answer.content)).toBeTruthy();
+  expect(screen.getAllByText(question.content)).toHaveLength(1);
+});
+
 test("pending history is polled from before the pending sequence and stops on a terminal error", async () => {
   const terminalError = Object.assign(new Error("Conversation removed"), { status: 404 });
   apiClient.request

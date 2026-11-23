@@ -90,11 +90,29 @@ test("chat retries a failed reply and restores or deletes persisted history", as
   expect(saved.assistantMessage.requestId).toBe(saved.userMessage.requestId);
   await expect(page.getByRole("button", { name: "Retry message" })).toHaveCount(0);
 
+  const lateQuestion = "Synthetic delayed commit question";
+  let delayedSend;
+  const firstHistoryRead = page.waitForResponse((result) =>
+    result.request().method() === "GET" && new URL(result.url()).pathname.endsWith("/messages"));
+  await page.route("**/ai/conversations/*/messages", async (route) => {
+    const request = route.request();
+    delayedSend = { url: request.url(), data: request.postDataJSON() };
+    await route.abort("failed");
+  }, { times: 1 });
+  await page.getByRole("textbox", { name: "Message" }).fill(lateQuestion);
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  expect(await (await firstHistoryRead).json()).toEqual({ messages: [], nextAfterSequence: null });
+  const lateResponse = await page.request.post(delayedSend.url, { headers, data: delayedSend.data });
+  expect(lateResponse.status()).toBe(201);
+  await expect(page.getByText("Synthetic wellness response.")).toHaveCount(5);
+  await expect(page.getByRole("button", { name: "Retry message" })).toHaveCount(0);
+
   await page.reload();
-  await expect(page.getByText("Synthetic wellness response.")).toHaveCount(4);
+  await expect(page.getByText("Synthetic wellness response.")).toHaveCount(5);
   await expect(page.getByText(question, { exact: true })).toHaveCount(1);
   await expect(page.getByText(offlineQuestion, { exact: true })).toHaveCount(1);
   await expect(page.getByText(lostQuestion, { exact: true })).toHaveCount(1);
+  await expect(page.getByText(lateQuestion, { exact: true })).toHaveCount(1);
   await page.getByLabel("Conversation title (optional)").fill("Second conversation");
   await page.getByRole("button", { name: "New conversation" }).click();
   await expect(page.getByText("Ask your first question.")).toBeVisible();

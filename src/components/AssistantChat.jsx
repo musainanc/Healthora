@@ -7,6 +7,8 @@ import "./assistantChat.css";
 const maxMessageLength = 4000;
 const uncertainSendErrors = new Set(["NETWORK_ERROR", "INVALID_API_RESPONSE"]);
 const recordedReplyErrors = new Set(["AI_UPSTREAM_FAILED", "AI_TIMEOUT"]);
+const recoveryDelaysMs = [0, 1000, 2000];
+const recoveryTimeoutMs = 5000;
 
 function mergeMessages(previous, updates) {
   const messages = new Map(previous.map((message) => [message.id, message]));
@@ -39,14 +41,50 @@ function ReplyStatus({ status, retry, sending }) {
   );
 }
 
-async function recoverTurn(id, requestId, messages, signal) {
-  const priorReply = messages.find((message) => message.role === "assistant" && message.requestId === requestId);
-  const cursor = priorReply ? priorReply.sequenceNumber - 1 : messages.at(-1)?.sequenceNumber ?? 0;
+function waitForRecheck(delay, signal) {
+  return new Promise((resolve) => {
+    const timer = setTimeout(finish, delay);
+    function finish() {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", finish);
+      resolve();
+    }
+    signal.addEventListener("abort", finish, { once: true });
+  });
+}
+
+async function readRecoveredTurn(id, requestId, cursor, signal) {
   try {
     const history = await chatApi.history(id, signal, cursor);
     return history.filter((message) => message.requestId === requestId);
-  } catch {
+  } catch (error) {
+    return error.retryable ? [] : null;
+  }
+}
+
+async function recoverTurn(id, requestId, messages, signal, recheck) {
+  const priorReply = messages.find((message) => message.role === "assistant" && message.requestId === requestId);
+  const cursor = priorReply ? priorReply.sequenceNumber - 1 : messages.at(-1)?.sequenceNumber ?? 0;
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  const deadline = setTimeout(cancel, recoveryTimeoutMs);
+  signal.addEventListener("abort", cancel, { once: true });
+  try {
+    for (const delay of recheck ? recoveryDelaysMs : [0]) {
+      if (delay && !controller.signal.aborted) await waitForRecheck(delay, controller.signal);
+      if (controller.signal.aborted) break;
+      const turn = await readRecoveredTurn(id, requestId, cursor, controller.signal);
+      if (controller.signal.aborted || turn === null) break;
+      const reply = turn.find(({ role }) => role === "assistant");
+      // An unchanged failed row can belong to the attempt that preceded this retry.
+      const staleFailure = recheck && reply?.status === "failed" && priorReply?.status === "failed" &&
+        reply.updatedAt === priorReply.updatedAt;
+      if (reply && !staleFailure) return turn;
+    }
     return [];
+  } finally {
+    clearTimeout(deadline);
+    signal.removeEventListener("abort", cancel);
   }
 }
 
@@ -115,9 +153,9 @@ function ChatThread({ id, visible, onActivity }) {
       if (controller.signal.aborted) return;
       const outcomeUnknown = uncertainSendErrors.has(error.code);
       if (outcomeUnknown || recordedReplyErrors.has(error.code)) {
-        const recovered = await recoverTurn(id, body.requestId, messages, controller.signal);
+        const recovered = await recoverTurn(id, body.requestId, messages, controller.signal, outcomeUnknown);
         if (controller.signal.aborted) return;
-        if (recovered.some(({ role }) => role === "assistant")) {
+        if (recovered.length) {
           setMessages((previous) => mergeMessages(previous, recovered));
           setAttempts((previous) => previous.filter((attempt) => !isSameTurn(attempt)));
           onActivity(id);
