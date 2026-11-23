@@ -64,8 +64,26 @@ test('an owned conversation saves only the educational explanation of a syntheti
   assert.equal(response.status, 201);
   const { assistantMessage } = await response.json();
   assert.equal(providerInput, 'Hemoglobin: 13.5 g/dL');
-  assert.match(assistantMessage.content, /does not replace professional medical advice/i);
+  assert.equal(assistantMessage.content,
+    'This result can be discussed with a healthcare professional.\n\nThis explanation does not replace professional medical advice.');
   assert.deepEqual(inserted, [['1', assistantMessage.content]]);
+});
+
+test('reformatted measurement values fail before the route records an assistant message', async (t) => {
+  let reply;
+  const { inserted, send } = await startPdfFixture(t, async () => reply);
+  for (const echo of [
+    'Your result was 13.50 grams per deciliter.',
+    'Ölçüm sonucu １３,５ g / dL olarak kaydedilmiş.',
+    'The report shows 1.35e1 g/dL.',
+    'The reported value was 13.5.',
+  ]) {
+    reply = echo;
+    const response = await send(pdfForm(syntheticPdf()));
+    assert.equal(response.status, 502, echo);
+    assert.equal((await response.json()).error.code, 'AI_UPSTREAM_FAILED');
+  }
+  assert.deepEqual(inserted, []);
 });
 
 test('authentication and ownership precede upload parsing and deployment defaults to disabled', async (t) => {
@@ -133,7 +151,7 @@ test('only one valid PDF within the byte and page limits reaches the provider', 
   const response = await send(boundary, { Authorization: 'Bearer synthetic-token', 'Accept-Language': 'tr-TR' });
   assert.equal(response.status, 201);
   const { assistantMessage } = await response.json();
-  assert.match(assistantMessage.content, /profesyonel tıbbi tavsiyenin yerine geçmez/);
+  assert.equal(assistantMessage.content, 'Educational response.\n\nBu açıklama profesyonel tıbbi tavsiyenin yerini tutmaz.');
   assert.deepEqual(excerpts, ['Hemoglobin: 13.5 g/dL']);
 });
 

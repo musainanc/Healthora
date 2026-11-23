@@ -9,6 +9,7 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
   const rawHeader = 'Synthetic Patient Secret';
   const fixture = syntheticPdf({ text: `Patient: ${rawHeader}) Tj 0 -15 Td (Hemoglobin: 13.5 g/dL` });
   const explanation = 'Hemoglobin is a protein that helps carry oxygen.';
+  let reply = explanation;
   const inputs = [];
   let beforeReply;
   let providerFailure;
@@ -17,12 +18,13 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
       inputs.push(input.excerpt);
       await beforeReply?.();
       if (providerFailure) throw providerFailure;
-      return explanation;
+      return reply;
     },
   });
-  async function request(path, { caller = alice, method = 'GET', body, json = false } = {}) {
+  async function request(path, { caller = alice, method = 'GET', body, json = false, locale } = {}) {
     const headers = { Authorization: `Bearer ${caller}` };
     if (json) headers['Content-Type'] = 'application/json';
+    if (locale) headers['Accept-Language'] = locale;
     const response = await fetch(base + path, { method, headers, body, signal: AbortSignal.timeout(5000) });
     return { status: response.status, body: await response.json() };
   }
@@ -34,10 +36,10 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
     assert.equal(result.status, 201);
     return result.body.conversation.id;
   };
-  const upload = (id, caller = alice) => {
+  const upload = (id, caller = alice, locale) => {
     const body = new FormData();
     body.set('file', new Blob([fixture], { type: 'application/pdf' }), 'private-fixture.pdf');
-    return request(`/conversations/${id}/pdf-insights`, { caller, method: 'POST', body });
+    return request(`/conversations/${id}/pdf-insights`, { caller, method: 'POST', body, locale });
   };
 
   const id = await create();
@@ -48,21 +50,34 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
   providerFailure = new DOMException('Synthetic timeout', 'TimeoutError');
   assert.equal((await upload(id)).body.error.code, 'AI_TIMEOUT');
   providerFailure = undefined;
+  reply = 'The reported hemoglobin result was 13.50 grams per deciliter.';
+  const echo = await upload(id);
+  assert.equal(echo.status, 502);
+  assert.equal(echo.body.error.code, 'AI_UPSTREAM_FAILED');
+  const emptyHistory = await request(`/ai/conversations/${id}/messages`);
+  assert.deepEqual(emptyHistory.body.messages, []);
+  reply = explanation;
   const response = await upload(id);
   assert.equal(response.status, 201);
   const { assistantMessage } = response.body;
   assert.equal(assistantMessage.role, 'assistant');
   assert.equal(assistantMessage.status, 'completed');
   assert.equal(assistantMessage.requestId, null);
-  assert.ok(assistantMessage.content.startsWith(explanation));
-  assert.match(assistantMessage.content, /does not replace professional medical advice/);
+  assert.equal(assistantMessage.content, `${explanation}\n\nThis explanation does not replace professional medical advice.`);
+  reply = 'Hemoglobin oksijen taşınmasına yardımcı olan bir proteindir.';
+  const turkish = await upload(id, alice, 'tr-TR');
+  assert.equal(turkish.status, 201);
+  const turkishMessage = turkish.body.assistantMessage;
+  assert.equal(turkishMessage.content, `${reply}\n\nBu açıklama profesyonel tıbbi tavsiyenin yerini tutmaz.`);
   const history = await request(`/ai/conversations/${id}/messages`);
-  assert.deepEqual(history.body.messages, [assistantMessage]);
+  assert.deepEqual(history.body.messages, [assistantMessage, turkishMessage]);
   const { rows } = await admin.query(
-    'SELECT role, content, source_references FROM public.ai_messages WHERE conversation_id = $1',
+    'SELECT role, content, source_references FROM public.ai_messages WHERE conversation_id = $1 ORDER BY sequence_number',
     [id],
   );
-  assert.deepEqual(rows, [{ role: 'assistant', content: assistantMessage.content, source_references: null }]);
+  assert.deepEqual(rows, [assistantMessage, turkishMessage].map(({ content }) => ({
+    role: 'assistant', content, source_references: null,
+  })));
 
   const deletedId = await create();
   beforeReply = async () => {
@@ -71,6 +86,6 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
   };
   assert.equal((await upload(deletedId)).status, 404);
   assert.equal((await upload(deletedId)).status, 404);
-  assert.deepEqual(inputs, Array(4).fill('Hemoglobin: 13.5 g/dL'));
+  assert.deepEqual(inputs, Array(6).fill('Hemoglobin: 13.5 g/dL'));
   assert.doesNotMatch(JSON.stringify({ logs, rows }), /Synthetic Patient Secret|private-fixture|%PDF-|13\.5 g\/dL/);
 });

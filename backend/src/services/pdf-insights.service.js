@@ -3,8 +3,8 @@ import { Worker } from 'node:worker_threads';
 import { ApiError } from '../middleware/errors.js';
 
 const disclaimers = {
-  en: 'This explanation is educational and does not replace professional medical advice.',
-  tr: 'Bu açıklama eğitim amaçlıdır ve profesyonel tıbbi tavsiyenin yerine geçmez.',
+  en: 'This explanation does not replace professional medical advice.',
+  tr: 'Bu açıklama profesyonel tıbbi tavsiyenin yerini tutmaz.',
 };
 const timeout = () => new ApiError(504, 'AI_TIMEOUT', 'The assistant did not respond in time.');
 const upstreamFailure = () => new ApiError(502, 'AI_UPSTREAM_FAILED', 'The assistant could not complete the reply.');
@@ -44,8 +44,18 @@ function usingAbort(signal, reject, subscribe) {
   });
 }
 
-function normalizeText(value) {
-  return value.normalize('NFKC').replace(/\s+/g, ' ').toLowerCase();
+const numericToken = /[+−-]?\d+(?:[.,]\d+)?(?:e[+−-]?\d+)?/gi;
+
+function numericValues(text) {
+  return [...text.normalize('NFKC').matchAll(numericToken)]
+    .map(([value]) => Number(value.replace(',', '.').replaceAll('−', '-')));
+}
+
+function repeatsMeasurement(excerpt, content) {
+  // The worker emits each row as "analyte: value unit". Read only the result,
+  // since an analyte name or unit can contain digits of its own.
+  const measurements = new Set(excerpt.split('\n').map((line) => numericValues(line.slice(line.indexOf(':') + 1))[0]));
+  return numericValues(content).some((value) => measurements.has(value));
 }
 
 export async function explainPdfUpload(pdf, locale, explain, {
@@ -89,8 +99,7 @@ export async function explainPdfUpload(pdf, locale, explain, {
     if (typeof content !== 'string' || !content.isWellFormed() || content.includes('\0') || !content.trim()) {
       throw upstreamFailure();
     }
-    const normalizedReply = normalizeText(content);
-    if (excerpt.split('\n').some((line) => normalizedReply.includes(normalizeText(line)))) throw upstreamFailure();
+    if (repeatsMeasurement(excerpt, content)) throw upstreamFailure();
     return `${content.trim()}\n\n${disclaimers[locale]}`;
   } finally {
     clearTimeout(timer);
