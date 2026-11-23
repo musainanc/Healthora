@@ -31,7 +31,7 @@ const routes = {
   plans: '/api/v1/nutrition/plans',
   activate: '/api/v1/nutrition/plans/:planId/activate',
   calendar: '/api/v1/nutrition/calendar',
-  pdf: '/api/v1/ai/conversations/:conversationId/pdf',
+  pdf: '/api/v1/conversations/:conversationId/pdf-insights',
   messages: '/api/v1/ai/conversations/:conversationId/messages',
 };
 
@@ -332,12 +332,13 @@ describe('Healthora Revision 2 functional requirements', () => {
   test('FT-08: Transient Blood-Test PDF Interpretation', async () => {
     const route = routes.pdf.replace(':conversationId', fixtures.conversationId);
     const before = await harness.readMessages(fixtures.conversationId);
-    const response = await api.post(route, { pdf: fixtures.syntheticPdf }, { multipart: true });
-    expect(response.status).toBe(200);
-    // The controlled provider supplies this educational text and disclaimer.
-    const { explanation, disclaimer } = response.body;
-    expect(explanation).toBe(fixtures.educationalExplanation);
-    expect(disclaimer).toMatch(/does not replace professional medical advice/i);
+    const response = await api.post(route, { file: fixtures.syntheticPdf }, { multipart: true });
+    expect(response.status).toBe(201);
+    const invocation = await harness.ai.lastInvocation();
+    expect(invocation.context).toEqual({ analyteIds: fixtures.analyteIds, locale: 'en' });
+    const { assistantMessage } = response.body;
+    const disclaimer = 'This explanation does not replace professional medical advice.';
+    expect(assistantMessage.content).toBe(`${fixtures.catalogExplanation}\n\n${disclaimer}`);
     const messages = await harness.readMessages(fixtures.conversationId);
     expect(messages.slice(0, -1)).toEqual(before);
     expect(messages).toHaveLength(before.length + 1);
@@ -345,8 +346,7 @@ describe('Healthora Revision 2 functional requirements', () => {
       role: 'assistant', conversationId: fixtures.conversationId,
     });
     const storedExplanation = messages.at(-1).content;
-    const normalizeText = (text) => text.trim().replace(/\s+/g, ' ');
-    expect(normalizeText(storedExplanation)).toBe(normalizeText([explanation, disclaimer].join(' ')));
+    expect(storedExplanation).toBe(assistantMessage.content);
     expect(storedExplanation).not.toContain(fixtures.extractionMarker);
     expect(await harness.readPdfProcessing()).toMatchObject({
       extractedTextObserved: true,
@@ -355,7 +355,7 @@ describe('Healthora Revision 2 functional requirements', () => {
     });
 
     await harness.ai.setNextResult('unavailable');
-    const failure = await api.post(route, { pdf: fixtures.syntheticPdf }, { multipart: true });
+    const failure = await api.post(route, { file: fixtures.syntheticPdf }, { multipart: true });
     expect(failure.status).toBe(502);
     expect(await harness.readMessages(fixtures.conversationId)).toEqual(messages);
     expect(await harness.readPdfProcessing()).toMatchObject({

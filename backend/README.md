@@ -82,6 +82,8 @@ For preview verification, create the backend key in Google AI Studio under **API
 
 ### Blood-test PDF explanations (G26)
 
+The worker detects cataloged lab tests in memory. Gemini receives only their IDs and the requested locale and returns an ordered list of IDs. The backend assembles a general educational explanation from its English or Turkish catalog. Values, units, PDF text, and the provider's response text are excluded from the stored message.
+
 The API leaves PDF insights disabled by default. To verify with synthetic data, open the isolated Railway preview backend service, select **Variables**, and set `G26_PDF_INSIGHTS_ENABLED=true`, a server-side `GEMINI_API_KEY`, and optionally `GEMINI_MODEL`. Deploy the preview. With a synthetic Firebase account, create a conversation, then submit a synthetic text PDF containing a supported measurement such as `Hemoglobin: 13.5 g/dL` in the `file` part of `POST /api/v1/conversations/:id/pdf-insights`. Check for HTTP 201 and reload the conversation to verify that only the assistant explanation and localized disclaimer were recorded. Routine CI uses deterministic provider stubs. Enable real uploads only after the project owner has verified the provider's allowed use and retention terms for this deployment.
 
 ## Test the API with isolated PostgreSQL

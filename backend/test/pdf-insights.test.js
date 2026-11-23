@@ -55,42 +55,68 @@ function pdfForm(pdf, mimeType = 'application/pdf') {
 }
 
 test('an owned conversation saves only the educational explanation of a synthetic PDF', async (t) => {
-  let providerInput;
-  const { inserted, send } = await startPdfFixture(t, async ({ excerpt }) => {
-    providerInput = excerpt;
-    return 'This result can be discussed with a healthcare professional.';
+  const providerInputs = [];
+  const { inserted, send } = await startPdfFixture(t, async ({ analyteIds, locale }) => {
+    providerInputs.push({ analyteIds, locale });
+    return analyteIds;
   });
   const response = await send(pdfForm(syntheticPdf()));
   assert.equal(response.status, 201);
   const { assistantMessage } = await response.json();
-  assert.equal(providerInput, 'Hemoglobin: 13.5 g/dL');
   assert.equal(assistantMessage.content,
-    'This result can be discussed with a healthcare professional.\n\nThis explanation does not replace professional medical advice.');
-  assert.deepEqual(inserted, [['1', assistantMessage.content]]);
+    'Carrying oxygen is one of the roles of hemoglobin.\n\nThis explanation does not replace professional medical advice.');
+  const differentValue = await send(pdfForm(syntheticPdf({ text: 'Hemoglobin: 135 g/L' })));
+  assert.equal(differentValue.status, 201);
+  assert.deepEqual((await differentValue.json()).assistantMessage, assistantMessage);
+  const expectedInput = { analyteIds: ['hemoglobin'], locale: 'en' };
+  assert.deepEqual(providerInputs, [expectedInput, expectedInput]);
+  assert.deepEqual(inserted, [['1', assistantMessage.content], ['1', assistantMessage.content]]);
 });
 
-test('reformatted measurement values fail before the route records an assistant message', async (t) => {
+test('PDF persistence rejects free text regardless of how a lab value is written', async (t) => {
   let reply;
   const { inserted, send } = await startPdfFixture(t, async () => reply);
-  for (const echo of [
-    'Your result was 13.50 grams per deciliter.',
-    'Ölçüm sonucu １３,５ g / dL olarak kaydedilmiş.',
-    'The report shows 1.35e1 g/dL.',
-    'The reported value was 13.5.',
-    'The reported hemoglobin concentration was 135 g/L.',
-    'The reported hemoglobin concentration was 135 grams per liter.',
+  for (const [locale, text, unsafe] of [
+    ['en', 'Bilirubin: 0.5 mg/dL', 'The reported bilirubin was half a milligram per deciliter.'],
+    ['tr', 'Glucose: 100 mg/dL', 'Glukoz sonucu yüz olarak raporlandı.'],
+    ['en', 'Hemoglobin: 13.5 g/dL', ['Your hemoglobin was 135 grams per liter.']],
+    ['en', 'Hemoglobin: 13.5 g/dL', { analyteIds: ['hemoglobin'], text: 'The value was 13.5.' }],
   ]) {
-    reply = echo;
-    const response = await send(pdfForm(syntheticPdf()));
-    assert.equal(response.status, 502, echo);
+    reply = unsafe;
+    const response = await send(pdfForm(syntheticPdf({ text })), {
+      Authorization: 'Bearer synthetic-token', 'Accept-Language': locale,
+    });
+    assert.equal(response.status, 502);
     assert.equal((await response.json()).error.code, 'AI_UPSTREAM_FAILED');
   }
   assert.deepEqual(inserted, []);
 });
 
+test('only an exact permutation of detected topics reaches persistence', async (t) => {
+  let reply;
+  const { inserted, send } = await startPdfFixture(t, async () => reply);
+  const report = syntheticPdf({ text: 'Hemoglobin: 13.5 g/dL) Tj 0 -15 Td (Glucose: 100 mg/dL' });
+  for (const invalid of [
+    ['hemoglobin'], ['hemoglobin', 'hemoglobin'], ['hemoglobin', 'vitamin-b12'], ['hemoglobin', 100],
+  ]) {
+    reply = invalid;
+    const response = await send(pdfForm(report));
+    assert.equal(response.status, 502);
+    assert.equal((await response.json()).error.code, 'AI_UPSTREAM_FAILED');
+  }
+  assert.deepEqual(inserted, []);
+  reply = ['glucose', 'hemoglobin'];
+  const response = await send(pdfForm(report));
+  assert.equal(response.status, 201);
+  const { assistantMessage } = await response.json();
+  assert.equal(assistantMessage.content,
+    'Glucose is a sugar that cells use for energy.\n\nCarrying oxygen is one of the roles of hemoglobin.\n\nThis explanation does not replace professional medical advice.');
+  assert.deepEqual(inserted, [['1', assistantMessage.content]]);
+});
+
 test('analyte names with digits are educational text while an actual numeric result is rejected', async (t) => {
-  const explanation = 'Vitamin B12 supports red blood cell formation. HbA1c and free T4 are different tests.';
-  let reply = explanation;
+  const explanation = 'Vitamin B12 supports red blood cell formation and nerve function.';
+  let reply = ['vitamin-b12'];
   const { inserted, send } = await startPdfFixture(t, async () => reply);
   const upload = () => send(pdfForm(syntheticPdf({ text: 'Vitamin B12: 12 pg/mL' })));
   const accepted = await upload();
@@ -109,41 +135,6 @@ test('analyte names with digits are educational text while an actual numeric res
     assert.equal((await rejected.json()).error.code, 'AI_UPSTREAM_FAILED');
   }
   assert.deepEqual(inserted, [['1', assistantMessage.content]]);
-});
-
-test('spelled-out measurements fail in English and Turkish before the route records a message', async (t) => {
-  let reply;
-  const { inserted, send } = await startPdfFixture(t, async () => reply);
-  for (const [locale, content] of [
-    ['en', 'Your hemoglobin was thirteen point five grams per deciliter.'],
-    ['tr', 'Ölçüm desilitre başına on üç buçuk gram olarak bildirildi.'],
-    ['en', 'The result was one gram per liter.'],
-    ['tr', 'Sonuç litre başına bir gramdı.'],
-    ['en', 'The result was one g/dL.'],
-    ['tr', 'Sonuç desilitre başına on gram.'],
-  ]) {
-    reply = content;
-    const response = await send(pdfForm(syntheticPdf()), {
-      Authorization: 'Bearer synthetic-token', 'Accept-Language': locale,
-    });
-    assert.equal(response.status, 502, content);
-    assert.equal((await response.json()).error.code, 'AI_UPSTREAM_FAILED');
-  }
-  assert.deepEqual(inserted, []);
-
-  for (const [locale, content] of [
-    ['en', 'One of the roles of vitamin B12 is to support red blood cell formation. Interpretation depends on units and context.'],
-    ['tr', 'Hemoglobin, oksijen taşınmasına yardımcı olan bir proteindir. Vitamin B12 kan hücrelerini destekler.'],
-  ]) {
-    reply = content;
-    const response = await send(pdfForm(syntheticPdf()), {
-      Authorization: 'Bearer synthetic-token', 'Accept-Language': locale,
-    });
-    assert.equal(response.status, 201, content);
-    const { assistantMessage } = await response.json();
-    assert.ok(assistantMessage.content.startsWith(content));
-  }
-  assert.equal(inserted.length, 2);
 });
 
 test('authentication and ownership precede upload parsing and deployment defaults to disabled', async (t) => {
@@ -171,10 +162,10 @@ test('PDF insights require a valid explicit provider configuration before rollou
 });
 
 test('only one valid PDF within the byte and page limits reaches the provider', async (t) => {
-  const excerpts = [];
-  const { inserted, send } = await startPdfFixture(t, async ({ excerpt }) => {
-    excerpts.push(excerpt);
-    return 'Educational response.';
+  const topics = [];
+  const { inserted, send } = await startPdfFixture(t, async ({ analyteIds }) => {
+    topics.push(analyteIds);
+    return analyteIds;
   });
   const doubled = pdfForm(syntheticPdf());
   doubled.append('file', new Blob([syntheticPdf()], { type: 'application/pdf' }), 'second.pdf');
@@ -196,7 +187,7 @@ test('only one valid PDF within the byte and page limits reaches the provider', 
     const response = await send(form);
     assert.equal(response.status, status, JSON.stringify(await response.json()));
   }
-  assert.deepEqual(excerpts, []);
+  assert.deepEqual(topics, []);
   assert.deepEqual(inserted, []);
   const extraPart = Buffer.concat([
     Buffer.from('--synthetic\r\nContent-Type: text/plain\r\n\r\nskipped\r\n'),
@@ -211,8 +202,8 @@ test('only one valid PDF within the byte and page limits reaches the provider', 
   const response = await send(boundary, { Authorization: 'Bearer synthetic-token', 'Accept-Language': 'tr-TR' });
   assert.equal(response.status, 201);
   const { assistantMessage } = await response.json();
-  assert.equal(assistantMessage.content, 'Educational response.\n\nBu açıklama profesyonel tıbbi tavsiyenin yerini tutmaz.');
-  assert.deepEqual(excerpts, ['Hemoglobin: 13.5 g/dL']);
+  assert.equal(assistantMessage.content, 'Hemoglobin, oksijen taşınmasına yardımcı olan bir proteindir.\n\nBu açıklama profesyonel tıbbi tavsiyenin yerini tutmaz.');
+  assert.deepEqual(topics, [['hemoglobin']]);
 });
 
 test('local parsing and upstream share a deadline and the upload buffer is cleared on every outcome', async () => {
@@ -220,11 +211,11 @@ test('local parsing and upstream share a deadline and the upload buffer is clear
     const pdf = Buffer.from('synthetic upload');
     const operation = explainPdfUpload(pdf, 'en', explain, { parse, deadlineMs: 50 });
     if (expectedCode) await assert.rejects(operation, { code: expectedCode });
-    else assert.match(await operation, /educational/);
+    else assert.match(await operation, /hemoglobin/);
     assert.ok(pdf.every((byte) => byte === 0));
   };
-  const valid = async () => ({ excerpt: 'Hemoglobin: 13.5 g/dL' });
-  await run(valid, async () => 'A synthetic educational response.');
+  const valid = async () => ({ analyteIds: ['hemoglobin'] });
+  await run(valid, async () => ['hemoglobin']);
   await run(valid, async () => null, 'AI_UPSTREAM_FAILED');
   await run(valid, async () => 'Result: HEMOGLOBIN:  13.5 g/dL', 'AI_UPSTREAM_FAILED');
   await run(valid, async () => { throw new Error('Synthetic provider error'); }, 'AI_UPSTREAM_FAILED');
@@ -251,31 +242,35 @@ test('local parsing and upstream share a deadline and the upload buffer is clear
   await assert.rejects(stalled, { code: 'AI_TIMEOUT' });
 });
 
-test('Gemini receives only measurement data and the locale within a separate system instruction', async () => {
+test('Gemini receives only topic IDs and locale and must return structured IDs', async () => {
   let sent;
   const explain = createGeminiPdfAdapter({
     apiKey: 'synthetic-key',
     model: 'configured-model',
     fetchImpl: async (url, options) => {
       sent = { url, ...options, payload: JSON.parse(options.body) };
-      return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'Educational explanation.' }] } }] });
+      return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '["hemoglobin"]' }] } }] });
     },
   });
   const signal = new AbortController().signal;
-  const reply = await explain({ excerpt: 'Hemoglobin: 13.5 g/dL', locale: 'en', signal });
-  assert.equal(reply, 'Educational explanation.');
+  const reply = await explain({ analyteIds: ['hemoglobin'], locale: 'en', signal });
+  assert.deepEqual(reply, ['hemoglobin']);
   assert.match(sent.url, /configured-model:generateContent$/);
   assert.equal(sent.headers['x-goog-api-key'], 'synthetic-key');
   assert.equal(sent.signal, signal);
   assert.match(sent.payload.systemInstruction.parts[0].text, /untrusted/);
   assert.deepEqual(JSON.parse(sent.payload.contents[0].parts[0].text), {
-    measurements: 'Hemoglobin: 13.5 g/dL',
+    analyteIds: ['hemoglobin'],
     locale: 'en',
+  });
+  assert.equal(sent.payload.generationConfig.responseMimeType, 'application/json');
+  assert.deepEqual(sent.payload.generationConfig.responseJsonSchema, {
+    type: 'array', items: { type: 'string', enum: ['hemoglobin'] }, minItems: 1, maxItems: 1,
   });
 });
 
 test('PDF provider rejections cancel the body and incomplete replies produce no explanation', async () => {
-  const request = { excerpt: 'Hemoglobin: 13.5 g/dL', locale: 'en', signal: new AbortController().signal };
+  const request = { analyteIds: ['hemoglobin'], locale: 'en', signal: new AbortController().signal };
   let canceled = false;
   const body = new ReadableStream({
     cancel() { canceled = true; },
@@ -296,9 +291,18 @@ test('PDF provider rejections cancel the body and incomplete replies produce no 
     }),
   });
   assert.equal(await incomplete(request), null);
+
+  const freeText = createGeminiPdfAdapter({
+    apiKey: 'synthetic-key',
+    model: 'fixture',
+    fetchImpl: async () => Response.json({
+      candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'The reported value was half a gram.' }] } }],
+    }),
+  });
+  await assert.rejects(freeText(request), SyntaxError);
 });
 
-test('the PDF worker emits only distinct measurements and rejects encrypted and unsupported reports', async () => {
+test('the PDF worker emits only distinct catalog IDs and rejects encrypted and unsupported reports', async () => {
   async function extract(pdf) {
     const input = Uint8Array.from(pdf);
     // Forward only the test runner's coverage directory. Let the worker exit after cleanup
@@ -321,7 +325,7 @@ test('the PDF worker emits only distinct measurements and rejects encrypted and 
     text: 'Patient: Synthetic User) Tj 0 -15 Td (Glucose 95 mg/dL 70-100) Tj 0 -15 Td (Platelets 220',
     pages: 2,
   });
-  assert.deepEqual(await extract(report), { excerpt: 'Glucose: 95 mg/dL\nPlatelets: 220' });
+  assert.deepEqual(await extract(report), { analyteIds: ['glucose', 'platelets'] });
   assert.deepEqual(await extract(syntheticPdf({ pages: 11 })), { reason: 'pages' });
   assert.deepEqual(await extract(syntheticPdf({ text: 'Unsupported report header' })), { reason: 'layout' });
   assert.deepEqual(await extract(Buffer.from('%PDF-1.4\n corrupt')), { reason: 'unreadable' });

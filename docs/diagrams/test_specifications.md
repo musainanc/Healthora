@@ -38,7 +38,7 @@ Select dates in Europe/Istanbul for a `cycle_21` plan starting 2026-10-01. Apply
 
 ### FT-08: Transient Blood-Test PDF Interpretation (US-08 / UC-08)
 
-Upload a synthetic blood-test PDF as multipart data in an owned `ai_conversations` thread. Verify extraction occurred during the request and compare the response with the controlled provider's educational, non-diagnostic explanation. Check for an explicit disclaimer that the explanation does not replace professional medical advice. Inspect `ai_messages` and verify the only new message is assistant text consisting of the explanation followed by the disclaimer, allowing whitespace differences. Verify the transcript excludes the raw extracted-text marker.
+Upload a synthetic blood-test PDF as multipart data in an owned `ai_conversations` thread. Verify the provider receives only the detected catalog IDs and locale. The controlled provider orders those IDs. Compare the returned assistant message with the corresponding server catalog explanation and localized disclaimer. Verify the new `ai_messages` row matches that assistant message and excludes the raw extracted-text marker. Free-text provider output must return `502` without inserting a message.
 
 Inspect both processing boundaries immediately upon success and upon a simulated upstream 503 after extraction. Verify the backend and upstream retain zero PDF copies and zero extracted-text copies in each case. The failure returns 502 and leaves the transcript unchanged.
 
@@ -86,7 +86,7 @@ The test paths below follow the `/api/v1` namespace and shared conventions in [r
 | `/api/v1/nutrition/plans` | POST | Approved proposal and clientRequestId, returns planId |
 | `/api/v1/nutrition/plans/:planId/activate` | POST | Activate the saved plan identified by planId |
 | `/api/v1/nutrition/calendar` | GET | Local date query parameter, returns planId, dayNumber and meals |
-| `/api/v1/ai/conversations/:conversationId/pdf` | POST | Multipart pdf field, returns explanation and disclaimer |
+| `/api/v1/conversations/:conversationId/pdf-insights` | POST | Multipart file field, returns assistantMessage with the catalog explanation and disclaimer |
 | `/api/v1/ai/conversations/:conversationId/messages` | POST | message and requestId, returns reply |
 
 Provide globalThis.apiClient with get(path, options) and post/put(path, body, options), returning { status, body }. Use the seeded caller's Firebase token by default. options.idToken overrides it, with null omitting authorization. options.query is encoded as the query string. options.multipart sends the supplied PDF as multipart data.
@@ -109,7 +109,7 @@ Provide globalThis.requirementsHarness with the following bindings.
 | FT-05 | No weights, two consecutive true check-ins ending yesterday across the archived and active plans, and no check-in today. Return archivedPlanId and activePlanId. |
 | FT-06 | Canonical profile, an 80 kg measurement taken before the test clock, computed BMR of 1805, active goal, an active plan with historical check-ins but none today, and a different saved plan. Return activePlanId and otherSavedPlanId. The valid upstream proposal omits all four nutrients in its first meal. |
 | FT-07 | Archived plan effective from 2026-10-01 up to 2026-10-23, and a replacement plan effective from 2026-10-23. Return archivedPlanId, activePlanId, dayOneMeals and distinct dayTwentyOneMeals. |
-| FT-08 | Owned conversationId, syntheticPdf containing a known extractionMarker and a controlled educationalExplanation with a separate medical disclaimer. |
+| FT-08 | Owned conversationId, syntheticPdf containing a known extractionMarker, detected analyteIds, and the expected catalogExplanation with its medical disclaimer. |
 | FT-09 | Owned conversationId with prior history, the canonical profile, 80 kg current weight, active goal and activePlanId. Return activePlanMealTitle for a relevant meal on the current cycle day. The controlled provider returns sourceReferences identifying the seeded source it used. |
 
 These scenarios are part of the release verification in report Section 11. The Python requirements validator checks cross-document consistency. Application acceptance requires the implemented endpoints and harness described above.

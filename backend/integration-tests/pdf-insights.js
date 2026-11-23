@@ -9,13 +9,13 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
   const rawHeader = 'Synthetic Patient Secret';
   const fixture = syntheticPdf({ text: `Patient: ${rawHeader}) Tj 0 -15 Td (Hemoglobin: 13.5 g/dL` });
   const explanation = 'Carrying oxygen is one of the roles of hemoglobin.';
-  let reply = explanation;
+  let reply = ['hemoglobin'];
   const inputs = [];
   let beforeReply;
   let providerFailure;
   const { base, alice, bob, admin } = await accountFixture(t, 'g26', undefined, {
     async explainPdf(input) {
-      inputs.push(input.excerpt);
+      inputs.push({ analyteIds: input.analyteIds, locale: input.locale });
       await beforeReply?.();
       if (providerFailure) throw providerFailure;
       return reply;
@@ -50,20 +50,26 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
   providerFailure = new DOMException('Synthetic timeout', 'TimeoutError');
   assert.equal((await upload(id)).body.error.code, 'AI_TIMEOUT');
   providerFailure = undefined;
-  for (const [locale, restatement] of [
+  for (const [locale, restatement, pdf] of [
     ['en', 'The reported hemoglobin result was 13.50 grams per deciliter.'],
     ['en', 'The reported hemoglobin result was 135 g/L.'],
     ['en', 'The reported result was thirteen point five grams per deciliter.'],
     ['tr', 'Sonuç desilitre başına on üç buçuk gram olarak bildirildi.'],
+    ['en', 'The reported bilirubin was half a milligram per deciliter.',
+      syntheticPdf({ text: 'Bilirubin: 0.5 mg/dL' })],
+    ['tr', 'Glukoz sonucu yüz olarak raporlandı.', syntheticPdf({ text: 'Glucose: 100 mg/dL' })],
+    ['en', ['hemoglobin', 'The reported value was 13.5.']],
+    ['en', { analyteIds: ['hemoglobin'], text: 'My result was 13.5.' }],
+    ['en', ['vitamin-b12']],
   ]) {
     reply = restatement;
-    const echo = await upload(id, { locale });
+    const echo = await upload(id, { locale, pdf });
     assert.equal(echo.status, 502);
     assert.equal(echo.body.error.code, 'AI_UPSTREAM_FAILED');
     const emptyHistory = await request(`/ai/conversations/${id}/messages`);
     assert.deepEqual(emptyHistory.body.messages, []);
   }
-  reply = explanation;
+  reply = ['hemoglobin'];
   const response = await upload(id);
   assert.equal(response.status, 201);
   const { assistantMessage } = response.body;
@@ -71,11 +77,10 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
   assert.equal(assistantMessage.status, 'completed');
   assert.equal(assistantMessage.requestId, null);
   assert.equal(assistantMessage.content, `${explanation}\n\nThis explanation does not replace professional medical advice.`);
-  reply = 'Hemoglobin oksijen taşınmasına yardımcı olan bir proteindir.';
   const turkish = await upload(id, { locale: 'tr-TR' });
   assert.equal(turkish.status, 201);
   const turkishMessage = turkish.body.assistantMessage;
-  assert.equal(turkishMessage.content, `${reply}\n\nBu açıklama profesyonel tıbbi tavsiyenin yerini tutmaz.`);
+  assert.equal(turkishMessage.content, 'Hemoglobin, oksijen taşınmasına yardımcı olan bir proteindir.\n\nBu açıklama profesyonel tıbbi tavsiyenin yerini tutmaz.');
   const history = await request(`/ai/conversations/${id}/messages`);
   assert.deepEqual(history.body.messages, [assistantMessage, turkishMessage]);
   const { rows } = await admin.query(
@@ -88,16 +93,16 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
 
   const vitaminId = await create();
   const vitaminPdf = { pdf: syntheticPdf({ text: 'Vitamin B12: 12 pg/mL' }) };
-  reply = 'Vitamin B12 supports red blood cell formation.';
+  reply = ['vitamin-b12'];
   const vitamin = await upload(vitaminId, vitaminPdf);
   assert.equal(vitamin.status, 201);
-  assert.equal(vitamin.body.assistantMessage.content, `${reply}\n\nThis explanation does not replace professional medical advice.`);
+  assert.equal(vitamin.body.assistantMessage.content, 'Vitamin B12 supports red blood cell formation and nerve function.\n\nThis explanation does not replace professional medical advice.');
   reply = 'Vitamin B12 was measured at 12 pg/mL.';
   assert.equal((await upload(vitaminId, vitaminPdf)).status, 502);
   const vitaminHistory = await request(`/ai/conversations/${vitaminId}/messages`);
   assert.deepEqual(vitaminHistory.body.messages, [vitamin.body.assistantMessage]);
 
-  reply = explanation;
+  reply = ['hemoglobin'];
   const deletedId = await create();
   beforeReply = async () => {
     const deleted = await request(`/ai/conversations/${deletedId}`, { method: 'DELETE' });
@@ -105,10 +110,12 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
   };
   assert.equal((await upload(deletedId)).status, 404);
   assert.equal((await upload(deletedId)).status, 404);
-  assert.deepEqual(inputs, [
-    ...Array(8).fill('Hemoglobin: 13.5 g/dL'),
-    'Vitamin B12: 12 pg/mL', 'Vitamin B12: 12 pg/mL',
-    'Hemoglobin: 13.5 g/dL',
+  assert.deepEqual(inputs.map(({ analyteIds }) => analyteIds), [
+    ...Array.from({ length: 6 }, () => ['hemoglobin']),
+    ['bilirubin'], ['glucose'],
+    ...Array.from({ length: 5 }, () => ['hemoglobin']),
+    ['vitamin-b12'], ['vitamin-b12'], ['hemoglobin'],
   ]);
+  assert.doesNotMatch(JSON.stringify(inputs), /13\.5|135|0\.5|100|pg\/mL|g\/dL|Synthetic Patient Secret/);
   assert.doesNotMatch(JSON.stringify({ logs, rows }), /Synthetic Patient Secret|private-fixture|%PDF-|13\.5 g\/dL|135 g\/L/);
 });
