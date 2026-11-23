@@ -1,29 +1,7 @@
+import { chatTranslations } from "./chatTranslations.js";
+
 export default {
-  "chat": {
-    "title": "AI Assistant",
-    "conversations": "Conversations",
-    "new": "New conversation",
-    "conversationTitle": "Conversation title (optional)",
-    "untitled": "Untitled conversation",
-    "delete": "Delete conversation",
-    "confirmDelete": "Delete this conversation and its messages?",
-    "loadConversations": "Loading conversations…",
-    "loadMessages": "Loading messages…",
-    "listError": "Conversations could not be loaded.",
-    "historyError": "Messages could not be loaded.",
-    "createError": "The conversation could not be created.",
-    "deleteError": "The conversation could not be deleted.",
-    "retryLoad": "Reload",
-    "noConversations": "Start a conversation to ask a nutrition or wellness question.",
-    "noMessages": "Ask your first question.",
-    "message": "Message",
-    "send": "Send",
-    "you": "You",
-    "pending": "Waiting for the assistant…",
-    "failed": "The assistant could not reply.",
-    "retryMessage": "Retry message",
-    "sources": "Sources"
-  },
+  "chat": chatTranslations.en,
   "accountEdits": {
     "profileTitle": "Health profile",
     "exclusions": "Excluded foods",

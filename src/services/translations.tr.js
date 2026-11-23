@@ -1,29 +1,7 @@
+import { chatTranslations } from "./chatTranslations.js";
+
 export default {
-  "chat": {
-    "title": "AI Asistanı",
-    "conversations": "Sohbetler",
-    "new": "Yeni sohbet",
-    "conversationTitle": "Sohbet başlığı (isteğe bağlı)",
-    "untitled": "Başlıksız sohbet",
-    "delete": "Sohbeti sil",
-    "confirmDelete": "Bu sohbet ve mesajları silinsin mi?",
-    "loadConversations": "Sohbetler yükleniyor…",
-    "loadMessages": "Mesajlar yükleniyor…",
-    "listError": "Sohbetler yüklenemedi.",
-    "historyError": "Mesajlar yüklenemedi.",
-    "createError": "Sohbet oluşturulamadı.",
-    "deleteError": "Sohbet silinemedi.",
-    "retryLoad": "Yeniden yükle",
-    "noConversations": "Beslenme ve sağlıklı yaşam hakkında soru sormak için bir sohbet başlat.",
-    "noMessages": "İlk sorunu sor.",
-    "message": "Mesaj",
-    "send": "Gönder",
-    "you": "Sen",
-    "pending": "Asistanın yanıtı bekleniyor…",
-    "failed": "Asistan yanıt veremedi.",
-    "retryMessage": "Mesajı yeniden dene",
-    "sources": "Kaynaklar"
-  },
+  "chat": chatTranslations.tr,
   "accountEdits": {
     "profileTitle": "Sağlık profili",
     "exclusions": "Hariç tutulan yiyecekler",

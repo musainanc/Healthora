@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
+import { takeCoverage } from "node:v8";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, expect, test, vi } from "vitest";
 import { apiClient } from "../services/apiClient.js";
 import i18n from "../services/i18n.js";
 import AssistantChat from "./AssistantChat.jsx";
@@ -25,6 +26,11 @@ afterEach(() => {
   vi.useRealTimers();
   vi.resetAllMocks();
   vi.restoreAllMocks();
+});
+
+afterAll(() => {
+  // Vitest can terminate its worker before the c8 process-exit snapshot is written.
+  if (process.env.NODE_V8_COVERAGE) takeCoverage();
 });
 
 function sendQuestion(content) {
