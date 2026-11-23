@@ -1,0 +1,38 @@
+name: Lighthouse CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  public-baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Collect Lighthouse baseline from the Vite production build
+        run: |
+          export CHROME_PATH="$(command -v google-chrome)"
+          npm run test:lighthouse
+      - name: Upload Lighthouse reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.1
+        with:
+          name: lighthouse-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            node_modules/.cache/healthora-lighthouse/reports/*.html
+            node_modules/.cache/healthora-lighthouse/reports/*.json
+            node_modules/.cache/healthora-lighthouse/reports/summary.md
+          if-no-files-found: error
+          retention-days: 14

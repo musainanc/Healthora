@@ -14,16 +14,18 @@
     "test:dashboard": "node --test tests/calendar.test.js tests/dashboardGoals.test.js tests/dashboardNavigation.test.js",
     "test:dashboard:browser": "playwright test --config tests/browser/playwright.config.js",
     "test:auth": "vitest run src tests/functional.test.js",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:lighthouse": "npm run build -- --config tests/lighthouse/vite.config.js && lhci collect --config=lighthouserc.cjs && lhci upload --config=lighthouserc.cjs && node tests/lighthouse/summary.mjs"
   },
   "dependencies": {
     "firebase": "^13.0.0",
+    "i18next": "^25.10.10",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "i18next": "^25.10.10",
     "react-i18next": "^16.6.6"
   },
   "devDependencies": {
+    "@lhci/cli": "0.16.1",
     "@playwright/test": "1.65.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
