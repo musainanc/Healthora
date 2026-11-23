@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| G20 | G26 | G21, G22 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16 | T03 | See the dependency queue |
+| — | G26 | G20, G21, G22 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16 | T03 | See the dependency queue |
 
 ## Done
 
@@ -51,7 +51,6 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
-| 26 | G20 | Beslenme programı önizleme, kaydetme ve etkinleştirme ekranını oluştur | `G04`, `G09`, `G18` | 679 | [#48](https://github.com/musainanc/Healthora/issues/48) |
 
 ## In Progress and In Review
 
@@ -59,6 +58,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
+| 26 | G20 | Beslenme programı önizleme, kaydetme ve etkinleştirme ekranını oluştur | `G04`, `G09`, `G18` | 679 | @ilayydasenn · [#48](https://github.com/musainanc/Healthora/issues/48) | **In Review** · `task/issue-48-g20` · [PR #98](https://github.com/musainanc/Healthora/pull/98). Application, E2E, PostgreSQL, and dashboard browser checks passed. SonarCloud failed. Human review pending. |
 | 27 | G21 | Takvimin günlük Evet/Hayır işlemini backend'e bağla | `G04`, `G16`, `G17` | 702 | @EgeTimor · [#49](https://github.com/musainanc/Healthora/issues/49) | **In Review** · `task/issue-49-g21` · [PR #96](https://github.com/musainanc/Healthora/pull/96). Addressed stale date and plan writes and preserved confirmed answers on failed calendar refresh. First [application and E2E](https://github.com/musainanc/Healthora/actions/runs/45167123368), [PostgreSQL](https://github.com/musainanc/Healthora/actions/runs/45167123481), [dashboard Chromium](https://github.com/musainanc/Healthora/actions/runs/45167123098), and [SonarQube](https://github.com/musainanc/Healthora/actions/runs/45167123247) checks passed at `2c25ac8`. Re-review is pending. |
 | 28 | G22 | Streak ve kilo ilerlemesi backend'ini geliştir (H6) | `G12`, `G16` | 725 | @Sathiyat96 · [#50](https://github.com/musainanc/Healthora/issues/50) | **In Review** · `task/issue-50-g22` · [PR #97](https://github.com/musainanc/Healthora/pull/97) · Local checks passed (62 backend, 31 PostgreSQL, 95 frontend). [Application and E2E CI](https://github.com/musainanc/Healthora/actions/runs/45166210142), [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45166210152), [Chromium](https://github.com/musainanc/Healthora/actions/runs/45166210137), and [SonarQube](https://github.com/musainanc/Healthora/actions/runs/45166210240) passed on `2fbb593`. Human review pending. |
 | 34 | G26 | Kan tahlili PDF açıklama backend'ini geliştir (U5 — PDF) | `G10`, `G15`, `G05/PDF` | 901 | @tahaufkun · [#56](https://github.com/musainanc/Healthora/issues/56) | **In Progress** · `task/issue-56-g26` · [PR #94](https://github.com/musainanc/Healthora/pull/94) · Draft. Local checks and GitHub SQL integration passed. Run the live Gemini smoke test with synthetic data in isolated preview before review. |
