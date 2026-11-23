@@ -2,15 +2,15 @@ import { once } from 'node:events';
 import { createApp } from './app.js';
 import { ConfigurationError, loadConfig } from './config/env.js';
 import { createFirebaseIdTokenVerifier } from './config/firebase.js';
-import { configureChatReply } from './config/gemini.js';
+import { configureChatReply, configurePlanProposals } from './config/gemini.js';
 import { createPool } from './db/pool.js';
 
 async function start() {
   const config = loadConfig();
   const verifyIdToken = createFirebaseIdTokenVerifier(config.firebaseProjectId);
   const pool = createPool(config.database);
-  const generateReply = await configureChatReply(pool);
-  const server = createApp({ allowedOrigins: config.allowedOrigins, pool, verifyIdToken, generateReply })
+  const [generateReply, planProposals] = await Promise.all([configureChatReply(pool), configurePlanProposals()]);
+  const server = createApp({ allowedOrigins: config.allowedOrigins, pool, verifyIdToken, generateReply, planProposals })
     .listen(config.port, config.host);
 
   try {
