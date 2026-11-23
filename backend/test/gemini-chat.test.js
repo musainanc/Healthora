@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { configureChatReply } from '../src/config/gemini.js';
 import { createChatReply } from '../src/services/chat-reply.service.js';
 import { createGeminiChatAdapter } from '../src/services/gemini-chat.service.js';
 import { createNutritionRetriever } from '../src/services/nutrition-retrieval.service.js';
@@ -15,6 +16,25 @@ const turn = {
 const completed = (output) => Response.json({ candidates: [{
   finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(output) }] },
 }] });
+
+test('chat starts without a nutrition corpus and replies with no source references', async (t) => {
+  const calls = t.mock.method(globalThis, 'fetch', async () => completed({
+    disposition: 'answer', content: 'Beans are a source of dietary fiber.', excerptIds: ['unknown'],
+  }));
+  const warn = t.mock.method(console, 'warn', () => {});
+  const pool = { query: async () => ({ rows: [] }) };
+  const reply = await configureChatReply(pool, { GEMINI_API_KEY: 'synthetic-key' });
+
+  assert.equal(typeof reply, 'function');
+  assert.deepEqual(await reply({ ...turn, content: 'What is fiber?' }), {
+    content: 'Beans are a source of dietary fiber.', sourceReferences: [],
+  });
+  assert.equal(calls.mock.callCount(), 1);
+  const [, { body }] = calls.mock.calls[0].arguments;
+  const providerInput = JSON.parse(JSON.parse(body).contents[0].parts[0].text);
+  assert.deepEqual(providerInput.approvedExcerpts, []);
+  assert.equal(warn.mock.callCount(), 0);
+});
 
 test('Gemini receives bounded chat data and only cited approved URLs are returned', async () => {
   let request;

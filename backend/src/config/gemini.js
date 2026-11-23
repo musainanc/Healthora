@@ -12,8 +12,10 @@ export async function configureChatReply(pool, env = process.env) {
   if (!apiKey && !corpusPath) return undefined;
 
   try {
-    if (!apiKey || !corpusPath || !/^[a-z0-9][a-z0-9.-]*$/i.test(model)) throw new Error('Incomplete chat configuration');
-    const retrieve = createNutritionRetriever(JSON.parse(await readFile(corpusPath, 'utf8')));
+    if (!apiKey || !/^[a-z0-9][a-z0-9.-]*$/i.test(model)) throw new Error('Incomplete chat configuration');
+    const retrieve = corpusPath
+      ? createNutritionRetriever(JSON.parse(await readFile(corpusPath, 'utf8')))
+      : () => [];
     return createChatReply({
       generate: createGeminiChatAdapter({ apiKey, model }),
       retrieve,
