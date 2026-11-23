@@ -28,3 +28,6 @@ dist-ssr
 
 # Local Supabase CA certificate
 /backend/prod-ca-2021.crt
+
+# Local Lighthouse CI intermediate reports
+/.lighthouseci/
