@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| G17 | G26 | G16, G18 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19 | T03 | See the dependency queue |
+| — | G26 | G16, G18 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17 | T03 | See the dependency queue |
 
 ## Done
 
@@ -37,6 +37,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | G14 | @musainanc · [#42](https://github.com/musainanc/Healthora/issues/42). [PR #90](https://github.com/musainanc/Healthora/pull/90) merged via `7409592`. Reviewed `f226af7` and verified that clearing the last excluded food removes the empty key while preserving other preferences. [Application CI](https://github.com/musainanc/Healthora/actions/runs/45040604917), [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45040604888), and [Chromium CI](https://github.com/musainanc/Healthora/actions/runs/45040604851) passed. |
 | T04 | [Issue #28](https://github.com/musainanc/Healthora/issues/28) closed as completed after [PR #87](https://github.com/musainanc/Healthora/pull/87) merged into `main` at `627d37d`. The [PR Quality Gate](https://github.com/musainanc/Healthora/actions/runs/45054850200) passed with 94.9% new-code coverage and 0 new dependency risks. Application, PostgreSQL and browser checks passed on the merge commit. The [first main analysis](https://github.com/musainanc/Healthora/actions/runs/45061349087) ran and reported a failed Quality Gate. Review the failed conditions in the [main dashboard](https://sonarcloud.io/dashboard?id=musainanc_Healthora&branch=main) before accepting T10. |
 | G19 | @Sathiyat96 · [Issue #47](https://github.com/musainanc/Healthora/issues/47) closed as completed after [PR #93](https://github.com/musainanc/Healthora/pull/93) merged into `main` at `356a766` on 2026-11-23. Independent verification on `89440be` passed 13 component tests, including the regression for a turn committed after the first history read. [Chromium CI](https://github.com/musainanc/Healthora/actions/runs/45153163527/job/137619382729) passed 4 tests and [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45153163550/job/137619382692) passed 22 tests. |
+| G17 | @ilayydasenn · [Issue #45](https://github.com/musainanc/Healthora/issues/45) · Order 23. Prerequisites: `G07`, `G13`. [PR #95](https://github.com/musainanc/Healthora/pull/95) merged into `main` at `da35613` on 2026-11-23. Review verified same-month revalidation and archived-to-active meal selection. [Application and E2E CI](https://github.com/musainanc/Healthora/actions/runs/45156589375), [Chromium CI](https://github.com/musainanc/Healthora/actions/runs/45156589360), [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45156589712), and [SonarCloud](https://sonarcloud.io/dashboard?id=musainanc_Healthora&pullRequest=95) passed. |
 
 ## Not planned
 
@@ -48,7 +49,6 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
-| 23 | G17 | Büyük ve dinamik takvim arayüzünü tamamla | `G07`, `G13` | 612 | [#45](https://github.com/musainanc/Healthora/issues/45) |
 
 ## In Progress and In Review
 
