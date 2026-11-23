@@ -36,15 +36,30 @@ const inlineSourcePatterns = [
   /https?:\/\/|www\./i,
   /(?:^|\n)[ \t>*#_-]*(?:sources?|references?|citations?|kaynak(?:lar|ça)?|referans(?:lar)?)[ \t*_-]*:/iu,
   /\[\d{1,3}(?:[,–-][ \t]*\d{1,3})*\]/u,
-  /\([\p{Lu}][\p{L}\p{M}.'’-]*(?:[ \t]+et al\.)?,[ \t]*(?:19|20)\d{2}[a-z]?\)/u,
   /\b(?:according to|as (?:reported|published) by|as cited in)[ \t]+[^\r\n,.;:!?]{0,100}\b(?:journal|review|bulletin|report|study|proceedings)\b/iu,
   /\b(?:journal|review|bulletin|proceedings)[ \t]+(?:reports?|published|concluded|recommends?)\b/iu,
   /(?:dergisi|yayını|bülteni|raporu)(?:['’]?(?:ne|na|ye|ya))?[ \t]+göre/iu,
 ];
 
+const citationGroup = /\(([^()\r\n]{1,200})\)/gu;
+const authorsAndYear = /^(.+),[ \t]*(?:19|20)\d{2}[a-z]?$/u;
+const authorSeparator = /,[ \t]*(?:(?:and|ve)[ \t]+|&[ \t]*)?|[ \t]*&[ \t]*|[ \t]+(?:and|ve)[ \t]+/u;
+const surname = /^\p{Lu}[\p{L}\p{M}.'’-]*$/u;
+
+function isAuthorYearReference(reference) {
+  const authors = authorsAndYear.exec(reference.trim())?.[1];
+  if (!authors) return false;
+  const names = authors.trim().replace(/[ \t]+et al\.$/u, '').split(authorSeparator);
+  return names.every((name) => surname.test(name.trim()));
+}
+
 function hasInlineSource(content) {
   const normalized = content.normalize('NFKC').replaceAll('\r\n', '\n');
-  return inlineSourcePatterns.some((pattern) => pattern.test(normalized));
+  if (inlineSourcePatterns.some((pattern) => pattern.test(normalized))) return true;
+  for (const [, group] of normalized.matchAll(citationGroup)) {
+    if (group.split(';').every(isAuthorYearReference)) return true;
+  }
+  return false;
 }
 
 function readStructuredResponse(payload) {

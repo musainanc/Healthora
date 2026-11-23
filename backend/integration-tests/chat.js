@@ -413,8 +413,8 @@ test('a failed reply retry consumes quota but pending and completed replays stil
   assert.equal(attempts, 2);
 });
 
-test('a linkless unsupported citation produces a safe failure and is excluded from chat history', async (t) => {
-  const content = 'According to the Synthetic Nutrition Review, fiber is found in plants.';
+test('a linkless multi-author citation produces a safe failure and is excluded from chat history', async (t) => {
+  const content = 'Fiber is found in plants (Demir, Kaya, & Chen, 2024).';
   const generate = createGeminiChatAdapter({
     apiKey: 'synthetic-key', model: 'fixture',
     fetchImpl: async () => Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{
