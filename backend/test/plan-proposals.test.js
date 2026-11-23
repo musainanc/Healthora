@@ -116,6 +116,8 @@ test('scoped revisions carry forward portions and nutrition omitted by the Gemin
   original.days[0].calorieTargetKcal = 320;
   original.days[0].meals[0].portionDescription = 'One apple';
   original.days[0].meals[0].proteinG = 1;
+  original.days[1].calorieTargetKcal = 1800;
+  original.days[1].proteinTargetG = 75;
   original.days[1].meals.push({ mealType: 'lunch', title: 'Rice and lentils', portionDescription: 'One bowl' });
   const currentPlan = readPlan(original);
   const generate = createGeminiPlanAdapter(async ({ schema }) => {
@@ -135,6 +137,8 @@ test('scoped revisions carry forward portions and nutrition omitted by the Gemin
   assert.equal(wholeDay.plan.days[1].meals[0].title, 'Banana');
   const oneMeal = await proposePlan({ generate }, { currentPlan, mealTargets: [{ dayNumber: 2, position: 1 }] }, profile);
   assert.deepEqual(oneMeal.plan.days[1].meals[1], currentPlan.days[1].meals[1]);
+  assert.equal(oneMeal.plan.days[1].calorieTargetKcal, 1800);
+  assert.equal(oneMeal.plan.days[1].proteinTargetG, 75);
 });
 
 test('a vegan preview carries its constraint into the next targeted revision', async () => {
@@ -158,4 +162,22 @@ test('a vegan preview carries its constraint into the next targeted revision', a
   assert.equal(readProposalRequest({
     currentPlan: preview.plan, dietaryPreference: 'vegan', changeRequest: 'Replace day two', dayNumbers: [2],
   }).dietaryPreference, 'vegan');
+});
+
+test('revisions preserve existing recipe links and reject introduced links', async () => {
+  const { proposePlan } = await import('../src/services/plan-proposal.service.js');
+  const { readPlan } = await import('../src/validation/plans.js');
+  const original = fixture();
+  original.days[0].meals[0].description = 'Recipe: https://example.com/apple';
+  const currentPlan = readPlan(original);
+  const generated = fixture();
+  generated.days[1].meals[0].title = 'Banana';
+  const provider = { generate: async () => ({ plan: generated, excerptIds: [] }) };
+  const request = { currentPlan, dayNumbers: [2] };
+  const profile = { profile: null, currentWeightKg: null };
+  const revised = await proposePlan(provider, request, profile);
+  assert.equal(revised.plan.days[0].meals[0].description, original.days[0].meals[0].description);
+
+  generated.days[1].meals[0].description = 'New link: https://example.com/banana';
+  await assert.rejects(proposePlan(provider, request, profile), { code: 'AI_UPSTREAM_ERROR' });
 });

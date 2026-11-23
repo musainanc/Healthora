@@ -24,7 +24,7 @@ calorieTargetKcal and proteinTargetG. The only optional meal fields are descript
 portionDescription, caloriesKcal, proteinG, carbsG, and fatG. Omit unknown nutrition values.
 If allowedMeals is supplied, use only exact titles from it and omit both description fields.
 If dayNumbers or mealTargets is supplied, change only those days or one-based meal positions.
-For meal-only days, preserve meal count and order, but update dependent daily totals as needed.
+For meal-only days, preserve meal count and order. The server preserves the daily targets.
 The server carries forward unselected content. Cite only provided excerpt IDs that support
 new or revised meals, up to three. Never add URLs to the plan.`,
     input, signal, maxOutputTokens: 16384,
@@ -36,6 +36,15 @@ new or revised meals, up to three. Never add URLs to the plan.`,
 
 function upstreamFailure() {
   return new ApiError(502, 'AI_UPSTREAM_ERROR', 'The assistant could not produce a valid plan.');
+}
+
+function hasGeneratedLink(plan, currentPlan) {
+  const newLink = (value, previous) => value !== previous && /https?:\/\/|www\./i.test(value ?? '');
+  return newLink(plan.title, currentPlan?.title) ||
+    plan.days.some(({ meals }, dayIndex) => meals.some((meal, mealIndex) => {
+      const previous = currentPlan?.days[dayIndex]?.meals[mealIndex];
+      return ['title', 'description', 'portionDescription'].some((field) => newLink(meal[field], previous?.[field]));
+    }));
 }
 
 export async function proposePlan({ generate, retrieve, deadlineMs = 45_000 }, request, { profile, currentWeightKg }) {
@@ -95,17 +104,15 @@ export async function proposePlan({ generate, retrieve, deadlineMs = 45_000 }, r
           if (!allowed) return previous;
           if (entry.meals.length !== previous.meals.length) throw upstreamFailure();
           return {
-            ...entry,
+            ...previous,
             meals: previous.meals.map((meal, position) => allowed.has(position + 1) ? entry.meals[position] : meal),
           };
         }),
       };
     }
-    if (Buffer.byteLength(JSON.stringify(plan)) > maxPreviewPlanBytes ||
-        [plan.title, ...plan.days.flatMap(({ meals }) => meals.flatMap(
-          ({ title, description, portionDescription }) => [title, description, portionDescription],
-        ))].some((part) => /https?:\/\/|www\./i.test(part ?? ''))) throw upstreamFailure();
-
+    if (Buffer.byteLength(JSON.stringify(plan)) > maxPreviewPlanBytes || hasGeneratedLink(plan, currentPlan)) {
+      throw upstreamFailure();
+    }
   } catch {
     controller.signal.throwIfAborted();
     throw upstreamFailure();

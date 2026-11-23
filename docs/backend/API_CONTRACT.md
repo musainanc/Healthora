@@ -204,7 +204,9 @@ Deployment and any applicable operational endpoint contracts are pending the hos
 | `dietaryPreference` | Proposal-wide `vegetarian` or `vegan` preference. Use this field for a dietary change or to carry the preference forward when sending `currentPlan`. A targeted revision cannot override a preference carried by `currentPreview`. The field does not modify the profile. |
 
 For a targeted revision, the server copies the original title and unselected days or meals from
-the starting plan. The complete result must still satisfy its effective dietary constraints.
+the starting plan. Meal-only revisions also preserve the day’s calorie and protein targets.
+Existing links in unchanged text are preserved. New or changed model text cannot include links.
+The complete result must still satisfy its effective dietary constraints.
 A successful response is `200` with `{ "plan": { ... }, "sourceReferences": [] }` and a
 `dietaryPreference` field when a plan-only preference applies. Source references are catalog-backed `{ title, url }`
 objects, when available. The preview writes no plan records. An approved plan must still be
