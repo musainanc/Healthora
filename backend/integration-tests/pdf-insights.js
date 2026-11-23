@@ -8,7 +8,7 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
   t.mock.method(console, 'info', (message) => logs.push(message));
   const rawHeader = 'Synthetic Patient Secret';
   const fixture = syntheticPdf({ text: `Patient: ${rawHeader}) Tj 0 -15 Td (Hemoglobin: 13.5 g/dL` });
-  const explanation = 'Hemoglobin is a protein that helps carry oxygen.';
+  const explanation = 'Carrying oxygen is one of the roles of hemoglobin.';
   let reply = explanation;
   const inputs = [];
   let beforeReply;
@@ -50,17 +50,19 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
   providerFailure = new DOMException('Synthetic timeout', 'TimeoutError');
   assert.equal((await upload(id)).body.error.code, 'AI_TIMEOUT');
   providerFailure = undefined;
-  for (const restatement of [
-    'The reported hemoglobin result was 13.50 grams per deciliter.',
-    'The reported hemoglobin result was 135 g/L.',
+  for (const [locale, restatement] of [
+    ['en', 'The reported hemoglobin result was 13.50 grams per deciliter.'],
+    ['en', 'The reported hemoglobin result was 135 g/L.'],
+    ['en', 'The reported result was thirteen point five grams per deciliter.'],
+    ['tr', 'Sonuç desilitre başına on üç buçuk gram olarak bildirildi.'],
   ]) {
     reply = restatement;
-    const echo = await upload(id);
+    const echo = await upload(id, { locale });
     assert.equal(echo.status, 502);
     assert.equal(echo.body.error.code, 'AI_UPSTREAM_FAILED');
+    const emptyHistory = await request(`/ai/conversations/${id}/messages`);
+    assert.deepEqual(emptyHistory.body.messages, []);
   }
-  const emptyHistory = await request(`/ai/conversations/${id}/messages`);
-  assert.deepEqual(emptyHistory.body.messages, []);
   reply = explanation;
   const response = await upload(id);
   assert.equal(response.status, 201);
@@ -104,7 +106,7 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
   assert.equal((await upload(deletedId)).status, 404);
   assert.equal((await upload(deletedId)).status, 404);
   assert.deepEqual(inputs, [
-    ...Array(6).fill('Hemoglobin: 13.5 g/dL'),
+    ...Array(8).fill('Hemoglobin: 13.5 g/dL'),
     'Vitamin B12: 12 pg/mL', 'Vitamin B12: 12 pg/mL',
     'Hemoglobin: 13.5 g/dL',
   ]);

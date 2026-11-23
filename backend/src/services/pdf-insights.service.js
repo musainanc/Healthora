@@ -45,10 +45,36 @@ function usingAbort(signal, reject, subscribe) {
 }
 
 const numericAnalyteNames = /(?<![\p{L}\p{N}])(?:hba1c|a1c|b12|t4)(?![\p{L}\p{N}])/giu;
+const quantityWords = new Set((
+  'zero two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen ' +
+  'eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand million billion ' +
+  'sifir iki uc dort bes alti yedi sekiz dokuz yirmi otuz kirk elli altmis yetmis seksen doksan ' +
+  'milyon milyar bucuk'
+).split(' '));
+const contextDependentNumbers = new Set('one half quarter bir yuz yarim ceyrek'.split(' '));
+const measurementUnits = new Set((
+  'g mg ng pg kg l dl iu miu u fl mol mmol umol micromol mcmol percent yuzde per ' +
+  'gram grams milligram milligrams miligram microgram micrograms mikrogram nanogram nanograms ' +
+  'picogram picograms pikogram kilogram kilograms liter liters litre litres deciliter deciliters ' +
+  'decilitre decilitres desilitre mole moles millimole millimoles milimol mikromol unit units birim'
+).split(' '));
+const turkishUnitEnding = /(?:dir|dan|di|da|in|mis|lik|lar|ler|[ai])$/u;
 
-function hasNumericQuantity(content) {
+function hasNumericQuantity(content, locale) {
   const prose = content.normalize('NFKC').replace(numericAnalyteNames, '');
-  return /\p{N}/u.test(prose);
+  if (/\p{N}/u.test(prose)) return true;
+
+  // Fold accents and normalize Turkish dotless i so the vocabulary matches either spelling.
+  const folded = prose.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replaceAll('ı', 'i');
+  const words = folded.match(/\p{L}+/gu) ?? [];
+  return words.some((word, index) => {
+    if (quantityWords.has(word)) return true;
+    const turkishNumber = locale === 'tr' && (word === 'on' || word === 'bin');
+    if (!turkishNumber && !contextDependentNumbers.has(word)) return false;
+    // "One" and "bir" also introduce qualitative phrases. Require a unit in that context.
+    const next = words[index + 1] ?? '';
+    return measurementUnits.has(next) || measurementUnits.has(next.replace(turkishUnitEnding, ''));
+  });
 }
 
 export async function explainPdfUpload(pdf, locale, explain, {
@@ -92,7 +118,7 @@ export async function explainPdfUpload(pdf, locale, explain, {
     if (typeof content !== 'string' || !content.isWellFormed() || content.includes('\0') || !content.trim()) {
       throw upstreamFailure();
     }
-    if (hasNumericQuantity(content)) throw upstreamFailure();
+    if (hasNumericQuantity(content, locale)) throw upstreamFailure();
     return `${content.trim()}\n\n${disclaimers[locale]}`;
   } finally {
     clearTimeout(timer);

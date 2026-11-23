@@ -111,6 +111,41 @@ test('analyte names with digits are educational text while an actual numeric res
   assert.deepEqual(inserted, [['1', assistantMessage.content]]);
 });
 
+test('spelled-out measurements fail in English and Turkish before the route records a message', async (t) => {
+  let reply;
+  const { inserted, send } = await startPdfFixture(t, async () => reply);
+  for (const [locale, content] of [
+    ['en', 'Your hemoglobin was thirteen point five grams per deciliter.'],
+    ['tr', 'Ölçüm desilitre başına on üç buçuk gram olarak bildirildi.'],
+    ['en', 'The result was one gram per liter.'],
+    ['tr', 'Sonuç litre başına bir gramdı.'],
+    ['en', 'The result was one g/dL.'],
+    ['tr', 'Sonuç desilitre başına on gram.'],
+  ]) {
+    reply = content;
+    const response = await send(pdfForm(syntheticPdf()), {
+      Authorization: 'Bearer synthetic-token', 'Accept-Language': locale,
+    });
+    assert.equal(response.status, 502, content);
+    assert.equal((await response.json()).error.code, 'AI_UPSTREAM_FAILED');
+  }
+  assert.deepEqual(inserted, []);
+
+  for (const [locale, content] of [
+    ['en', 'One of the roles of vitamin B12 is to support red blood cell formation. Interpretation depends on units and context.'],
+    ['tr', 'Hemoglobin, oksijen taşınmasına yardımcı olan bir proteindir. Vitamin B12 kan hücrelerini destekler.'],
+  ]) {
+    reply = content;
+    const response = await send(pdfForm(syntheticPdf()), {
+      Authorization: 'Bearer synthetic-token', 'Accept-Language': locale,
+    });
+    assert.equal(response.status, 201, content);
+    const { assistantMessage } = await response.json();
+    assert.ok(assistantMessage.content.startsWith(content));
+  }
+  assert.equal(inserted.length, 2);
+});
+
 test('authentication and ownership precede upload parsing and deployment defaults to disabled', async (t) => {
   const unexpectedProvider = () => assert.fail('Called provider for an inaccessible conversation');
   const inaccessible = await startPdfFixture(t, unexpectedProvider, { owned: false });
