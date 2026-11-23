@@ -38,6 +38,79 @@ function sendQuestion(content) {
   fireEvent.click(screen.getByRole("button", { name: "Send", exact: true }));
 }
 
+test("uploads a PDF in the selected conversation and shows only its assistant reply", async () => {
+  const pending = Promise.withResolvers();
+  const explanation = { ...answer, requestId: null, sequenceNumber: 1, content: "Synthetic PDF explanation." };
+  apiClient.request
+    .mockResolvedValueOnce({ conversations: [conversation] })
+    .mockResolvedValueOnce(page([]))
+    .mockReturnValueOnce(pending.promise);
+  render(<AssistantChat visible />);
+  await screen.findByText("Ask your first question.");
+
+  const file = new File(["%PDF-synthetic"], "synthetic.pdf", { type: "application/pdf" });
+  const input = screen.getByLabelText("Blood test PDF");
+  fireEvent.change(input, { target: { files: [file] } });
+  fireEvent.submit(input.form);
+  expect(screen.getByText("Processing PDF…")).toBeTruthy();
+  expect(apiClient.request).toHaveBeenLastCalledWith("/conversations/7/pdf-insights",
+    expect.objectContaining({ method: "POST", acceptLanguage: "en" }));
+  expect(apiClient.request.mock.lastCall[1].body.get("file")).toBe(file);
+
+  await act(async () => pending.resolve({ assistantMessage: explanation }));
+  expect(await screen.findByText(explanation.content)).toBeTruthy();
+  expect(document.querySelectorAll(".assistant-messages > li")).toHaveLength(1);
+  expect(screen.queryByText("synthetic.pdf")).toBeNull();
+});
+
+test.each([
+  [new File(["plain text"], "sample.txt", { type: "text/plain" }), "Choose a valid PDF file."],
+  [new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.pdf", { type: "application/pdf" }),
+    "Choose a PDF no larger than 5 MiB."],
+])("rejects an invalid selected file before contacting the PDF endpoint", async (file, message) => {
+  apiClient.request.mockResolvedValueOnce({ conversations: [conversation] }).mockResolvedValueOnce(page([]));
+  render(<AssistantChat visible />);
+  const input = await screen.findByLabelText("Blood test PDF");
+  fireEvent.change(input, { target: { files: [file] } });
+  fireEvent.submit(input.form);
+  expect(screen.getByRole("alert").textContent).toBe(message);
+  expect(apiClient.request).toHaveBeenCalledTimes(2);
+});
+
+test.each([
+  [413, "Choose a PDF no larger than 5 MiB."],
+  [415, "Choose a valid PDF file."],
+  [422, "Choose a readable blood test PDF with selectable text and at most 10 pages."],
+  [503, "PDF explanations are temporarily unavailable."],
+  [null, "The PDF could not be processed. Check the conversation before uploading it again."],
+])("shows an actionable PDF error for API status %s", async (status, message) => {
+  apiClient.request.mockResolvedValueOnce({ conversations: [conversation] })
+    .mockResolvedValueOnce(page([])).mockRejectedValueOnce({ status });
+  render(<AssistantChat visible />);
+  const input = await screen.findByLabelText("Blood test PDF");
+  const file = new File(["%PDF-synthetic"], "synthetic.pdf", { type: "application/pdf" });
+  fireEvent.change(input, { target: { files: [file] } });
+  fireEvent.submit(input.form);
+  expect((await screen.findByRole("alert")).textContent).toBe(message);
+  expect(screen.queryByText("Processing PDF…")).toBeNull();
+});
+
+test("cancels the PDF request when its chat is unmounted", async () => {
+  const pending = Promise.withResolvers();
+  apiClient.request.mockResolvedValueOnce({ conversations: [conversation] })
+    .mockResolvedValueOnce(page([])).mockReturnValueOnce(pending.promise);
+  const view = render(<AssistantChat visible />);
+  const input = await screen.findByLabelText("Blood test PDF");
+  const file = new File(["%PDF-synthetic"], "synthetic.pdf", { type: "application/pdf" });
+  fireEvent.change(input, { target: { files: [file] } });
+  fireEvent.submit(input.form);
+  const { signal } = apiClient.request.mock.lastCall[1];
+  expect(signal.aborted).toBe(false);
+  view.unmount();
+  expect(signal.aborted).toBe(true);
+  await act(async () => pending.reject(new Error("Synthetic cancellation")));
+});
+
 test("list failures recover and named conversations can be created and deleted", async () => {
   apiClient.request
     .mockRejectedValueOnce(retryable)

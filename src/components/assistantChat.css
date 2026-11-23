@@ -89,6 +89,16 @@
   justify-self: end;
 }
 
+.assistant-pdf-upload {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-start: 1rem;
+}
+
+.assistant-pdf-upload p { margin: 0; }
+.assistant-pdf-upload input { max-width: 100%; }
+.assistant-pdf-upload button { justify-self: start; }
+
 @media (max-width: 600px) {
   .assistant-layout {
     grid-template-columns: minmax(0, 1fr);

@@ -21,6 +21,7 @@ const app = createApp({
   allowedOrigins: [],
   pool,
   verifyIdToken: verifyFixtureToken,
+  explainPdf: async ({ analyteIds }) => analyteIds,
   planProposals: {
     generate: async ({ changeRequest, currentPlan, allowedMeals }) => ({
       plan: changeRequest && currentPlan ? {

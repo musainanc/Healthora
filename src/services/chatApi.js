@@ -9,6 +9,13 @@ export const chatApi = {
   create: (title, signal) => apiClient.request(conversationsPath, { method: "POST", body: { title }, signal }),
   remove: (id, signal) => apiClient.request(conversationPath(id), { method: "DELETE", signal }),
   send: (id, body, signal) => apiClient.request(messagesPath(id), { method: "POST", body, signal }),
+  uploadPdf(id, file, locale, signal) {
+    const body = new FormData();
+    body.set("file", file);
+    return apiClient.request("/conversations/" + encodeURIComponent(id) + "/pdf-insights", {
+      method: "POST", body, acceptLanguage: locale, signal,
+    });
+  },
   async history(id, signal, afterSequence = 0) {
     const messages = [];
     let cursor = afterSequence;

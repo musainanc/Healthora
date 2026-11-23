@@ -109,9 +109,10 @@ function encodeBody(body) {
   throw new ApiError("INVALID_REQUEST_BODY", "The request body could not be encoded.");
 }
 
-async function send(url, method, payload, token, user, signal) {
+async function send(url, method, payload, token, user, signal, acceptLanguage) {
   checkSession(user, signal);
   const headers = { Accept: "application/json" };
+  if (acceptLanguage === "en" || acceptLanguage === "tr") headers["Accept-Language"] = acceptLanguage;
   if (payload.contentType) headers["Content-Type"] = payload.contentType;
   if (token) headers.Authorization = `Bearer ${token}`;
   let response;
@@ -153,7 +154,7 @@ async function readResponse(response, method, tokens, user, signal) {
   throw new ApiError(safeCode ? code : fallbackCode, message, { status, retryable });
 }
 
-async function request(path, { method = "GET", body, requiresAuth = true, signal } = {}) {
+async function request(path, { method = "GET", body, requiresAuth = true, signal, acceptLanguage } = {}) {
   const url = makeEndpoint(path);
   const verb = typeof method === "string" ? method.toUpperCase() : "";
   if (!/^(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)$/.test(verb) ||
@@ -164,12 +165,12 @@ async function request(path, { method = "GET", body, requiresAuth = true, signal
   checkSession(null, signal);
   const user = requiresAuth === false ? null : await getUser(signal);
   const tokens = user ? [await getToken(user, false, signal)] : [];
-  let response = await send(url, verb, payload, tokens[0], user, signal);
+  let response = await send(url, verb, payload, tokens[0], user, signal, acceptLanguage);
   if (user && response.status === 401) {
     await response.body?.cancel().catch(() => {});
     const refreshedToken = await getToken(user, true, signal);
     tokens.push(refreshedToken);
-    response = await send(url, verb, payload, refreshedToken, user, signal);
+    response = await send(url, verb, payload, refreshedToken, user, signal, acceptLanguage);
   }
   return readResponse(response, verb, tokens, user, signal);
 }

@@ -1,8 +1,9 @@
 import { expect } from "@playwright/test";
+import { syntheticPdf } from "../../backend/test/helpers/pdf-fixture.js";
 import { test } from "./support/fixtures.js";
 import { fixtureToken, fixtureUid } from "./support/identity.js";
 
-test("chat retries a failed reply and restores or deletes persisted history", async ({ page, account }) => {
+async function openChat(page, account, title) {
   const uid = fixtureUid(account.email);
   const headers = { Authorization: "Bearer " + fixtureToken(uid) };
   expect((await page.request.post("/api/v1/auth/bootstrap", { headers, data: {} })).ok()).toBeTruthy();
@@ -17,9 +18,13 @@ test("chat retries a failed reply and restores or deletes persisted history", as
   }, { uid, email: account.email, displayName: account.displayName });
   await page.reload();
   await page.getByRole("link", { name: "AI Assistant" }).click();
-  await page.getByLabel("Conversation title (optional)").fill("Meal questions");
+  await page.getByLabel("Conversation title (optional)").fill(title);
   await page.getByRole("button", { name: "New conversation" }).click();
+}
 
+test("chat retries a failed reply and restores or deletes persisted history", async ({ page, account }) => {
+  await openChat(page, account, "Meal questions");
+  const headers = { Authorization: "Bearer " + fixtureToken(fixtureUid(account.email)) };
   const question = "Synthetic retry scenario";
   const gate = Promise.withResolvers();
   await page.route("**/ai/conversations/*/messages", async (route) => {
@@ -124,4 +129,79 @@ test("chat retries a failed reply and restores or deletes persisted history", as
   await page.reload();
   await expect(page.getByText("Synthetic wellness response.")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Second conversation", exact: true })).toBeVisible();
+});
+
+test("PDF upload shows progress and restores only the explanation after reload", async ({ page, account }) => {
+  await openChat(page, account, "PDF history");
+  const input = page.getByLabel("Blood test PDF");
+  const upload = page.getByRole("button", { name: "Upload PDF" });
+  const messages = page.locator(".assistant-messages > li");
+  const gate = Promise.withResolvers();
+  await page.route("**/conversations/*/pdf-insights", async (route) => {
+    await gate.promise;
+    await route.continue();
+  }, { times: 1 });
+  const posted = page.waitForRequest("**/conversations/*/pdf-insights");
+  await input.setInputFiles({
+    name: "synthetic-lab.pdf", mimeType: "application/pdf", buffer: syntheticPdf(),
+  });
+  try {
+    await upload.click();
+    await expect(page.getByText("Processing PDF…")).toBeVisible();
+    await expect(upload).toBeDisabled();
+    expect((await posted).headers()["accept-language"]).toBe("en");
+  } finally {
+    gate.resolve();
+  }
+
+  const disclaimer = "This explanation does not replace professional medical advice.";
+  await expect(messages).toHaveCount(1);
+  await expect(messages).toContainText("Carrying oxygen is one of the roles of hemoglobin.");
+  await expect(messages).toContainText(disclaimer);
+  await expect(input).toHaveValue("");
+  await page.reload();
+  await expect(messages).toHaveCount(1);
+  await expect(messages).toContainText(disclaimer);
+  await expect(messages).not.toContainText(/synthetic-lab\.pdf|13\.5 g\/dL/);
+  await expect(page.locator(".assistant-message.user")).toHaveCount(0);
+  await expect(input).toHaveValue("");
+});
+
+test("PDF upload reports invalid files and interrupted requests without adding a message", async ({ page, account }) => {
+  await openChat(page, account, "PDF errors");
+  const input = page.getByLabel("Blood test PDF");
+  const upload = page.getByRole("button", { name: "Upload PDF" });
+
+  await input.setInputFiles({ name: "synthetic.txt", mimeType: "text/plain", buffer: Buffer.from("not a PDF") });
+  await upload.click();
+  await expect(page.getByRole("alert")).toHaveText("Choose a valid PDF file.");
+
+  await input.setInputFiles({
+    name: "oversized.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(5 * 1024 * 1024 + 1),
+  });
+  await upload.click();
+  await expect(page.getByRole("alert")).toHaveText("Choose a PDF no larger than 5 MiB.");
+
+  await input.setInputFiles({
+    name: "wrong-signature.pdf", mimeType: "application/pdf", buffer: Buffer.from("not a PDF"),
+  });
+  const response = page.waitForResponse("**/conversations/*/pdf-insights");
+  await upload.click();
+  expect((await response).status()).toBe(415);
+  await expect(page.getByRole("alert")).toHaveText("Choose a valid PDF file.");
+
+  await input.setInputFiles({
+    name: "textless.pdf", mimeType: "application/pdf", buffer: syntheticPdf({ text: "" }),
+  });
+  const unreadable = page.waitForResponse("**/conversations/*/pdf-insights");
+  await upload.click();
+  expect((await unreadable).status()).toBe(422);
+  await expect(page.getByRole("alert")).toContainText("Choose a readable blood test PDF");
+
+  await page.route("**/conversations/*/pdf-insights", (route) => route.abort("failed"), { times: 1 });
+  await input.setInputFiles({ name: "synthetic-lab.pdf", mimeType: "application/pdf", buffer: syntheticPdf() });
+  await upload.click();
+  await expect(page.getByRole("alert")).toContainText("The PDF could not be processed.");
+  await expect(page.locator(".assistant-messages > li")).toHaveCount(0);
+  await expect(input).toHaveValue("");
 });

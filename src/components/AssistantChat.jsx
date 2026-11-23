@@ -5,6 +5,8 @@ import { normalizeLanguage } from "../services/i18n.js";
 import "./assistantChat.css";
 
 const maxMessageLength = 4000;
+const maxPdfBytes = 5 * 1024 * 1024;
+const pdfErrors = { 413: "pdfTooLarge", 415: "pdfWrongFormat", 422: "pdfUnreadable", 503: "pdfUnavailable" };
 const uncertainSendErrors = new Set(["NETWORK_ERROR", "INVALID_API_RESPONSE"]);
 const recordedReplyErrors = new Set(["AI_UPSTREAM_FAILED", "AI_TIMEOUT"]);
 const recoveryDelaysMs = [0, 1000, 2000];
@@ -91,14 +93,18 @@ async function recoverTurn(id, requestId, messages, signal, recheck) {
 function ChatThread({ id, visible, onActivity }) {
   const { t, i18n } = useTranslation();
   const composerId = useId();
+  const pdfInputId = useId();
   const [messages, setMessages] = useState(null);
   const [historyError, setHistoryError] = useState(false);
   const [historyAttempt, setHistoryAttempt] = useState(0);
   const [draft, setDraft] = useState("");
   const [attempts, setAttempts] = useState([]);
+  const [uploading, setUploading] = useState(false);
+  const [pdfError, setPdfError] = useState(null);
+  const pdfInput = useRef(null);
   const activeSend = useRef(null);
   const pendingSequence = messages?.find((message) => message.status === "pending")?.sequenceNumber;
-  const sending = attempts.some(({ status }) => status === "pending");
+  const sending = uploading || attempts.some(({ status }) => status === "pending");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -172,6 +178,38 @@ function ChatThread({ id, visible, onActivity }) {
   const locale = normalizeLanguage(i18n.resolvedLanguage) ?? "tr";
   const content = draft.trim();
 
+  async function uploadPdf(event) {
+    event.preventDefault();
+    const input = pdfInput.current;
+    const file = input.files[0];
+    if (activeSend.current || !file) return;
+    input.value = "";
+    if (file.size > maxPdfBytes) {
+      setPdfError("pdfTooLarge");
+      return;
+    }
+    if (file.type !== "application/pdf") {
+      setPdfError("pdfWrongFormat");
+      return;
+    }
+
+    const controller = new AbortController();
+    activeSend.current = controller;
+    setPdfError(null);
+    setUploading(true);
+    try {
+      const { assistantMessage } = await chatApi.uploadPdf(id, file, locale, controller.signal);
+      if (controller.signal.aborted) return;
+      setMessages((previous) => mergeMessages(previous, [assistantMessage]));
+      onActivity(id);
+    } catch (error) {
+      if (!controller.signal.aborted) setPdfError(pdfErrors[error.status] ?? "pdfFailed");
+    } finally {
+      activeSend.current = null;
+      if (!controller.signal.aborted) setUploading(false);
+    }
+  }
+
   function submit(event) {
     event.preventDefault();
     if (!content || content.length > maxMessageLength || sending) return;
@@ -240,6 +278,17 @@ function ChatThread({ id, visible, onActivity }) {
           onChange={(event) => setDraft(event.target.value)} />
         <button className="auth-submit" type="submit" disabled={sending || !content}>{t("chat.send")}</button>
       </form>
+      {visible && (
+        <form className="assistant-pdf-upload" onSubmit={uploadPdf}>
+          <label htmlFor={pdfInputId}>{t("chat.pdfFile")}</label>
+          <p id={pdfInputId + "-help"} className="dashboard-muted">{t("chat.pdfHelp")}</p>
+          <input id={pdfInputId} ref={pdfInput} type="file" accept="application/pdf,.pdf" required
+            aria-describedby={pdfInputId + "-help"} disabled={sending} onChange={() => setPdfError(null)} />
+          <button type="submit" disabled={sending}>{t("chat.pdfSubmit")}</button>
+          {uploading && <p role="status">{t("chat.pdfPending")}</p>}
+          {pdfError && <p role="alert">{t("chat." + pdfError)}</p>}
+        </form>
+      )}
     </>
   );
 }
