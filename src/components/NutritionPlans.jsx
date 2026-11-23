@@ -7,7 +7,6 @@ import "./nutritionPlans.css";
 
 const errorLabels = {
   PLAN_CHECK_IN_EXISTS: "checkedIn",
-  PLAN_NOT_SAVED: "unavailable",
   PLAN_DIET_UNVERIFIED: "dietError",
   AI_TIMEOUT: "timeout",
 };
@@ -81,6 +80,13 @@ export default function NutritionPlans() {
     setListRequest({ beforeId });
   }
 
+  function showPlan(next) {
+    setView(next);
+    setApproved(false);
+    setChangeRequest("");
+    setTargets([]);
+  }
+
   async function run(name, work) {
     if (running.current) return;
     const controller = new AbortController();
@@ -91,17 +97,16 @@ export default function NutritionPlans() {
       await work(controller.signal);
     } catch (error) {
       if (!controller.signal.aborted) {
-        setMessage({ error: true, key: requestError(error, `${name}Error`) });
-        if (name === "activate" && (error.status === 404 || error.code === "PLAN_NOT_SAVED")) {
-          setView(null);
+        const stale = name === "activate" && (error.status === 404 || error.code === "PLAN_NOT_SAVED");
+        setMessage({ error: true, key: stale ? "unavailable" : requestError(error, `${name}Error`) });
+        if (stale) {
+          showPlan(null);
           loadPlans();
         }
       }
     } finally {
-      if (running.current === controller) {
-        running.current = null;
-        if (!controller.signal.aborted) setAction("");
-      }
+      running.current = null;
+      if (!controller.signal.aborted) setAction("");
     }
   }
 
@@ -129,10 +134,7 @@ export default function NutritionPlans() {
     void run("proposal", async (signal) => {
       const preview = await apiClient.request("/ai/plan-proposals", { method: "POST", body, signal });
       if (signal.aborted) return;
-      setView({ plan: planWithDays(preview?.plan), preview, draftId: crypto.randomUUID() });
-      setApproved(false);
-      setChangeRequest("");
-      setTargets([]);
+      showPlan({ plan: planWithDays(preview?.plan), preview, draftId: crypto.randomUUID() });
     });
   }
 
@@ -149,10 +151,7 @@ export default function NutritionPlans() {
     void run("detail", async (signal) => {
       const { plan } = await apiClient.request(`/plans/${id}`, { signal });
       if (signal.aborted) return;
-      setView({ plan: planWithDays(plan) });
-      setApproved(false);
-      setChangeRequest("");
-      setTargets([]);
+      showPlan({ plan: planWithDays(plan) });
     });
   }
 
@@ -162,10 +161,7 @@ export default function NutritionPlans() {
     void run("save", async (signal) => {
       const { plan } = await apiClient.request("/plans", { method: "POST", body, signal });
       if (signal.aborted) return;
-      setView({ plan: { ...plan, days: body.plan.days } });
-      setApproved(false);
-      setChangeRequest("");
-      setTargets([]);
+      showPlan({ plan: { ...plan, days: body.plan.days } });
       setMessage({ key: plan.status === "saved" ? "savedMessage" : plan.status });
       loadPlans();
     });

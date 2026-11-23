@@ -84,10 +84,19 @@ test('plan saves accept large valid proposals and reject bodies over 2 MiB', asy
 });
 
 test('plan reads require authentication and return an empty owned list', async (t) => {
+  const history = Array.from({ length: 26 }, (_, index) => ({
+    id: String(57 - index), title: 'Fixture plan', status: 'archived',
+  }));
+  const detail = { ...history[0], days: [{ dayNumber: 1, meals: [] }] };
   const pool = {
     async query(sql, params) {
       if (sql.text?.includes('FROM public.app_users')) return { rows: [{ id: '7' }] };
       assert.equal(params[0], '7');
+      if (sql.includes('ORDER BY nutrition_plans.id')) {
+        assert.equal(params[2], 26);
+        return { rows: params[1] === '58' ? history : [] };
+      }
+      if (params[1] === detail.id) return { rows: [detail] };
       return { rows: [] };
     },
   };
@@ -103,5 +112,14 @@ test('plan reads require authentication and return an empty owned list', async (
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await response.json(), { plans: [], nextBeforeId: null });
   assert.equal((await fetch(url + '?beforeId=0', { headers })).status, 422);
+  assert.equal((await fetch(url + '?beforeId=1&beforeId=2', { headers })).status, 422);
   assert.equal((await fetch(url + '/42', { headers })).status, 404);
+
+  const older = await fetch(url + '?beforeId=58', { headers });
+  assert.equal(older.status, 200);
+  assert.deepEqual(await older.json(), { plans: history.slice(0, 25), nextBeforeId: '33' });
+  const owned = await fetch(url + '/' + detail.id, { headers });
+  assert.equal(owned.status, 200);
+  assert.equal(owned.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await owned.json(), { plan: detail });
 });
