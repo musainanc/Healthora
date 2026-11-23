@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| G23 | G26 | G20 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22 | T03 | See the dependency queue |
+| G23 | — | G20, G26 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22 | T03 | See the dependency queue |
 
 ## Done
 
@@ -62,7 +62,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
 | 26 | G20 | Beslenme programı önizleme, kaydetme ve etkinleştirme ekranını oluştur | `G04`, `G09`, `G18` | 679 | @ilayydasenn · [#48](https://github.com/musainanc/Healthora/issues/48) | **In Review** · `task/issue-48-g20` · [PR #98](https://github.com/musainanc/Healthora/pull/98). Application, E2E, PostgreSQL, and dashboard browser checks passed. SonarCloud failed. Human review pending. |
-| 34 | G26 | Kan tahlili PDF açıklama backend'ini geliştir (U5 — PDF) | `G10`, `G15`, `G05/PDF` | 901 | @tahaufkun · [#56](https://github.com/musainanc/Healthora/issues/56) | **In Progress** · `task/issue-56-g26` · [PR #94](https://github.com/musainanc/Healthora/pull/94) · Draft. Local checks and GitHub SQL integration passed. Run the live Gemini smoke test with synthetic data in isolated preview before review. |
+| 34 | G26 | Kan tahlili PDF açıklama backend'ini geliştir (U5 — PDF) | `G10`, `G15`, `G05/PDF` | 901 | @tahaufkun · [#56](https://github.com/musainanc/Healthora/issues/56) | **In Review** · `task/issue-56-g26` · [PR #94](https://github.com/musainanc/Healthora/pull/94) · Review fixes at `ba7da06`. [CI](https://github.com/musainanc/Healthora/actions/runs/45169218646), [SQL](https://github.com/musainanc/Healthora/actions/runs/45169218731), and [SonarQube](https://github.com/musainanc/Healthora/actions/runs/45169218723) passed. The team [verified synthetic Railway/Gemini behavior](https://github.com/musainanc/Healthora/pull/94#issuecomment-7099677489). |
 
 ## Blocked by task dependencies
 
