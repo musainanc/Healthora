@@ -67,7 +67,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | --- | --- | --- | --- | --- | --- | --- |
 | 30 | T07 | k6 ile backend performans testlerini ekle (Yeni: Performance Testing) | `G23`, `G06`, `T05` | 771 | @EgeTimor · [#52](https://github.com/musainanc/Healthora/issues/52) | **In Progress** · `task/issue-52-t07` · [PR #100](https://github.com/musainanc/Healthora/pull/100) · Draft. Local smoke and baseline passed. Staging fixture, Actions settings, and the first authorized Railway run are pending. |
 | 31 | G24 | Dashboard kartlarını gerçek backend verisine bağla | `G04`, `G07`, `G23` | 813 | @ilayydasenn · [#53](https://github.com/musainanc/Healthora/issues/53) | **In Progress** · Work reported by the project owner. |
-| 35 | G27 | Chat ekranına PDF yükleme özelliğini ekle | `G19`, `G26` | 925 | @Sathiyat96 · [#57](https://github.com/musainanc/Healthora/issues/57) | **In Progress** · `task/issue-57-g27` · Add PDF upload and synthetic browser coverage in the existing chat UI. |
+| 35 | G27 | Chat ekranına PDF yükleme özelliğini ekle | `G19`, `G26` | 925 | @Sathiyat96 · [#57](https://github.com/musainanc/Healthora/issues/57) | **In Progress** · `task/issue-57-g27` · [PR #102](https://github.com/musainanc/Healthora/pull/102) · Draft. Chromium and isolated PostgreSQL passed. Linux CI verification is pending after a local Windows PDF unit-test process failure. |
 
 ## Blocked by task dependencies
 
