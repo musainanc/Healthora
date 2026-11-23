@@ -11,7 +11,7 @@ npm ci --ignore-scripts
 npm run test:lighthouse
 ```
 
-If Chrome is installed in a nonstandard location, set `CHROME_PATH` to the executable. The command builds into `node_modules/.cache/healthora-lighthouse/dist`, collects three reports, exports the HTML and JSON reports to the filesystem, and prints the median scores. Open `node_modules/.cache/healthora-lighthouse/reports/summary.md` for the latest run. Its adjacent `manifest.json` lists the current run's three HTML and JSON pairs.
+Set `CHROME_PATH` to the executable when using Chromium or a nonstandard Chrome installation. The command builds into `node_modules/.cache/healthora-lighthouse/dist`. Before collection, Playwright opens that same build and requires a visible signed-out welcome heading and Log In button. A missing heading or button stops the run before Lighthouse starts. The command then collects three reports, exports HTML and JSON to the filesystem, and prints the median scores. Open `node_modules/.cache/healthora-lighthouse/reports/summary.md` for the latest run. Its adjacent `manifest.json` lists the current run's three HTML and JSON pairs.
 
 On PRs targeting `main` and pushes to `main`, open **Actions → Lighthouse CI**. The job summary shows the three scores and their medians. Download the `lighthouse-<sha>-<attempt>` artifact from that run for the reports. Artifacts use repository access and expire after 14 days. The job fails if the build or audits fail, a report is missing, or a score cannot be read. It records scores without score-based pass/fail thresholds during the baseline phase.
 

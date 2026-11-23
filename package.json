@@ -15,7 +15,7 @@
     "test:dashboard:browser": "playwright test --config tests/browser/playwright.config.js",
     "test:auth": "vitest run src tests/functional.test.js",
     "test:e2e": "playwright test",
-    "test:lighthouse": "npm run build -- --config tests/lighthouse/vite.config.js && lhci collect --config=lighthouserc.cjs && lhci upload --config=lighthouserc.cjs && node tests/lighthouse/summary.mjs"
+    "test:lighthouse": "npm run build -- --config tests/lighthouse/vite.config.js && node tests/lighthouse/welcome-smoke.mjs && lhci collect --config=lighthouserc.cjs && lhci upload --config=lighthouserc.cjs && node tests/lighthouse/summary.mjs"
   },
   "dependencies": {
     "firebase": "^13.0.0",
