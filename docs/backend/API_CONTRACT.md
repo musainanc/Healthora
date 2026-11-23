@@ -180,6 +180,12 @@ Reusing a request ID within the same conversation with different normalized cont
 
 G15 uses the U4 send and history endpoints. The backend reserves a turn and releases the SQL transaction before context retrieval or provider I/O. The reply and approved source metadata are finalized together. Keep the public `502 AI_UPSTREAM_FAILED` and `504 AI_TIMEOUT` error codes for provider and retrieval failures. Timeouts share the AI contract's 15-second retrieval and generation budget. The [AI contract](AI_CONTRACT.md) defines upstream chat and plan shapes, upload validation, and source metadata.
 
+#### `POST /api/v1/conversations/:id/pdf-insights`
+
+Requires Firebase authentication and an owned conversation. Send `multipart/form-data` with one `file` part, typed `application/pdf`. The file may contain up to 5 MiB and 10 pages. `Accept-Language` selects Turkish or English and defaults to English. A successful request returns `201 { "assistantMessage": Message }` using the U4 message shape. History shows the same completed assistant message with its localized medical disclaimer. The API does not create a user message or retain the upload or its extracted measurements.
+
+Nonexistent, deleted, and other users' conversations return `404 NOT_FOUND`. An oversized file returns `413 PAYLOAD_TOO_LARGE`. A wrong upload or PDF media type or missing PDF signature returns `415 UNSUPPORTED_MEDIA_TYPE`. An invalid multipart form, malformed or encrypted PDF, page-limit violation, or unsupported text layout returns `422 VALIDATION_ERROR`. Provider errors and processing timeouts return `502 AI_UPSTREAM_FAILED` and `504 AI_TIMEOUT`. The endpoint returns `503 PDF_INSIGHTS_UNAVAILABLE` for an owned conversation while PDF insights are disabled.
+
 ### U6
 
 Endpoint contract pending module implementation.

@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { syntheticPdf } from '../test/helpers/pdf-fixture.js';
+import { accountFixture } from './account-fixture.js';
+
+test('G26 checks conversation ownership, stores only the explanation, and handles deletion during generation', async (t) => {
+  const logs = [];
+  t.mock.method(console, 'info', (message) => logs.push(message));
+  const rawHeader = 'Synthetic Patient Secret';
+  const fixture = syntheticPdf({ text: `Patient: ${rawHeader}) Tj 0 -15 Td (Hemoglobin: 13.5 g/dL` });
+  const explanation = 'Hemoglobin is a protein that helps carry oxygen.';
+  const inputs = [];
+  let beforeReply;
+  let providerFailure;
+  const { base, alice, bob, admin } = await accountFixture(t, 'g26', undefined, {
+    async explainPdf(input) {
+      inputs.push(input.excerpt);
+      await beforeReply?.();
+      if (providerFailure) throw providerFailure;
+      return explanation;
+    },
+  });
+  async function request(path, { caller = alice, method = 'GET', body, json = false } = {}) {
+    const headers = { Authorization: `Bearer ${caller}` };
+    if (json) headers['Content-Type'] = 'application/json';
+    const response = await fetch(base + path, { method, headers, body, signal: AbortSignal.timeout(5000) });
+    return { status: response.status, body: await response.json() };
+  }
+  for (const caller of [alice, bob]) {
+    assert.equal((await request('/auth/bootstrap', { caller, method: 'POST' })).status, 200);
+  }
+  const create = async () => {
+    const result = await request('/ai/conversations', { method: 'POST', body: '{}', json: true });
+    assert.equal(result.status, 201);
+    return result.body.conversation.id;
+  };
+  const upload = (id, caller = alice) => {
+    const body = new FormData();
+    body.set('file', new Blob([fixture], { type: 'application/pdf' }), 'private-fixture.pdf');
+    return request(`/conversations/${id}/pdf-insights`, { caller, method: 'POST', body });
+  };
+
+  const id = await create();
+  assert.equal((await upload(id, bob)).status, 404);
+  assert.equal(inputs.length, 0);
+  providerFailure = new Error('Synthetic upstream failure');
+  assert.equal((await upload(id)).body.error.code, 'AI_UPSTREAM_FAILED');
+  providerFailure = new DOMException('Synthetic timeout', 'TimeoutError');
+  assert.equal((await upload(id)).body.error.code, 'AI_TIMEOUT');
+  providerFailure = undefined;
+  const response = await upload(id);
+  assert.equal(response.status, 201);
+  const { assistantMessage } = response.body;
+  assert.equal(assistantMessage.role, 'assistant');
+  assert.equal(assistantMessage.status, 'completed');
+  assert.equal(assistantMessage.requestId, null);
+  assert.ok(assistantMessage.content.startsWith(explanation));
+  assert.match(assistantMessage.content, /does not replace professional medical advice/);
+  const history = await request(`/ai/conversations/${id}/messages`);
+  assert.deepEqual(history.body.messages, [assistantMessage]);
+  const { rows } = await admin.query(
+    'SELECT role, content, source_references FROM public.ai_messages WHERE conversation_id = $1',
+    [id],
+  );
+  assert.deepEqual(rows, [{ role: 'assistant', content: assistantMessage.content, source_references: null }]);
+
+  const deletedId = await create();
+  beforeReply = async () => {
+    const deleted = await request(`/ai/conversations/${deletedId}`, { method: 'DELETE' });
+    assert.equal(deleted.status, 200);
+  };
+  assert.equal((await upload(deletedId)).status, 404);
+  assert.equal((await upload(deletedId)).status, 404);
+  assert.deepEqual(inputs, Array(4).fill('Hemoglobin: 13.5 g/dL'));
+  assert.doesNotMatch(JSON.stringify({ logs, rows }), /Synthetic Patient Secret|private-fixture|%PDF-|13\.5 g\/dL/);
+});

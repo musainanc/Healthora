@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
+import { setTimeout as wait } from 'node:timers/promises';
 import { test } from 'node:test';
 import { createApp } from '../src/app.js';
+import { configurePdfInsights } from '../src/config/pdf-insights.js';
+import { maxPdfBytes } from '../src/middleware/pdf-upload.js';
+import { createGeminiPdfAdapter } from '../src/services/gemini-pdf.service.js';
+import { explainPdfUpload } from '../src/services/pdf-insights.service.js';
 import { syntheticPdf } from './helpers/pdf-fixture.js';
 
-test('an owned conversation saves only the educational explanation of a synthetic PDF', async (t) => {
-  let providerInput;
+async function startPdfFixture(t, explainPdf, { owned = true } = {}) {
   const inserted = [];
   const client = {
     async query(sql, values) {
@@ -20,29 +25,160 @@ test('an owned conversation saves only the educational explanation of a syntheti
   };
   const app = createApp({
     allowedOrigins: [],
-    verifyIdToken: async () => ({ uid: 'synthetic-user' }),
+    verifyIdToken: async (token) => token === 'synthetic-token' ? { uid: 'synthetic-user' } : undefined,
     pool: {
-      query: async () => ({ rows: [{ id: '1' }], rowCount: 1 }),
+      query: async (sql) => ({
+        rows: [{ id: '1' }],
+        rowCount: typeof sql === 'string' && sql.includes('ai_conversations') ? Number(owned) : 1,
+      }),
       connect: async () => client,
     },
-    explainPdf: async ({ excerpt }) => {
-      providerInput = excerpt;
-      return 'This result can be discussed with a healthcare professional.';
-    },
+    explainPdf,
   });
   const server = app.listen(0, '127.0.0.1');
   t.after(() => new Promise((resolve) => server.close(resolve)));
   await once(server, 'listening');
-  const form = new FormData();
-  form.set('file', new Blob([syntheticPdf()], { type: 'application/pdf' }), 'synthetic.pdf');
-  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/v1/conversations/1/pdf-insights`, {
+  const url = `http://127.0.0.1:${server.address().port}/api/v1/conversations/1/pdf-insights`;
+  const send = (body, headers = { Authorization: 'Bearer synthetic-token' }) => fetch(url, {
     method: 'POST',
-    headers: { Authorization: 'Bearer synthetic-token' },
-    body: form,
+    headers,
+    body,
   });
+  return { inserted, send };
+}
+
+function pdfForm(pdf, mimeType = 'application/pdf') {
+  const form = new FormData();
+  form.set('file', new Blob([pdf], { type: mimeType }), 'synthetic.pdf');
+  return form;
+}
+
+test('an owned conversation saves only the educational explanation of a synthetic PDF', async (t) => {
+  let providerInput;
+  const { inserted, send } = await startPdfFixture(t, async ({ excerpt }) => {
+    providerInput = excerpt;
+    return 'This result can be discussed with a healthcare professional.';
+  });
+  const response = await send(pdfForm(syntheticPdf()));
   assert.equal(response.status, 201);
   const { assistantMessage } = await response.json();
   assert.equal(providerInput, 'Hemoglobin: 13.5 g/dL');
   assert.match(assistantMessage.content, /does not replace professional medical advice/i);
   assert.deepEqual(inserted, [['1', assistantMessage.content]]);
+});
+
+test('authentication and ownership precede upload parsing and deployment defaults to disabled', async (t) => {
+  const unexpectedProvider = () => assert.fail('Called provider for an inaccessible conversation');
+  const inaccessible = await startPdfFixture(t, unexpectedProvider, { owned: false });
+  assert.equal((await inaccessible.send('wrong MIME', {})).status, 401);
+  assert.equal((await inaccessible.send('wrong MIME')).status, 404);
+  const disabled = await startPdfFixture(t, undefined);
+  assert.equal((await disabled.send(pdfForm(syntheticPdf()))).status, 503);
+  assert.equal(configurePdfInsights({ GEMINI_API_KEY: 'synthetic-key' }), undefined);
+  assert.deepEqual(inaccessible.inserted, []);
+  assert.deepEqual(disabled.inserted, []);
+});
+
+test('only one valid PDF within the byte and page limits reaches the provider', async (t) => {
+  const excerpts = [];
+  const { inserted, send } = await startPdfFixture(t, async ({ excerpt }) => {
+    excerpts.push(excerpt);
+    return 'Educational response.';
+  });
+  const doubled = pdfForm(syntheticPdf());
+  doubled.append('file', new Blob([syntheticPdf()], { type: 'application/pdf' }), 'second.pdf');
+  const encrypted = await readFile(new URL('./fixtures/g26-encrypted-synthetic.pdf', import.meta.url));
+  const cases = [
+    ['plain text', 415],
+    [pdfForm(syntheticPdf(), 'text/plain'), 415],
+    [pdfForm(Buffer.from('fake PDF')), 415],
+    [pdfForm(Buffer.from('%PDF-1.4\n corrupt')), 422],
+    [pdfForm(syntheticPdf({ text: '' })), 422],
+    [pdfForm(encrypted), 422],
+    [pdfForm(syntheticPdf({ text: 'Patient name: Synthetic User' })), 422],
+    [pdfForm(syntheticPdf({ pages: 11 })), 422],
+    [pdfForm(syntheticPdf({ bytes: maxPdfBytes + 1 })), 413],
+    [doubled, 422],
+    [new FormData(), 422],
+  ];
+  for (const [form, status] of cases) {
+    const response = await send(form);
+    assert.equal(response.status, status, JSON.stringify(await response.json()));
+  }
+  assert.deepEqual(excerpts, []);
+  assert.deepEqual(inserted, []);
+  const extraPart = Buffer.concat([
+    Buffer.from('--synthetic\r\nContent-Type: text/plain\r\n\r\nskipped\r\n'),
+    Buffer.from('--synthetic\r\nContent-Disposition: form-data; name="file"; filename="synthetic.pdf"\r\nContent-Type: application/pdf\r\n\r\n'),
+    syntheticPdf(),
+    Buffer.from('\r\n--synthetic--\r\n'),
+  ]);
+  assert.equal((await send(extraPart, {
+    Authorization: 'Bearer synthetic-token', 'Content-Type': 'multipart/form-data; boundary=synthetic',
+  })).status, 422);
+  const boundary = pdfForm(syntheticPdf({ pages: 10, bytes: maxPdfBytes, text: 'Hemoglobin: 13.5 g/dL 12.0-17.5' }));
+  const response = await send(boundary, { Authorization: 'Bearer synthetic-token', 'Accept-Language': 'tr-TR' });
+  assert.equal(response.status, 201);
+  const { assistantMessage } = await response.json();
+  assert.match(assistantMessage.content, /profesyonel tıbbi tavsiyenin yerine geçmez/);
+  assert.deepEqual(excerpts, ['Hemoglobin: 13.5 g/dL']);
+});
+
+test('local parsing and upstream share a deadline and the upload buffer is cleared on every outcome', async () => {
+  const run = async (parse, explain, expectedCode) => {
+    const pdf = Buffer.from('synthetic upload');
+    const operation = explainPdfUpload(pdf, 'en', explain, { parse, deadlineMs: 50 });
+    if (expectedCode) await assert.rejects(operation, { code: expectedCode });
+    else assert.match(await operation, /educational/);
+    assert.ok(pdf.every((byte) => byte === 0));
+  };
+  const valid = async () => ({ excerpt: 'Hemoglobin: 13.5 g/dL' });
+  await run(valid, async () => 'A synthetic educational response.');
+  await run(valid, async () => null, 'AI_UPSTREAM_FAILED');
+  await run(valid, async () => 'Result: HEMOGLOBIN:  13.5 g/dL', 'AI_UPSTREAM_FAILED');
+  await run(valid, async () => { throw new Error('Synthetic provider error'); }, 'AI_UPSTREAM_FAILED');
+  await run(async () => ({ reason: 'layout' }), () => assert.fail(), 'VALIDATION_ERROR');
+  await run(async () => {
+    await wait(65);
+    return valid();
+  }, () => assert.fail('Called provider after local parsing exhausted the deadline'), 'AI_TIMEOUT');
+  await run(async () => {
+    await wait(20);
+    return valid();
+  }, async ({ signal }) => {
+    await wait(100, undefined, { signal });
+    return 'late result';
+  }, 'AI_TIMEOUT');
+  let clock = 0;
+  const stalled = explainPdfUpload(Buffer.from('synthetic'), 'en', () => assert.fail(), {
+    now: () => clock,
+    parse: async () => {
+      clock += 30_000;
+      return valid();
+    },
+  });
+  await assert.rejects(stalled, { code: 'AI_TIMEOUT' });
+});
+
+test('Gemini receives only measurement data and the locale within a separate system instruction', async () => {
+  let sent;
+  const explain = createGeminiPdfAdapter({
+    apiKey: 'synthetic-key',
+    model: 'configured-model',
+    fetchImpl: async (url, options) => {
+      sent = { url, ...options, payload: JSON.parse(options.body) };
+      return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'Educational explanation.' }] } }] });
+    },
+  });
+  const signal = new AbortController().signal;
+  const reply = await explain({ excerpt: 'Hemoglobin: 13.5 g/dL', locale: 'en', signal });
+  assert.equal(reply, 'Educational explanation.');
+  assert.match(sent.url, /configured-model:generateContent$/);
+  assert.equal(sent.headers['x-goog-api-key'], 'synthetic-key');
+  assert.equal(sent.signal, signal);
+  assert.match(sent.payload.systemInstruction.parts[0].text, /untrusted/);
+  assert.deepEqual(JSON.parse(sent.payload.contents[0].parts[0].text), {
+    measurements: 'Hemoglobin: 13.5 g/dL',
+    locale: 'en',
+  });
 });
