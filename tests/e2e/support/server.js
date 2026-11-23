@@ -22,18 +22,19 @@ const app = createApp({
   pool,
   verifyIdToken: verifyFixtureToken,
   planProposals: {
-    generate: async ({ changeRequest, currentPlan }) => ({
+    generate: async ({ changeRequest, currentPlan, allowedMeals }) => ({
       plan: changeRequest && currentPlan ? {
         title: "Synthetic revised meal plan",
         days: currentPlan.days.map((day) => ({
           ...day,
-          meals: day.meals.map((meal) => ({ ...meal, title: "Revised oat bowl" })),
+          meals: day.meals.map((meal) => ({ ...meal, title: allowedMeals ? "Banana" : "Revised oat bowl" })),
         })),
       } : {
         title: "Synthetic meal plan",
         days: Array.from({ length: 21 }, (_, index) => ({
           dayNumber: index + 1,
-          meals: [{ mealType: "breakfast", title: "Oat bowl", portionDescription: "1 bowl", fatG: 0 }],
+          meals: allowedMeals ? [{ mealType: "breakfast", title: "Apple" }] :
+            [{ mealType: "breakfast", title: "Oat bowl", portionDescription: "1 bowl", fatG: 0 }],
         })),
       },
       excerptIds: [],

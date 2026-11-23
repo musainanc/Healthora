@@ -30,6 +30,11 @@ const labels = {
   fat: { en: "Fat", tr: "Yağ" },
   changeRequest: { en: "What should change?", tr: "Neyi değiştirmek istersin?" },
   revise: { en: "Request changes", tr: "Değişiklik iste" },
+  reviseWholePlan: { en: "Update entire plan", tr: "Tüm programı güncelle" },
+  preferenceRequiresWholePlan: {
+    en: "Changing the dietary preference requires updating the entire plan. To change only the selected days or meals, keep the preview’s current preference.",
+    tr: "Beslenme tercihini değiştirmek için tüm programı güncellemen gerekir. Yalnızca seçili gün veya öğünleri değiştirmek için önizlemedeki tercihi koru.",
+  },
   revisionTargets_zero: { en: "Choose days or meals (optional)", tr: "Gün veya öğün seç (isteğe bağlı)" },
   revisionTargets_one: { en: "Choose days or meals ({{count}} selected)", tr: "Gün veya öğün seç ({{count}} seçim)" },
   revisionTargets_other: { en: "Choose days or meals ({{count}} selected)", tr: "Gün veya öğün seç ({{count}} seçim)" },

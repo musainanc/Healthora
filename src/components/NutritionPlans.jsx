@@ -43,6 +43,8 @@ export default function NutritionPlans() {
   const feedback = useRef(null);
   const viewKey = view?.draftId ?? view?.plan.id;
   const listLoading = listRequest !== null;
+  const updateWholePlan = Boolean(view?.preview && targets.length && preference &&
+    preference !== view.preview.dietaryPreference);
 
   useEffect(() => {
     if (!listRequest) return;
@@ -113,7 +115,9 @@ export default function NutritionPlans() {
   function propose(revise) {
     if (running.current) return;
     const body = { locale: normalizeLanguage(i18n.resolvedLanguage) ?? "tr" };
-    if (preference) body.dietaryPreference = preference;
+    const revisionTargets = revise && !updateWholePlan ? targets : [];
+    // The server inherits a targeted draft revision's diet from currentPreview.
+    if (preference && !(view?.preview && revisionTargets.length)) body.dietaryPreference = preference;
     if (revise) {
       body.changeRequest = changeRequest.trim();
       if (!body.changeRequest || [...body.changeRequest].length > 1000) {
@@ -122,8 +126,8 @@ export default function NutritionPlans() {
       }
       if (view.draftId) body.currentPreview = view.preview;
       else body.planId = view.plan.id;
-      const dayNumbers = targets.filter(({ position }) => position === 0).map(({ dayNumber }) => dayNumber);
-      const mealTargets = targets.filter(({ position }) => position !== 0);
+      const dayNumbers = revisionTargets.filter(({ position }) => position === 0).map(({ dayNumber }) => dayNumber);
+      const mealTargets = revisionTargets.filter(({ position }) => position !== 0);
       if (mealTargets.length > 100) {
         setMessage({ error: true, key: "tooManyTargets" });
         return;
@@ -250,8 +254,14 @@ export default function NutritionPlans() {
             </label>
             <NutritionPlanRevisionTargets key={viewKey} days={view.plan.days} targets={targets}
               disabled={Boolean(action)} onToggle={toggleTarget} />
-            <button type="submit" className="auth-secondary-btn" disabled={Boolean(action) || !changeRequest.trim()}>
-              {tx("revise")}
+            {updateWholePlan && (
+              <p id="nutrition-plan-preference-notice" className="dashboard-muted" role="status">
+                {tx("preferenceRequiresWholePlan")}
+              </p>
+            )}
+            <button type="submit" className="auth-secondary-btn" disabled={Boolean(action) || !changeRequest.trim()}
+              aria-describedby={updateWholePlan ? "nutrition-plan-preference-notice" : undefined}>
+              {tx(updateWholePlan ? "reviseWholePlan" : "revise")}
             </button>
           </form>
         </section>

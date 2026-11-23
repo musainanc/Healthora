@@ -163,6 +163,44 @@ test("revising a draft enforces the text limit and discards the previous approva
   });
 });
 
+test("changes the revision action when a targeted preview edit would change its dietary preference", async () => {
+  const original = { ...preview(), dietaryPreference: "vegetarian" };
+  const request = vi.spyOn(apiClient, "request")
+    .mockResolvedValueOnce(page())
+    .mockResolvedValueOnce(original)
+    .mockResolvedValueOnce(original)
+    .mockResolvedValueOnce({ ...preview("Vegan preview"), dietaryPreference: "vegan" });
+  render(<NutritionPlans />);
+  const preference = screen.getByRole("combobox", { name: "Dietary preference for this preview" });
+  const select = (value) => fireEvent.change(preference, { target: { value } });
+
+  select("vegetarian");
+  buttonClick("Generate a plan");
+  await screen.findByRole("heading", { name: "New plan" });
+  fireEvent.click(screen.getByText("Choose days or meals (optional)"));
+  fireEvent.click(within(screen.getByRole("group", { name: "Day 1", exact: true })).getByRole("checkbox", { name: "Whole day" }));
+  requestChange("Change this day");
+  buttonClick("Request changes");
+  await screen.findByText("Choose days or meals (optional)");
+  expect(request.mock.lastCall[1].body).toEqual({
+    locale: "en", changeRequest: "Change this day", currentPreview: original, dayNumbers: [1],
+  });
+
+  fireEvent.click(screen.getByText("Choose days or meals (optional)"));
+  fireEvent.click(within(screen.getByRole("group", { name: "Day 1", exact: true })).getByRole("checkbox", { name: "Whole day" }));
+  requestChange("Use my new preference");
+  select("vegan");
+  const action = button("Update entire plan");
+  expect(document.getElementById(action.getAttribute("aria-describedby")).textContent)
+    .toContain("updating the entire plan");
+  expect(request).toHaveBeenCalledTimes(3);
+  fireEvent.click(action);
+  await screen.findByRole("heading", { name: "Vegan preview" });
+  expect(request.mock.lastCall[1].body).toEqual({
+    locale: "en", changeRequest: "Use my new preference", currentPreview: original, dietaryPreference: "vegan",
+  });
+});
+
 test("a failed save keeps the approval and request ID while activation remains a separate action", async () => {
   const pending = Promise.withResolvers();
   const proposal = preview();
