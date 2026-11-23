@@ -1,0 +1,52 @@
+name: Backend performance baseline
+
+on:
+  workflow_dispatch:
+    inputs:
+      deployed_revision:
+        description: Refresh the staging fixture per PERFORMANCE_BASELINE.md before entering the full deployed Git SHA.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: healthora-staging-performance
+  cancel-in-progress: false
+
+jobs:
+  staging-baseline:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - run: node --test tests/performance/config.test.js
+      - uses: grafana/setup-k6-action@70839b2df2ef373adf890a6ce75653774378bffc # v1.2.0
+        with:
+          k6-version: '1.5.0'
+      - run: node --test tests/performance/k6.test.mjs
+      - name: Measure approved Railway staging
+        env:
+          PERF_BASE_URL: ${{ vars.PERF_BASE_URL }}
+          PERF_DEPLOYED_REVISION: ${{ inputs.deployed_revision }}
+          PERF_FIREBASE_API_KEY: ${{ secrets.PERF_FIREBASE_API_KEY }}
+          PERF_FIXTURE_EMAIL: ${{ secrets.PERF_FIXTURE_EMAIL }}
+          PERF_FIXTURE_PASSWORD: ${{ secrets.PERF_FIXTURE_PASSWORD }}
+          PERF_FIXTURE_UID: ${{ vars.PERF_FIXTURE_UID }}
+          PERF_OUTPUT_DIR: ${{ runner.temp }}/healthora-perf
+        run: node tests/performance/staging.mjs
+      - name: Upload performance results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.1
+        with:
+          name: performance-${{ github.sha }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/healthora-perf
+          if-no-files-found: ignore
+          retention-days: 14
