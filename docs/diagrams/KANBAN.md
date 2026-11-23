@@ -59,7 +59,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 27 | G21 | Takvimin günlük Evet/Hayır işlemini backend'e bağla | `G04`, `G16`, `G17` | 702 | @EgeTimor · [#49](https://github.com/musainanc/Healthora/issues/49) | **In Progress** · `task/issue-49-g21` · Connect calendar check-ins and verify the flow in Chromium. |
+| 27 | G21 | Takvimin günlük Evet/Hayır işlemini backend'e bağla | `G04`, `G16`, `G17` | 702 | @EgeTimor · [#49](https://github.com/musainanc/Healthora/issues/49) | **In Progress** · `task/issue-49-g21` · [PR #96](https://github.com/musainanc/Healthora/pull/96). Local PostgreSQL and Chromium checks passed at `4e1933a`. First PR CI and SonarQube checks are pending. |
 | 28 | G22 | Streak ve kilo ilerlemesi backend'ini geliştir (H6) | `G12`, `G16` | 725 | @Sathiyat96 · [#50](https://github.com/musainanc/Healthora/issues/50) | **In Progress** · `task/issue-50-g22` · GitHub assignment verified. |
 | 34 | G26 | Kan tahlili PDF açıklama backend'ini geliştir (U5 — PDF) | `G10`, `G15`, `G05/PDF` | 901 | @tahaufkun · [#56](https://github.com/musainanc/Healthora/issues/56) | **In Progress** · `task/issue-56-g26` · [PR #94](https://github.com/musainanc/Healthora/pull/94) · Draft. Local checks and GitHub SQL integration passed. Run the live Gemini smoke test with synthetic data in isolated preview before review. |
 
