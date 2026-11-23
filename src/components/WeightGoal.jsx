@@ -36,7 +36,7 @@ export default function WeightGoal({
   const savedGoalType = accountEdits
     ? goalOptions.find(({ value }) => apiGoalTypes[value] === goal?.goalType)?.value
     : goal?.type;
-  const savedTargetWeightKg = accountEdits ? goal?.targetWeightKg : goal?.targetWeightKg;
+  const savedTargetWeightKg = goal?.targetWeightKg;
   const weightKgInput = accountEdits ? String(profile.weightKg ?? "") : draftWeightKg ?? initialWeightInput(profile.weightKg);
   const goalType = draftGoalType ?? savedGoalType ?? "";
   const targetWeightKgInput = draftTargetWeightKg ?? (accountEdits

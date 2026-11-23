@@ -121,6 +121,8 @@ test("saved profile, goal and weight changes survive a reload, with feedback for
   await expect(page.getByRole("article").filter({ hasText: "Basal metabolic rate" })).toContainText("1,805");
   await page.getByRole("link", { name: "My Goal" }).click();
   await expect(page.getByLabel("Current weight (kg)")).toHaveValue("80");
+  const targetWeight = page.getByLabel("Target weight (kg)");
+  await expect(targetWeight).toHaveValue("80");
   updateProfile({
     goalType: "weight_gain", targetWeightKg: 90, activityLevel: "lightly_active",
     dietaryPreferences: { exclusions: ["peanuts"], note: "updated in another tab" },
@@ -134,6 +136,7 @@ test("saved profile, goal and weight changes survive a reload, with feedback for
     dietaryPreferences: { exclusions: ["peanuts", "soy"], note: "updated in another tab" },
   });
   await expect(page.getByLabel("Activity level")).toHaveValue("lightly_active");
+  await expect(targetWeight).toHaveValue("90");
 
   const weight = page.getByLabel("Measurement (kg)", { exact: true });
   const measuredAt = page.getByLabel("Measurement date and time", { exact: true });
