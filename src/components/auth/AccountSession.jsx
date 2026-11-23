@@ -79,7 +79,7 @@ export default function AccountSession({ user, onLogout }) {
   };
 
   if (account && hasRequiredProfile(account.response)) {
-    return <AccountDashboard user={user} userId={account.userId} profileResponse={account.response} onLogout={onLogout} />;
+    return <AccountDashboard user={user} userId={account.userId} onLogout={onLogout} />;
   }
 
   return (

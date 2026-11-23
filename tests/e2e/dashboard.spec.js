@@ -1,0 +1,111 @@
+import { expect } from "@playwright/test";
+import { test } from "./support/fixtures.js";
+import { fixtureToken, fixtureUid } from "./support/identity.js";
+
+async function openAccount(page, { email, displayName }) {
+  const uid = fixtureUid(email);
+  const headers = { Authorization: "Bearer " + fixtureToken(uid) };
+  expect((await page.request.post("/api/v1/auth/bootstrap", { headers })).ok()).toBeTruthy();
+  expect((await page.request.put("/api/v1/profile", {
+    headers,
+    data: { birthDate: "2000-02-29", heightCm: 180, activityLevel: "sedentary", sexForCalculation: "male" },
+  })).ok()).toBeTruthy();
+  await page.addInitScript((identity) => {
+    sessionStorage.setItem("healthora.e2e.account", JSON.stringify(identity));
+    sessionStorage.setItem("healthora.e2e.active", "true");
+  }, { uid, email, displayName });
+  return headers;
+}
+
+test("dashboard renders the owned API snapshot and refreshes it after check-in and browser reload", async ({ page, account }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const headers = await openAccount(page, account);
+  await page.goto("/");
+  await expect(page.getByText("No weight measurement yet.")).toBeVisible();
+  await expect(page.getByText("No active nutrition plan.")).toBeVisible();
+  await expect(page.getByText("No target weight set.")).toBeVisible();
+  await expect(page.getByText("No meal plan for this day.")).toBeVisible();
+
+  expect((await page.request.post("/api/v1/weights", { headers, data: { weightKg: 83.25 } })).status()).toBe(201);
+  expect((await page.request.put("/api/v1/profile/goal", {
+    headers, data: { goalType: "weight_loss", targetWeightKg: 76.5 },
+  })).ok()).toBeTruthy();
+  const saved = await page.request.post("/api/v1/plans", {
+    headers,
+    data: {
+      clientRequestId: "dashboard-overview",
+      plan: {
+        title: "Synthetic dashboard plan",
+        days: Array.from({ length: 21 }, (_, index) => ({
+          dayNumber: index + 1, calorieTargetKcal: 1850, proteinTargetG: 105,
+          meals: [{
+            mealType: "breakfast", title: "Synthetic oat bowl", portionDescription: "1 bowl",
+            caloriesKcal: 450, proteinG: 18, carbsG: 38, fatG: 0,
+          }],
+        })),
+      },
+    },
+  });
+  expect(saved.status()).toBe(201);
+  const { plan } = await saved.json();
+
+  const snapshotResponse = page.waitForResponse("**/api/v1/dashboard");
+  await page.reload();
+  const response = await snapshotResponse;
+  expect(response.ok()).toBeTruthy();
+  expect(response.headers()["cache-control"]).toBe("no-store");
+  expect((await response.json()).activePlan).toBeNull();
+  await page.getByRole("link", { name: "Nutrition Plans" }).click();
+  await page.getByRole("button", { name: "Synthetic dashboard plan · Saved" }).click();
+  const afterActivation = page.waitForResponse("**/api/v1/dashboard");
+  await page.getByRole("button", { name: "Activate Plan" }).click();
+  expect(await (await afterActivation).json()).toMatchObject({
+    activePlan: { id: plan.id },
+    adherence: { todayStatus: "unanswered" },
+  });
+  await page.getByRole("link", { name: "Overview", exact: true }).click();
+  await expect(page.getByText(plan.title).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("83.25 kg")).toBeVisible();
+  await expect(page.getByText("76.5 kg")).toBeVisible();
+  await expect(page.getByRole("article").filter({ hasText: "Body mass index" })).toContainText("25.7");
+  const meals = page.getByRole("region", { name: "Today’s planned meals" });
+  for (const value of ["Program day 1", "Synthetic oat bowl", "1 bowl", "1,850 kcal", "105 g", "450 kcal", "18 g", "38 g", "0 g"]) {
+    await expect(meals.getByText(value, { exact: true })).toBeVisible();
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  await page.getByRole("link", { name: "Calendar", exact: true }).click();
+  const afterCheckIn = page.waitForResponse("**/api/v1/dashboard");
+  await page.getByRole("group", { name: "Daily check-in" }).getByRole("button", { name: "Yes" }).click();
+  expect((await afterCheckIn).ok()).toBeTruthy();
+  await page.getByRole("link", { name: "Overview", exact: true }).click();
+  const adherence = page.getByRole("article", { name: "Daily check-in" });
+  await expect(adherence.getByText("Yes", { exact: true })).toBeVisible();
+  await expect(adherence.getByText("Current streak: 1 day")).toBeVisible();
+  await page.reload();
+  await expect(adherence.getByText("Yes", { exact: true })).toBeVisible();
+  await expect(meals.getByText("Synthetic oat bowl")).toBeVisible();
+});
+
+test("dashboard distinguishes temporary unavailability from an expired session", async ({ page, account }) => {
+  await openAccount(page, account);
+  await page.route("**/api/v1/dashboard", (route) => route.fulfill({
+    status: 503, json: { error: { code: "SERVICE_UNAVAILABLE" } },
+  }), { times: 1 });
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toHaveText("Your dashboard data could not be loaded.");
+  await expect(page.getByText("No weight measurement yet.")).toHaveCount(0);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("No weight measurement yet.")).toBeVisible();
+
+  let unauthorizedReads = 0;
+  await page.route("**/api/v1/dashboard", (route) => {
+    unauthorizedReads += 1;
+    return route.fulfill({ status: 401, json: { error: { code: "UNAUTHORIZED" } } });
+  });
+  await page.reload();
+  await expect(page.getByRole("alert")).toHaveText("Your session could not be verified. Please sign in again.");
+  await expect(page.getByText("No weight measurement yet.")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Log Out" })).toBeVisible();
+  expect(unauthorizedReads).toBe(2);
+});

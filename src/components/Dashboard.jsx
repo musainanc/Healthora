@@ -103,7 +103,7 @@ export default function Dashboard(props) {
   return <DashboardSession key={props.user?.uid} {...props} />;
 }
 
-function DashboardSession({ user, onLogout, data, status = "ready", accountEdits }) {
+function DashboardSession({ user, onLogout, data, status = "ready", accountEdits, loadError, onOverviewChange }) {
   const { t, i18n } = useTranslation();
   const [hash, setHash] = useState(() => globalThis.window?.location.hash ?? "");
   const mainRef = useRef(null);
@@ -121,18 +121,29 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
     heightCm: savedHeightCm,
   };
   const ready = status === "ready";
+  const dataError = status === "error"
+    ? loadError ?? "dashboard.loadError"
+    : activeView === "weight-goal" && accountEdits?.historyFailed ? "accountEdits.historyUnavailable" : null;
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const [today, setToday] = useState(getCalendarToday);
   const userName = user?.displayName?.trim() || t("common.member");
+  const calendarDate = today.toISOString().slice(0, 10);
+  const dateIso = data?.today?.date ?? calendarDate;
+  const previousCalendarDate = useRef(calendarDate);
   const dateLabel = new Intl.DateTimeFormat(getLocale(i18n.resolvedLanguage), {
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
-  }).format(today);
-  const dateIso = today.toISOString().slice(0, 10);
+  }).format(new Date(dateIso + "T00:00:00Z"));
 
   useEffect(() => watchCalendarDay((day) => {
     setToday((previous) => previous.getTime() === day.getTime() ? previous : day);
   }), []);
+
+  useEffect(() => {
+    if (previousCalendarDate.current === calendarDate) return;
+    previousCalendarDate.current = calendarDate;
+    onOverviewChange?.();
+  }, [calendarDate, onOverviewChange]);
 
   useEffect(() => {
     function syncHash() {
@@ -178,10 +189,10 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
       <main id="dashboard-main" className="dashboard-main" tabIndex={-1} ref={mainRef}>
         {logoutError && <div className="status-alert error" role="alert">{t(logoutError)}</div>}
         {status === "loading" && <p className="dashboard-card dashboard-data-status" role="status">{t("dashboard.loading")}</p>}
-        {(status === "error" || accountEdits?.loadFailed) && (
+        {dataError && (
           <div className="status-alert error">
-            <p role="alert">{t("dashboard.loadError")}</p>
-            {accountEdits && <button type="button" className="auth-secondary-btn" onClick={accountEdits.retry}>{t("onboarding.retry")}</button>}
+            <p role="alert">{t(dataError)}</p>
+            {accountEdits?.retry && <button type="button" className="auth-secondary-btn" disabled={accountEdits.disabled} onClick={accountEdits.retry}>{t("onboarding.retry")}</button>}
           </div>
         )}
         <div data-dashboard-view="dashboard-main" hidden={activeView !== "dashboard-main"}>
@@ -214,7 +225,8 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
               {(!data?.profile || data.profileComplete === false) && (
                 <p className="dashboard-card dashboard-data-status">{t("dashboard.profileIncomplete")}</p>
               )}
-              <DailySummary weightKg={profile.weightKg} activePlan={data?.activePlan} streakDays={data?.streakDays} />
+              <DailySummary weightKg={profile.weightKg} activePlan={data?.activePlan}
+                goal={data?.goal} today={data?.today} adherence={data?.adherence} />
               <HealthMetrics profile={profile} targetCaloriesKcal={data?.targetCaloriesKcal} />
             </>
           )}
@@ -223,12 +235,13 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
           {ready && <DashboardCalendar
             today={today}
             onRefreshToday={() => setToday(getCalendarToday())}
+            onCheckInSaved={onOverviewChange}
             summaries={data?.calendarSummaries}
             isVisible={activeView === "calendar"}
           />}
         </div>
         <div data-dashboard-view="nutrition-plans" hidden={activeView !== "nutrition-plans"}>
-          {ready && (openedPlans || activeView === "nutrition-plans") && <NutritionPlans />}
+          {ready && (openedPlans || activeView === "nutrition-plans") && <NutritionPlans onPlanActivated={onOverviewChange} />}
         </div>
         <div data-dashboard-view="weight-goal" hidden={!ready || activeView !== "weight-goal"}>
           {(ready || !accountEdits) && <WeightGoal

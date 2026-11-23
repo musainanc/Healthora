@@ -25,7 +25,7 @@ function planWithDays(plan) {
   return plan;
 }
 
-export default function NutritionPlans() {
+export default function NutritionPlans({ onPlanActivated }) {
   const { t, i18n } = useTranslation();
   const tx = (key, options) => t(`nutritionPlans.${key}`, options);
   const [list, setList] = useState({ plans: [], nextBeforeId: null });
@@ -178,6 +178,7 @@ export default function NutritionPlans() {
       if (signal.aborted) return;
       setView({ plan: { ...plan, days: view.plan.days } });
       setMessage({ key: "activeMessage" });
+      onPlanActivated?.();
       loadPlans();
     });
   }

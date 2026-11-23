@@ -15,6 +15,7 @@ export default {
     "goalError": "The goal could not be saved.",
     "targetOptional": "Optional",
     "weightHistory": "Weight history",
+    "historyUnavailable": "Your weight history could not be loaded.",
     "measurement": "Measurement (kg)",
     "measurementDate": "Measurement date and time",
     "actions": "Actions",
@@ -155,6 +156,7 @@ export default {
     "artCaption": "A more balanced you.",
     "loading": "Loading your dashboard…",
     "loadError": "Your dashboard data could not be loaded.",
+    "sessionExpired": "Your session could not be verified. Please sign in again.",
     "profileIncomplete": "Your health profile is incomplete.",
     "futureTitle": "The next steps in your journey",
     "futureSubtitle": "More from Healthora is coming soon.",
@@ -181,6 +183,12 @@ export default {
     }
   },
   "summary": {
+    "todayMeals": "Today’s planned meals",
+    "noMeals": "No meals are planned for today.",
+    "noPlannedNutrition": "Planned nutrition values are unavailable.",
+    "noTargetWeight": "No target weight set.",
+    "plannedCarbs": "Planned carbohydrates",
+    "plannedFat": "Planned fat",
     "title": "Health Summary",
     "latestWeight": "Current weight",
     "noWeight": "No weight measurement yet.",
