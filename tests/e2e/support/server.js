@@ -16,11 +16,23 @@ try {
 }
 
 const pool = createPool({ connectionString, ssl: false, options: "-c role=service_role" });
+const attemptedReplies = new Set();
 const app = createApp({
   allowedOrigins: [],
   pool,
   verifyIdToken: verifyFixtureToken,
-  generateReply: async () => "Synthetic wellness response.",
+  generateReply: async ({ content, conversationId, requestId }) => {
+    if (content !== "Synthetic retry scenario") return "Synthetic wellness response.";
+    const key = conversationId + ":" + requestId;
+    if (!attemptedReplies.delete(key)) {
+      attemptedReplies.add(key);
+      throw new Error("Synthetic upstream failure.");
+    }
+    return {
+      content: "Synthetic wellness response.",
+      sourceReferences: [{ title: "Synthetic nutrition source", url: "https://example.test/nutrition" }],
+    };
+  },
 });
 const server = createServer(app);
 
