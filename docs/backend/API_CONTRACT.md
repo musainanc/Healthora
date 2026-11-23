@@ -202,7 +202,7 @@ G15 uses the U4 send and history endpoints. The backend reserves a turn and rele
 
 #### AI request quotas
 
-The application limits generation requests per verified application account and operation. Within 60 seconds of the first admitted request, accept up to 20 chat sends, 10 plan proposals and 6 PDF upload attempts. Chat retries and replays use the chat quota. An owned, enabled PDF route enforces its quota before parsing the upload. History reads and ordinary plan saves do not consume these quotas. A rejected request returns `429 AI_RATE_LIMITED` with `Retry-After` in whole seconds, exposed to allowed CORS origins. Clients can retry after that delay.
+The application limits generation requests per verified application account and operation. Within 60 seconds of the first admitted request, accept up to 20 chat generation attempts, 10 plan proposals and 6 PDF upload attempts. New chat turns and retries of failed turns use the chat quota. A replay of a completed or pending turn receives the existing `200` or `202` response without consuming quota, even when the chat quota is full. An owned, enabled PDF route enforces its quota before parsing the upload. History reads and ordinary plan saves do not consume these quotas. A rejected request returns `429 AI_RATE_LIMITED` with `Retry-After` in whole seconds, exposed to allowed CORS origins. Clients can retry after that delay.
 
 The counters live in each Express process and reset at expiry or restart. If an operation is already tracking 10,000 active account windows, a new window also returns `429` until capacity becomes available. A deployment with multiple processes needs a shared quota store or an equivalent gateway policy for a fleet-wide limit.
 

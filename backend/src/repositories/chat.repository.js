@@ -136,7 +136,6 @@ export function appendPdfExplanation(pool, userId, id, content) {
 
 export function reserveTurn(pool, userId, id, { requestId, content }, admitTurn) {
   return withLockedConversation(pool, userId, id, async (client) => {
-    admitTurn();
     const { rows } = await client.query(
       `SELECT ${messageColumns} FROM public.ai_messages AS m
        WHERE m.conversation_id = $1 AND m.request_id = $2 ORDER BY m.sequence_number`,
@@ -150,6 +149,12 @@ export function reserveTurn(pool, userId, id, { requestId, content }, admitTurn)
     if (userMessage && assistantMessage && assistantMessage.status !== 'failed') {
       return { kind: 'replay', userMessage, assistantMessage };
     }
+    // A request ID can already belong to an assistant-only flow or a legacy row.
+    if (rows.length > 0 && (!userMessage || !assistantMessage)) {
+      throw new ApiError(409, 'REQUEST_ID_CONFLICT', 'This request ID is already in use.');
+    }
+    // Only a new turn or a failed-turn retry will start generation.
+    admitTurn();
     if (userMessage && assistantMessage) {
       const { rows: [pending] } = await client.query(
         `UPDATE public.ai_messages AS m SET status = 'pending', content = '', source_references = NULL,
@@ -160,11 +165,6 @@ export function reserveTurn(pool, userId, id, { requestId, content }, admitTurn)
       await touchConversation(client, id);
       return { kind: 'retry', userMessage, assistantMessage: pending };
     }
-    // A request ID can already belong to an assistant-only flow or a legacy row.
-    if (rows.length > 0) {
-      throw new ApiError(409, 'REQUEST_ID_CONFLICT', 'This request ID is already in use.');
-    }
-
     const { rows: inserted } = await client.query(
       `WITH last_message AS (
          SELECT COALESCE(MAX(sequence_number), 0) AS sequence_number

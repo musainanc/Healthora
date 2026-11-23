@@ -70,6 +70,28 @@ test('provider failures and unusable structured replies expose only a generic 50
   }
 });
 
+test('chat rejects generated citations without links and accepts ordinary prose with catalog IDs', async () => {
+  const input = { message: 'What is fiber?', locale: 'en', history: [], wellnessContext: {}, approvedExcerpts: [] };
+  let content;
+  const generate = createGeminiChatAdapter({
+    apiKey: 'synthetic-key', model: 'fixture',
+    fetchImpl: async () => completed({ disposition: 'answer', content, excerptIds: ['source-1'] }),
+  });
+  for (const unsupported of [
+    'According to the Synthetic Nutrition Review, fiber is found in plants.',
+    'The Synthetic Nutrition Bulletin reports that fiber is found in plants.',
+    'Fiber is found in plants (Fixture et al., 2024).',
+    'Fiber is found in plants [1].',
+    'Fiber is found in plants.\n**Sources:** Synthetic Nutrition Review',
+    'Sentetik Beslenme Dergisi’ne göre lif bitkilerde bulunur.',
+  ]) {
+    content = unsupported;
+    await assert.rejects(generate(input), { status: 502, code: 'AI_UPSTREAM_ERROR' });
+  }
+  content = 'Beans are a source of dietary fiber. Studies may report different amounts.';
+  assert.deepEqual(await generate(input), { content, excerptIds: ['source-1'] });
+});
+
 test('chat uses a fixed localized refusal for provider policy decisions', async () => {
   const responses = [
     completed({ disposition: 'decline', content: '', excerptIds: [] }),

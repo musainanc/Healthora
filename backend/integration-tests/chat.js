@@ -377,7 +377,7 @@ test('concurrent distinct and duplicate turns retain unique ordered positions an
   }
 });
 
-test('a failed assistant reply retries in place and a pending retry is not duplicated', async (t) => {
+test('a failed reply retry consumes quota but pending and completed replays still succeed at the limit', async (t) => {
   const entered = Promise.withResolvers();
   const finish = Promise.withResolvers();
   t.after(() => finish.resolve('Synthetic retry reply'));
@@ -387,7 +387,7 @@ test('a failed assistant reply retries in place and a pending retry is not dupli
     if (attempts === 1) throw new Error('Synthetic adapter failure');
     entered.resolve();
     return finish.promise;
-  });
+  }, { aiRateLimit: createAiRateLimit({ limits: { chat: 2 } }) });
   const { id } = await chat.create();
   assert.equal((await chat.send(id, 'retry', 'Hello')).status, 502);
   const failed = (await chat.history(id)).body.messages;
@@ -397,6 +397,9 @@ test('a failed assistant reply retries in place and a pending retry is not dupli
   await Promise.race([entered.promise, retry.then((result) => assert.fail(JSON.stringify(result)))]);
   const duplicate = await chat.send(id, 'retry', 'Hello');
   assert.equal(duplicate.status, 202);
+  assert.equal(duplicate.body.assistantMessage.id, failed[1].id);
+  assert.equal((await chat.send(id, 'retry', 'Changed content')).status, 409);
+  assert.equal((await chat.send(id, 'new-turn', 'Hello')).status, 429);
   const pending = (await chat.history(id, '?afterSequence=1')).body.messages;
   assert.deepEqual(pending.map(({ status, content }) => [status, content]), [['pending', '']]);
   finish.resolve('Synthetic retry reply');
@@ -405,7 +408,30 @@ test('a failed assistant reply retries in place and a pending retry is not dupli
   assert.equal(completed.body.userMessage.id, failed[0].id);
   assert.equal(completed.body.assistantMessage.id, failed[1].id);
   assert.equal(completed.body.assistantMessage.status, 'completed');
+  assert.deepEqual(await chat.send(id, 'retry', 'Hello'), completed);
+  assert.equal((await chat.history(id)).body.messages.length, 2);
   assert.equal(attempts, 2);
+});
+
+test('a linkless unsupported citation produces a safe failure and is excluded from chat history', async (t) => {
+  const content = 'According to the Synthetic Nutrition Review, fiber is found in plants.';
+  const generate = createGeminiChatAdapter({
+    apiKey: 'synthetic-key', model: 'fixture',
+    fetchImpl: async () => Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{
+      text: JSON.stringify({ disposition: 'answer', content, excerptIds: [] }),
+    }] } }] }),
+  });
+  const chat = await chatFixture(t, createChatReply({
+    generate, retrieve: () => [], loadContext: async () => ({ history: [], wellnessContext: {} }),
+  }));
+  const { id } = await chat.create();
+  const sent = await chat.send(id, 'source-free-citation', 'What is fiber?');
+  assert.equal(sent.status, 502);
+  assert.equal(sent.body.error.code, 'AI_UPSTREAM_FAILED');
+  const { body: { messages } } = await chat.history(id);
+  assert.deepEqual(messages.map(({ role, status, content: text }) => [role, status, text]), [
+    ['user', 'completed', 'What is fiber?'], ['assistant', 'failed', ''],
+  ]);
 });
 
 test('a reply that finishes after deletion cannot re-create the conversation or messages', async (t) => {

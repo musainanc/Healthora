@@ -18,7 +18,7 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
   const { base, alice, bob, admin } = await accountFixture(t, 'g26', undefined, {
     aiRateLimit: createAiRateLimit({ limits: { pdf: 30 } }),
     async explainPdf(input) {
-      inputs.push({ analyteIds: input.analyteIds, locale: input.locale });
+      inputs.push(input);
       await beforeReply?.();
       if (providerFailure) throw providerFailure;
       return reply;
@@ -113,6 +113,11 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
   };
   assert.equal((await upload(deletedId)).status, 404);
   assert.equal((await upload(deletedId)).status, 404);
+  for (const input of inputs) {
+    assert.deepEqual(new Set(Reflect.ownKeys(input)), new Set(['analyteIds', 'locale', 'signal']));
+    assert.ok(input.signal instanceof AbortSignal);
+    assert.ok(['en', 'tr'].includes(input.locale));
+  }
   assert.deepEqual(inputs.map(({ analyteIds }) => analyteIds), [
     ...Array.from({ length: 6 }, () => ['hemoglobin']),
     ['bilirubin'], ['glucose'],
