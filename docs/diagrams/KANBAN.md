@@ -62,7 +62,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 34 | G26 | Kan tahlili PDF açıklama backend'ini geliştir (U5 — PDF) | `G10`, `G15`, `G05/PDF` | 901 | @tahaufkun · [#56](https://github.com/musainanc/Healthora/issues/56) | **In Review** · `task/issue-56-g26` · [PR #94](https://github.com/musainanc/Healthora/pull/94) · Follow-up review fixes at `6a5de38` reject converted numeric quantities and preserve analyte names such as B12. [CI](https://github.com/musainanc/Healthora/actions/runs/45184087941), [SQL](https://github.com/musainanc/Healthora/actions/runs/45184087918), and [SonarQube](https://github.com/musainanc/Healthora/actions/runs/45184087869) passed. The team [verified synthetic Railway/Gemini behavior](https://github.com/musainanc/Healthora/pull/94#issuecomment-7099677489). |
+| 34 | G26 | Kan tahlili PDF açıklama backend'ini geliştir (U5 — PDF) | `G10`, `G15`, `G05/PDF` | 901 | @tahaufkun · [#56](https://github.com/musainanc/Healthora/issues/56) | **In Review** · `task/issue-56-g26` · [PR #94](https://github.com/musainanc/Healthora/pull/94) · Follow-up review fixes at `4d65e97` reject numeric and spelled-out English and Turkish measurement restatements before persistence. [CI](https://github.com/musainanc/Healthora/actions/runs/45187584503), [SQL](https://github.com/musainanc/Healthora/actions/runs/45187584565), and [SonarQube](https://github.com/musainanc/Healthora/actions/runs/45187584648) passed. The team [verified synthetic Railway/Gemini behavior](https://github.com/musainanc/Healthora/pull/94#issuecomment-7099677489). |
 
 ## Blocked by task dependencies
 
