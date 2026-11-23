@@ -68,7 +68,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 32 | T08 | Lighthouse CI ile frontend performansı ve erişilebilirliği ölç (Yeni: Frontend Performance Testing) | `G24`, `T02` | 835 | @EgeTimor · [#54](https://github.com/musainanc/Healthora/issues/54) | **In Progress** · `task/issue-54-t08` · Collect a built public-page Lighthouse baseline. |
+| 32 | T08 | Lighthouse CI ile frontend performansı ve erişilebilirliği ölç (Yeni: Frontend Performance Testing) | `G24`, `T02` | 835 | @EgeTimor · [#54](https://github.com/musainanc/Healthora/issues/54) | **In Progress** · `task/issue-54-t08` · [PR #104](https://github.com/musainanc/Healthora/pull/104). Local Lighthouse baseline passed. First PR checks are pending. |
 | 35 | G27 | Chat ekranına PDF yükleme özelliğini ekle | `G19`, `G26` | 925 | @Sathiyat96 · [#57](https://github.com/musainanc/Healthora/issues/57) | **In Review** · `task/issue-57-g27` · [PR #102](https://github.com/musainanc/Healthora/pull/102) · [Application and E2E CI](https://github.com/musainanc/Healthora/actions/runs/45199812814), [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45199812453), [dashboard Chromium](https://github.com/musainanc/Healthora/actions/runs/45199812287), and [SonarQube](https://github.com/musainanc/Healthora/actions/runs/45199812280) passed at `9a4623c`. |
 
 ## Blocked by task dependencies
