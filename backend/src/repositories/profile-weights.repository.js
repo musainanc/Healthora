@@ -1,5 +1,5 @@
 const weightOrder = 'w.measured_at DESC, w.created_at DESC, w.id DESC';
-const latestWeight = `SELECT w.weight_kg
+export const latestWeight = `SELECT w.weight_kg
                        FROM public.weight_measurements AS w
                        WHERE w.user_id = $1
                        ORDER BY ${weightOrder}
