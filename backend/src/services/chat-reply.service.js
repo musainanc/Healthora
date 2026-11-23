@@ -1,7 +1,7 @@
 import { ApiError } from '../middleware/errors.js';
 import { nutritionTopics } from './nutrition-retrieval.service.js';
 
-function citedSources(excerptIds, excerpts) {
+export function citedSources(excerptIds, excerpts) {
   const catalog = new Map(excerpts.map(({ id, title, url }) => [id, { title, url }]));
   const urls = new Set();
   const sources = [];

@@ -255,3 +255,48 @@ test('G13 calendar shows a replacement after HTTP activation and preserves the p
   assert.equal(effectiveDay.dayNumber, 1);
   assert.equal(effectiveDay.followedPlan, null);
 });
+
+test('G18 previews and revisions use owned data and only explicit approval writes a plan', async (t) => {
+  const inputs = [];
+  const generated = payload('fixture').plan;
+  const { alice, bob, admin, base } = await accountFixture(t, 'g18', undefined, {
+    planProposals: {
+      generate: async (input) => {
+        inputs.push(input);
+        return { plan: input.currentPlan ?? generated, excerptIds: [] };
+      },
+    },
+  });
+
+  async function post(caller, path, body = {}) {
+    const response = await fetch(base + path, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${caller}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return { status: response.status, body: await response.json() };
+  }
+  const { body: { userId } } = await post(alice, '/auth/bootstrap');
+  const { body: { userId: otherId } } = await post(bob, '/auth/bootstrap');
+  await admin.query("INSERT INTO public.user_profiles (user_id, goal_type) VALUES ($1, 'maintenance'), ($2, 'weight_loss')",
+    [userId, otherId]);
+  const planCount = async () => (await admin.query(
+    'SELECT count(*)::int AS count FROM public.nutrition_plans WHERE user_id = ANY($1::bigint[])',
+    [[userId, otherId]],
+  )).rows[0].count;
+
+  const preview = await post(alice, '/ai/plan-proposals');
+  assert.equal(preview.status, 200, JSON.stringify(preview.body));
+  assert.equal(inputs[0].wellnessContext.goalType, 'maintenance');
+  assert.equal(await planCount(), 0);
+
+  const saved = await post(alice, '/plans', { clientRequestId: 'explicit-approval', plan: preview.body.plan });
+  assert.equal(saved.status, 201, JSON.stringify(saved.body));
+  const planId = saved.body.plan.id;
+  const revise = { planId, changeRequest: 'Review day two', dayNumbers: [2] };
+  assert.equal((await post(bob, '/ai/plan-proposals', revise)).status, 404);
+  assert.equal(inputs.length, 1);
+  assert.equal((await post(alice, '/ai/plan-proposals', revise)).status, 200);
+  assert.equal(inputs[1].currentPlan.days.length, 21);
+  assert.equal(await planCount(), 1);
+});

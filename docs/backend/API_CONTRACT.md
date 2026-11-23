@@ -150,7 +150,7 @@ The save route accepts JSON request bodies up to 2 MiB (2,097,152 bytes), includ
 
 Plan metadata includes `id`, `title`, `version`, `status`, `repeatMode`, `startDate`, `activeFrom`, `activeUntil` and `createdAt`. Effective dates are nullable. A save starts at version 1 with status `saved` and null dates. Activation sets the start and effective dates to today's Istanbul calendar date, archives the previous active plan with today's date as the exclusive end, and preserves all check-ins.
 
-The shared authentication, parsing and validation errors apply. A foreign or missing plan returns the shared `404`. Switching with a check-in today returns `409 PLAN_CHECK_IN_EXISTS`. Attempting to reactivate an archived plan returns `409 PLAN_NOT_SAVED`. Until the server can verify a proposal against recorded dietary constraints, a new save with nonempty dietary preferences returns `422 PLAN_DIET_UNVERIFIED`.
+The shared authentication, parsing and validation errors apply. A foreign or missing plan returns the shared `404`. Switching with a check-in today returns `409 PLAN_CHECK_IN_EXISTS`. Attempting to reactivate an archived plan returns `409 PLAN_NOT_SAVED`. A new save returns `422 PLAN_DIET_UNVERIFIED` when the server cannot verify the plan against the dietary constraints currently recorded for the caller.
 
 ### U3 — 21-day calendar
 
@@ -200,3 +200,32 @@ Endpoint contract pending module implementation.
 ### U7 — Express hosting
 
 Deployment and any applicable operational endpoint contracts are pending the hosting decision. [Decisions](DECISIONS.md)
+
+
+### G18 · Plan previews
+
+`POST /api/v1/ai/plan-proposals` requires authentication and an initialized app user. Send an
+`application/json` object, up to 2 MiB plus 32 KiB of revision metadata. An empty object requests a new plan. Supported fields:
+
+| Field | Meaning |
+| --- | --- |
+| `locale` | `tr` (default) or `en`. |
+| `currentPreview`, `currentPlan`, or `planId` | Supply at most one. Send the previous preview response as `currentPreview` to carry its plan-only dietary preference forward. `currentPlan` accepts the plan alone. `planId` accepts the decimal string ID of an owned saved, active or archived plan. An unknown or foreign ID returns `404`. |
+| `changeRequest` | Nonblank change instruction up to 1,000 Unicode code points. A targeted revision requires this field and a starting plan. |
+| `dayNumbers` | Unique targeted whole days, using integers 1–21. |
+| `mealTargets` | Up to 100 unique objects with `dayNumber` and one-based meal `position`. Whole-day targets and meal targets cannot overlap. |
+| `dietaryPreference` | Proposal-wide `vegetarian` or `vegan` preference. Use this field for a dietary change or to carry the preference forward when sending `currentPlan`. A targeted revision cannot override a preference carried by `currentPreview`. The field does not modify the profile. |
+
+For a targeted revision, the server copies the original title and unselected days or meals from
+the starting plan. Meal-only revisions also preserve the day’s calorie and protein targets.
+Existing links in unchanged text are preserved. New or changed model text cannot include links.
+The complete result must still satisfy its effective dietary constraints.
+A successful response is `200` with `{ "plan": { ... }, "sourceReferences": [] }` and a
+`dietaryPreference` field when a plan-only preference applies. Source references are catalog-backed `{ title, url }`
+objects, when available. The preview writes no plan records. An approved plan must still be
+submitted to `POST /api/v1/plans`.
+
+Errors include `422 PLAN_DIET_UNVERIFIED`, `502 AI_UPSTREAM_ERROR`, `503 AI_UNAVAILABLE`, and
+`504 AI_TIMEOUT`. The server validates supported vegetarian or vegan rules and known food exclusions
+against its fixed ingredient catalog, and rejects diets outside that catalog's verifiable scope.
+Recorded food allergies fail closed because the catalog cannot verify cross-contact safety.
