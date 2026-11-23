@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| G28, G29 | G24, G27 | T07 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26 | T03 | See the dependency queue |
+| G28, G29 | G24 | T07, G27 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26 | T03 | See the dependency queue |
 
 ## Done
 
@@ -67,7 +67,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | --- | --- | --- | --- | --- | --- | --- |
 | 30 | T07 | k6 ile backend performans testlerini ekle (Yeni: Performance Testing) | `G23`, `G06`, `T05` | 771 | @EgeTimor · [#52](https://github.com/musainanc/Healthora/issues/52) | **In Review** · `task/issue-52-t07` · [PR #100](https://github.com/musainanc/Healthora/pull/100) · CI and the four-endpoint [Railway staging benchmark](https://railway.com/project/9a43bb9c-8ce5-4644-9a1d-1eb5e1e442de/service/00338e5f-3138-42e7-bf34-631b5dfb5b15?id=64c46ee1-6aaa-4d66-9734-ea806f3853bf) passed. Dashboard p95 was 201.14 ms with 0% HTTP failures. Actions inputs are configured. Await independent review. |
 | 31 | G24 | Dashboard kartlarını gerçek backend verisine bağla | `G04`, `G07`, `G23` | 813 | @ilayydasenn · [#53](https://github.com/musainanc/Healthora/issues/53) | **In Progress** · Work reported by the project owner. |
-| 35 | G27 | Chat ekranına PDF yükleme özelliğini ekle | `G19`, `G26` | 925 | @Sathiyat96 · [#57](https://github.com/musainanc/Healthora/issues/57) | **In Progress** · `task/issue-57-g27` · [PR #102](https://github.com/musainanc/Healthora/pull/102) · Draft. Chromium and isolated PostgreSQL passed. Linux CI verification is pending after a local Windows PDF unit-test process failure. |
+| 35 | G27 | Chat ekranına PDF yükleme özelliğini ekle | `G19`, `G26` | 925 | @Sathiyat96 · [#57](https://github.com/musainanc/Healthora/issues/57) | **In Review** · `task/issue-57-g27` · [PR #102](https://github.com/musainanc/Healthora/pull/102) · [Application and E2E CI](https://github.com/musainanc/Healthora/actions/runs/45199812814), [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45199812453), [dashboard Chromium](https://github.com/musainanc/Healthora/actions/runs/45199812287), and [SonarQube](https://github.com/musainanc/Healthora/actions/runs/45199812280) passed at `9a4623c`. |
 
 ## Blocked by task dependencies
 
