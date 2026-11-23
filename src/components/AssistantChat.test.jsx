@@ -127,6 +127,46 @@ test("a persisted failed reply is retried using the original message pair", asyn
   }));
 });
 
+test("an older reply keeps its position while its retry is pending and after it fails", async () => {
+  const retry = Promise.withResolvers();
+  apiClient.request
+    .mockResolvedValueOnce({ conversations: [conversation] })
+    .mockResolvedValueOnce(page([
+      question, { ...answer, status: "failed", content: "" },
+      { ...question, id: "21", requestId: "newer-turn", sequenceNumber: 3, content: "Newer question" },
+      { ...answer, id: "22", requestId: "newer-turn", sequenceNumber: 4, content: "Newer answer" },
+    ]))
+    .mockImplementationOnce(() => retry.promise);
+  render(<AssistantChat visible />);
+  const newerQuestion = await screen.findByText("Newer question");
+  fireEvent.click(screen.getByRole("button", { name: "Retry message" }));
+  const pending = screen.getByText("Waiting for the assistant…");
+  expect(pending.compareDocumentPosition(newerQuestion) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  await act(async () => retry.reject(retryable));
+  const failed = screen.getByText("The assistant could not reply.");
+  expect(failed.compareDocumentPosition(newerQuestion) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+test("a lost send response recovers the matching stored reply without a second POST", async () => {
+  const connectionLost = Object.assign(new Error("Connection lost"), { code: "NETWORK_ERROR", retryable: true });
+  let requestId;
+  apiClient.request
+    .mockResolvedValueOnce({ conversations: [conversation] })
+    .mockResolvedValueOnce(page([]))
+    .mockImplementationOnce(async (_path, { body }) => {
+      requestId = body.requestId;
+      throw connectionLost;
+    })
+    .mockImplementationOnce(async () => page([{ ...question, requestId }, { ...answer, requestId }]));
+  render(<AssistantChat visible />);
+  await screen.findByText("Ask your first question.");
+  sendQuestion(question.content);
+  expect(await screen.findByText(answer.content)).toBeTruthy();
+  expect(screen.getAllByText(question.content)).toHaveLength(1);
+  expect(screen.queryByRole("button", { name: "Retry message" })).toBeNull();
+  expect(apiClient.request.mock.calls.filter(([, options]) => options.method === "POST")).toHaveLength(1);
+});
+
 test("pending history is polled from before the pending sequence and stops on a terminal error", async () => {
   const terminalError = Object.assign(new Error("Conversation removed"), { status: 404 });
   apiClient.request

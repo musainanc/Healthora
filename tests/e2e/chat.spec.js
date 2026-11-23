@@ -32,13 +32,28 @@ test("chat retries a failed reply and restores or deletes persisted history", as
   gate.resolve();
   await expect(page.getByText("The assistant could not reply.")).toBeVisible();
 
-  await page.reload();
   await expect(page.getByText(question, { exact: true })).toBeVisible();
+  const newerQuestion = "Synthetic newer question";
+  await page.getByRole("textbox", { name: "Message" }).fill(newerQuestion);
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Synthetic wellness response.")).toBeVisible();
+  const retryGate = Promise.withResolvers();
+  await page.route("**/ai/conversations/*/messages", async (route) => {
+    await retryGate.promise;
+    await route.continue();
+  }, { times: 1 });
   const retryResponse = page.waitForResponse((response) =>
     response.request().method() === "POST" && response.url().endsWith("/messages"));
   await page.getByRole("button", { name: "Retry message" }).click();
+  const messages = page.locator(".assistant-messages > li");
+  await expect(messages).toHaveText([
+    /Synthetic retry scenario/, /Waiting for the assistant/, /Synthetic newer question/, /Synthetic wellness response/,
+  ]);
+  retryGate.resolve();
   expect((await retryResponse).status()).toBe(200);
-  await expect(page.getByText("Synthetic wellness response.")).toBeVisible();
+  await expect(messages).toHaveText([
+    /Synthetic retry scenario/, /Synthetic wellness response/, /Synthetic newer question/, /Synthetic wellness response/,
+  ]);
   await expect(page.getByRole("link", { name: "Synthetic nutrition source" }))
     .toHaveAttribute("href", "https://example.test/nutrition");
 
@@ -60,10 +75,26 @@ test("chat retries a failed reply and restores or deletes persisted history", as
   expect(response.status()).toBe(201);
   expect(response.request().postDataJSON().requestId).toBe(failedRequestId);
 
+  const lostQuestion = "Synthetic lost response question";
+  let savedResponse;
+  await page.route("**/ai/conversations/*/messages", async (route) => {
+    savedResponse = await route.fetch({ maxRetries: 0 });
+    await route.abort("failed");
+  }, { times: 1 });
+  await page.getByRole("textbox", { name: "Message" }).fill(lostQuestion);
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Synthetic wellness response.")).toHaveCount(4);
+  expect(savedResponse.status()).toBe(201);
+  const saved = await savedResponse.json();
+  expect(saved.userMessage).toMatchObject({ content: lostQuestion, status: "completed" });
+  expect(saved.assistantMessage.requestId).toBe(saved.userMessage.requestId);
+  await expect(page.getByRole("button", { name: "Retry message" })).toHaveCount(0);
+
   await page.reload();
-  await expect(page.getByText("Synthetic wellness response.")).toHaveCount(2);
+  await expect(page.getByText("Synthetic wellness response.")).toHaveCount(4);
   await expect(page.getByText(question, { exact: true })).toHaveCount(1);
   await expect(page.getByText(offlineQuestion, { exact: true })).toHaveCount(1);
+  await expect(page.getByText(lostQuestion, { exact: true })).toHaveCount(1);
   await page.getByLabel("Conversation title (optional)").fill("Second conversation");
   await page.getByRole("button", { name: "New conversation" }).click();
   await expect(page.getByText("Ask your first question.")).toBeVisible();

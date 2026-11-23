@@ -5,6 +5,8 @@ import { normalizeLanguage } from "../services/i18n.js";
 import "./assistantChat.css";
 
 const maxMessageLength = 4000;
+const uncertainSendErrors = new Set(["NETWORK_ERROR", "INVALID_API_RESPONSE"]);
+const recordedReplyErrors = new Set(["AI_UPSTREAM_FAILED", "AI_TIMEOUT"]);
 
 function mergeMessages(previous, updates) {
   const messages = new Map(previous.map((message) => [message.id, message]));
@@ -23,6 +25,29 @@ function MessageSources({ references }) {
       ))}
     </ul>
   );
+}
+
+function ReplyStatus({ status, retry, sending }) {
+  const { t } = useTranslation();
+  if (status === "pending") return <p role="status">{t("chat.pending")}</p>;
+  if (status !== "failed") return null;
+  return (
+    <>
+      <p role="alert">{t("chat.failed")}</p>
+      {retry && <button type="button" disabled={sending} onClick={retry}>{t("chat.retryMessage")}</button>}
+    </>
+  );
+}
+
+async function recoverTurn(id, requestId, messages, signal) {
+  const priorReply = messages.find((message) => message.role === "assistant" && message.requestId === requestId);
+  const cursor = priorReply ? priorReply.sequenceNumber - 1 : messages.at(-1)?.sequenceNumber ?? 0;
+  try {
+    const history = await chatApi.history(id, signal, cursor);
+    return history.filter((message) => message.requestId === requestId);
+  } catch {
+    return [];
+  }
 }
 
 function ChatThread({ id, visible, onActivity }) {
@@ -88,8 +113,19 @@ function ChatThread({ id, visible, onActivity }) {
       onActivity(id);
     } catch (error) {
       if (controller.signal.aborted) return;
+      const outcomeUnknown = uncertainSendErrors.has(error.code);
+      if (outcomeUnknown || recordedReplyErrors.has(error.code)) {
+        const recovered = await recoverTurn(id, body.requestId, messages, controller.signal);
+        if (controller.signal.aborted) return;
+        if (recovered.some(({ role }) => role === "assistant")) {
+          setMessages((previous) => mergeMessages(previous, recovered));
+          setAttempts((previous) => previous.filter((attempt) => !isSameTurn(attempt)));
+          onActivity(id);
+          return;
+        }
+      }
       setAttempts((previous) => previous.map((attempt) =>
-        isSameTurn(attempt) ? { body, status: "failed", retryable: error.retryable } : attempt));
+        isSameTurn(attempt) ? { body, status: "failed", retryable: outcomeUnknown || error.retryable } : attempt));
     } finally {
       activeSend.current = null;
     }
@@ -123,36 +159,29 @@ function ChatThread({ id, visible, onActivity }) {
 
   const turnsByRequest = new Map(messages.filter(({ role, requestId }) => role === "user" && requestId)
     .map((message) => [message.requestId, message]));
+  const attemptsByRequest = new Map(attempts.map((attempt) => [attempt.body.requestId, attempt]));
   const repliesByRequest = new Set(messages.filter(({ role }) => role === "assistant").map(({ requestId }) => requestId));
-  const visibleAttempts = attempts.filter(({ body, status }) =>
-    status === "pending" || !repliesByRequest.has(body.requestId));
+  const unsavedAttempts = attempts.filter(({ body }) => !repliesByRequest.has(body.requestId));
 
   return (
     <>
-      {!messages.length && !visibleAttempts.length && <p className="dashboard-muted">{t("chat.noMessages")}</p>}
+      {!messages.length && !unsavedAttempts.length && <p className="dashboard-muted">{t("chat.noMessages")}</p>}
       <ol className="assistant-messages" aria-live="polite">
         {messages.map((message) => {
-          if (message.role === "assistant" && visibleAttempts.some(({ body }) => body.requestId === message.requestId)) {
-            return null;
-          }
           const original = turnsByRequest.get(message.requestId);
+          const pendingRetry = message.role === "assistant" && attemptsByRequest.get(message.requestId)?.status === "pending";
+          const status = pendingRetry ? "pending" : message.status;
+          const retry = original && (() => send({ content: original.content, requestId: original.requestId, locale }));
           return (
             <li key={message.id} className={"assistant-message " + message.role}>
               <strong>{t(message.role === "user" ? "chat.you" : "chat.title")}</strong>
-              {message.status === "completed" && <p>{message.content}</p>}
-              {message.status === "pending" && <p role="status">{t("chat.pending")}</p>}
-              {message.status === "failed" && (
-                <>
-                  <p role="alert">{t("chat.failed")}</p>
-                  {original && <button type="button" disabled={sending} onClick={() =>
-                    send({ content: original.content, requestId: original.requestId, locale })}>{t("chat.retryMessage")}</button>}
-                </>
-              )}
+              {status === "completed" && <p>{message.content}</p>}
+              <ReplyStatus status={status} retry={retry} sending={sending} />
               <MessageSources references={message.sourceReferences} />
             </li>
           );
         })}
-        {visibleAttempts.flatMap(({ body, status, retryable }) => {
+        {unsavedAttempts.flatMap(({ body, status, retryable }) => {
           const userMessage = !turnsByRequest.has(body.requestId) && (
             <li key={body.requestId + ":user"} className="assistant-message user">
               <strong>{t("chat.you")}</strong><p>{body.content}</p>
@@ -161,8 +190,7 @@ function ChatThread({ id, visible, onActivity }) {
           const reply = (
             <li key={body.requestId + ":assistant"} className="assistant-message assistant">
               <strong>{t("chat.title")}</strong>
-              {status === "pending" ? <p role="status">{t("chat.pending")}</p> : <p role="alert">{t("chat.failed")}</p>}
-              {retryable && <button type="button" disabled={sending} onClick={() => send(body)}>{t("chat.retryMessage")}</button>}
+              <ReplyStatus status={status} retry={retryable && (() => send(body))} sending={sending} />
             </li>
           );
           return [userMessage, reply];
