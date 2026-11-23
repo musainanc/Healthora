@@ -1,0 +1,300 @@
+import { useEffect, useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { chatApi } from "../services/chatApi.js";
+import { normalizeLanguage } from "../services/i18n.js";
+import "./assistantChat.css";
+
+const maxMessageLength = 4000;
+
+function mergeMessages(previous, updates) {
+  const messages = new Map(previous.map((message) => [message.id, message]));
+  updates.forEach((message) => messages.set(message.id, message));
+  return [...messages.values()].sort((left, right) => left.sequenceNumber - right.sequenceNumber);
+}
+
+function MessageSources({ references }) {
+  const { t } = useTranslation();
+  const sources = references?.filter(({ url }) => URL.canParse(url) && new URL(url).protocol === "https:");
+  if (!sources?.length) return null;
+  return (
+    <ul className="assistant-sources" aria-label={t("chat.sources")}>
+      {sources.map(({ title, url }) => (
+        <li key={url}><a href={url} target="_blank" rel="noreferrer">{title}</a></li>
+      ))}
+    </ul>
+  );
+}
+
+function ChatThread({ id, visible, onActivity }) {
+  const { t, i18n } = useTranslation();
+  const composerId = useId();
+  const [messages, setMessages] = useState(null);
+  const [historyError, setHistoryError] = useState(false);
+  const [historyAttempt, setHistoryAttempt] = useState(0);
+  const [draft, setDraft] = useState("");
+  const [attempts, setAttempts] = useState([]);
+  const activeSend = useRef(null);
+  const pendingSequence = messages?.find((message) => message.status === "pending")?.sequenceNumber;
+  const sending = attempts.some(({ status }) => status === "pending");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    chatApi.history(id, controller.signal).then((history) => {
+      if (!controller.signal.aborted) setMessages(history);
+    }).catch(() => {
+      if (!controller.signal.aborted) setHistoryError(true);
+    });
+    return () => controller.abort();
+  }, [id, historyAttempt]);
+
+  useEffect(() => () => activeSend.current?.abort(), []);
+
+  useEffect(() => {
+    if (!visible || pendingSequence === undefined || sending || historyError) return;
+    const controller = new AbortController();
+    let timer;
+    async function poll() {
+      try {
+        const latest = await chatApi.history(id, controller.signal, pendingSequence - 1);
+        if (controller.signal.aborted) return;
+        setMessages((previous) => mergeMessages(previous, latest));
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        if (!error.retryable) {
+          setHistoryError(true);
+          return;
+        }
+      }
+      timer = setTimeout(poll, 2000);
+    }
+    timer = setTimeout(poll, 2000);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [id, pendingSequence, sending, visible, historyError]);
+
+  async function send(body) {
+    if (activeSend.current) return;
+    const controller = new AbortController();
+    activeSend.current = controller;
+    const isSameTurn = (attempt) => attempt.body.requestId === body.requestId;
+    setAttempts((previous) => [...previous.filter((attempt) => !isSameTurn(attempt)), { body, status: "pending" }]);
+    try {
+      const { userMessage, assistantMessage } = await chatApi.send(id, body, controller.signal);
+      if (controller.signal.aborted) return;
+      setMessages((previous) => mergeMessages(previous, [userMessage, assistantMessage]));
+      setAttempts((previous) => previous.filter((attempt) => !isSameTurn(attempt)));
+      onActivity(id);
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      setAttempts((previous) => previous.map((attempt) =>
+        isSameTurn(attempt) ? { body, status: "failed", retryable: error.retryable } : attempt));
+    } finally {
+      activeSend.current = null;
+    }
+  }
+
+  const locale = normalizeLanguage(i18n.resolvedLanguage) ?? "tr";
+  const content = draft.trim();
+
+  function submit(event) {
+    event.preventDefault();
+    if (!content || content.length > maxMessageLength || sending) return;
+    setDraft("");
+    void send({ content, requestId: globalThis.crypto.randomUUID(), locale });
+  }
+
+  if (historyError) {
+    return (
+      <div className="status-alert error">
+        <p role="alert">{t("chat.historyError")}</p>
+        <button type="button" onClick={() => {
+          setMessages(null);
+          setHistoryError(false);
+          setHistoryAttempt((attempt) => attempt + 1);
+        }}>
+          {t("chat.retryLoad")}
+        </button>
+      </div>
+    );
+  }
+  if (!messages) return <p role="status">{t("chat.loadMessages")}</p>;
+
+  const turnsByRequest = new Map(messages.filter(({ role, requestId }) => role === "user" && requestId)
+    .map((message) => [message.requestId, message]));
+  const repliesByRequest = new Set(messages.filter(({ role }) => role === "assistant").map(({ requestId }) => requestId));
+  const visibleAttempts = attempts.filter(({ body, status }) =>
+    status === "pending" || !repliesByRequest.has(body.requestId));
+
+  return (
+    <>
+      {!messages.length && !visibleAttempts.length && <p className="dashboard-muted">{t("chat.noMessages")}</p>}
+      <ol className="assistant-messages" aria-live="polite">
+        {messages.map((message) => {
+          if (message.role === "assistant" && visibleAttempts.some(({ body }) => body.requestId === message.requestId)) {
+            return null;
+          }
+          const original = turnsByRequest.get(message.requestId);
+          return (
+            <li key={message.id} className={"assistant-message " + message.role}>
+              <strong>{t(message.role === "user" ? "chat.you" : "chat.title")}</strong>
+              {message.status === "completed" && <p>{message.content}</p>}
+              {message.status === "pending" && <p role="status">{t("chat.pending")}</p>}
+              {message.status === "failed" && (
+                <>
+                  <p role="alert">{t("chat.failed")}</p>
+                  {original && <button type="button" disabled={sending} onClick={() =>
+                    send({ content: original.content, requestId: original.requestId, locale })}>{t("chat.retryMessage")}</button>}
+                </>
+              )}
+              <MessageSources references={message.sourceReferences} />
+            </li>
+          );
+        })}
+        {visibleAttempts.flatMap(({ body, status, retryable }) => {
+          const userMessage = !turnsByRequest.has(body.requestId) && (
+            <li key={body.requestId + ":user"} className="assistant-message user">
+              <strong>{t("chat.you")}</strong><p>{body.content}</p>
+            </li>
+          );
+          const reply = (
+            <li key={body.requestId + ":assistant"} className="assistant-message assistant">
+              <strong>{t("chat.title")}</strong>
+              {status === "pending" ? <p role="status">{t("chat.pending")}</p> : <p role="alert">{t("chat.failed")}</p>}
+              {retryable && <button type="button" disabled={sending} onClick={() => send(body)}>{t("chat.retryMessage")}</button>}
+            </li>
+          );
+          return [userMessage, reply];
+        })}
+      </ol>
+      <form className="assistant-composer" onSubmit={submit}>
+        <label htmlFor={composerId}>{t("chat.message")}</label>
+        <textarea id={composerId} rows={3} value={draft} maxLength={maxMessageLength}
+          onChange={(event) => setDraft(event.target.value)} />
+        <button className="auth-submit" type="submit" disabled={sending || !content}>{t("chat.send")}</button>
+      </form>
+    </>
+  );
+}
+
+export default function AssistantChat({ visible }) {
+  const { t } = useTranslation();
+  const [conversations, setConversations] = useState(null);
+  const [selectedId, setSelectedId] = useState(null);
+  const [openedIds, setOpenedIds] = useState([]);
+  const [title, setTitle] = useState("");
+  const [error, setError] = useState(null);
+  const [listAttempt, setListAttempt] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const mutation = useRef(null);
+
+  function select(id) {
+    setSelectedId(id);
+    if (id !== null) setOpenedIds((opened) => opened.includes(id) ? opened : [...opened, id]);
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    chatApi.list(controller.signal).then(({ conversations: items }) => {
+      if (controller.signal.aborted) return;
+      setConversations(items);
+      select(items[0]?.id ?? null);
+    }).catch(() => {
+      if (!controller.signal.aborted) setError("listError");
+    });
+    return () => controller.abort();
+  }, [listAttempt]);
+
+  useEffect(() => () => mutation.current?.abort(), []);
+
+  function promote(id) {
+    setConversations((items) => {
+      const active = items.find((conversation) => conversation.id === id);
+      return active ? [active, ...items.filter((conversation) => conversation.id !== id)] : items;
+    });
+  }
+
+  async function changeConversations(action) {
+    if (mutation.current) return;
+    if (action === "delete" && !window.confirm(t("chat.confirmDelete"))) return;
+    const controller = new AbortController();
+    mutation.current = controller;
+    setBusy(true);
+    setError(null);
+    try {
+      if (action === "create") {
+        const { conversation } = await chatApi.create(title.trim() || null, controller.signal);
+        if (controller.signal.aborted) return;
+        setConversations((items) => [conversation, ...items]);
+        setTitle("");
+        select(conversation.id);
+      } else {
+        await chatApi.remove(selectedId, controller.signal);
+        if (controller.signal.aborted) return;
+        const remaining = conversations.filter((conversation) => conversation.id !== selectedId);
+        setConversations((items) => items.filter((conversation) => conversation.id !== selectedId));
+        setOpenedIds((opened) => opened.filter((id) => id !== selectedId));
+        select(remaining[0]?.id ?? null);
+      }
+    } catch {
+      if (!controller.signal.aborted) setError(action === "create" ? "createError" : "deleteError");
+    } finally {
+      mutation.current = null;
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
+
+  const selected = conversations?.find(({ id }) => id === selectedId);
+
+  return (
+    <section id="assistant" aria-labelledby="assistant-title" className="dashboard-card assistant-chat">
+      <h2 id="assistant-title">{t("chat.title")}</h2>
+      {error && <p role="alert" className="status-alert error">{t("chat." + error)}</p>}
+      {!conversations && !error && <p role="status">{t("chat.loadConversations")}</p>}
+      {error === "listError" && (
+        <button type="button" onClick={() => { setError(null); setListAttempt((attempt) => attempt + 1); }}>
+          {t("chat.retryLoad")}
+        </button>
+      )}
+      {conversations && (
+        <div className="assistant-layout">
+          <aside aria-label={t("chat.conversations")}>
+            <form className="assistant-create" onSubmit={(event) => {
+              event.preventDefault();
+              void changeConversations("create");
+            }}>
+              <label htmlFor="assistant-conversation-title">{t("chat.conversationTitle")}</label>
+              <input id="assistant-conversation-title" value={title} maxLength={120} disabled={busy}
+                onChange={(event) => setTitle(event.target.value)} />
+              <button type="submit" disabled={busy}>{t("chat.new")}</button>
+            </form>
+            <ul className="assistant-conversations">
+              {conversations.map(({ id, title }) => (
+                <li key={id}>
+                  <button type="button" aria-pressed={id === selectedId} disabled={busy}
+                    onClick={() => select(id)}>{title ?? t("chat.untitled")}</button>
+                </li>
+              ))}
+            </ul>
+          </aside>
+          <div className="assistant-thread">
+            {selected ? (
+              <>
+                <div className="assistant-thread-heading">
+                  <h3>{selected.title ?? t("chat.untitled")}</h3>
+                  <button type="button" disabled={busy} onClick={() => changeConversations("delete")}>{t("chat.delete")}</button>
+                </div>
+              </>
+            ) : <p className="dashboard-muted">{t("chat.noConversations")}</p>}
+            {openedIds.map((id) => (
+              <div key={id} hidden={id !== selectedId}>
+                <ChatThread id={id} visible={visible && id === selectedId} onActivity={promote} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
