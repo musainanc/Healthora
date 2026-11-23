@@ -122,9 +122,13 @@ Use the shared authentication and server errors. A missing account or a goal wri
 
 Endpoint contract pending module implementation.
 
-### H6
+### H6 — Adherence streak and weight progress
 
-Endpoint contract pending module implementation.
+`GET /api/v1/progress` requires a verified Firebase Bearer token and a bootstrapped account. It has no body, ignores query parameters, and returns `200` with `Cache-Control: no-store`. The shared `401` and `404` errors apply. Every read uses the resolved account ID.
+
+The response includes `checkDate` (today in Istanbul as `YYYY-MM-DD`), `todayStatus` (`yes`, `no`, or `unanswered`), and `streakCount` (a nonnegative integer). The streak follows the [adherence rules](DECISIONS.md#adherence-streak) and is calculated on every read, including across plan changes.
+
+The weight fields are `currentWeightKg`, `goalType`, `targetWeightKg`, `goalStartWeightKg`, `weightChangeKg`, `remainingWeightKg`, and `goalReached`. Current weight comes from the latest owned measurement using the H3 ordering. `weightChangeKg` is the current weight minus the measurement captured when the goal began, or null if either is unavailable. A weight-loss goal is reached at or below its target and a weight-gain goal at or above it. A maintenance goal is reached at its target and reports the absolute difference otherwise. `remainingWeightKg` is zero when reached. Both remaining distance and completion are null without a current measurement, goal type, or target. Weight entries and goal updates do not affect the adherence streak.
 
 ### U1 — Operational endpoints and migration runner
 

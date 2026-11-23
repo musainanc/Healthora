@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import { createApp } from '../src/app.js';
+import { calculateWeightProgress } from '../src/services/weight-progress.service.js';
 
 test('progress requires a Firebase token and an existing application account', async (t) => {
   const query = t.mock.fn(async () => ({ rows: [] }));
@@ -22,4 +23,30 @@ test('progress requires a Firebase token and an existing application account', a
     assert.equal((await response.json()).error.code, code);
   }
   assert.equal(query.mock.callCount(), 1);
+});
+
+test('weight progress uses the goal direction and the precision of stored measurements', () => {
+  for (const [goalType, currentWeightKg, targetWeightKg, remainingWeightKg, goalReached] of [
+    ['weight_loss', 79.91, 75.35, 4.56, false],
+    ['weight_loss', 75.35, 75.35, 0, true],
+    ['weight_loss', 74.9, 75.35, 0, true],
+    ['weight_gain', 79.91, 80.01, 0.1, false],
+    ['weight_gain', 81, 80.01, 0, true],
+    ['maintenance', 80, 80, 0, true],
+    ['maintenance', 79.91, 80, 0.09, false],
+    ['maintenance', 80.11, 80, 0.11, false],
+    ['weight_loss', null, 75.35, null, null],
+    ['weight_loss', 79.91, null, null, null],
+    [null, 79.91, 75.35, null, null],
+  ]) {
+    const progress = calculateWeightProgress({ currentWeightKg, goalType, targetWeightKg, goalStartWeightKg: null });
+    assert.deepEqual(progress, { weightChangeKg: null, remainingWeightKg, goalReached });
+  }
+
+  assert.deepEqual(calculateWeightProgress({
+    currentWeightKg: 79.91, goalType: 'weight_loss', targetWeightKg: 75.35, goalStartWeightKg: 80.17,
+  }), { weightChangeKg: -0.26, remainingWeightKg: 4.56, goalReached: false });
+  assert.equal(calculateWeightProgress({
+    currentWeightKg: null, goalType: 'weight_loss', targetWeightKg: 75.35, goalStartWeightKg: 80.17,
+  }).weightChangeKg, null);
 });
