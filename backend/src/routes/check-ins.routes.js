@@ -3,6 +3,8 @@ import { authenticateFirebase, requireAppUser } from '../middleware/auth.js';
 import { ApiError, notFound } from '../middleware/errors.js';
 import { readCheckInHistory, saveTodayCheckIn } from '../repositories/check-ins.repository.js';
 import { readCalendarRange } from '../validation/date-range.js';
+import { isCalendarDate } from '../calendar-date.js';
+import { readPlanId } from '../validation/plans.js';
 
 function requireJson(req, _res, next) {
   if (req.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase() !== 'application/json') {
@@ -12,13 +14,19 @@ function requireJson(req, _res, next) {
 }
 
 function readAnswer(body, query) {
-  const keys = Object.keys(body ?? {});
-  if (Object.keys(query).length || keys.length !== 1 || keys[0] !== 'followedPlan' ||
-      typeof body.followedPlan !== 'boolean') {
-    throw new ApiError(422, 'VALIDATION_FAILED', 'Provide followedPlan as the only field and use a boolean value.',
+  if (Object.keys(query).length || typeof body?.followedPlan !== 'boolean' ||
+      Object.keys(body).some((key) => key !== 'followedPlan' && key !== 'expected')) {
+    throw new ApiError(422, 'VALIDATION_FAILED', 'Provide a boolean followedPlan and optional expected context.',
       { field: 'followedPlan' });
   }
-  return body.followedPlan;
+  const { followedPlan, expected } = body;
+  if (expected === undefined) return { followedPlan };
+  if (!isCalendarDate(expected?.checkDate) || typeof expected.planId !== 'string' ||
+      Object.keys(expected).length !== 2) {
+    throw new ApiError(422, 'VALIDATION_FAILED', 'Provide expected.checkDate and expected.planId together.',
+      { field: 'expected' });
+  }
+  return { followedPlan, expected: { checkDate: expected.checkDate, planId: readPlanId(expected.planId) } };
 }
 
 export function createCheckInRoutes(verifyIdToken, parseJson) {
@@ -26,8 +34,8 @@ export function createCheckInRoutes(verifyIdToken, parseJson) {
   const owned = [authenticateFirebase(verifyIdToken), requireAppUser];
 
   routes.put('/check-ins/today', owned, requireJson, parseJson, async (req, res, next) => {
-    const followedPlan = readAnswer(req.body, req.query);
-    const checkIn = await saveTodayCheckIn(req.app.locals.pool, req.appUser.id, followedPlan);
+    const answer = readAnswer(req.body, req.query);
+    const checkIn = await saveTodayCheckIn(req.app.locals.pool, req.appUser.id, answer);
     if (!checkIn) return notFound(req, res, next);
     res.json({ checkIn });
   });

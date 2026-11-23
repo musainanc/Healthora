@@ -1,7 +1,7 @@
 import { ApiError } from '../middleware/errors.js';
 import { readPlanWriteDate, withPlanTransaction } from './plans.repository.js';
 
-export function saveTodayCheckIn(pool, userId, followedPlan) {
+export function saveTodayCheckIn(pool, userId, { followedPlan, expected }) {
   return withPlanTransaction(pool, userId, async (client) => {
     const today = await readPlanWriteDate(client);
     const { rows: [plan] } = await client.query(
@@ -14,6 +14,9 @@ export function saveTodayCheckIn(pool, userId, followedPlan) {
        LIMIT 1 FOR SHARE`,
       [userId, today],
     );
+    if (expected && (expected.checkDate !== today || expected.planId !== plan?.id)) {
+      throw new ApiError(409, 'CHECK_IN_CONTEXT_CHANGED', 'The check-in date or nutrition plan has changed.');
+    }
     if (!plan) throw new ApiError(409, 'CHECK_IN_NO_PLAN', 'No nutrition plan applies today.');
 
     const { rows: [checkIn] } = await client.query(

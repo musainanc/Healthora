@@ -197,9 +197,67 @@
 
 .dashboard-calendar-controls button:focus-visible,
 .dashboard-calendar-grid button:focus-visible,
+.dashboard-calendar-check-in-controls button:focus-visible,
 .dashboard-calendar-retry:focus-visible {
   outline: 2px solid var(--dashboard-green-dark);
   outline-offset: 2px;
+}
+
+.dashboard-calendar-check-in {
+  margin-top: 1rem;
+}
+
+.dashboard-calendar-check-in-mark,
+.dashboard-calendar-check-in-status {
+  border-radius: 0.35rem;
+  padding-inline: 0.3em;
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.dashboard-calendar-check-in-mark {
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.dashboard-calendar-check-in-mark[data-status="yes"],
+.dashboard-calendar-check-in-status[data-status="yes"] {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.dashboard-calendar-check-in-mark[data-status="no"],
+.dashboard-calendar-check-in-status[data-status="no"] {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.dashboard-calendar-check-in-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.dashboard-calendar-check-in-controls button {
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--dashboard-border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--dashboard-text);
+  cursor: pointer;
+}
+
+.dashboard-calendar-check-in-controls button[aria-pressed="true"] {
+  border-color: var(--dashboard-green-dark);
+  background: var(--dashboard-green-dark);
+  color: #fff;
+}
+
+.dashboard-calendar-check-in-controls button:disabled {
+  cursor: wait;
 }
 
 .dashboard-calendar-plan,

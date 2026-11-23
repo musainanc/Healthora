@@ -143,6 +143,34 @@ test('G16 serializes check-in and history dates as ISO in a non-ISO session', as
   });
 });
 
+test('G21 rejects stale plan and Istanbul date preconditions without writing a check-in', async (t) => {
+  const { alice, admin, pool, base } = await accountFixture(t, 'g21-stale-check-in', deleteCheckIns, {
+    dateStyle: 'SQL,DMY',
+  });
+  let now = beforeMidnight;
+  setPlanClock(pool, () => now);
+  const request = api(base, alice);
+  const { userId } = expectStatus(await request('POST', '/auth/bootstrap'), 200);
+  const oldPlan = await fixturePlan(pool, userId, 'old');
+  const newPlan = await fixturePlan(pool, userId, 'new');
+  const activate = (planId) => request('POST', `/plans/${planId}/activate`);
+  const answer = (planId, checkDate) => request('PUT', '/check-ins/today', {
+    followedPlan: true,
+    expected: { planId, checkDate },
+  });
+  expectStatus(await activate(oldPlan), 200);
+  expectStatus(await activate(newPlan), 200);
+  expectStatus(await answer(oldPlan, '2026-01-22'), 409, 'CHECK_IN_CONTEXT_CHANGED');
+
+  now = afterMidnight;
+  expectStatus(await answer(newPlan, '2026-01-22'), 409, 'CHECK_IN_CONTEXT_CHANGED');
+  const { rowCount } = await admin.query('SELECT 1 FROM public.plan_check_ins WHERE user_id = $1', [userId]);
+  assert.equal(rowCount, 0);
+
+  const { checkIn } = expectStatus(await answer(newPlan, '2026-01-23'), 200);
+  assert.deepEqual(checkIn, { checkDate: '2026-01-23', planId: newPlan, planDayNumber: 2, followedPlan: true });
+});
+
 test('G16 applies the new Istanbul date to check-ins and activation at midnight', async (t) => {
   const { alice, pool, base } = await accountFixture(t, 'g16-rollover', deleteCheckIns);
   let instant = beforeMidnight;

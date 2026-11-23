@@ -166,12 +166,12 @@ Both routes require a Firebase Bearer ID token and a bootstrapped account and re
 
 | Method and path | Request | Success |
 | --- | --- | --- |
-| `PUT /api/v1/check-ins/today` | JSON object with only `followedPlan` as a boolean. | `200` with `{ "checkIn": { ... } }` for both the initial answer and an update. |
+| `PUT /api/v1/check-ins/today` | JSON object with boolean `followedPlan` and optional `expected` containing both `checkDate` (`YYYY-MM-DD`) and `planId` (positive decimal BIGINT string). | `200` with `{ "checkIn": { ... } }` for both the initial answer and an update. |
 | `GET /api/v1/check-ins?from=YYYY-MM-DD&to=YYYY-MM-DD` | Required inclusive Istanbul calendar dates spanning 1–62 days, using the calendar range validation rules. | `200` with `{ "checkIns": [...] }`, one entry per date in ascending order. |
 
 A check-in contains `checkDate`, `planId` as a decimal string, `planDayNumber`, and `followedPlan`. `true` means Yes and `false` means No. For dates without a stored answer, history returns `checkDate` with null for the other three fields. History keeps the plan originally recorded for each answered date, including archived versions.
 
-The write route derives today's Istanbul date once after taking the same owner lock as plan activation. It resolves the applicable plan and cycle day using the calendar rules. Caller-supplied dates, plan IDs, owner IDs, query parameters, and non-boolean answers return `422 VALIDATION_FAILED`. If no plan applies, the API returns `409 CHECK_IN_NO_PLAN`. If today's existing answer belongs to a different plan, it returns `409 CHECK_IN_PLAN_CHANGED` and preserves the answer. A plan switch after a same-day answer still returns `409 PLAN_CHECK_IN_EXISTS`.
+The write route derives today's Istanbul date once after taking the same owner lock as plan activation. It resolves the applicable plan and cycle day using the calendar rules. The calendar sends the displayed date and plan in `expected`. A mismatch, including a plan that no longer applies, returns `409 CHECK_IN_CONTEXT_CHANGED` before inserting or updating a row. The server always derives the write target. Unknown fields, invalid preconditions, query parameters, and non-boolean answers return `422 VALIDATION_FAILED`. Requests without `expected` return `409 CHECK_IN_NO_PLAN` if no plan applies. If today's existing answer belongs to a different plan, the API returns `409 CHECK_IN_PLAN_CHANGED` and preserves the answer. A plan switch after a same-day answer still returns `409 PLAN_CHECK_IN_EXISTS`.
 
 ### U4 — AI conversations and message history
 
