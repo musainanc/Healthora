@@ -1,4 +1,7 @@
+import { chatTranslations } from "./chatTranslations.js";
+
 export default {
+  "chat": chatTranslations.en,
   "accountEdits": {
     "profileTitle": "Health profile",
     "exclusions": "Excluded foods",

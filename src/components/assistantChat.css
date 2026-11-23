@@ -1,0 +1,96 @@
+.assistant-chat {
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.assistant-layout {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) minmax(0, 3fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.assistant-conversations,
+.assistant-messages {
+  display: grid;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+}
+
+.assistant-chat button:not(.auth-submit) {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.assistant-chat button[aria-pressed="true"] {
+  background: #e6f2e9;
+  color: #17442b;
+}
+
+.assistant-thread-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.assistant-thread-heading h3,
+.assistant-conversations button,
+.assistant-message {
+  overflow-wrap: anywhere;
+}
+
+.assistant-conversations button {
+  width: 100%;
+  text-align: start;
+}
+
+.assistant-message {
+  padding: 0.75rem 1rem;
+  border-radius: 0.65rem;
+  background: #f3f5f4;
+  color: #172d24;
+}
+
+.assistant-message.user {
+  justify-self: end;
+  max-width: 90%;
+  background: #e6f2e9;
+}
+
+.assistant-message p {
+  margin-block: 0.35rem;
+  white-space: pre-wrap;
+}
+
+.assistant-composer,
+.assistant-create {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.assistant-composer textarea,
+.assistant-create input {
+  width: 100%;
+  padding: 0.65rem;
+  border: 1px solid #71867b;
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+.assistant-composer textarea { resize: vertical; }
+
+.assistant-composer button {
+  justify-self: end;
+}
+
+@media (max-width: 600px) {
+  .assistant-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
