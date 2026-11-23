@@ -199,9 +199,21 @@ Reusing a request ID within the same conversation with different normalized cont
 
 G15 uses the U4 send and history endpoints. The backend reserves a turn and releases the SQL transaction before context retrieval or provider I/O. The reply and approved source metadata are finalized together. Keep the public `502 AI_UPSTREAM_FAILED` and `504 AI_TIMEOUT` error codes for provider and retrieval failures. Timeouts share the AI contract's 15-second retrieval and generation budget. The [AI contract](AI_CONTRACT.md) defines upstream chat and plan shapes, upload validation, and source metadata.
 
-### U6
+### U6 — Unified dashboard
 
-Endpoint contract pending module implementation.
+`GET /api/v1/dashboard` requires a Firebase Bearer ID token and a bootstrapped application account. It has no request body, ignores query parameters, and returns `200` with `Cache-Control: no-store`. The server uses only the resolved application account ID. The shared `401 UNAUTHORIZED`, `404 NOT_FOUND` and `500 INTERNAL_ERROR` responses apply.
+
+| Response field | Shape and availability |
+| --- | --- |
+| `profile`, `onboardingComplete` | Same as H3. An absent profile is `null` and onboarding is `false`. A profile with unset fields is returned as stored. |
+| `latestWeight` | The H3 weight object for the newest owned measurement by `measuredAt`, `createdAt`, then `id`, or `null` without a measurement. |
+| `metrics` | The H4 metrics fields `currentWeightKg`, `bmi`, `bmrKcalPerDay`, `maintenanceKcalPerDay`, and `targetKcalPerDay`. Each unavailable value is `null`. |
+| `goal` | The current `goalType`, `targetWeightKg`, `goalStartedAt`, `goalStartWeightKg`, `weightChangeKg`, `remainingWeightKg`, and `goalReached`, using H3 and H6 rules. This is `null` when both stored goal fields are unset. A partial goal keeps its unset fields and unavailable progress values as `null`. |
+| `activePlan` | The owned active plan's U2 metadata, or `null` when no plan has active status. |
+| `today` | One U3 calendar entry for today's Istanbul date. If no plan applies, the date is still present, `meals` is `[]`, and all other fields are `null`. Optional planned targets and nutrients retain their stored values, including `null` and zero. |
+| `adherence` | `checkDate`, `todayStatus`, and `streakCount` from H6. Without an answer, `todayStatus` is `unanswered`; the streak can still include consecutive Yes answers through yesterday. |
+
+The dashboard reads from one database snapshot. Calendar selection, streak, and age-dependent metrics use the same Istanbul date. The response describes planned meals and nutrition values.
 
 ### U7 — Express hosting
 
