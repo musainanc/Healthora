@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| G20 | G26 | G16 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18 | T03 | See the dependency queue |
+| G20, G21, G22 | G26 | — | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16 | T03 | See the dependency queue |
 
 ## Done
 
@@ -39,6 +39,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | G19 | @Sathiyat96 · [Issue #47](https://github.com/musainanc/Healthora/issues/47) closed as completed after [PR #93](https://github.com/musainanc/Healthora/pull/93) merged into `main` at `356a766` on 2026-11-23. Independent verification on `89440be` passed 13 component tests, including the regression for a turn committed after the first history read. [Chromium CI](https://github.com/musainanc/Healthora/actions/runs/45153163527/job/137619382729) passed 4 tests and [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45153163550/job/137619382692) passed 22 tests. |
 | G17 | @ilayydasenn · [Issue #45](https://github.com/musainanc/Healthora/issues/45) · Order 23. Prerequisites: `G07`, `G13`. [PR #95](https://github.com/musainanc/Healthora/pull/95) merged into `main` at `da35613` on 2026-11-23. Review verified same-month revalidation and archived-to-active meal selection. [Application and E2E CI](https://github.com/musainanc/Healthora/actions/runs/45156589375), [Chromium CI](https://github.com/musainanc/Healthora/actions/runs/45156589360), [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45156589712), and [SonarCloud](https://sonarcloud.io/dashboard?id=musainanc_Healthora&pullRequest=95) passed. |
 | G18 | @musainanc · [Issue #46](https://github.com/musainanc/Healthora/issues/46) closed as completed after [PR #91](https://github.com/musainanc/Healthora/pull/91) merged into `main` at `49f5ec2` on 2026-11-23. [PR checks](https://github.com/musainanc/Healthora/pull/91/checks) passed at `79d9f48`, including application, PostgreSQL, browser, and SonarQube. Independent technical verification passed all six focused proposal tests. The project owner verified a synthetic 21-day Gemini preview with zero plan writes at `2bf0960`. |
+| G16 | @EgeTimor · [Issue #44](https://github.com/musainanc/Healthora/issues/44) closed as completed after [PR #92](https://github.com/musainanc/Healthora/pull/92) merged into `main` at `61246ce` on 2026-11-23. Order 22. Prerequisites: `G03`, `G09`, `G13`. Independent verification on the combined tree passed 29 PostgreSQL, 59 backend, 95 frontend, 8 dashboard browser, and 6 E2E tests. [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45158933760) passed the Istanbul midnight and 409 row preservation cases. [Application CI](https://github.com/musainanc/Healthora/actions/runs/45158933733), [dashboard browser CI](https://github.com/musainanc/Healthora/actions/runs/45158934793), and [SonarQube](https://github.com/musainanc/Healthora/actions/runs/45158933550) passed. |
 
 ## Not planned
 
@@ -51,6 +52,8 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
 | 26 | G20 | Beslenme programı önizleme, kaydetme ve etkinleştirme ekranını oluştur | `G04`, `G09`, `G18` | 679 | [#48](https://github.com/musainanc/Healthora/issues/48) |
+| 27 | G21 | Takvimin günlük Evet/Hayır işlemini backend'e bağla | `G04`, `G16`, `G17` | 702 | [#49](https://github.com/musainanc/Healthora/issues/49) |
+| 28 | G22 | Streak ve kilo ilerlemesi backend'ini geliştir (H6) | `G12`, `G16` | 725 | [#50](https://github.com/musainanc/Healthora/issues/50) |
 
 ## In Progress and In Review
 
@@ -58,15 +61,12 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 22 | G16 | Günlük Evet/Hayır uyum sistemini geliştir (H5) | `G03`, `G09`, `G13` | 587 | @EgeTimor · [#44](https://github.com/musainanc/Healthora/issues/44) | **In Review** · `task/issue-44-g16` · [PR #92](https://github.com/musainanc/Healthora/pull/92). Addressed ISO date serialization and deterministic test feedback. Merged the G17 and G18 bases and preserved both shared SQL fixture options. [SQL CI](https://github.com/musainanc/Healthora/actions/runs/45158933760) passed all 29 tests at `db383b2` against `dd90d8b`, including Istanbul midnight and 409 row preservation. Application, browser, E2E, and [SonarQube](https://github.com/musainanc/Healthora/actions/runs/45158933550) passed on the first run. Re-review is pending. |
 | 34 | G26 | Kan tahlili PDF açıklama backend'ini geliştir (U5 — PDF) | `G10`, `G15`, `G05/PDF` | 901 | @tahaufkun · [#56](https://github.com/musainanc/Healthora/issues/56) | **In Progress** · `task/issue-56-g26` · [PR #94](https://github.com/musainanc/Healthora/pull/94) · Draft. Local checks and GitHub SQL integration passed. Run the live Gemini smoke test with synthetic data in isolated preview before review. |
 
 ## Blocked by task dependencies
 
 | Order | Task | Title | Prerequisites | Source line |
 | --- | --- | --- | --- | --- |
-| 27 | G21 | Takvimin günlük Evet/Hayır işlemini backend'e bağla | `G04`, `G16`, `G17` | 702 |
-| 28 | G22 | Streak ve kilo ilerlemesi backend'ini geliştir (H6) | `G12`, `G16` | 725 |
 | 29 | G23 | Tek dashboard API'sini oluştur (U6) | `G12`, `G13`, `G16`, `G22` | 748 |
 | 30 | T07 | k6 ile backend performans testlerini ekle (Yeni: Performance Testing) | `G23`, `G06`, `T05` | 771 |
 | 31 | G24 | Dashboard kartlarını gerçek backend verisine bağla | `G04`, `G07`, `G23` | 813 |
