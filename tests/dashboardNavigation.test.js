@@ -18,6 +18,7 @@ test("dashboard URLs show the matching view and expose one current menu item", a
       ["#dashboard-main", "Genel Bakış"],
       ["#calendar", "Takvim"],
       ["#weight-goal", "Hedefim"],
+      ["#assistant", "AI Asistanı"],
       ["#upcoming-features", "Yakında"],
     ];
     for (const hash of ["", "#unknown", ...views.map(([href]) => href)]) {
