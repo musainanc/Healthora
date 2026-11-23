@@ -32,7 +32,7 @@ function sendQuestion(content) {
   fireEvent.click(screen.getByRole("button", { name: "Send", exact: true }));
 }
 
-test("uploads a PDF in the selected conversation and shows only its assistant reply", async () => {
+test.each(["application/pdf", ""])("uploads a PDF with browser MIME type %j and shows only its assistant reply", async (type) => {
   const pending = Promise.withResolvers();
   const explanation = { ...answer, requestId: null, sequenceNumber: 1, content: "Synthetic PDF explanation." };
   apiClient.request
@@ -42,23 +42,25 @@ test("uploads a PDF in the selected conversation and shows only its assistant re
   render(<AssistantChat visible />);
   await screen.findByText("Ask your first question.");
 
-  const file = new File(["%PDF-synthetic"], "synthetic.pdf", { type: "application/pdf" });
+  const file = new File(["%PDF-synthetic"], "synthetic.PDF", { type });
   const input = screen.getByLabelText("Blood test PDF");
   fireEvent.change(input, { target: { files: [file] } });
   fireEvent.submit(input.form);
   expect(screen.getByText("Processing PDF…")).toBeTruthy();
   expect(apiClient.request).toHaveBeenLastCalledWith("/conversations/7/pdf-insights",
     expect.objectContaining({ method: "POST", acceptLanguage: "en" }));
-  expect(apiClient.request.mock.lastCall[1].body.get("file")).toBe(file);
+  const uploaded = apiClient.request.mock.lastCall[1].body.get("file");
+  expect(uploaded).toMatchObject({ name: file.name, type: "application/pdf", size: file.size });
 
   await act(async () => pending.resolve({ assistantMessage: explanation }));
   expect(await screen.findByText(explanation.content)).toBeTruthy();
   expect(document.querySelectorAll(".assistant-messages > li")).toHaveLength(1);
-  expect(screen.queryByText("synthetic.pdf")).toBeNull();
+  expect(screen.queryByText(file.name)).toBeNull();
 });
 
 test.each([
-  [new File(["plain text"], "sample.txt", { type: "text/plain" }), "Choose a valid PDF file."],
+  [new File(["plain text"], "sample.pdf", { type: "text/plain" }), "Choose a valid PDF file."],
+  [new File(["plain text"], "sample.txt"), "Choose a valid PDF file."],
   [new File([new Uint8Array(5 * 1024 * 1024 + 1)], "large.pdf", { type: "application/pdf" }),
     "Choose a PDF no larger than 5 MiB."],
 ])("rejects an invalid selected file before contacting the PDF endpoint", async (file, message) => {

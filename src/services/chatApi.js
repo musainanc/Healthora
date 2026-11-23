@@ -11,7 +11,8 @@ export const chatApi = {
   send: (id, body, signal) => apiClient.request(messagesPath(id), { method: "POST", body, signal }),
   uploadPdf(id, file, locale, signal) {
     const body = new FormData();
-    body.set("file", file);
+    const part = file.type === "" ? file.slice(0, file.size, "application/pdf") : file;
+    body.set("file", part, file.name);
     return apiClient.request("/conversations/" + encodeURIComponent(id) + "/pdf-insights", {
       method: "POST", body, acceptLanguage: locale, signal,
     });

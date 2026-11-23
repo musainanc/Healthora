@@ -3,6 +3,15 @@ import { syntheticPdf } from "../../backend/test/helpers/pdf-fixture.js";
 import { test } from "./support/fixtures.js";
 import { fixtureToken, fixtureUid } from "./support/identity.js";
 
+async function selectFileWithoutMime(input, name, buffer) {
+  await input.evaluate((element, { name, bytes }) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([Uint8Array.from(bytes)], name));
+    element.files = transfer.files;
+    element.dispatchEvent(new Event("change", { bubbles: true }));
+  }, { name, bytes: [...buffer] });
+}
+
 async function openChat(page, account, title) {
   const uid = fixtureUid(account.email);
   const headers = { Authorization: "Bearer " + fixtureToken(uid) };
@@ -131,31 +140,31 @@ test("chat retries a failed reply and restores or deletes persisted history", as
   await expect(page.getByRole("button", { name: "Second conversation", exact: true })).toBeVisible();
 });
 
-test("PDF upload shows progress and restores only the explanation after reload", async ({ page, account }) => {
+test("PDF upload without a browser MIME type shows progress and restores only the explanation after reload", async ({ page, account }) => {
   await openChat(page, account, "PDF history");
   const input = page.getByLabel("Blood test PDF");
   const upload = page.getByRole("button", { name: "Upload PDF" });
   const messages = page.locator(".assistant-messages > li");
+  await selectFileWithoutMime(input, "synthetic-lab.pdf", syntheticPdf());
+  expect(await input.evaluate((element) => element.files[0].type)).toBe("");
   const gate = Promise.withResolvers();
+  let acceptLanguage;
   await page.route("**/conversations/*/pdf-insights", async (route) => {
+    acceptLanguage = route.request().headers()["accept-language"];
     await gate.promise;
     await route.continue();
   }, { times: 1 });
-  const posted = page.waitForRequest("**/conversations/*/pdf-insights");
-  await input.setInputFiles({
-    name: "synthetic-lab.pdf", mimeType: "application/pdf", buffer: syntheticPdf(),
-  });
   try {
     await upload.click();
     await expect(page.getByText("Processing PDF…")).toBeVisible();
     await expect(upload).toBeDisabled();
-    expect((await posted).headers()["accept-language"]).toBe("en");
   } finally {
     gate.resolve();
   }
 
   const disclaimer = "This explanation does not replace professional medical advice.";
   await expect(messages).toHaveCount(1);
+  expect(acceptLanguage).toBe("en");
   await expect(messages).toContainText("Carrying oxygen is one of the roles of hemoglobin.");
   await expect(messages).toContainText(disclaimer);
   await expect(input).toHaveValue("");
@@ -182,9 +191,7 @@ test("PDF upload reports invalid files and interrupted requests without adding a
   await upload.click();
   await expect(page.getByRole("alert")).toHaveText("Choose a PDF no larger than 5 MiB.");
 
-  await input.setInputFiles({
-    name: "wrong-signature.pdf", mimeType: "application/pdf", buffer: Buffer.from("not a PDF"),
-  });
+  await selectFileWithoutMime(input, "wrong-signature.pdf", Buffer.from("not a PDF"));
   const response = page.waitForResponse("**/conversations/*/pdf-insights");
   await upload.click();
   expect((await response).status()).toBe(415);

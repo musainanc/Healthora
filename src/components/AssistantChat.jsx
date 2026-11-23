@@ -188,7 +188,8 @@ function ChatThread({ id, visible, onActivity }) {
       setPdfError("pdfTooLarge");
       return;
     }
-    if (file.type !== "application/pdf") {
+    const isPdf = file.type === "" ? file.name.toLowerCase().endsWith(".pdf") : file.type === "application/pdf";
+    if (!isPdf) {
       setPdfError("pdfWrongFormat");
       return;
     }
