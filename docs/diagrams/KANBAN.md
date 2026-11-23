@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| G24, G27, G28, G29 | T07 | — | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26 | T03 | See the dependency queue |
+| G27, G28, G29 | T07, G24 | — | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26 | T03 | See the dependency queue |
 
 ## Done
 
@@ -56,7 +56,6 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
-| 31 | G24 | Dashboard kartlarını gerçek backend verisine bağla | `G04`, `G07`, `G23` | 813 | [#53](https://github.com/musainanc/Healthora/issues/53) |
 | 35 | G27 | Chat ekranına PDF yükleme özelliğini ekle | `G19`, `G26` | 925 | [#57](https://github.com/musainanc/Healthora/issues/57) |
 | 36 | G28 | AI güvenlik ve içerik kontrollerini tamamla | `G15`, `G18`, `G26` | 946 | [#58](https://github.com/musainanc/Healthora/issues/58) |
 | 37 | G29 | Backend modüllerini tek Express uygulamasında birleştir | `G08`, `G09`, `G10`, `G12`, `G13`, `G15`, `G16`, `G18`, `G22`, `G23`, `G26` | 970 | [#59](https://github.com/musainanc/Healthora/issues/59) |
@@ -68,6 +67,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
 | 30 | T07 | k6 ile backend performans testlerini ekle (Yeni: Performance Testing) | `G23`, `G06`, `T05` | 771 | @EgeTimor · [#52](https://github.com/musainanc/Healthora/issues/52) | **In Progress** · `task/issue-52-t07` · [PR #100](https://github.com/musainanc/Healthora/pull/100) · Draft. Local smoke and baseline passed. Staging fixture, Actions settings, and the first authorized Railway run are pending. |
+| 31 | G24 | Dashboard kartlarını gerçek backend verisine bağla | `G04`, `G07`, `G23` | 813 | @ilayydasenn · [#53](https://github.com/musainanc/Healthora/issues/53) | **In Progress** · Work reported by the project owner. |
 
 ## Blocked by task dependencies
 
