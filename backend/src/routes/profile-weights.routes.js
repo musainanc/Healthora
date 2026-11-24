@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authenticateFirebase, requireAppUser } from '../middleware/auth.js';
 import { ApiError, notFound } from '../middleware/errors.js';
+import { requireJson } from '../middleware/require-json.js';
 import {
   addWeight, editWeight, findProfile, listWeights, removeWeight, saveGoal, saveProfile,
 } from '../repositories/profile-weights.repository.js';
@@ -8,14 +9,6 @@ import { readProgress } from '../repositories/progress.repository.js';
 import { calculateHealthMetrics } from '../services/health-metrics.service.js';
 import { calculateWeightProgress } from '../services/weight-progress.service.js';
 import { readGoal, readProfile, readWeight, readWeightId } from '../validation/profile-weights.js';
-
-function requireJson(req, _res, next) {
-  const mediaType = req.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase();
-  if (mediaType !== 'application/json') {
-    return next(new ApiError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json.'));
-  }
-  next();
-}
 
 function handleWeightWriteError(error, _req, _res, next) {
   if (error.code === '23514' && error.constraint === 'weight_measurements_measured_at_check') {

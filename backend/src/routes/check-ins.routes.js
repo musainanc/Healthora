@@ -1,17 +1,11 @@
 import { Router } from 'express';
 import { authenticateFirebase, requireAppUser } from '../middleware/auth.js';
 import { ApiError, notFound } from '../middleware/errors.js';
+import { requireJson } from '../middleware/require-json.js';
 import { readCheckInHistory, saveTodayCheckIn } from '../repositories/check-ins.repository.js';
 import { readCalendarRange } from '../validation/date-range.js';
 import { isCalendarDate } from '../calendar-date.js';
 import { readPlanId } from '../validation/plans.js';
-
-function requireJson(req, _res, next) {
-  if (req.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase() !== 'application/json') {
-    throw new ApiError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json.');
-  }
-  next();
-}
 
 function readAnswer(body, query) {
   if (Object.keys(query).length || typeof body?.followedPlan !== 'boolean' ||
