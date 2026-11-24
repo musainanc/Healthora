@@ -21,14 +21,6 @@ Healthora supports authenticated user profiles, BMI/BMR and calorie estimates, w
 - **Task H1 (Database Schema):** Revision-2 9-table PostgreSQL schema deployed on hosted Supabase with strict `CHECK`/`UNIQUE`/cross-ownership constraints and RLS enabled (blocking direct browser Data API access).
 - **Task U1 (Backend Skeleton):** Implemented under `backend/` (ESM, Express, `pg` connection pool with `verify-full` SSL support, vendor-agnostic migration runner at `backend/src/db/migrate.js` reading `database/migrations/`, graceful shutdown, and verified `200 OK` on `/api/v1/health` and `/api/v1/ready`).
 
-**Remaining Milestones:**
-
-- **Task H2:** Firebase Admin SDK token verification middleware and `POST /api/v1/auth/bootstrap` (`app_users` resolution).
-- **Task U2:** Profile & weight tracking endpoints (`/api/v1/profile`, `/api/v1/weights`).
-- **Task H3:** 21-day nutrition plan generation/approval/revision, deterministic `% 21` day mapping in `Europe/Istanbul`, and daily check-in endpoints.
-- **Task U3:** Server-side Gemini AI gateway, chat persistence, and transient in-memory PDF blood-test summarization.
-- **Task U4 & Frontend Wiring:** Replace mock data in `src/services/dashboardData.js` with live `/api/v1/` calls, add GitHub Actions CI, and complete security/acceptance verification.
-
 ## 3. Architecture & technical rules
 
 | Layer | Choice | Rule |
@@ -49,7 +41,6 @@ Do not add Supabase Auth or Supabase client SDK queries in the frontend. Prefer 
 - Obtain explicit human authorization before committing, pushing, opening/merging PRs, modifying production data, or running migrations against shared Supabase environments.
 - Do not silently fetch/pull, reset, force-push, delete branches, or overwrite teammates' work.
 
-## 5. Sources of truth
 
 | Purpose | File |
 |---|---|
