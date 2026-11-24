@@ -236,7 +236,7 @@ Reply failures (`429 AI_RATE_LIMITED`, `502 AI_UPSTREAM_FAILED`, `504 AI_TIMEOUT
 | `goal` | The current `goalType`, `targetWeightKg`, `goalStartedAt`, `goalStartWeightKg`, `weightChangeKg`, `remainingWeightKg`, and `goalReached`, using H3 and H6 rules. This is `null` when both stored goal fields are unset. A partial goal keeps its unset fields and unavailable progress values as `null`. |
 | `activePlan` | The owned active plan's U2 metadata, or `null` when no plan has active status. |
 | `today` | One U3 calendar entry for today's Istanbul date. If no plan applies, the date is still present, `meals` is `[]`, and all other fields are `null`. Optional planned targets and nutrients retain their stored values, including `null` and zero. |
-| `adherence` | `checkDate`, `todayStatus`, and `streakCount` from H6. Without an answer, `todayStatus` is `unanswered`; the streak can still include consecutive Yes answers through yesterday. |
+| `adherence` | `checkDate`, `todayStatus`, and `streakCount` from H6. Without an answer, `todayStatus` is `unanswered`; the streak can still include consecutive Yes answers through yesterday. `history` contains 21 consecutive Istanbul dates in ascending order, ending on `checkDate`. Each entry includes `date`, `planId`, `dayNumber`, and `followedPlan`, with the same effective-plan and null rules as U3. |
 
 The dashboard reads from one database snapshot. Calendar selection, streak, and age-dependent metrics use the same Istanbul date. The response describes planned meals and nutrition values.
 

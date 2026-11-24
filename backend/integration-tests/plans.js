@@ -277,7 +277,13 @@ test('G18 previews and revisions use owned data and only explicit approval write
     planProposals: {
       generate: async (input) => {
         inputs.push(input);
-        return { plan: input.currentPlan ?? generated, excerptIds: [] };
+        const plan = input.currentPlan ?? {
+          ...generated, days: generated.days.filter(({ dayNumber }) => input.requestedDays.includes(dayNumber)),
+        };
+        const days = input.currentPlan ? plan.days.map((day) => ({
+          ...day, meals: day.meals.map((meal) => ({ ...meal, title: 'Revised oat bowl' })),
+        })) : plan.days;
+        return { plan: { ...plan, days }, excerptIds: [] };
       },
     },
   });
@@ -301,10 +307,16 @@ test('G18 previews and revisions use owned data and only explicit approval write
 
   const preview = await post(alice, '/ai/plan-proposals');
   assert.equal(preview.status, 200, JSON.stringify(preview.body));
-  // A new 21-day plan is generated in three 7-day chunks.
-  const previewCalls = inputs.length;
-  assert.equal(previewCalls, 3);
+  const allDays = Array.from({ length: 21 }, (_, index) => index + 1);
+  assert.deepEqual(preview.body.plan.days.map(({ dayNumber }) => dayNumber), allDays);
+  // A new plan requests three seven-day chunks covering the full cycle.
+  assert.deepEqual(inputs.map(({ requestedDays }) => requestedDays), [
+    [1, 2, 3, 4, 5, 6, 7],
+    [8, 9, 10, 11, 12, 13, 14],
+    [15, 16, 17, 18, 19, 20, 21],
+  ]);
   assert.ok(inputs.every(({ wellnessContext }) => wellnessContext.goalType === 'maintenance'));
+  const previewCalls = inputs.length;
   assert.equal(await planCount(), 0);
 
   const saved = await post(alice, '/plans', { clientRequestId: 'explicit-approval', plan: preview.body.plan });
@@ -313,11 +325,25 @@ test('G18 previews and revisions use owned data and only explicit approval write
   const revise = { planId, changeRequest: 'Review day two', dayNumbers: [2] };
   assert.equal((await post(bob, '/ai/plan-proposals', revise)).status, 404);
   assert.equal(inputs.length, previewCalls);
-  assert.equal((await post(alice, '/ai/plan-proposals', revise)).status, 200);
+  const revision = await post(alice, '/ai/plan-proposals', revise);
+  assert.equal(revision.status, 200, JSON.stringify(revision.body));
   assert.equal(inputs.length, previewCalls + 1);
-  // A targeted revision sends only the requested days of the owned saved plan.
-  assert.deepEqual(inputs.at(-1).currentPlan.days.map(({ dayNumber }) => dayNumber), [2]);
+  const revisionInput = inputs[previewCalls];
+  // The provider receives only the targeted day from the owned plan.
+  assert.deepEqual(revisionInput.requestedDays, [2]);
+  assert.deepEqual(revisionInput.currentPlan.days, [preview.body.plan.days[1]]);
+  assert.deepEqual(revision.body.plan, {
+    ...preview.body.plan,
+    days: preview.body.plan.days.map((day) => day.dayNumber === 2 ? {
+      ...day, meals: day.meals.map((meal) => ({ ...meal, title: 'Revised oat bowl' })),
+    } : day),
+  });
   assert.equal(await planCount(), 1);
+  const stored = await fetch(base + '/plans/' + planId, { headers: { Authorization: `Bearer ${alice}` } });
+  assert.equal(stored.status, 200);
+  const { plan: persisted } = await stored.json();
+  assert.equal(persisted.title, preview.body.plan.title);
+  assert.deepEqual(persisted.days, preview.body.plan.days);
 });
 
 test('G20 lists owned plan states and reads archived details without exposing foreign plans', async (t) => {

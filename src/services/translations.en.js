@@ -1,6 +1,7 @@
 import { calendarPlanTranslations } from "./calendarPlanTranslations.js";
 import { chatTranslations } from "./chatTranslations.js";
 import { nutritionPlanTranslations } from "./nutritionPlanTranslations.js";
+import { progressTranslations } from "./progressTranslations.js";
 
 export default {
   "chat": chatTranslations.en,
@@ -198,6 +199,7 @@ export default {
     "noPlan": "No active nutrition plan.",
     "streak": "Current streak: {{streak}}"
   },
+  "progress": progressTranslations.en,
   "metrics": {
     "bmiMissing": "Requires a height and weight measurement.",
     "title": "Health Metrics",

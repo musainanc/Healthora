@@ -16,7 +16,13 @@ export async function readDashboard(pool, userId) {
     const { profile, onboardingComplete, currentWeightKg } = await findProfile(client, userId);
     const latestWeight = await findLatestWeight(client, userId);
     const activePlan = await findActivePlan(client, userId);
-    const { days: [today] } = await readCalendar(client, userId, { from: checkDate, to: checkDate });
+    const from = new Date(`${checkDate}T00:00:00Z`);
+    from.setUTCDate(from.getUTCDate() - 20);
+    const { days } = await readCalendar(client, userId, {
+      from: from.toISOString().slice(0, 10), to: checkDate, mealsFrom: checkDate,
+    });
+    const today = days.at(-1);
+    const history = days.map(({ date, planId, dayNumber, followedPlan }) => ({ date, planId, dayNumber, followedPlan }));
 
     const dashboard = {
       profile,
@@ -32,7 +38,7 @@ export async function readDashboard(pool, userId) {
       },
       activePlan,
       today,
-      adherence: { checkDate, todayStatus, streakCount },
+      adherence: { checkDate, todayStatus, streakCount, history },
     };
     await client.query('COMMIT');
     return dashboard;

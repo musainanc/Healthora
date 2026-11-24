@@ -39,6 +39,16 @@ async function assertContract(response, { status, body }) {
   assert.deepEqual(await response.json(), body);
 }
 
+test('the route matrix covers each registered API handler', () => {
+  const app = createApp({ allowedOrigins: [] });
+  // Express 5 registers each router as a layer. Keep both chat POST handlers in the comparison.
+  const registered = app.router.stack.flatMap(({ handle }) => (handle.stack ?? []).flatMap(({ route }) =>
+    Object.keys(route.methods).map((method) => `${method.toUpperCase()} ${route.path.replaceAll(':id', '1')}`)));
+  const expected = [...protectedRoutes, ['GET', '/health'], ['GET', '/ready']]
+    .map(([method, path]) => `${method} ${path}`);
+  assert.deepEqual(registered.sort(), expected.sort());
+});
+
 test('every protected v1 route authenticates before parsing a body or querying PostgreSQL', async (t) => {
   const verifyIdToken = t.mock.fn(async () => {
     throw Object.assign(new Error('Synthetic expired token'), { code: 'auth/id-token-expired' });

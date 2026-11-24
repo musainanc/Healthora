@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| G25, G28 | — | G29 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27 | T03 | See the dependency queue |
+| G30 | G28, G29 | — | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25 | T03 | See the dependency queue |
 
 ## Done
 
@@ -49,6 +49,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | G24 | @ilayydasenn · [Issue #53](https://github.com/musainanc/Healthora/issues/53) · Order 31. Prerequisites: `G04`, `G07`, `G23`. [PR #101](https://github.com/musainanc/Healthora/pull/101) merged into `main` at `8b05058` on 2026-11-23. Review verified that temporary dashboard refresh failures preserve the open assistant and unsent draft. [Application and E2E CI](https://github.com/musainanc/Healthora/actions/runs/45202959561) passed, including 12 Chromium tests. [PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45202959346), [dashboard browser CI](https://github.com/musainanc/Healthora/actions/runs/45202959337), and [SonarCloud](https://sonarcloud.io/dashboard?id=musainanc_Healthora&pullRequest=101) passed at `8e662cc`. |
 | T08 | @EgeTimor · [Issue #54](https://github.com/musainanc/Healthora/issues/54) closed as completed after [PR #104](https://github.com/musainanc/Healthora/pull/104) merged into main at `83ebd67` on 2026-11-23. Order 32. Prerequisites: G24 and T02. [Lighthouse CI](https://github.com/musainanc/Healthora/actions/runs/45208923299) verified the signed-out welcome screen before three mobile measurements at `88cda2f`. Median scores were 100 performance, 92 accessibility, and 100 best practices. The signed-in measurement plan is documented in the [baseline report](../testing/LIGHTHOUSE_BASELINE.md). |
 | G27 | @musainanc · [Issue #57](https://github.com/musainanc/Healthora/issues/57) closed as completed after [PR #105](https://github.com/musainanc/Healthora/pull/105) merged into `main` at `c3be1a2` on 2026-11-24. Order 35. Prerequisites: `G19`, `G26`. All 11 [PR checks](https://github.com/musainanc/Healthora/pull/105/checks) passed at `5b02df7`. The merge requester confirmed the Railway staging check with a synthetic PDF and independent human approval. |
+| G25 | @ilayydasenn · [Issue #55](https://github.com/musainanc/Healthora/issues/55) closed as completed after [PR #107](https://github.com/musainanc/Healthora/pull/107) merged into `main` at `099e55e` on 2026-11-24 with project owner approval. Order 33. Prerequisites: `G17`, `G21`, `G22`, `G24`. All nine [PR checks](https://github.com/musainanc/Healthora/pull/107/checks) passed at `d7dda2d`. [Chromium E2E](https://github.com/musainanc/Healthora/actions/runs/45470597432/job/138717203287) passed 17 tests, including refresh after another session edited and deleted older weight measurements. |
 
 ## Not planned
 
@@ -60,8 +61,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
-| 33 | G25 | Görsel progress tracker ve kilo grafiğini geliştir | `G17`, `G21`, `G22`, `G24` | 878 | [#55](https://github.com/musainanc/Healthora/issues/55) |
-| 36 | G28 | AI güvenlik ve içerik kontrollerini tamamla | `G15`, `G18`, `G26` | 946 | [#58](https://github.com/musainanc/Healthora/issues/58) |
+| 39 | G30 | Frontend ekranlarını tek uygulamada birleştir | `G11`, `G14`, `G19`, `G20`, `G21`, `G24`, `G25`, `G27` | 1026 | [#61](https://github.com/musainanc/Healthora/issues/61) |
 
 ## In Progress and In Review
 
@@ -69,14 +69,14 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 37 | G29 | Backend modüllerini tek Express uygulamasında birleştir | `G08`, `G09`, `G10`, `G12`, `G13`, `G15`, `G16`, `G18`, `G22`, `G23`, `G26` | 970 | @saltugsmc-hx · [#59](https://github.com/musainanc/Healthora/issues/59) | **In Review** · `task/issue-59-g29` · [PR #106](https://github.com/musainanc/Healthora/pull/106) at `ef90805`. [PR checks](https://github.com/musainanc/Healthora/pull/106/checks) passed, including application, PostgreSQL, Chromium, Lighthouse and SonarQube. Local verification passed 161 backend, 37 PostgreSQL and 21 Chromium tests. Next: independent human review and coordinate PDF route assertions with [PR #105](https://github.com/musainanc/Healthora/pull/105). |
+| 36 | G28 | AI güvenlik ve içerik kontrollerini tamamla | `G15`, `G18`, `G26` | 946 | @EgeTimor · [#58](https://github.com/musainanc/Healthora/issues/58) | **In Progress** · `task/issue-58-g28` · Reconcile the prior draft with current chat and PDF contracts. Coordinate shared API files with [G29 PR #106](https://github.com/musainanc/Healthora/pull/106). |
+| 37 | G29 | Backend modüllerini tek Express uygulamasında birleştir | `G08`, `G09`, `G10`, `G12`, `G13`, `G15`, `G16`, `G18`, `G22`, `G23`, `G26` | 970 | @saltugsmc-hx · [#59](https://github.com/musainanc/Healthora/issues/59) | **In Progress** · `task/issue-59-g29` · [PR #106](https://github.com/musainanc/Healthora/pull/106) in draft. Rebuild and verify the G29 contract against current `main` after G25 merged. |
 
 ## Blocked by task dependencies
 
 | Order | Task | Title | Prerequisites | Source line |
 | --- | --- | --- | --- | --- |
 | 38 | T09 | Uygulama güvenliği, bağımlılık, secret ve OWASP kontrollerini ekle (Yeni: Security Testing) | `G28`, `G29`, `T04`, `T05` | 994 |
-| 39 | G30 | Frontend ekranlarını tek uygulamada birleştir | `G11`, `G14`, `G19`, `G20`, `G21`, `G24`, `G25`, `G27` | 1026 |
 | 40 | G31 | Backend sınır durumlarını ve veri güvenliğini test et | `G28`, `G29` | 1048 |
 | 41 | G32 | Frontend uçtan uca kullanıcı testlerini yap | `G29`, `G30` | 1071 |
 | 42 | G33 | Mobil tasarımı, erişilebilirliği ve son arayüz düzenlemelerini tamamla | `G30` | 1096 |

@@ -68,6 +68,10 @@ test('one Express app shares persisted user state across backend modules', async
   assert.equal(dashboard.activePlan.id, saved.id);
   assert.equal(dashboard.latestWeight.weightKg, 80);
   assert.equal(dashboard.adherence.streakCount, 1);
+  assert.equal(dashboard.adherence.history.length, 21);
+  assert.deepEqual(dashboard.adherence.history.find(({ date }) => date === checkIn.checkDate), {
+    date: checkIn.checkDate, planId: saved.id, dayNumber: checkIn.planDayNumber, followedPlan: true,
+  });
 
   const { conversation } = await request('/ai/conversations', { method: 'POST', body: {}, status: 201 });
   const messages = `/ai/conversations/${conversation.id}/messages`;

@@ -1,5 +1,5 @@
-// A one-day lookup uses the same effective-plan rules with from equal to to.
-export async function readCalendar(pool, userId, { from, to }) {
+// mealsFrom lets the dashboard read adherence history and today's meals together.
+export async function readCalendar(pool, userId, { from, to, mealsFrom = from }) {
   const { rows } = await pool.query(
     `WITH dates AS (
        SELECT $2::date + day_offset AS calendar_date
@@ -29,10 +29,10 @@ export async function readCalendar(pool, userId, { from, to }) {
          'portionDescription', portion_description, 'caloriesKcal', calories,
          'proteinG', protein_g, 'carbsG', carbs_g, 'fatG', fat_g
        ) ORDER BY sort_order, id) AS meals
-       FROM public.plan_meals WHERE plan_day_id = day.id
+       FROM public.plan_meals WHERE plan_day_id = day.id AND dates.calendar_date >= $4::date
      ) AS content ON true
      ORDER BY dates.calendar_date`,
-    [userId, from, to],
+    [userId, from, to, mealsFrom],
   );
   return { days: rows };
 }
