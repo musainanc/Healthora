@@ -113,6 +113,7 @@ async function send(url, method, payload, token, user, signal) {
   checkSession(user, signal);
   const headers = { Accept: "application/json" };
   if (payload.contentType) headers["Content-Type"] = payload.contentType;
+  if (payload.language) headers["Accept-Language"] = payload.language;
   if (token) headers.Authorization = `Bearer ${token}`;
   let response;
   try {
@@ -153,7 +154,7 @@ async function readResponse(response, method, tokens, user, signal) {
   throw new ApiError(safeCode ? code : fallbackCode, message, { status, retryable });
 }
 
-async function request(path, { method = "GET", body, requiresAuth = true, signal } = {}) {
+async function request(path, { method = "GET", body, requiresAuth = true, signal, language } = {}) {
   const url = makeEndpoint(path);
   const verb = typeof method === "string" ? method.toUpperCase() : "";
   if (!/^(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS)$/.test(verb) ||
@@ -161,6 +162,8 @@ async function request(path, { method = "GET", body, requiresAuth = true, signal
     throw new ApiError("INVALID_REQUEST_METHOD", "The request method or body is invalid.");
   }
   const payload = encodeBody(body);
+  // Only the supported app languages are sent, so the header cannot carry arbitrary input.
+  if (language === "en" || language === "tr") payload.language = language;
   checkSession(null, signal);
   const user = requiresAuth === false ? null : await getUser(signal);
   const tokens = user ? [await getToken(user, false, signal)] : [];

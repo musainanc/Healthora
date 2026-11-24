@@ -89,6 +89,38 @@
   justify-self: end;
 }
 
+.assistant-upload-note {
+  justify-self: end;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: #e6f2e9;
+  color: #2f5a43;
+  font-size: 0.875rem;
+}
+
+.assistant-pdf {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 2px dashed #71867b;
+  border-radius: 0.65rem;
+}
+
+.assistant-pdf.dragging {
+  border-color: #2f7a4f;
+  background: #e6f2e9;
+}
+
+.assistant-pdf p { margin: 0; }
+
+.assistant-pdf label { font-weight: 600; }
+
+.assistant-pdf input:focus-visible {
+  outline: 3px solid #2f7a4f;
+  outline-offset: 2px;
+}
+
 @media (max-width: 600px) {
   .assistant-layout {
     grid-template-columns: minmax(0, 1fr);

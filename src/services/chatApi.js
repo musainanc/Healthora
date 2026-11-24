@@ -9,6 +9,12 @@ export const chatApi = {
   create: (title, signal) => apiClient.request(conversationsPath, { method: "POST", body: { title }, signal }),
   remove: (id, signal) => apiClient.request(conversationPath(id), { method: "DELETE", signal }),
   send: (id, body, signal) => apiClient.request(messagesPath(id), { method: "POST", body, signal }),
+  uploadPdf(id, pdf, language, signal) {
+    const body = new FormData();
+    // A generic file name keeps the user's own file name, which may hold personal data, off the wire.
+    body.set("file", pdf, "upload.pdf");
+    return apiClient.request(conversationPath(id) + "/pdf-insights", { method: "POST", body, language, signal });
+  },
   async history(id, signal, afterSequence = 0) {
     const messages = [];
     let cursor = afterSequence;

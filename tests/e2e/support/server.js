@@ -21,6 +21,7 @@ const app = createApp({
   allowedOrigins: [],
   pool,
   verifyIdToken: verifyFixtureToken,
+  explainPdf,
   planProposals: {
     generate: async ({ changeRequest, currentPlan, allowedMeals }) => ({
       plan: changeRequest && currentPlan ? {
@@ -60,6 +61,12 @@ const app = createApp({
   },
 });
 const server = createServer(app);
+
+// The real PDF worker reads the synthetic upload. Only the paid provider call is stubbed: it
+// keeps the detected catalog IDs in their original order.
+function explainPdf({ analyteIds }) {
+  return Promise.resolve([...analyteIds]);
+}
 
 server.listen(backendPort, "127.0.0.1");
 await once(server, "listening");
