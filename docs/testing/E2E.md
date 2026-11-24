@@ -33,7 +33,7 @@ The shared SQL integration setup creates the Supabase-compatible roles and `auth
 
 The current tests cover signed-out navigation, account bootstrap, onboarding, profile persistence across reload and sign-in, and authenticated chat message persistence. Add scenarios under `tests/e2e/` as G14, G17, G19, G20, G21, G24, G25, and G27 land. Extend the user journey through profile edits, plan, calendar, daily check-in, streak, and synthetic PDF. Use a unique fixture identity and clean up each scenario's records. Inject deterministic AI responses at the service boundary when covering additional application routes. Keep the existing focused browser tests available via `npm run test:dashboard:browser`.
 
-The `e2e` job runs on every push and pull request. On a browser failure it uploads only screenshots and trace archives with fixture credentials redacted. The browser uses synthetic data, and trace source collection is disabled. For local investigations, prepare shareable copies before opening or sharing artifacts.
+The `e2e` job follows the [CI schedule](TEST_PLAN.md#automated-checks-and-ci-triggers). On a browser failure it uploads only screenshots and trace archives with fixture credentials redacted. The browser uses synthetic data, and trace source collection is disabled. For local investigations, prepare shareable copies before opening or sharing artifacts.
 
 ```bash
 python3 tests/e2e/support/prepare-artifacts.py \

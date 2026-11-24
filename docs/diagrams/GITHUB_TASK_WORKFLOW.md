@@ -40,6 +40,8 @@ Return PR number/link, linked issue, current state and next action. A report mak
 7. Verify the resulting PR URL, head, base and state. Report the issue, branch, test results and PR URL. If a step fails, report the last completed step and the exact access, check or tooling blocker. Independent human review and merge remain separate from this delivery command.
 8. After verifying the task PR, publish its link and current state to `main`. When implementation and applicable checks are complete and the PR is ready for review, move the card to **In Review** and record the verification evidence. Keep claimed drafts and work awaiting external actions in **In Progress** with the next action. When a later authorized reconciliation verifies acceptance through a merged PR or an equivalent accepted deliverable, publish **Done** and move dependent cards to **Ready** after checking prerequisites, ownership, review and completion status.
 
+CI runs when the PR opens. Use the [CI review procedure](../testing/TEST_PLAN.md#automated-checks-and-ci-triggers) to trigger the final run after review feedback is resolved and the last changes are pushed. Record checks from that revision as merge evidence.
+
 ## Record a task claim on GitHub
 
 1. Read the issue's assignees and claim comments, linked open PRs, and task branches before claiming it. Stop if another worker has an active claim. Resolve unclear ownership before editing.
