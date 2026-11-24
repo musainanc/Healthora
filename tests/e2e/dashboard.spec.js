@@ -64,7 +64,7 @@ test("dashboard renders the owned API snapshot and refreshes it after check-in a
     adherence: { todayStatus: "unanswered" },
   });
   await page.getByRole("link", { name: "Overview", exact: true }).click();
-  await expect(page.getByText(plan.title).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("article", { name: "Nutrition plan" }).getByText(plan.title, { exact: true })).toBeVisible();
   await expect(page.getByText("83.25 kg")).toBeVisible();
   await expect(page.getByText("76.5 kg")).toBeVisible();
   await expect(page.getByRole("article").filter({ hasText: "Body mass index" })).toContainText("25.7");

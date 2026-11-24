@@ -1,19 +1,12 @@
 import { Router } from 'express';
 import { authenticateFirebase, requireAppUser } from '../middleware/auth.js';
-import { ApiError, notFound } from '../middleware/errors.js';
+import { notFound } from '../middleware/errors.js';
 import {
   createConversation, deleteConversation, listConversations, listMessages,
 } from '../repositories/chat.repository.js';
 import { sendChatTurn } from '../services/chat.service.js';
 import { readConversation, readConversationId, readHistoryQuery, readTurn } from '../validation/chat.js';
-
-function requireJson(req, _res, next) {
-  const mediaType = req.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase();
-  if (mediaType !== 'application/json') {
-    throw new ApiError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json.');
-  }
-  next();
-}
+import { requireJson } from '../middleware/require-json.js';
 
 export function createChatRoutes(verifyIdToken, parseJson, generateReply) {
   const routes = Router();

@@ -207,8 +207,9 @@ test('G15 returns safe provider failures and stores the corresponding failed ass
     buildReply: (pool) => createChatReply({
       loadContext: createChatContextLoader(pool),
       retrieve: () => [], deadlineMs: 100,
+      // Transient failures get one immediate retry, so a provider failure is reported within the deadline.
       generate: createGeminiChatAdapter({
-        apiKey: 'synthetic-key', model: 'fixture',
+        apiKey: 'synthetic-key', model: 'fixture', retryDelayMs: 0,
         fetchImpl: async (_url, { body, signal }) => {
           const { message } = JSON.parse(JSON.parse(body).contents[0].parts[0].text);
           if (message === 'Unavailable') return new Response('Synthetic detail', { status: 503 });

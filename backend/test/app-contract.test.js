@@ -18,6 +18,11 @@ const protectedRoutes = [
   ['GET', '/ai/conversations/1/messages'], ['POST', '/ai/conversations/1/messages'],
   ['POST', '/conversations/1/pdf-insights'],
 ];
+const jsonWrites = [
+  ['PUT', '/profile'], ['PUT', '/profile/goal'], ['POST', '/weights'], ['PATCH', '/weights/1'],
+  ['POST', '/plans'], ['POST', '/ai/plan-proposals'], ['PUT', '/check-ins/today'],
+  ['POST', '/ai/conversations'], ['POST', '/ai/conversations/1/messages'],
+];
 
 async function startApp(t, options) {
   const server = createApp(options).listen(0, '127.0.0.1');
@@ -73,6 +78,26 @@ test('every protected v1 route authenticates before parsing a body or querying P
   assert.equal(query.mock.callCount(), 0);
 });
 
+test('every account-bound route returns the same 404 for a verified UID without an account', async (t) => {
+  const query = t.mock.fn(async () => ({ rows: [] }));
+  const request = await startApp(t, {
+    allowedOrigins: [], pool: { query }, verifyIdToken: async () => ({ uid: 'uninitialized-test-uid' }),
+  });
+  const accountBoundRoutes = protectedRoutes.filter(([, path]) => path !== '/auth/bootstrap');
+  for (const [method, path] of accountBoundRoutes) {
+    await t.test(`${method} ${path}`, async () => {
+      const response = await request(path, { method, headers: { Authorization: 'Bearer synthetic-token' } });
+      await assertContract(response, apiContract.responses.notFound);
+      assert.equal(response.headers.get('cache-control'), 'no-store');
+    });
+  }
+  assert.equal(query.mock.callCount(), accountBoundRoutes.length);
+  for (const { arguments: [{ text, values }] } of query.mock.calls) {
+    assert.match(text, /FROM public\.app_users/);
+    assert.deepEqual(values, ['uninitialized-test-uid']);
+  }
+});
+
 test('unmatched v1 requests return the shared 404 even if their body is malformed', async (t) => {
   const request = await startApp(t, { allowedOrigins: [allowedOrigin] });
   for (const path of ['/missing', '/health']) {
@@ -81,6 +106,51 @@ test('unmatched v1 requests return the shared 404 even if their body is malforme
     });
     assert.equal(response.headers.get('access-control-allow-origin'), allowedOrigin);
     await assertContract(response, apiContract.responses.notFound);
+  }
+});
+
+test('an empty CORS allowlist grants no origin access to the public API', async (t) => {
+  const request = await startApp(t, { allowedOrigins: [] });
+  const response = await request('/health', { headers: { Origin: allowedOrigin } });
+  assert.equal(response.headers.get('access-control-allow-origin'), null);
+  assert.match(response.headers.get('vary'), /\bOrigin\b/i);
+  await assertContract(response, apiContract.responses.health);
+});
+
+test('a disallowed origin receives no CORS grant on preflight', async (t) => {
+  const request = await startApp(t, { allowedOrigins: [allowedOrigin] });
+  const response = await request('/profile', {
+    method: 'OPTIONS', headers: { Origin: deniedOrigin, 'Access-Control-Request-Method': 'PUT' },
+  });
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get('access-control-allow-origin'), null);
+});
+
+test('JSON writes share media-type and parser errors after account lookup', async (t) => {
+  const query = t.mock.fn(async () => ({ rows: [{ id: '1' }] }));
+  const request = await startApp(t, {
+    allowedOrigins: [allowedOrigin], pool: { query }, verifyIdToken: async () => ({ uid: 'synthetic-owner' }),
+  });
+  for (const [method, path] of jsonWrites) {
+    await t.test(`${method} ${path}`, async () => {
+      const headers = { Authorization: 'Bearer synthetic-token' };
+      const wrongType = await request(path, {
+        method, headers: { ...headers, 'Content-Type': 'text/plain' }, body: '{}',
+      });
+      await assertContract(wrongType, {
+        status: 415,
+        body: { error: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Content-Type must be application/json.', details: null } },
+      });
+      const malformed = await request(path, {
+        method, headers: { ...headers, 'Content-Type': 'application/json; charset=UTF-8' }, body: '{',
+      });
+      await assertContract(malformed, apiContract.responses.invalidJson);
+    });
+  }
+  assert.equal(query.mock.callCount(), jsonWrites.length * 2);
+  for (const { arguments: [{ text, values }] } of query.mock.calls) {
+    assert.match(text, /FROM public\.app_users/);
+    assert.deepEqual(values, ['synthetic-owner']);
   }
 });
 
