@@ -203,14 +203,17 @@ test('G15 selects the requested day from the caller’s active plan without expo
 });
 
 test('G15 returns safe provider failures and stores the corresponding failed assistant turns', async (t) => {
+  const attempts = [];
   const chat = await chatFixture(t, undefined, {
     buildReply: (pool) => createChatReply({
       loadContext: createChatContextLoader(pool),
-      retrieve: () => [], deadlineMs: 100,
+      retrieve: () => [], deadlineMs: 1_000,
       generate: createGeminiChatAdapter({
-        apiKey: 'synthetic-key', model: 'fixture',
+        // Keep retries enabled without spending the fixture's deadline on backoff.
+        apiKey: 'synthetic-key', model: 'fixture', retryDelayMs: 0,
         fetchImpl: async (_url, { body, signal }) => {
           const { message } = JSON.parse(JSON.parse(body).contents[0].parts[0].text);
+          attempts.push(message);
           if (message === 'Unavailable') return new Response('Synthetic detail', { status: 503 });
           if (message === 'Malformed') return new Response('Synthetic malformed JSON');
           return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
@@ -224,9 +227,11 @@ test('G15 returns safe provider failures and stores the corresponding failed ass
   const timeout = await chat.send(id, 'g15-504', 'Timeout');
   assert.equal(unavailable.status, 502);
   assert.equal(unavailable.body.error.code, 'AI_UPSTREAM_FAILED');
+  assert.equal(unavailable.body.error.details, null);
   assert.deepEqual(malformed, unavailable);
   assert.equal(timeout.status, 504);
   assert.equal(timeout.body.error.code, 'AI_TIMEOUT');
+  assert.deepEqual(attempts, ['Unavailable', 'Unavailable', 'Malformed', 'Malformed', 'Timeout']);
   const loaded = await chat.history(id);
   const assistants = loaded.body.messages.filter(({ role }) => role === 'assistant');
   assert.equal(assistants.length, 3);
