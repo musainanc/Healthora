@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as wait } from 'node:timers/promises';
 import { test } from 'node:test';
+import { aiRequestLimits } from '../src/middleware/ai-rate-limit.js';
 import { Worker } from 'node:worker_threads';
 import { createApp } from '../src/app.js';
 import { configurePdfInsights } from '../src/config/pdf-insights.js';
@@ -144,10 +145,6 @@ test('a plain JSON message still works without a PDF and receives no lab results
 });
 
 test('invalid uploads and messages are rejected before any message is written', async (t) => {
-  const { inserted, send } = await startChat(t, {
-    readPdf: realReader,
-    generateReply: () => assert.fail('Replied to a rejected upload'),
-  });
   const encrypted = await readFile(new URL('./fixtures/g26-encrypted-synthetic.pdf', import.meta.url));
   const extraField = messageForm(tablePdf());
   extraField.set('userId', '1');
@@ -167,13 +164,19 @@ test('invalid uploads and messages are rejected before any message is written', 
     [messageForm(syntheticPdf({ text: 'Patient name: Synthetic User' })), 422, 'PDF_NO_SUPPORTED_TESTS'],
     [messageForm(Buffer.from('%PDF-1.4\n corrupt')), 422, 'PDF_UNREADABLE'],
   ];
-  for (const [form, status, code] of cases) {
-    const response = await send(form);
-    const body = await response.json();
-    assert.equal(response.status, status, JSON.stringify(body));
-    assert.equal(body.error.code, code);
+  for (let offset = 0; offset < cases.length; offset += aiRequestLimits.pdf) {
+    const { inserted, send } = await startChat(t, {
+      readPdf: realReader,
+      generateReply: () => assert.fail('Replied to a rejected upload'),
+    });
+    for (const [form, status, code] of cases.slice(offset, offset + aiRequestLimits.pdf)) {
+      const response = await send(form);
+      const body = await response.json();
+      assert.equal(response.status, status, JSON.stringify(body));
+      assert.equal(body.error.code, code);
+    }
+    assert.deepEqual(inserted, []);
   }
-  assert.deepEqual(inserted, []);
 });
 
 test('PDF reading is enabled by a usable Gemini key and the flag is only a kill switch', (t) => {
@@ -275,13 +278,13 @@ test('optional AI row matching sends only masked rows and adds catalog tests wit
   assert.deepEqual(warn.mock.calls.map(({ arguments: [message] }) => JSON.parse(message)), [{ event: 'pdf_row_matching_failed' }]);
 });
 
-test('lab replies get the v3 system prompt, the results as data and a guaranteed short disclaimer', async () => {
+test('lab replies get the v4 system prompt, the results as data and a guaranteed short disclaimer', async () => {
   let request;
   const generate = createGeminiChatAdapter({
     apiKey: 'synthetic-key', model: 'fixture',
     fetchImpl: async (_url, { body }) => {
       request = JSON.parse(body);
-      const output = { content: 'Vitamin C is below the lab range. Oranges and peppers contain it.', excerptIds: [], planChangeRequest: '' };
+      const output = { disposition: 'answer', content: 'Vitamin C is below the lab range. Oranges and peppers contain it.', excerptIds: [], planChangeRequest: '' };
       return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(output) }] } }] });
     },
   });
@@ -291,7 +294,7 @@ test('lab replies get the v3 system prompt, the results as data and a guaranteed
   assert.equal(answer.content, `Vitamin C is below the lab range. Oranges and peppers contain it.\n\n${labDisclaimers.en}`);
   assert.deepEqual(JSON.parse(request.contents[0].parts[0].text).labResults, labResults);
   const instruction = request.systemInstruction.parts[0].text;
-  assert.match(instruction, /version 3/);
+  assert.match(instruction, /version 4/);
   assert.match(instruction, /You are not a doctor/);
   assert.match(instruction, /no supplements, doses/);
   assert.match(instruction, /Never change a status and never use ranges of your own/);

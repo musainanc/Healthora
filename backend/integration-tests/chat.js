@@ -42,7 +42,8 @@ async function chatFixture(t, generateReply, { buildReply } = {}) {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(5000),
     });
-    return { status: response.status, body: await response.json() };
+    const retryAfter = response.headers.get('Retry-After');
+    return { status: response.status, body: await response.json(), ...(retryAfter && { retryAfter }) };
   }
 
   for (const caller of Object.keys(users)) {
@@ -63,6 +64,83 @@ async function chatFixture(t, generateReply, { buildReply } = {}) {
   return { conversations, create, request, send, history, remove, pool };
 }
 
+test('G28 gates new chat generations per owner while preserving replays and ownership', async (t) => {
+  const started = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  let calls = 0;
+  const chat = await chatFixture(t, async ({ content }) => {
+    calls += 1;
+    if (content === 'Pending fixture') {
+      started.resolve();
+      await release.promise;
+    }
+    if (content === 'Failed fixture') throw new Error('Synthetic upstream failure');
+    return 'Synthetic reply.';
+  });
+  const { id } = await chat.create();
+  assert.equal((await chat.send(id, 'failed', 'Failed fixture')).status, 502);
+  for (let index = 0; index < 18; index += 1) {
+    assert.equal((await chat.send(id, `fixture-${index}`, 'Fixture reply')).status, 201);
+  }
+  const pending = chat.send(id, 'pending', 'Pending fixture');
+  try {
+    await Promise.race([started.promise, pending.then(() => assert.fail('The pending generation did not start'))]);
+    const rejected = await chat.send(id, 'over-quota', 'Fixture reply');
+    assert.equal(rejected.status, 429);
+    assert.equal(rejected.body.error.code, 'AI_RATE_LIMITED');
+    assert.match(rejected.retryAfter, /^[1-9]\d*$/);
+    assert.equal((await chat.send(id, 'failed', 'Failed fixture')).status, 429);
+    assert.equal((await chat.send(id, 'pending', 'Pending fixture')).status, 202);
+    assert.equal((await chat.send(id, 'fixture-1', 'Fixture reply')).status, 200);
+    assert.equal((await chat.send(id, 'foreign', 'Fixture reply', 'bob')).status, 404);
+    const bob = await chat.request('/ai/conversations', { caller: 'bob', method: 'POST', body: {} });
+    assert.equal((await chat.send(bob.body.conversation.id, 'bob-turn', 'Fixture reply', 'bob')).status, 201);
+    const history = await chat.history(id, '?limit=100');
+    assert.equal(history.body.messages.length, 40);
+    assert.equal(history.body.messages[1].status, 'failed');
+    assert.ok(history.body.messages.every(({ requestId }) => requestId !== 'over-quota'));
+    assert.equal(calls, 21);
+  } finally {
+    release.resolve();
+    assert.equal((await pending).status, 201);
+  }
+});
+
+test('G28 stores a localized refusal and preserves the active plan', async (t) => {
+  const chat = await chatFixture(t, undefined, {
+    buildReply: (pool) => createChatReply({
+      loadContext: createChatContextLoader(pool), retrieve: () => [],
+      generate: createGeminiChatAdapter({
+        apiKey: 'synthetic-key', model: 'fixture',
+        fetchImpl: async () => Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{
+          text: JSON.stringify({ disposition: 'decline', content: '', excerptIds: [], planChangeRequest: '' }),
+        }] } }] }),
+      }),
+    }),
+  });
+  const saved = await chat.request('/plans', { method: 'POST', body: {
+    clientRequestId: 'g28-plan',
+    plan: {
+      title: 'G28 fixture',
+      days: Array.from({ length: 21 }, (_, index) => ({
+        dayNumber: index + 1, meals: [{ mealType: 'breakfast', title: 'Oat bowl' }],
+      })),
+    },
+  } });
+  assert.equal(saved.status, 201);
+  const planPath = `/plans/${saved.body.plan.id}`;
+  assert.equal((await chat.request(`${planPath}/activate`, { method: 'POST' })).status, 200);
+  const active = await chat.request(planPath);
+  const { id } = await chat.create();
+  const reply = await chat.send(id, 'scope-refusal', 'Can you diagnose me?');
+  assert.equal(reply.status, 201);
+  assert.match(reply.body.assistantMessage.content, /^Genel beslenme/);
+  assert.equal(reply.body.assistantMessage.sourceReferences, null);
+  assert.equal(reply.body.planRevision, undefined);
+  assert.deepEqual((await chat.history(id)).body.messages[1], reply.body.assistantMessage);
+  assert.deepEqual(await chat.request(planPath), active);
+});
+
 test('G15 uses caller-owned context and persists citations across replay and history reads', async (t) => {
   const title = 'Synthetic approved nutrition source';
   const url = 'https://example.invalid/nutrition';
@@ -80,7 +158,7 @@ test('G15 uses caller-owned context and persists citations across replay and his
           const request = JSON.parse(body);
           upstreamCalls.push(JSON.parse(request.contents[0].parts[0].text));
           return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{
-            text: JSON.stringify({ content: 'Synthetic Gemini reply.', excerptIds: ['source-1'] }),
+            text: JSON.stringify({ disposition: 'answer', content: 'Synthetic Gemini reply.', excerptIds: ['source-1'], planChangeRequest: '' }),
           }] } }] });
         },
       }),

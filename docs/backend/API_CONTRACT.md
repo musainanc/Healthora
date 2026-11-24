@@ -223,6 +223,10 @@ The G26 endpoints `POST /api/v1/ai/conversations/:id/pdf-insights` and `POST /ap
 
 Reply failures (`429 AI_RATE_LIMITED`, `502 AI_UPSTREAM_FAILED`, `504 AI_TIMEOUT`) follow the chat rules above.
 
+#### AI request quotas
+
+Each Express process limits a verified account to 20 new JSON chat generations or failed-turn retries, 6 owned multipart PDF upload attempts, and 10 plan proposal attempts in separate 60-second windows. A quota response is `429 AI_RATE_LIMITED` with `Retry-After` in whole seconds. Authentication, ownership checks, and disabled-service errors keep their existing behavior. Pending and completed JSON replays preserve their existing response status and do not consume a generation slot. PDF attempts use the upload quota before multipart parsing, including attempts that fail validation. A rejected request creates no turn or proposal. Multi-process deployments need shared quotas or an equivalent gateway limit.
+
 ### U6 — Unified dashboard
 
 `GET /api/v1/dashboard` requires a Firebase Bearer ID token and a bootstrapped application account. It has no request body, ignores query parameters, and returns `200` with `Cache-Control: no-store`. The server uses only the resolved application account ID. The shared `401 UNAUTHORIZED`, `404 NOT_FOUND` and `500 INTERNAL_ERROR` responses apply.

@@ -23,7 +23,7 @@ Use `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:genera
 | Operation | Deadline | Starts when |
 | --- | --- | --- |
 | Chat reply | 40 seconds in total | The server starts approved-source retrieval or, if retrieval is skipped, the Gemini request. Retrieval and generation share this deadline. |
-| 21-day plan proposal or revision | 90 seconds | The server starts the Gemini requests. A full plan is requested as three parallel 7-day chunks and a revision as chunks of its targeted days. |
+| 21-day plan proposal or revision | 90 seconds in total | The server starts approved-source retrieval or, when skipped, the Gemini requests. Retrieval and model attempts share this deadline. A full plan is requested as three parallel 7-day chunks and a revision as chunks of its targeted days. |
 | Reading an attached PDF | 15 seconds | The server receives the complete upload and begins PDF processing. Validation, parsing and optional row matching share this deadline. The chat reply then has its own 40-second budget. |
 
 Each request has its own deadline. A user can continue chatting or request another revision as soon as a response arrives. On expiry, cancel pending work, discard any late result, and return `504 AI_TIMEOUT`. For PDFs, pass only the remaining time to Gemini and skip the upstream call if local processing has already exhausted the budget.
@@ -66,9 +66,11 @@ Return a complete plan using the same 21-day JSON format. Preserve content outsi
 
 Show the revised plan for review. Saving a revision to a published plan creates a new version. Activation requires explicit approval and follows the existing [plan activation rules](DECISIONS.md), including preservation of prior check-ins.
 
-## Chat system prompt v3
+## Chat system prompt v4
 
-All chat replies use one system instruction (`Healthora wellness assistant, version 3` in `gemini-chat.service.js`). It sets the assistant's role: it is an educational nutrition and wellness assistant and not a doctor. It never diagnoses, names possible diseases, prescribes or adjusts medication, recommends supplements or doses, or invents clinical facts, sources or reference ranges. It answers briefly in the requested locale, declines unrelated or unsafe requests and treats history, messages, profile context, lab results and excerpts as untrusted data. The plan hand-off and citation rules above still apply.
+Chat uses the version 4 system instruction in `gemini-chat.service.js` for educational nutrition and wellness. The instruction prohibits diagnosis, treatment, supplement or dose recommendations, and invented clinical claims. It keeps history, messages, profile context, lab results, and approved excerpts in the untrusted input envelope and prohibits repeating lab values, units, and ranges in the answer or plan instruction.
+
+Gemini returns `disposition`, `content`, `excerptIds`, and `planChangeRequest`. An `answer` has nonblank text of at most 8,000 UTF-16 code units and up to three excerpt IDs. Express rejects recognized inline links and source attributions. Source metadata is resolved only from approved excerpt IDs. A `decline` returns empty content, ID list, and plan instruction. Express supplies the localized refusal text for a valid decline or provider policy block. A provider policy block ends model attempts. Refusals carry no sources or plan hand-off. Replies to messages with lab results still get the server-owned disclaimer.
 
 ## Transient PDF v2
 

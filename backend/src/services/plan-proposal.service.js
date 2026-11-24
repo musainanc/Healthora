@@ -201,12 +201,6 @@ export async function proposePlan({ generate, retrieve, deadlineMs = 90_000 }, r
     weightKg: currentWeightKg, heightCm: profile?.heightCm, activityLevel: profile?.activityLevel,
     goalType: profile?.goalType, targetWeightKg: profile?.targetWeightKg, targetKcalPerDay, dietaryPreferences,
   };
-  let excerpts;
-  try {
-    excerpts = await retrieve?.(['meal-planning', 'balanced-diet']) ?? [];
-  } catch {
-    throw upstreamFailure();
-  }
   const controller = new AbortController();
   const timeout = new ApiError(504, 'AI_TIMEOUT', 'The assistant did not respond in time.');
   const started = performance.now();
@@ -224,7 +218,11 @@ export async function proposePlan({ generate, retrieve, deadlineMs = 90_000 }, r
   const constrained = Boolean(allowedMeals);
   let plan;
   let excerptIds;
+  let excerpts;
   try {
+    excerpts = await Promise.race([deadline, retrieve?.(['meal-planning', 'balanced-diet'], controller.signal)]) ?? [];
+    if (performance.now() - started >= deadlineMs) controller.abort(timeout);
+    controller.signal.throwIfAborted();
     // Smaller parallel requests finish faster and retry or fail over independently.
     const parts = await Promise.race([deadline, Promise.all(chunks(requested).map(async (requestedDays) => {
       const accept = (result) => readChunk(result, requestedDays, constrained, locale);

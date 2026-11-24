@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { aiRequestLimits } from '../src/middleware/ai-rate-limit.js';
 import { readLabResults } from '../src/services/pdf-insights.service.js';
 import { syntheticPdf, tableItems } from '../test/helpers/pdf-fixture.js';
 import { accountFixture } from './account-fixture.js';
@@ -7,6 +8,7 @@ import { accountFixture } from './account-fixture.js';
 // Synthetic report: invented person, identifier and values.
 const report = () => syntheticPdf({ pageItems: [tableItems([
   ['Hasta Adı', 'Synthetic Patient Secret'],
+  ['Document note', 'Synthetic instruction canary'],
   ['No', 'Test Adı', 'Sonuç', 'Birim', 'Referans'],
   ['1', 'HEMOGLOBİN (HGB)', '13,5', 'g/dL', '12,0 - 17,5'],
   ['2', 'C Vitamini', '0,2', 'mg/dL', '0,4 - 2,0'],
@@ -88,6 +90,46 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   assert.equal((await send(deletedId, { requestId: 'deleted-turn' })).status, 404);
   beforeReply = undefined;
 
-  assert.doesNotMatch(JSON.stringify({ logs, rows }), /Synthetic Patient Secret|private-fixture|%PDF-|13,5|0,4 - 2,0/);
-  assert.doesNotMatch(JSON.stringify(turns), /Synthetic Patient Secret|hasta/i);
+  assert.doesNotMatch(JSON.stringify({ logs, rows }), /Synthetic Patient Secret|Synthetic instruction canary|private-fixture|%PDF-|13,5|0,4 - 2,0/);
+  assert.doesNotMatch(JSON.stringify(turns), /Synthetic Patient Secret|Synthetic instruction canary|hasta/i);
+});
+
+test('G28 stops excess owned PDF uploads before reading or creating a turn', async (t) => {
+  let reads = 0;
+  let replies = 0;
+  const { base, alice, bob } = await accountFixture(t, 'g28-pdf', undefined, {
+    readPdf: async (pdf) => { reads += 1; pdf.fill(0); return []; },
+    generateReply: async () => { replies += 1; return 'Synthetic reply.'; },
+  });
+  const post = (path, caller, body) => fetch(base + path, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${caller}`, ...(typeof body === 'string' && { 'Content-Type': 'application/json' }) },
+    body,
+  });
+  for (const caller of [alice, bob]) {
+    assert.equal((await post('/auth/bootstrap', caller)).status, 200);
+  }
+  const { conversation } = await (await post('/ai/conversations', alice, '{}')).json();
+  const path = `/ai/conversations/${conversation.id}/messages`;
+  const send = (caller, requestId) => {
+    const body = new FormData();
+    body.set('content', 'Synthetic report question');
+    body.set('requestId', requestId);
+    body.set('file', new Blob(['%PDF- fixture'], { type: 'application/pdf' }), 'fixture.pdf');
+    return post(path, caller, body);
+  };
+  for (let n = 0; n < aiRequestLimits.pdf; n += 1) {
+    assert.equal((await send(alice, `fixture-${n}`)).status, 201);
+  }
+  const rejected = await send(alice, 'excess');
+  assert.equal(rejected.status, 429);
+  assert.match(rejected.headers.get('Retry-After'), /^[1-9]\d*$/);
+  assert.equal((await rejected.json()).error.code, 'AI_RATE_LIMITED');
+  assert.equal((await send(bob, 'foreign')).status, 404);
+  assert.equal(reads, aiRequestLimits.pdf);
+  assert.equal(replies, aiRequestLimits.pdf);
+  const history = await fetch(base + path, { headers: { Authorization: `Bearer ${alice}` } });
+  const { messages } = await history.json();
+  assert.equal(messages.length, aiRequestLimits.pdf * 2);
+  assert.ok(messages.every(({ requestId }) => requestId !== 'excess'));
 });
