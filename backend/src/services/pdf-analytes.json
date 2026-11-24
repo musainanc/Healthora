@@ -2,7 +2,11 @@
   {
     "id": "blood-count",
     "labels": [
-      "complete blood count"
+      "complete blood count",
+      "hemogram",
+      "tam kan sayımı",
+      "tam kan sayimi",
+      "cbc"
     ],
     "en": "A complete blood count looks at several kinds of blood cells.",
     "tr": "Tam kan sayımı, kandaki farklı hücre türlerini inceler."
@@ -12,7 +16,8 @@
     "labels": [
       "hemoglobin",
       "haemoglobin",
-      "hgb"
+      "hgb",
+      "hemoglobin (hgb)"
     ],
     "en": "Carrying oxygen is one of the roles of hemoglobin.",
     "tr": "Hemoglobin, oksijen taşınmasına yardımcı olan bir proteindir."
@@ -21,7 +26,10 @@
     "id": "a1c",
     "labels": [
       "hemoglobin a1c",
-      "hba1c"
+      "hba1c",
+      "glikozile hemoglobin",
+      "glike hemoglobin",
+      "a1c"
     ],
     "en": "HbA1c reflects how much glucose has attached to hemoglobin over time.",
     "tr": "HbA1c, zaman içinde hemoglobine bağlanan glukozu yansıtır."
@@ -42,7 +50,17 @@
     "labels": [
       "glucose",
       "fasting glucose",
-      "glukoz"
+      "glukoz",
+      "açlık kan şekeri",
+      "aks",
+      "akş",
+      "açlık glukozu",
+      "açlık glukoz",
+      "açlık kan glukozu",
+      "kan şekeri",
+      "glikoz",
+      "fasting blood glucose",
+      "fasting plasma glucose"
     ],
     "en": "Glucose is a sugar that cells use for energy.",
     "tr": "Glukoz, hücrelerin enerji için kullandığı bir şekerdir."
@@ -51,7 +69,8 @@
     "id": "creatinine",
     "labels": [
       "creatinine",
-      "kreatinin"
+      "kreatinin",
+      "serum kreatinin"
     ],
     "en": "Creatinine is a waste product that the kidneys filter from the blood.",
     "tr": "Kreatinin, böbreklerin kandan süzdüğü bir atık üründür."
@@ -61,7 +80,10 @@
     "labels": [
       "urea",
       "üre",
-      "bun"
+      "bun",
+      "kan üre azotu",
+      "blood urea nitrogen",
+      "üre azotu"
     ],
     "en": "Urea is a waste product of protein breakdown. BUN measures the nitrogen in urea.",
     "tr": "Üre, proteinlerin parçalanmasıyla oluşan bir atık üründür. BUN, üredeki azotu ölçer."
@@ -69,7 +91,9 @@
   {
     "id": "egfr",
     "labels": [
-      "egfr"
+      "egfr",
+      "gfr",
+      "tahmini gfr"
     ],
     "en": "Estimated glomerular filtration rate describes how well the kidneys filter blood.",
     "tr": "Tahmini glomerüler filtrasyon hızı, böbreklerin kanı süzme işlevini gösterir."
@@ -95,7 +119,9 @@
   {
     "id": "chloride",
     "labels": [
-      "chloride"
+      "chloride",
+      "klor",
+      "klorür"
     ],
     "en": "Chloride helps maintain fluid and acid-base balance.",
     "tr": "Klorür, sıvı ve asit-baz dengesinin korunmasına yardımcı olur."
@@ -112,7 +138,8 @@
   {
     "id": "magnesium",
     "labels": [
-      "magnesium"
+      "magnesium",
+      "magnezyum"
     ],
     "en": "Magnesium supports muscle and nerve function and helps many enzymes work.",
     "tr": "Magnezyum, kas ve sinir işlevini destekler ve birçok enzimin çalışmasına yardımcı olur."
@@ -121,7 +148,10 @@
     "id": "iron",
     "labels": [
       "iron",
-      "demir"
+      "demir",
+      "serum demiri",
+      "serum demir",
+      "fe"
     ],
     "en": "Iron is used to make hemoglobin, which helps red blood cells carry oxygen.",
     "tr": "Demir, alyuvarların oksijen taşımasına yardımcı olan hemoglobinin yapımında kullanılır."
@@ -137,7 +167,8 @@
   {
     "id": "transferrin",
     "labels": [
-      "transferrin"
+      "transferrin",
+      "transferin"
     ],
     "en": "Transferrin is a protein that carries iron in the blood.",
     "tr": "Transferrin, kanda demir taşıyan bir proteindir."
@@ -146,7 +177,13 @@
     "id": "vitamin-d",
     "labels": [
       "vitamin d",
-      "d vitamini"
+      "d vitamini",
+      "25-oh vitamin d",
+      "25 oh vitamin d",
+      "25-hidroksi vitamin d",
+      "25-hydroxyvitamin d",
+      "25(oh) vitamin d",
+      "vitamin d3"
     ],
     "en": "Vitamin D helps the body absorb calcium and supports bone health.",
     "tr": "D vitamini, kalsiyum emilimine yardımcı olur ve kemik sağlığını destekler."
@@ -155,7 +192,10 @@
     "id": "vitamin-b12",
     "labels": [
       "vitamin b12",
-      "b12 vitamini"
+      "b12 vitamini",
+      "b12",
+      "kobalamin",
+      "cobalamin"
     ],
     "en": "Vitamin B12 supports red blood cell formation and nerve function.",
     "tr": "B12 vitamini, alyuvar oluşumunu ve sinirlerin çalışmasını destekler."
@@ -163,7 +203,10 @@
   {
     "id": "folate",
     "labels": [
-      "folate"
+      "folate",
+      "folat",
+      "folik asit",
+      "folic acid"
     ],
     "en": "Folate supports cell division and red blood cell formation.",
     "tr": "Folat, hücre bölünmesini ve alyuvar oluşumunu destekler."
@@ -173,7 +216,10 @@
     "labels": [
       "total cholesterol",
       "cholesterol",
-      "kolesterol"
+      "kolesterol",
+      "total kolesterol",
+      "kolesterol total",
+      "toplam kolesterol"
     ],
     "en": "Total cholesterol describes the cholesterol carried in different particles in the blood.",
     "tr": "Toplam kolesterol, kanda farklı parçacıklarla taşınan kolesterolü gösterir."
@@ -181,7 +227,11 @@
   {
     "id": "hdl",
     "labels": [
-      "hdl cholesterol"
+      "hdl cholesterol",
+      "hdl",
+      "hdl kolesterol",
+      "hdl-c",
+      "hdl-kolesterol"
     ],
     "en": "HDL particles help carry cholesterol back to the liver.",
     "tr": "HDL parçacıkları, kolesterolün karaciğere geri taşınmasına yardımcı olur."
@@ -189,7 +239,11 @@
   {
     "id": "ldl",
     "labels": [
-      "ldl cholesterol"
+      "ldl cholesterol",
+      "ldl",
+      "ldl kolesterol",
+      "ldl-c",
+      "ldl-kolesterol"
     ],
     "en": "LDL particles carry cholesterol through the blood to tissues.",
     "tr": "LDL parçacıkları, kolesterolü kan yoluyla dokulara taşır."
@@ -198,7 +252,9 @@
     "id": "triglycerides",
     "labels": [
       "triglycerides",
-      "trigliserid"
+      "trigliserid",
+      "trigliserit",
+      "triglyceride"
     ],
     "en": "Triglycerides are a form of fat the body uses to store energy.",
     "tr": "Trigliseritler, vücudun enerji depolamak için kullandığı bir yağ türüdür."
@@ -206,7 +262,8 @@
   {
     "id": "tsh",
     "labels": [
-      "tsh"
+      "tsh",
+      "tirotropin"
     ],
     "en": "TSH signals the thyroid gland to make thyroid hormones.",
     "tr": "TSH, tiroit bezine hormon üretmesi için sinyal verir."
@@ -214,7 +271,12 @@
   {
     "id": "free-t4",
     "labels": [
-      "free t4"
+      "free t4",
+      "serbest t4",
+      "st4",
+      "ft4",
+      "free thyroxine",
+      "serbest tiroksin"
     ],
     "en": "Free T4 measures the portion of thyroxine that is not bound to proteins.",
     "tr": "Serbest T4 testi, proteinlere bağlı olmayan tiroksini ölçer."
@@ -222,7 +284,12 @@
   {
     "id": "bilirubin",
     "labels": [
-      "bilirubin"
+      "bilirubin",
+      "total bilirubin",
+      "direkt bilirubin",
+      "direct bilirubin",
+      "indirekt bilirubin",
+      "bilirubin total"
     ],
     "en": "Bilirubin forms when the body breaks down old red blood cells.",
     "tr": "Bilirubin, yaşlanan alyuvarlar parçalandığında oluşur."
@@ -230,7 +297,8 @@
   {
     "id": "albumin",
     "labels": [
-      "albumin"
+      "albumin",
+      "albümin"
     ],
     "en": "Albumin is a blood protein that helps keep fluid in blood vessels.",
     "tr": "Albümin, sıvının damar içinde kalmasına yardımcı olan bir kan proteinidir."
@@ -238,7 +306,8 @@
   {
     "id": "total-protein",
     "labels": [
-      "total protein"
+      "total protein",
+      "toplam protein"
     ],
     "en": "Total protein measures several proteins in the blood together, including albumin.",
     "tr": "Toplam protein testi, albümin dahil kandaki çeşitli proteinleri birlikte ölçer."
@@ -246,7 +315,11 @@
   {
     "id": "crp",
     "labels": [
-      "crp"
+      "crp",
+      "c-reaktif protein",
+      "c reaktif protein",
+      "c-reactive protein",
+      "hs-crp"
     ],
     "en": "C-reactive protein can change in response to inflammation.",
     "tr": "C-reaktif protein, iltihabi süreçlere yanıt olarak değişebilir."
@@ -254,7 +327,10 @@
   {
     "id": "alt",
     "labels": [
-      "alt"
+      "alt",
+      "sgpt",
+      "alanin aminotransferaz",
+      "alanine aminotransferase"
     ],
     "en": "ALT is an enzyme found mainly in the liver.",
     "tr": "ALT, ağırlıklı olarak karaciğerde bulunan bir enzimdir."
@@ -262,7 +338,10 @@
   {
     "id": "ast",
     "labels": [
-      "ast"
+      "ast",
+      "sgot",
+      "aspartat aminotransferaz",
+      "aspartate aminotransferase"
     ],
     "en": "AST is an enzyme found in the liver, muscles, and other tissues.",
     "tr": "AST, karaciğerde, kaslarda ve diğer dokularda bulunan bir enzimdir."
@@ -270,7 +349,9 @@
   {
     "id": "alp",
     "labels": [
-      "alp"
+      "alp",
+      "alkalen fosfataz",
+      "alkaline phosphatase"
     ],
     "en": "ALP is an enzyme found in several tissues, including the liver and bones.",
     "tr": "ALP, karaciğer ve kemikler dahil çeşitli dokularda bulunan bir enzimdir."
@@ -278,7 +359,11 @@
   {
     "id": "ggt",
     "labels": [
-      "ggt"
+      "ggt",
+      "gama glutamil transferaz",
+      "gamma-glutamyl transferase",
+      "gama gt",
+      "gamma gt"
     ],
     "en": "GGT is an enzyme found in the liver and bile ducts.",
     "tr": "GGT, karaciğerde ve safra yollarında bulunan bir enzimdir."
@@ -287,7 +372,10 @@
     "id": "wbc",
     "labels": [
       "wbc",
-      "lökosit"
+      "lökosit",
+      "beyaz küre",
+      "white blood cells",
+      "leukocytes"
     ],
     "en": "White blood cells help the immune system respond to infections and other threats.",
     "tr": "Akyuvarlar, bağışıklık sisteminin enfeksiyonlara ve diğer tehditlere yanıt vermesine yardımcı olur."
@@ -296,7 +384,9 @@
     "id": "rbc",
     "labels": [
       "rbc",
-      "eritrosit"
+      "eritrosit",
+      "red blood cells",
+      "alyuvar"
     ],
     "en": "Red blood cells carry oxygen from the lungs to the tissues.",
     "tr": "Alyuvarlar, oksijeni akciğerlerden dokulara taşır."
@@ -338,7 +428,8 @@
     "labels": [
       "plt",
       "platelets",
-      "trombosit"
+      "trombosit",
+      "platelet"
     ],
     "en": "Platelets help form clots to stop bleeding.",
     "tr": "Trombositler, kanamayı durdurmak için pıhtı oluşumuna yardımcı olur."
@@ -347,7 +438,9 @@
     "id": "neutrophils",
     "labels": [
       "neutrophils",
-      "nötrofil"
+      "nötrofil",
+      "neu",
+      "neut"
     ],
     "en": "Neutrophils are white blood cells involved in the early response to infection.",
     "tr": "Nötrofiller, enfeksiyona karşı erken yanıtta görev alan akyuvarlardır."
@@ -356,7 +449,9 @@
     "id": "lymphocytes",
     "labels": [
       "lymphocytes",
-      "lenfosit"
+      "lenfosit",
+      "lym",
+      "lymph"
     ],
     "en": "Lymphocytes help the immune system recognize and respond to specific threats.",
     "tr": "Lenfositler, bağışıklık sisteminin belirli tehditleri tanımasına ve yanıt vermesine yardımcı olur."
@@ -364,7 +459,9 @@
   {
     "id": "monocytes",
     "labels": [
-      "monocytes"
+      "monocytes",
+      "monosit",
+      "mono"
     ],
     "en": "Monocytes are white blood cells that help clear microbes and damaged cells.",
     "tr": "Monositler, mikropların ve hasarlı hücrelerin temizlenmesine yardımcı olan akyuvarlardır."
@@ -372,7 +469,9 @@
   {
     "id": "eosinophils",
     "labels": [
-      "eosinophils"
+      "eosinophils",
+      "eozinofil",
+      "eos"
     ],
     "en": "Eosinophils are white blood cells involved in allergic responses and defense against some parasites.",
     "tr": "Eozinofiller, alerjik yanıtlarda ve bazı parazitlere karşı savunmada görev alan akyuvarlardır."
@@ -380,9 +479,55 @@
   {
     "id": "basophils",
     "labels": [
-      "basophils"
+      "basophils",
+      "bazofil",
+      "baso"
     ],
     "en": "Basophils are white blood cells involved in inflammatory and allergic responses.",
     "tr": "Bazofiller, iltihabi ve alerjik yanıtlarda görev alan akyuvarlardır."
+  },
+  {
+    "id": "esr",
+    "labels": [
+      "sedimantasyon",
+      "sedimentasyon",
+      "esr",
+      "erythrocyte sedimentation rate",
+      "sedimentation rate",
+      "eritrosit sedimantasyon hızı"
+    ],
+    "en": "The erythrocyte sedimentation rate describes how quickly red blood cells settle in a tube of blood.",
+    "tr": "Sedimantasyon, alyuvarların bir tüp kanda ne kadar hızlı çöktüğünü gösterir."
+  },
+  {
+    "id": "uric-acid",
+    "labels": [
+      "uric acid",
+      "ürik asit"
+    ],
+    "en": "Uric acid is a waste product formed when the body breaks down substances called purines.",
+    "tr": "Ürik asit, vücudun pürin adlı maddeleri parçalamasıyla oluşan bir atık üründür."
+  },
+  {
+    "id": "free-t3",
+    "labels": [
+      "free t3",
+      "serbest t3",
+      "st3",
+      "ft3"
+    ],
+    "en": "Free T3 is an active thyroid hormone that helps regulate how the body uses energy.",
+    "tr": "Serbest T3, vücudun enerjiyi kullanma biçiminin düzenlenmesine yardımcı olan aktif bir tiroid hormonudur."
+  },
+  {
+    "id": "phosphorus",
+    "labels": [
+      "phosphorus",
+      "phosphate",
+      "fosfor",
+      "inorganik fosfor"
+    ],
+    "en": "Phosphorus works with calcium to support bones and teeth and helps cells store energy.",
+    "tr": "Fosfor, kemik ve dişleri desteklemek için kalsiyumla birlikte çalışır ve hücrelerin enerji depolamasına yardımcı olur."
   }
 ]

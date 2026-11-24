@@ -39,7 +39,7 @@ test('G26 checks conversation ownership, stores only the explanation, and handle
   const upload = (id, { caller = alice, locale, pdf = fixture } = {}) => {
     const body = new FormData();
     body.set('file', new Blob([pdf], { type: 'application/pdf' }), 'private-fixture.pdf');
-    return request(`/conversations/${id}/pdf-insights`, { caller, method: 'POST', body, locale });
+    return request(`/ai/conversations/${id}/pdf-insights`, { caller, method: 'POST', body, locale });
   };
 
   const id = await create();

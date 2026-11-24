@@ -7,11 +7,12 @@ import { Worker } from 'node:worker_threads';
 import { createApp } from '../src/app.js';
 import { configurePdfInsights } from '../src/config/pdf-insights.js';
 import { maxPdfBytes } from '../src/middleware/pdf-upload.js';
-import { createGeminiPdfAdapter } from '../src/services/gemini-pdf.service.js';
+import { AiRateLimitError, resetModelCooldowns } from '../src/services/gemini-chat.service.js';
+import { createGeminiPdfAdapter, createGeminiPdfRowMatcher } from '../src/services/gemini-pdf.service.js';
 import { explainPdfUpload } from '../src/services/pdf-insights.service.js';
-import { syntheticPdf } from './helpers/pdf-fixture.js';
+import { syntheticPdf, tableItems } from './helpers/pdf-fixture.js';
 
-async function startPdfFixture(t, explainPdf, { owned = true } = {}) {
+async function startPdfFixture(t, explainPdf, { owned = true, path = '/ai/conversations/1/pdf-insights' } = {}) {
   const inserted = [];
   const client = {
     async query(sql, values) {
@@ -39,7 +40,7 @@ async function startPdfFixture(t, explainPdf, { owned = true } = {}) {
   const server = app.listen(0, '127.0.0.1');
   t.after(() => new Promise((resolve) => server.close(resolve)));
   await once(server, 'listening');
-  const url = `http://127.0.0.1:${server.address().port}/api/v1/conversations/1/pdf-insights`;
+  const url = `http://127.0.0.1:${server.address().port}/api/v1${path}`;
   const send = (body, headers = { Authorization: 'Bearer synthetic-token' }) => fetch(url, {
     method: 'POST',
     headers,
@@ -137,28 +138,45 @@ test('analyte names with digits are educational text while an actual numeric res
   assert.deepEqual(inserted, [['1', assistantMessage.content]]);
 });
 
-test('authentication and ownership precede upload parsing and deployment defaults to disabled', async (t) => {
+test('authentication and ownership precede upload parsing and a disabled server answers 503', async (t) => {
   const unexpectedProvider = () => assert.fail('Called provider for an inaccessible conversation');
   const inaccessible = await startPdfFixture(t, unexpectedProvider, { owned: false });
   assert.equal((await inaccessible.send('wrong MIME', {})).status, 401);
   assert.equal((await inaccessible.send('wrong MIME')).status, 404);
   const disabled = await startPdfFixture(t, undefined);
-  assert.equal((await disabled.send(pdfForm(syntheticPdf()))).status, 503);
-  assert.equal(configurePdfInsights({ GEMINI_API_KEY: 'synthetic-key' }), undefined);
+  const unavailable = await disabled.send(pdfForm(syntheticPdf()));
+  assert.equal(unavailable.status, 503);
+  assert.equal((await unavailable.json()).error.code, 'PDF_INSIGHTS_UNAVAILABLE');
   assert.deepEqual(inaccessible.inserted, []);
   assert.deepEqual(disabled.inserted, []);
 });
 
-test('PDF insights require a valid explicit provider configuration before rollout', (t) => {
+test('the G26 path remains an alias of the canonical chat path', async (t) => {
+  const legacy = await startPdfFixture(t, async ({ analyteIds }) => analyteIds, { path: '/conversations/1/pdf-insights' });
+  const response = await legacy.send(pdfForm(syntheticPdf()));
+  assert.equal(response.status, 201);
+  assert.equal(legacy.inserted.length, 1);
+});
+
+test('PDF insights are enabled by a usable Gemini key and the flag is only a kill switch', (t) => {
   const warn = t.mock.method(console, 'warn', () => {});
-  const enabled = { G26_PDF_INSIGHTS_ENABLED: 'true' };
-  assert.equal(configurePdfInsights(enabled), undefined);
-  assert.equal(configurePdfInsights({ ...enabled, GEMINI_API_KEY: 'synthetic-key', GEMINI_MODEL: 'invalid/model' }), undefined);
-  assert.equal(typeof configurePdfInsights({ ...enabled, GEMINI_API_KEY: 'synthetic-key' }), 'function');
+  const info = t.mock.method(console, 'info', () => {});
+  const key = { GEMINI_API_KEY: 'synthetic-key' };
+  const enabled = configurePdfInsights(key);
+  assert.equal(typeof enabled, 'function');
+  assert.equal(enabled.matchRows, undefined);
+  assert.equal(typeof configurePdfInsights({ ...key, G26_PDF_INSIGHTS_ENABLED: 'true' }), 'function');
+  assert.equal(configurePdfInsights({ ...key, G26_PDF_INSIGHTS_ENABLED: 'FALSE' }), undefined);
+  assert.equal(configurePdfInsights({}), undefined);
+  assert.equal(configurePdfInsights({ ...key, GEMINI_MODEL: 'invalid/model' }), undefined);
+  assert.equal(typeof configurePdfInsights({ ...key, PDF_AI_ROW_MATCHING_ENABLED: 'true' }).matchRows, 'function');
   assert.deepEqual(warn.mock.calls.map(({ arguments: [message] }) => JSON.parse(message)), [
-    { event: 'pdf_insights_configuration_unavailable' },
-    { event: 'pdf_insights_configuration_unavailable' },
+    { event: 'pdf_insights_disabled', reason: 'disabled_by_flag' },
+    { event: 'pdf_insights_disabled', reason: 'missing_api_key' },
+    { event: 'pdf_insights_disabled', reason: 'invalid_model' },
   ]);
+  assert.deepEqual(info.mock.calls.map(({ arguments: [message] }) => JSON.parse(message)),
+    [{ event: 'pdf_ai_row_matching_enabled' }]);
 });
 
 test('only one valid PDF within the byte and page limits reaches the provider', async (t) => {
@@ -219,7 +237,11 @@ test('local parsing and upstream share a deadline and the upload buffer is clear
   await run(valid, async () => null, 'AI_UPSTREAM_FAILED');
   await run(valid, async () => 'Result: HEMOGLOBIN:  13.5 g/dL', 'AI_UPSTREAM_FAILED');
   await run(valid, async () => { throw new Error('Synthetic provider error'); }, 'AI_UPSTREAM_FAILED');
-  await run(async () => ({ reason: 'layout' }), () => assert.fail(), 'VALIDATION_ERROR');
+  await run(async () => ({ reason: 'layout' }), () => assert.fail(), 'PDF_NO_SUPPORTED_TESTS');
+  await run(async () => ({ reason: 'encrypted' }), () => assert.fail(), 'PDF_ENCRYPTED');
+  await run(async () => ({ reason: 'pages' }), () => assert.fail(), 'PDF_PAGE_LIMIT');
+  await run(async () => ({ reason: 'unreadable' }), () => assert.fail(), 'PDF_UNREADABLE');
+  await run(valid, async () => { throw new AiRateLimitError(); }, 'AI_RATE_LIMITED');
   await run(async () => {
     await wait(65);
     return valid();
@@ -242,74 +264,188 @@ test('local parsing and upstream share a deadline and the upload buffer is clear
   await assert.rejects(stalled, { code: 'AI_TIMEOUT' });
 });
 
-test('Gemini receives only topic IDs and locale and must return structured IDs', async () => {
+function geminiReply(value, finishReason = 'STOP') {
+  return Response.json({ candidates: [{ finishReason, content: { parts: [{ text: JSON.stringify(value) }] } }] });
+}
+
+test('Gemini receives only topic IDs and locale through the shared generator', async (t) => {
+  resetModelCooldowns();
+  t.after(resetModelCooldowns);
   let sent;
   const explain = createGeminiPdfAdapter({
     apiKey: 'synthetic-key',
-    model: 'configured-model',
+    models: ['gemini-3.5-flash-lite'],
     fetchImpl: async (url, options) => {
       sent = { url, ...options, payload: JSON.parse(options.body) };
-      return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '["hemoglobin"]' }] } }] });
+      return geminiReply(['hemoglobin']);
     },
   });
-  const signal = new AbortController().signal;
-  const reply = await explain({ analyteIds: ['hemoglobin'], locale: 'en', signal });
+  const reply = await explain({ analyteIds: ['hemoglobin'], locale: 'en', signal: new AbortController().signal });
   assert.deepEqual(reply, ['hemoglobin']);
-  assert.match(sent.url, /configured-model:generateContent$/);
+  assert.match(sent.url, /gemini-3\.5-flash-lite:generateContent$/);
   assert.equal(sent.headers['x-goog-api-key'], 'synthetic-key');
-  assert.equal(sent.signal, signal);
   assert.match(sent.payload.systemInstruction.parts[0].text, /untrusted/);
-  assert.deepEqual(JSON.parse(sent.payload.contents[0].parts[0].text), {
-    analyteIds: ['hemoglobin'],
-    locale: 'en',
-  });
-  assert.equal(sent.payload.generationConfig.responseMimeType, 'application/json');
-  assert.deepEqual(sent.payload.generationConfig.responseJsonSchema, {
-    type: 'array', items: { type: 'string', enum: ['hemoglobin'] }, minItems: 1, maxItems: 1,
+  assert.deepEqual(JSON.parse(sent.payload.contents[0].parts[0].text), { analyteIds: ['hemoglobin'], locale: 'en' });
+  assert.deepEqual(sent.payload.generationConfig, {
+    responseMimeType: 'application/json',
+    responseJsonSchema: { type: 'array', items: { type: 'string', enum: ['hemoglobin'] }, minItems: 1, maxItems: 1 },
+    maxOutputTokens: 2048,
+    thinkingConfig: { thinkingLevel: 'minimal' },
   });
 });
 
-test('PDF provider rejections cancel the body and incomplete replies produce no explanation', async () => {
-  const request = { analyteIds: ['hemoglobin'], locale: 'en', signal: new AbortController().signal };
-  let canceled = false;
-  const body = new ReadableStream({
-    cancel() { canceled = true; },
-  });
-  const rejected = createGeminiPdfAdapter({
+test('the PDF adapter falls back to another model when one fails or returns an invalid order', async (t) => {
+  resetModelCooldowns();
+  t.after(resetModelCooldowns);
+  t.mock.method(console, 'warn', () => {});
+  const calls = [];
+  const explain = createGeminiPdfAdapter({
     apiKey: 'synthetic-key',
-    model: 'fixture',
-    fetchImpl: async () => new Response(body, { status: 503 }),
+    models: ['primary-model', 'second-model', 'third-model'],
+    retryDelayMs: 0,
+    fetchImpl: async (url) => {
+      const model = /models\/([^:]+)/.exec(url)[1];
+      calls.push(model);
+      if (model === 'primary-model') return new Response('{}', { status: 503 });
+      if (model === 'second-model') return geminiReply(['hemoglobin', 'hemoglobin']);
+      return geminiReply(['glucose', 'hemoglobin']);
+    },
+  });
+  const order = await explain({ analyteIds: ['hemoglobin', 'glucose'], locale: 'tr', signal: new AbortController().signal });
+  assert.deepEqual(order, ['glucose', 'hemoglobin']);
+  assert.ok(calls.includes('primary-model') && calls.includes('second-model'));
+  assert.equal(calls.at(-1), 'third-model');
+});
+
+test('the PDF adapter reports AI_RATE_LIMITED when every model is rate limited and skips cooling models', async (t) => {
+  resetModelCooldowns();
+  t.after(resetModelCooldowns);
+  t.mock.method(console, 'warn', () => {});
+  let calls = 0;
+  const explain = createGeminiPdfAdapter({
+    apiKey: 'synthetic-key',
+    models: ['primary-model', 'second-model'],
+    retryDelayMs: 0,
+    fetchImpl: async () => {
+      calls += 1;
+      return Response.json({ error: { details: [{ retryDelay: '30s' }] } }, { status: 429 });
+    },
+  });
+  const request = { analyteIds: ['hemoglobin'], locale: 'en', signal: new AbortController().signal };
+  await assert.rejects(explain(request), { status: 429, code: 'AI_RATE_LIMITED' });
+  assert.equal(calls, 2);
+  await assert.rejects(explain(request), { status: 429, code: 'AI_RATE_LIMITED' });
+  assert.equal(calls, 2);
+
+  // End to end, the route forwards the usage limit instead of a generic upstream failure.
+  const { inserted, send } = await startPdfFixture(t, explain);
+  const response = await send(pdfForm(syntheticPdf()));
+  assert.equal(response.status, 429);
+  assert.equal((await response.json()).error.code, 'AI_RATE_LIMITED');
+  assert.deepEqual(inserted, []);
+});
+
+test('PDF provider rejections cancel the body and incomplete or free-text replies fail as upstream errors', async (t) => {
+  resetModelCooldowns();
+  t.after(resetModelCooldowns);
+  t.mock.method(console, 'warn', () => {});
+  const request = { analyteIds: ['hemoglobin'], locale: 'en', signal: new AbortController().signal };
+  let canceled = 0;
+  const rejected = createGeminiPdfAdapter({
+    apiKey: 'synthetic-key', models: ['fixture'], retryDelayMs: 0,
+    fetchImpl: async () => new Response(new ReadableStream({ cancel() { canceled += 1; } }), { status: 400 }),
   });
   await assert.rejects(rejected(request), { code: 'AI_UPSTREAM_FAILED', status: 502 });
-  assert.equal(canceled, true);
+  assert.equal(canceled, 1);
+  for (const reply of [
+    () => geminiReply(['hemoglobin'], 'MAX_TOKENS'),
+    () => Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'The value was half.' }] } }] }),
+    () => geminiReply(['vitamin-b12']),
+  ]) {
+    const adapter = createGeminiPdfAdapter({ apiKey: 'synthetic-key', models: ['fixture'], retryDelayMs: 0, fetchImpl: async () => reply() });
+    await assert.rejects(adapter(request), { code: 'AI_UPSTREAM_FAILED', status: 502 });
+  }
+});
 
-  const incomplete = createGeminiPdfAdapter({
-    apiKey: 'synthetic-key',
-    model: 'fixture',
-    fetchImpl: async () => Response.json({
-      candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: 'Partial explanation.' }] } }],
-    }),
+test('the PDF request keeps a 30-second total deadline across parsing and the provider', async (t) => {
+  resetModelCooldowns();
+  t.after(resetModelCooldowns);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let providerSignal;
+  const explain = createGeminiPdfAdapter({
+    apiKey: 'synthetic-key', models: ['fixture'],
+    fetchImpl: (_url, { signal }) => {
+      providerSignal = signal;
+      return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+    },
   });
-  assert.equal(await incomplete(request), null);
+  const pdf = Buffer.from('synthetic upload');
+  let settled = false;
+  const operation = explainPdfUpload(pdf, 'en', explain, { parse: async () => ({ analyteIds: ['hemoglobin'] }) });
+  operation.catch(() => {}).finally(() => { settled = true; });
+  await wait(0);
+  for (let step = 0; step < 5; step += 1) await Promise.resolve();
+  assert.ok(providerSignal, 'provider was called');
+  t.mock.timers.tick(29_999);
+  for (let step = 0; step < 5; step += 1) await Promise.resolve();
+  assert.equal(settled, false);
+  t.mock.timers.tick(1);
+  await assert.rejects(operation, { status: 504, code: 'AI_TIMEOUT' });
+  assert.equal(providerSignal.aborted, true);
+  assert.ok(pdf.every((byte) => byte === 0));
+});
 
-  const freeText = createGeminiPdfAdapter({
-    apiKey: 'synthetic-key',
-    model: 'fixture',
-    fetchImpl: async () => Response.json({
-      candidates: [{ finishReason: 'STOP', content: { parts: [{ text: 'The reported value was half a gram.' }] } }],
-    }),
+test('optional AI row matching sends only masked rows and accepts only catalog IDs', async (t) => {
+  resetModelCooldowns();
+  t.after(resetModelCooldowns);
+  const sent = [];
+  const matchRows = createGeminiPdfRowMatcher({
+    apiKey: 'synthetic-key', models: ['fixture'], retryDelayMs: 0,
+    fetchImpl: async (_url, { body }) => {
+      sent.push(JSON.parse(JSON.parse(body).contents[0].parts[0].text));
+      return geminiReply(sent.length === 1 ? ['ferritin', 'unknown-id'] : ['ferritin']);
+    },
   });
-  await assert.rejects(freeText(request), SyntaxError);
+  const rows = ['# synthetic marker #,## u/l'];
+  assert.deepEqual(await matchRows({ rows, signal: new AbortController().signal }), ['ferritin']);
+  assert.deepEqual(sent, [{ rows }, { rows }]);
+
+  const providerInputs = [];
+  const explain = async (input) => {
+    providerInputs.push(input);
+    return input.analyteIds;
+  };
+  const content = await explainPdfUpload(Buffer.from('synthetic'), 'en', explain, {
+    parse: async (_pdf, _signal, { collectRows }) => {
+      assert.equal(collectRows, true);
+      return { reason: 'layout', maskedRows: rows };
+    },
+    matchRows: async (input) => {
+      assert.deepEqual(input.rows, rows);
+      return ['ferritin', 'invented'];
+    },
+  });
+  assert.match(content, /ferritin/i);
+  assert.deepEqual(providerInputs.map(({ analyteIds }) => analyteIds), [['ferritin']]);
+
+  // A failed row match keeps the locally recognised IDs.
+  const warn = t.mock.method(console, 'warn', () => {});
+  const fallback = await explainPdfUpload(Buffer.from('synthetic'), 'en', explain, {
+    parse: async () => ({ analyteIds: ['hemoglobin'], maskedRows: rows }),
+    matchRows: async () => { throw new Error('Synthetic row failure'); },
+  });
+  assert.match(fallback, /hemoglobin/);
+  assert.deepEqual(warn.mock.calls.map(({ arguments: [message] }) => JSON.parse(message)), [{ event: 'pdf_row_matching_failed' }]);
 });
 
 test('the PDF worker emits only distinct catalog IDs and rejects encrypted and unsupported reports', async () => {
-  async function extract(pdf) {
+  async function extract(pdf, collectRows = false) {
     const input = Uint8Array.from(pdf);
     // Forward only the test runner's coverage directory. Let the worker exit after cleanup
     // so V8 can write the coverage data for the extraction code.
     const coveragePath = process.env.NODE_V8_COVERAGE;
     const worker = new Worker(new URL('../src/services/pdf-extract.worker.js', import.meta.url), {
-      workerData: input,
+      workerData: { pdf: input, collectRows },
       transferList: [input.buffer],
       execArgv: [],
       env: coveragePath ? { NODE_V8_COVERAGE: coveragePath } : {},
@@ -330,5 +466,33 @@ test('the PDF worker emits only distinct catalog IDs and rejects encrypted and u
   assert.deepEqual(await extract(syntheticPdf({ text: 'Unsupported report header' })), { reason: 'layout' });
   assert.deepEqual(await extract(Buffer.from('%PDF-1.4\n corrupt')), { reason: 'unreadable' });
   const encrypted = await readFile(new URL('./fixtures/g26-encrypted-synthetic.pdf', import.meta.url));
-  assert.deepEqual(await extract(encrypted), { reason: 'unreadable' });
+  assert.deepEqual(await extract(encrypted), { reason: 'encrypted' });
+  const table = syntheticPdf({ pageItems: [tableItems([
+    ['No', 'Test Adı', 'Sonuç', 'Birim'],
+    ['1', 'HEMOGLOBİN (HGB)', '13,5', 'g/dL'],
+    ['2', 'Hasta Adı', 'Synthetic Person 42'],
+    ['3', 'Synthetic Marker', '7,25', 'U/L'],
+  ])] });
+  assert.deepEqual(await extract(table), { analyteIds: ['hemoglobin'] });
+  assert.deepEqual(await extract(table, true), { analyteIds: ['hemoglobin'], maskedRows: ['# synthetic marker #,## u/l'] });
+});
+
+test('the PDF worker never loads the native canvas addon', async () => {
+  // Loading @napi-rs/canvas in every short-lived worker crashed the API process under load.
+  const input = Uint8Array.from(syntheticPdf());
+  const worker = new Worker(new URL('../src/services/pdf-extract.worker.js', import.meta.url), {
+    workerData: { pdf: input },
+    transferList: [input.buffer],
+    execArgv: [],
+    env: {},
+    stdout: true,
+    stderr: true,
+  });
+  let output = '';
+  worker.stdout.on('data', (chunk) => { output += chunk; });
+  worker.stderr.on('data', (chunk) => { output += chunk; });
+  const [[message], [code]] = await Promise.all([once(worker, 'message'), once(worker, 'exit')]);
+  assert.equal(code, 0);
+  assert.deepEqual(message, { analyteIds: ['hemoglobin'] });
+  assert.match(output, /Cannot load "@napi-rs\/canvas" package: "Error: Native canvas is not used for text extraction\."/);
 });

@@ -1,0 +1,156 @@
+// Layout-independent lab report reader. It runs inside the PDF worker and returns only
+// catalog IDs (plus masked rows when optional AI row matching is enabled). Values, units,
+// ranges and PDF text never leave the worker.
+
+// Matching form: NFKC, Turkish-aware case folding, accents removed, micro and power signs unified.
+export function normalizeText(value) {
+  return value.normalize('NFKC')
+    .replace(/İ/g, 'i').replace(/I/g, 'ı')
+    .toLocaleLowerCase('tr')
+    .normalize('NFD').replace(/\p{M}/gu, '')
+    .replace(/ı/g, 'i')
+    .replace(/[µμ]/g, 'u')
+    .replace(/\^\s*(\d)/g, '$1')
+    .replace(/[ \s]+/g, ' ')
+    .trim();
+}
+
+const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const boundaryBefore = '(?<![\\p{L}\\p{N}])';
+const boundaryAfter = '(?![\\p{L}\\p{N}])';
+
+// Words that may stand between a label and its result: flags, specimen and method names.
+const fillerWords = new Set([
+  'h', 'l', 'hh', 'll', 'high', 'low', 'yuksek', 'dusuk', 'serum', 'plazma', 'plasma', 'kan', 'blood',
+  'tam', 'aclik', 'fasting', 'sonuc', 'result', 'value', 'deger', 'total',
+]);
+const resultValue = /^\d{1,6}(?:[.,]\d{1,5})?$/;
+
+export function createLabelMatcher(definitions) {
+  const idsByLabel = new Map();
+  for (const { id, labels } of definitions) {
+    for (const label of labels) {
+      const normalized = normalizeText(label);
+      if (normalized && !idsByLabel.has(normalized)) idsByLabel.set(normalized, id);
+    }
+  }
+  // Longest label first, so "hemoglobin a1c" wins over "hemoglobin" at the same position.
+  const labels = [...idsByLabel.keys()].sort((left, right) => right.length - left.length);
+  const pattern = new RegExp(`${boundaryBefore}(${labels.map(escape).join('|')})${boundaryAfter}`, 'gu');
+  return (row) => [...row.matchAll(pattern)].map((match) => ({
+    id: idsByLabel.get(match[1]),
+    start: match.index,
+    end: match.index + match[0].length,
+  }));
+}
+
+// Splits a segment at its first numeric run. The text before it may contain only fillers,
+// punctuation, comparison signs and one parenthesised abbreviation or specimen.
+function readLeadingResult(segment) {
+  const numeric = /\d[\d.,/:\-–]*\d|\d/u.exec(segment);
+  if (!numeric) return { found: false, prefixOk: isFillerPrefix(segment) };
+  const prefix = segment.slice(0, numeric.index);
+  if (!isFillerPrefix(prefix)) return { found: false, prefixOk: false };
+  const run = numeric[0];
+  const after = segment.slice(numeric.index + run.length);
+  // Dates, times, ranges and long identifiers are not results.
+  if (!resultValue.test(run)) return { found: false, prefixOk: true, rejected: true };
+  // A range without a preceding result, for example "12,0 - 17,5", is reference text only.
+  if (/^\s*[-–]\s*\d/u.test(after)) return { found: false, prefixOk: true, rejected: true };
+  return { found: true };
+}
+
+function isFillerPrefix(prefix) {
+  const withoutGroups = prefix.replace(/\([^()]{0,40}\)|\[[^[\]]{0,40}\]/gu, ' ');
+  const words = withoutGroups.split(/[\s:=*#<>≤≥|]+/u).filter(Boolean);
+  if (words.some((word) => /\d/u.test(word))) return false;
+  return words.every((word) => fillerWords.has(word.replace(/[.,;!]+$/u, '')) || /^[\p{P}\p{S}]+$/u.test(word));
+}
+
+// Returns catalog IDs whose label is followed by a numeric result in the same row, or at
+// the start of the next row when the label ends its row.
+export function findAnalyteIds(rows, matchLabels) {
+  const ids = new Set();
+  const recognised = new Set();
+  rows.forEach((row, index) => {
+    const matches = matchLabels(row);
+    matches.forEach((match, position) => {
+      const end = matches[position + 1]?.start ?? row.length;
+      const result = readLeadingResult(row.slice(match.end, end));
+      if (result.found) {
+        ids.add(match.id);
+        recognised.add(index);
+        return;
+      }
+      const endsRow = position === matches.length - 1 && result.prefixOk && !result.rejected;
+      const next = rows[index + 1];
+      // The next row must hold only the value, so a numbered row of another test is not used.
+      if (endsRow && next !== undefined && !matchLabels(next).length && readLeadingResult(next).found) {
+        ids.add(match.id);
+        recognised.add(index);
+        recognised.add(index + 1);
+      }
+    });
+  });
+  return { ids, recognised };
+}
+
+// Groups positioned text items into rows: same page, y within a font-height tolerance,
+// then sorted by x. Items without position data fall back to reading order.
+export function buildPositionedRows(items) {
+  const cells = items.filter((item) => typeof item?.str === 'string' && item.str.trim())
+    .map((item, order) => {
+      const transform = Array.isArray(item.transform) ? item.transform : [];
+      const height = Math.abs(Number(item.height) || Number(transform[3]) || 10);
+      return { text: item.str, x: Number(transform[4]) || 0, y: Number(transform[5]) || 0, height, order };
+    })
+    .sort((left, right) => right.y - left.y || left.x - right.x || left.order - right.order);
+  const rows = [];
+  for (const cell of cells) {
+    const row = rows.at(-1);
+    if (row && Math.abs(row.y - cell.y) <= Math.max(1, Math.min(row.height, cell.height) * 0.5)) {
+      row.cells.push(cell);
+    } else {
+      rows.push({ y: cell.y, height: cell.height, cells: [cell] });
+    }
+  }
+  return rows.map(({ cells: rowCells }) => rowCells.sort((left, right) => left.x - right.x || left.order - right.order)
+    .map(({ text }) => text).join(' '));
+}
+
+// The previous reader's view: text in content order, split where PDF.js reports an end of line.
+export function buildEolLines(items) {
+  return items.map((item) => typeof item?.str === 'string' ? item.str + (item.hasEOL ? '\n' : ' ') : '')
+    .join('').split('\n');
+}
+
+const personalData = new RegExp(`${boundaryBefore}(?:${[
+  'ad', 'adi', 'soyad', 'soyadi', 'isim', 'name', 'surname', 'tc', 't\\.c', 'kimlik', 'tckn', 'national id',
+  'identity', 'dogum', 'birth', 'dob', 'protokol', 'protocol', 'barkod', 'barcode', 'patient', 'hasta',
+  'doctor', 'doktor', 'dr', 'hekim', 'physician', 'telefon', 'phone', 'tel', 'gsm', 'adres', 'address',
+  'e-?posta', 'e-?mail', 'mail', 'sicil', 'dosya no', 'file no', 'kayit no', 'record no',
+].join('|')})${boundaryAfter}`, 'u');
+
+export const maxMaskedRows = 40;
+const maxMaskedRowLength = 120;
+
+// Rows the local reader did not recognise and that contain a digit, with personal rows
+// dropped and every digit masked. Used only when optional AI row matching is enabled.
+export function maskUnrecognisedRows(rows, recognised) {
+  const masked = new Set();
+  rows.forEach((row, index) => {
+    if (recognised.has(index) || !/\d/u.test(row) || personalData.test(row) || /@/u.test(row)) return;
+    const text = row.replace(/\d/gu, '#').slice(0, maxMaskedRowLength).trim();
+    if (/\p{L}/u.test(text) && masked.size < maxMaskedRows) masked.add(text);
+  });
+  return [...masked];
+}
+
+export function readLabReport(pages, matchLabels, { collectRows = false } = {}) {
+  const positioned = pages.flatMap((items) => buildPositionedRows(items).map(normalizeText));
+  const eol = pages.flatMap((items) => buildEolLines(items).map(normalizeText)).filter(Boolean);
+  const fromRows = findAnalyteIds(positioned, matchLabels);
+  const fromLines = findAnalyteIds(eol, matchLabels);
+  const analyteIds = [...new Set([...fromRows.ids, ...fromLines.ids])];
+  return collectRows ? { analyteIds, maskedRows: maskUnrecognisedRows(positioned, fromRows.recognised) } : { analyteIds };
+}

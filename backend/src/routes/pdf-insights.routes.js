@@ -6,9 +6,12 @@ import { appendPdfExplanation, ownsConversation } from '../repositories/chat.rep
 import { explainPdfUpload } from '../services/pdf-insights.service.js';
 import { readConversationId } from '../validation/chat.js';
 
+export const pdfInsightsPaths = ['/ai/conversations/:id/pdf-insights', '/conversations/:id/pdf-insights'];
+
 export function createPdfInsightsRoutes(verifyIdToken, explainPdf) {
   const routes = Router();
-  routes.post('/conversations/:id/pdf-insights', authenticateFirebase(verifyIdToken), requireAppUser,
+  // The canonical path sits beside the other chat endpoints. The G26 path stays as an alias.
+  routes.post(pdfInsightsPaths, authenticateFirebase(verifyIdToken), requireAppUser,
     async (req, res, next) => {
       const id = readConversationId(req.params.id);
       const { id: userId } = req.appUser;
