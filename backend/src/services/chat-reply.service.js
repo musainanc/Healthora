@@ -14,7 +14,7 @@ export function citedSources(excerptIds, excerpts) {
   return sources;
 }
 
-export function createChatReply({ generate, retrieve, loadContext, deadlineMs = 15_000, now = () => performance.now() }) {
+export function createChatReply({ generate, retrieve, loadContext, deadlineMs = 40_000, now = () => performance.now() }) {
   return async (turn) => {
     const topics = nutritionTopics(turn.content);
     const { history, wellnessContext } = await loadContext(turn, topics);

@@ -24,6 +24,10 @@ const chatLabels = {
     en: "The assistant is not available right now. Try again later.",
     tr: "Asistan şu anda kullanılamıyor. Daha sonra tekrar dene.",
   },
+  rateLimited: {
+    en: "The AI service usage limit was reached. Try again later.",
+    tr: "Yapay zekâ hizmetinin kullanım sınırına ulaşıldı. Daha sonra tekrar dene.",
+  },
   planChangeHint: {
     en: "The assistant can prepare this change as a new plan preview. Nothing is saved until you approve it.",
     tr: "Asistan bu değişikliği yeni bir program önizlemesi olarak hazırlayabilir. Sen onaylayana kadar hiçbir şey kaydedilmez.",

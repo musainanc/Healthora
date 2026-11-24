@@ -1,7 +1,7 @@
 import { Router, json } from 'express';
 import { authenticateFirebase, requireAppUser } from '../middleware/auth.js';
 import { ApiError, notFound } from '../middleware/errors.js';
-import { activatePlan, findOwnedPlan, listOwnedPlans, savePlan } from '../repositories/plans.repository.js';
+import { activatePlan, deletePlan, findOwnedPlan, listOwnedPlans, savePlan } from '../repositories/plans.repository.js';
 import { findProfile } from '../repositories/profile-weights.repository.js';
 import { proposePlan } from '../services/plan-proposal.service.js';
 import { readPlanId, readPlanSave, readProposalRequest } from '../validation/plans.js';
@@ -54,6 +54,12 @@ export function createPlanRoutes(verifyIdToken, planProposals) {
     const result = await savePlan(req.app.locals.pool, req.appUser.id, readPlanSave(req.body));
     if (!result) return notFound(req, res, next);
     res.status(result.created ? 201 : 200).json({ plan: result.plan });
+  });
+
+  routes.delete('/plans/:id', owned, async (req, res, next) => {
+    const deleted = await deletePlan(req.app.locals.pool, req.appUser.id, readPlanId(req.params.id));
+    if (!deleted) return notFound(req, res, next);
+    res.json(deleted);
   });
 
   routes.post('/plans/:id/activate', owned, async (req, res, next) => {

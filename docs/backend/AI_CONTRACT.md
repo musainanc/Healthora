@@ -16,14 +16,14 @@ Express validates upstream responses before returning a proposal or persisting g
 
 ## Gemini transport
 
-Use `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` for all three flows. Configure the stable Flash model with `GEMINI_MODEL`. Use the `x-goog-api-key` header with the server-only `GEMINI_API_KEY` from the backend service. Keep request bodies and credentials out of logs. Map upstream errors, empty completions and invalid structured output to `502 AI_UPSTREAM_ERROR`. An unconfigured adapter is unavailable (`503 AI_UNAVAILABLE`). [Gemini API reference](https://ai.google.dev/api/generate-content)
+Use `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` for all three flows. Configure the primary model with `GEMINI_MODEL` and ordered fallbacks with `GEMINI_FALLBACK_MODELS` (default `gemini-3.1-flash-lite,gemini-3.5-flash`). An overloaded, rate-limited or unknown model, or output that fails validation, moves the request to the next model. Transient failures get one more attempt per model. A model that returns `429` is skipped for the provider's retry delay, up to one hour. Slow chat attempts start the next model after 6 seconds and plan chunks after 30 seconds, and the first valid result cancels the others. Gemini 3 models use `thinkingLevel: minimal`. When every answering model is rate limited, Express returns `429 AI_RATE_LIMITED`. Logs record only the model and HTTP status of failed attempts. Use the `x-goog-api-key` header with the server-only `GEMINI_API_KEY` from the backend service. Keep request bodies and credentials out of logs. Map upstream errors, empty completions and invalid structured output to `502 AI_UPSTREAM_ERROR`. An unconfigured adapter is unavailable (`503 AI_UNAVAILABLE`). [Gemini API reference](https://ai.google.dev/api/generate-content)
 
 ### Request deadlines
 
 | Operation | Deadline | Starts when |
 | --- | --- | --- |
-| Chat reply | 15 seconds in total | The server starts approved-source retrieval or, if retrieval is skipped, the Gemini request. Retrieval and generation share this deadline. |
-| 21-day plan proposal or revision | 45 seconds | The server starts the Gemini request. |
+| Chat reply | 40 seconds in total | The server starts approved-source retrieval or, if retrieval is skipped, the Gemini request. Retrieval and generation share this deadline. |
+| 21-day plan proposal or revision | 90 seconds | The server starts the Gemini requests. A full plan is requested as three parallel 7-day chunks and a revision as chunks of its targeted days. |
 | PDF explanation | 30 seconds in total | The server receives the complete upload and begins PDF processing. Validation, parsing, text preparation and the Gemini request share this deadline. |
 
 Each request has its own deadline. A user can continue chatting or request another revision as soon as a response arrives. On expiry, cancel pending work, discard any late result, and return `504 AI_TIMEOUT`. For PDFs, pass only the remaining time to Gemini and skip the upstream call if local processing has already exhausted the budget.

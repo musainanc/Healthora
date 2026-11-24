@@ -56,6 +56,27 @@ export async function readPlanWriteDate(client) {
   return today;
 }
 
+function nextCalendarDate(date) {
+  const next = new Date(`${date}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return next.toISOString().slice(0, 10);
+}
+
+// Deleting a plan also deletes the check-ins recorded for it, which the client confirms first.
+export function deletePlan(pool, userId, planId) {
+  return withPlanTransaction(pool, userId, async (client) => {
+    const { rows: [plan] } = await client.query(
+      'SELECT id, status FROM public.nutrition_plans WHERE user_id = $1 AND id = $2 FOR UPDATE', [userId, planId],
+    );
+    if (!plan) return null;
+    await client.query('DELETE FROM public.plan_check_ins WHERE user_id = $1 AND plan_id = $2', [userId, planId]);
+    const { rows: [deleted] } = await client.query(
+      'DELETE FROM public.nutrition_plans WHERE user_id = $1 AND id = $2 RETURNING id::text AS id', [userId, planId],
+    );
+    return deleted;
+  });
+}
+
 export function savePlan(pool, userId, { clientRequestId, title, days }) {
   return withPlanTransaction(pool, userId, async (client) => {
     const existing = await client.query(
@@ -117,18 +138,18 @@ export function activatePlan(pool, userId, planId) {
     const checkIn = await client.query(
       'SELECT 1 FROM public.plan_check_ins WHERE user_id = $1 AND check_date = $2', [userId, today],
     );
-    if (checkIn.rowCount) {
-      throw new ApiError(409, 'PLAN_CHECK_IN_EXISTS', 'A check-in already exists for today.');
-    }
+    // Today's answer stays with the plan it was given for. After a same-day check-in, the replaced
+    // plan still applies today and the new plan starts tomorrow, so no check-in is rewritten.
+    const startDate = checkIn.rowCount ? nextCalendarDate(today) : today;
 
     await client.query(
       `UPDATE public.nutrition_plans SET status = 'archived', active_until = $2
-       WHERE user_id = $1 AND status = 'active'`, [userId, today],
+       WHERE user_id = $1 AND status = 'active'`, [userId, startDate],
     );
     const { rows: [activated] } = await client.query(
       `UPDATE public.nutrition_plans SET status = 'active', start_date = $3,
          active_from = $3, active_until = NULL
-       WHERE user_id = $1 AND id = $2 RETURNING ${planColumns}`, [userId, planId, today],
+       WHERE user_id = $1 AND id = $2 RETURNING ${planColumns}`, [userId, planId, startDate],
     );
     return activated;
   });

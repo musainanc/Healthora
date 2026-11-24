@@ -3,15 +3,18 @@ import { useTranslation } from "react-i18next";
 import { apiClient } from "../services/apiClient";
 import { normalizeLanguage } from "../services/i18n";
 import NutritionPlanDetails, { NutritionPlanRevisionTargets } from "./NutritionPlanDetails";
+import { getCalendarToday } from "./calendarDates";
 import "./nutritionPlans.css";
 
 const errorLabels = {
-  PLAN_CHECK_IN_EXISTS: "checkedIn",
   PLAN_DIET_UNVERIFIED: "dietError",
   AI_TIMEOUT: "timeout",
   AI_UNAVAILABLE: "unavailableAi",
+  AI_RATE_LIMITED: "rateLimited",
 };
-const progressLabels = { proposal: "generating", save: "saving", activate: "activating", detail: "opening" };
+const progressLabels = {
+  proposal: "generating", save: "saving", activate: "activating", detail: "opening", delete: "deleting",
+};
 
 function requestError(error, fallback) {
   if (error.status === 401) return "sessionError";
@@ -203,7 +206,21 @@ export default function NutritionPlans({ onPlanActivated, planChangeRequest }) {
       const { plan } = await apiClient.request(`/plans/${view.plan.id}/activate`, { method: "POST", signal });
       if (signal.aborted) return;
       setView({ plan: { ...plan, days: view.plan.days } });
-      setMessage({ key: "activeMessage" });
+      // After a same-day check-in, the server starts the new plan on the next Istanbul day.
+      const startsLater = plan.activeFrom > getCalendarToday().toISOString().slice(0, 10);
+      setMessage({ key: startsLater ? "activeTomorrowMessage" : "activeMessage" });
+      onPlanActivated?.();
+      loadPlans();
+    });
+  }
+
+  function removePlan({ id, title }) {
+    if (running.current || !window.confirm(tx("confirmDelete", { title }))) return;
+    void run("delete", async (signal) => {
+      await apiClient.request(`/plans/${encodeURIComponent(id)}`, { method: "DELETE", signal });
+      if (signal.aborted) return;
+      if (view?.plan.id === id) showPlan(null);
+      setMessage({ key: "deletedMessage" });
       onPlanActivated?.();
       loadPlans();
     });
@@ -239,7 +256,7 @@ export default function NutritionPlans({ onPlanActivated, planChangeRequest }) {
         <p ref={feedback} tabIndex={message.error ? -1 : undefined} role={message.error ? "alert" : "status"}
           className={`status-alert ${message.error ? "error" : "success"}`}>
           {tx(message.key)}
-          {message.key === "activeMessage" && <> <a href="#calendar">{t("calendar.navigation")}</a></>}
+          {["activeMessage", "activeTomorrowMessage"].includes(message.key) && <> <a href="#calendar">{t("calendar.navigation")}</a></>}
         </p>
       )}
       {view && (
@@ -305,10 +322,14 @@ export default function NutritionPlans({ onPlanActivated, planChangeRequest }) {
         {list.plans.length > 0 && (
           <ul>
             {list.plans.map(({ id, title, status }) => (
-              <li key={id}>
+              <li key={id} className="nutrition-plan-history-item">
                 <button type="button" className="auth-secondary-btn" disabled={Boolean(action)}
                   onClick={() => openPlan(id)}>
                   <span>{title}</span> <span className="dashboard-muted">· {tx(status)}</span>
+                </button>
+                <button type="button" className="auth-secondary-btn" disabled={Boolean(action)}
+                  aria-label={tx("deletePlan", { title })} onClick={() => removePlan({ id, title })}>
+                  {tx("delete")}
                 </button>
               </li>
             ))}

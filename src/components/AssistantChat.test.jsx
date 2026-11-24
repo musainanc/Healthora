@@ -316,3 +316,14 @@ test("an unconfigured assistant reports that replies are unavailable", async () 
   sendQuestion("Meal ideas?");
   expect(await screen.findByText(/assistant is not available right now/i)).toBeTruthy();
 });
+
+test("a reached AI usage limit is explained instead of a generic failure", async () => {
+  apiClient.request
+    .mockResolvedValueOnce({ conversations: [conversation] })
+    .mockResolvedValueOnce(page([]))
+    .mockRejectedValueOnce(Object.assign(new Error("Limited"), { code: "AI_RATE_LIMITED", status: 429, retryable: true }));
+  render(<AssistantChat visible />);
+  await screen.findByText("Ask your first question.");
+  sendQuestion("Meal ideas?");
+  expect(await screen.findByText(/usage limit was reached/i)).toBeTruthy();
+});

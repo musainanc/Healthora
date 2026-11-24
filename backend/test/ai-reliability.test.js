@@ -187,3 +187,104 @@ test('chat can hand a clear plan change request to the plan proposal flow', asyn
   const plain = await (await send()).json();
   assert.equal(plain.planRevision, undefined);
 });
+
+test('overloaded or unknown models fail over to the next configured model', async () => {
+  const calls = [];
+  const generate = createGeminiStructuredGenerator({
+    apiKey: 'synthetic-key', models: ['gemini-3-busy', 'gemini-gone', 'gemini-3-ok'], retryDelayMs: 0,
+    fetchImpl: async (url, options) => {
+      const model = url.match(/models\/([^:]+)/)[1];
+      calls.push({ model, thinking: JSON.parse(options.body).generationConfig.thinkingConfig });
+      if (model === 'gemini-3-busy') return new Response('busy', { status: 503 });
+      if (model === 'gemini-gone') return new Response('gone', { status: 404 });
+      return completed({ ok: model });
+    },
+  });
+  assert.deepEqual(await generate({ instruction: 'x', input: {}, schema: {}, maxOutputTokens: 10 }), { ok: 'gemini-3-ok' });
+  assert.deepEqual(calls.map(({ model }) => model), ['gemini-3-busy', 'gemini-gone', 'gemini-3-ok']);
+  assert.deepEqual(calls[0].thinking, { thinkingLevel: 'minimal' });
+  assert.equal(calls[1].thinking, undefined);
+});
+
+test('output rejected by the caller and slow attempts move on to another model', async () => {
+  let rejectedCalls = 0;
+  const generate = createGeminiStructuredGenerator({
+    apiKey: 'synthetic-key', models: ['bad-output', 'good-output'], retryDelayMs: 0,
+    fetchImpl: async (url) => {
+      if (url.includes('bad-output')) { rejectedCalls += 1; return completed({ valid: false }); }
+      return completed({ valid: true });
+    },
+  });
+  const accept = (value) => { if (!value.valid) throw new Error('invalid'); };
+  assert.deepEqual(await generate({ instruction: 'x', input: {}, schema: {}, maxOutputTokens: 10, accept }), { valid: true });
+  assert.equal(rejectedCalls, 1);
+
+  let slowSignal;
+  const hedged = createGeminiStructuredGenerator({
+    apiKey: 'synthetic-key', models: ['slow', 'fast'], hedgeMs: 5,
+    fetchImpl: async (url, options) => {
+      if (url.includes('fast')) return completed({ model: 'fast' });
+      slowSignal = options.signal;
+      return new Promise((_, reject) => options.signal.addEventListener('abort', () => reject(options.signal.reason)));
+    },
+  });
+  assert.deepEqual(await hedged({ instruction: 'x', input: {}, schema: {}, maxOutputTokens: 10 }), { model: 'fast' });
+  assert.equal(slowSignal.aborted, true);
+});
+
+test('a full plan is generated as three parallel weekly requests', async () => {
+  const requests = [];
+  const proposal = await proposePlan({
+    generate: async ({ requestedDays, currentPlan, accept }) => {
+      requests.push(requestedDays);
+      assert.equal(typeof accept, 'function');
+      assert.equal(currentPlan, undefined);
+      return { plan: { title: `Week ${requests.length}`, days: requestedDays.map((dayNumber) => ({ dayNumber, meals: [meal()] })) }, excerptIds: [] };
+    },
+  }, { locale: 'en' }, noProfile);
+  assert.deepEqual(requests.map((days) => [days[0], days.at(-1), days.length]), [[1, 7, 7], [8, 14, 7], [15, 21, 7]]);
+  assert.equal(proposal.plan.title, 'Week 1');
+  assert.equal(proposal.plan.days.length, 21);
+
+  let aborted;
+  await assert.rejects(proposePlan({
+    generate: ({ requestedDays, signal }) => requestedDays[0] === 1
+      ? Promise.resolve({ plan: { title: 'x', days: [] }, excerptIds: [] })
+      : new Promise((_, reject) => signal.addEventListener('abort', () => { aborted = true; reject(signal.reason); })),
+  }, {}, noProfile), { code: 'AI_UPSTREAM_ERROR' });
+  assert.equal(aborted, true);
+});
+
+test('a rate-limited model cools down and an exhausted quota is reported as a usage limit', async (t) => {
+  const { resetModelCooldowns } = await import('../src/services/gemini-chat.service.js');
+  resetModelCooldowns();
+  t.after(resetModelCooldowns);
+  const warn = console.warn;
+  console.warn = () => {};
+  t.after(() => { console.warn = warn; });
+  const calls = [];
+  const quota = () => Response.json({ error: { code: 429, details: [{ retryDelay: '120s' }] } }, { status: 429 });
+  const generate = createGeminiStructuredGenerator({
+    apiKey: 'synthetic-key', models: ['quota-model', 'busy-model'], retryDelayMs: 0,
+    fetchImpl: async (url) => {
+      const model = url.match(/models\/([^:]+)/)[1];
+      calls.push(model);
+      return model === 'quota-model' ? quota() : new Response('busy', { status: 503 });
+    },
+  });
+  const options = { instruction: 'x', input: {}, schema: {}, maxOutputTokens: 10 };
+  await assert.rejects(generate(options), (error) => error.code !== 'AI_RATE_LIMITED');
+  assert.deepEqual(calls, ['quota-model', 'busy-model', 'busy-model']);
+
+  calls.length = 0;
+  const limited = createGeminiStructuredGenerator({
+    apiKey: 'synthetic-key', models: ['quota-model', 'other-quota'], retryDelayMs: 0,
+    fetchImpl: async (url) => { calls.push(url.match(/models\/([^:]+)/)[1]); return quota(); },
+  });
+  await assert.rejects(limited(options), { status: 429, code: 'AI_RATE_LIMITED' });
+  assert.deepEqual(calls, ['other-quota']);
+  calls.length = 0;
+  await assert.rejects(limited(options), { code: 'AI_RATE_LIMITED' });
+  assert.deepEqual(calls, []);
+  await assert.rejects(proposePlan({ generate: createGeminiPlanAdapter(limited) }, {}, noProfile), { code: 'AI_RATE_LIMITED' });
+});

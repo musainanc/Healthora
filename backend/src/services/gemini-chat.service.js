@@ -58,47 +58,158 @@ export function readPlanChangeRequest(value) {
   return text && [...text].length <= maxPlanChangeLength ? text : undefined;
 }
 
-function pause(delayMs, signal) {
+class ProviderError extends Error {
+  constructor(status) {
+    super('Provider request failed');
+    this.status = status;
+  }
+}
+
+// Quotas are per project and model, so an exhausted model is skipped by every generator until
+// the provider's retry delay passes. This avoids spending the deadline on requests that fail.
+const cooldowns = new Map();
+const maxCooldownMs = 60 * 60 * 1000;
+
+function coolingDown(name, now = Date.now()) {
+  const until = cooldowns.get(name);
+  if (until && until > now) return true;
+  cooldowns.delete(name);
+  return false;
+}
+
+async function providerRetryDelay(response) {
+  try {
+    const details = (await response.json())?.error?.details ?? [];
+    const delay = details.map((detail) => detail?.retryDelay).find((value) => /^\d+(\.\d+)?s$/.test(value ?? ''));
+    return delay ? Math.min(Number.parseFloat(delay) * 1000, maxCooldownMs) : 60_000;
+  } catch {
+    return 60_000;
+  }
+}
+
+export function resetModelCooldowns() {
+  cooldowns.clear();
+}
+
+export class AiRateLimitError extends ApiError {
+  constructor() {
+    super(429, 'AI_RATE_LIMITED', 'The AI service usage limit was reached. Try again later.');
+  }
+}
+
+function rateLimitedFailure(error) {
+  return error instanceof ProviderError && error.status === 429;
+}
+
+// Bad requests and unknown models fail the same way again. Overload, rate limits, network errors
+// and malformed completions are often transient, so the model gets one more attempt.
+function isTransient(error) {
+  return !(error instanceof ProviderError) || retryableStatuses.has(error.status);
+}
+
+// Runs attempts across the configured models: the first valid result wins and aborts the rest.
+// A failed attempt starts the next one after retryDelayMs. A slow attempt starts the next model
+// in parallel after hedgeMs. The caller's signal enforces the overall deadline.
+export function runModelAttempts(models, attempt, signal, { retryDelayMs = 400, hedgeMs = Infinity } = {}) {
+  const queue = models.map((name) => ({ name, retry: true }));
   return new Promise((resolve, reject) => {
-    signal?.throwIfAborted();
-    const timer = setTimeout(finish, delayMs);
-    function finish() {
-      signal?.removeEventListener('abort', cancel);
-      resolve();
+    const running = new Set();
+    const timers = new Set();
+    let settled = false;
+    const finish = (callback, value) => {
+      if (settled) return;
+      settled = true;
+      timers.forEach(clearTimeout);
+      signal?.removeEventListener('abort', onAbort);
+      running.forEach((controller) => controller.abort());
+      callback(value);
+    };
+    function onAbort() {
+      finish(reject, signal.reason);
     }
-    function cancel() {
-      clearTimeout(timer);
-      reject(signal.reason);
+    const later = (delay) => {
+      const timer = setTimeout(() => { timers.delete(timer); launch(); }, delay);
+      timers.add(timer);
+    };
+    function launch() {
+      if (settled) return;
+      // Skip models that hit their quota while this request was running.
+      while (queue.length && coolingDown(queue[0].name)) queue.shift();
+      const next = queue.shift();
+      if (!next) {
+        if (!running.size) finish(reject, new ProviderError(429));
+        return;
+      }
+      const controller = new AbortController();
+      running.add(controller);
+      if (Number.isFinite(hedgeMs) && queue.length) later(hedgeMs);
+      attempt(next.name, controller.signal).then((value) => finish(resolve, value), (error) => {
+        running.delete(controller);
+        if (settled) return;
+        if (next.retry && isTransient(error) && !coolingDown(next.name)) queue.push({ name: next.name, retry: false });
+        if (queue.length) later(retryDelayMs);
+        else if (!running.size) finish(reject, error);
+      });
     }
-    signal?.addEventListener('abort', cancel, { once: true });
+    if (signal?.aborted) return reject(signal.reason);
+    signal?.addEventListener('abort', onAbort, { once: true });
+    launch();
   });
 }
 
-export function createGeminiStructuredGenerator({ apiKey, model, fetchImpl = fetch, retryDelayMs = 750 }) {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-  return async ({ instruction, input, schema, maxOutputTokens, signal }) => {
-    signal?.throwIfAborted();
-    const body = JSON.stringify({
-      systemInstruction: { parts: [{ text: instruction }] },
-      contents: [{ role: 'user', parts: [{ text: JSON.stringify(input) }] }],
-      generationConfig: { responseMimeType: 'application/json', responseJsonSchema: schema, maxOutputTokens },
-    });
-    const send = () => fetchImpl(endpoint, {
-      method: 'POST', redirect: 'error', signal, body,
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-    });
-    let response = await send();
-    // The caller's deadline still applies because the retry shares its abort signal.
-    if (retryableStatuses.has(response.status)) {
-      await response.body?.cancel();
-      await pause(retryDelayMs, signal);
-      response = await send();
-    }
+const validModel = /^[a-z0-9][a-z0-9.-]*$/i;
+
+export function createGeminiStructuredGenerator({
+  apiKey, model, models = [model], fetchImpl = fetch, retryDelayMs = 400, hedgeMs = Infinity,
+}) {
+  const candidates = [...new Set(models.filter((name) => typeof name === 'string' && validModel.test(name)))];
+  const request = async (name, { instruction, input, schema, maxOutputTokens, accept }, signal) => {
+    const generationConfig = { responseMimeType: 'application/json', responseJsonSchema: schema, maxOutputTokens };
+    // Gemini 3 models think by default. Structured meal data and short chat replies need little of it.
+    if (/^gemini-3/i.test(name)) generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };
+    const response = await fetchImpl(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(name)}:generateContent`, {
+        method: 'POST', redirect: 'error', signal,
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: instruction }] },
+          contents: [{ role: 'user', parts: [{ text: JSON.stringify(input) }] }],
+          generationConfig,
+        }),
+      });
     if (!response.ok) {
-      await response.body?.cancel();
-      throw new Error('Provider request failed');
+      if (response.status === 429) cooldowns.set(name, Date.now() + await providerRetryDelay(response));
+      else await response.body?.cancel();
+      // Only the model and status are logged. Request and response content stay private.
+      console.warn(JSON.stringify({ event: 'ai_provider_attempt_failed', model: name, status: response.status }));
+      throw new ProviderError(response.status);
     }
-    return readStructuredResponse(await response.json());
+    const result = readStructuredResponse(await response.json());
+    // Output that fails the caller's checks falls through to the next attempt.
+    accept?.(result);
+    return result;
+  };
+  return async (options) => {
+    options.signal?.throwIfAborted();
+    if (!candidates.length) throw new Error('No usable model');
+    const available = candidates.filter((name) => !coolingDown(name));
+    if (!available.length) throw new AiRateLimitError();
+    const failures = [];
+    try {
+      return await runModelAttempts(available, async (name, signal) => {
+        try {
+          return await request(name, options, signal);
+        } catch (error) {
+          failures.push(error);
+          throw error;
+        }
+      }, options.signal, { retryDelayMs, hedgeMs });
+    } catch (error) {
+      options.signal?.throwIfAborted();
+      // Report a usage limit only when every model that answered was rate limited.
+      if (failures.length && failures.every(rateLimitedFailure)) throw new AiRateLimitError();
+      throw error;
+    }
   };
 }
 
@@ -109,10 +220,11 @@ export function createGeminiChatAdapter(options) {
       return readReply(await generate({
         instruction: systemInstruction,
         input: { message, history, locale, wellnessContext, approvedExcerpts },
-        schema: responseSchema, maxOutputTokens: 4096, signal,
+        schema: responseSchema, maxOutputTokens: 4096, signal, accept: readReply,
       }));
-    } catch {
+    } catch (error) {
       signal?.throwIfAborted();
+      if (error instanceof AiRateLimitError) throw error;
       throw new ApiError(502, 'AI_UPSTREAM_ERROR', 'The assistant could not complete the reply.');
     }
   };

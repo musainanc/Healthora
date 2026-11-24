@@ -50,7 +50,19 @@ const labels = {
   proposalError: { en: "A plan preview could not be prepared. Try again.", tr: "Program önizlemesi hazırlanamadı. Tekrar dene." },
   saveError: { en: "The save could not be confirmed. Try saving this preview again.", tr: "Kayıt doğrulanamadı. Bu önizlemeyi tekrar kaydetmeyi dene." },
   activateError: { en: "The plan could not be activated. Try again.", tr: "Program etkinleştirilemedi. Tekrar dene." },
-  checkedIn: { en: "You already checked in today. You can activate a different plan tomorrow (Istanbul time).", tr: "Bugün için uyum kaydı oluşturdun. İstanbul saatine göre yarın başka bir programı etkinleştirebilirsin." },
+  activeTomorrowMessage: {
+    en: "Plan activated. Because you already checked in today, it starts tomorrow (Istanbul time).",
+    tr: "Program etkinleştirildi. Bugün uyum kaydı oluşturduğun için yarından itibaren (İstanbul saati) uygulanacak.",
+  },
+  delete: { en: "Delete", tr: "Sil" },
+  deletePlan: { en: "Delete {{title}}", tr: "{{title}} programını sil" },
+  confirmDelete: {
+    en: "Delete “{{title}}”? Its check-in history is also deleted. This cannot be undone.",
+    tr: "“{{title}}” silinsin mi? Bu programa ait uyum kayıtları da silinir. Bu işlem geri alınamaz.",
+  },
+  deleting: { en: "Deleting the plan…", tr: "Program siliniyor…" },
+  deletedMessage: { en: "Plan deleted.", tr: "Program silindi." },
+  deleteError: { en: "The plan could not be deleted. Try again.", tr: "Program silinemedi. Tekrar dene." },
   unavailable: { en: "This plan is no longer available for activation. Reload your plans to see their current status.", tr: "Bu program artık etkinleştirilemiyor. Güncel durumları görmek için programlarını yeniden yükle." },
   sessionError: { en: "Your session could not be verified. Sign in again to continue.", tr: "Oturumun doğrulanamadı. Devam etmek için tekrar giriş yap." },
   dietError: { en: "This plan could not be verified against your dietary restrictions. Review your preferences or request a different plan.", tr: "Programın beslenme kısıtlarına uygunluğu doğrulanamadı. Tercihlerini gözden geçir veya farklı bir program iste." },
@@ -60,6 +72,10 @@ const labels = {
   assistantPreview: {
     en: "This preview is based on your assistant request. Review it, then approve and save it to keep it.",
     tr: "Bu önizleme asistana yaptığın isteğe göre hazırlandı. İncele, saklamak için onaylayıp kaydet.",
+  },
+  rateLimited: {
+    en: "The AI service usage limit was reached. Try again later.",
+    tr: "Yapay zekâ hizmetinin kullanım sınırına ulaşıldı. Daha sonra tekrar dene.",
   },
   unavailableAi: {
     en: "Plan generation is not available right now. Try again later.",

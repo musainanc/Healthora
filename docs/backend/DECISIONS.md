@@ -20,12 +20,12 @@ Derive the streak from `plan_check_ins` at read time. If today's answer is Yes, 
 
 ### Plan activation
 
-Activating a `saved` plan archives the current `active` plan, when one exists, and activates the replacement in the same transaction. Set the old plan's `active_until` to the first local date on which it ceases to apply. Reject a same-day switch with `409 Conflict` if the user already has a check-in for today, regardless of the answer. Preserve historical check-ins and create a new plan version for changes to published content.
+Activating a `saved` plan archives the current `active` plan, when one exists, and activates the replacement in the same transaction. Set the old plan's `active_until` to the first local date on which it ceases to apply. If the user already has a check-in for today, the switch still succeeds: the replaced plan applies through today with that answer, and the new plan starts on the next local date. A user can also delete an owned plan, which deletes the check-ins recorded for it after a client confirmation. Preserve historical check-ins and create a new plan version for changes to published content.
 
 ## Suggested v1 defaults
 
 - Resolve the local date once per write operation so each request uses a consistent date if it crosses midnight.
-- Serialize activation and check-in writes for the same user, then evaluate both rules inside their respective transactions. This prevents concurrent requests from bypassing the same-day switch rule.
+- Serialize activation and check-in writes for the same user, then evaluate both rules inside their respective transactions. This keeps a concurrent check-in with the plan that applied when it was recorded.
 
 ## G05 — H4 calculation rules
 

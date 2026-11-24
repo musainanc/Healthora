@@ -244,8 +244,8 @@ test("a failed save keeps the approval and request ID while activation remains a
   const activate = await screen.findByRole("button", { name: "Activate Plan" });
   fireEvent.click(activate);
   expect(activate.disabled).toBe(true);
-  await act(async () => activation.reject(failure("PLAN_CHECK_IN_EXISTS", 409)));
-  expect(screen.getByRole("alert").textContent).toContain("already checked in today");
+  await act(async () => activation.reject(failure("SERVER_ERROR", 500)));
+  expect(screen.getByRole("alert").textContent).toContain("could not be activated");
   expect(activate.isConnected).toBe(true);
   expect(activate.disabled).toBe(false);
   expect(onPlanActivated).not.toHaveBeenCalled();
@@ -301,4 +301,38 @@ test("an assistant plan change request starts a new preview when no plan exists"
   expect(request).toHaveBeenLastCalledWith(paths.proposal, expect.objectContaining({
     body: { locale: "en", changeRequest: "Cheap student meals" },
   }));
+});
+
+test("activation after a same-day check-in explains that the plan starts tomorrow", async () => {
+  const tomorrow = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+  const request = vi.spyOn(apiClient, "request")
+    .mockResolvedValueOnce(page([saved]))
+    .mockResolvedValueOnce({ plan: { ...saved, days: preview().plan.days } })
+    .mockResolvedValueOnce({ plan: { ...saved, status: "active", activeFrom: tomorrow } })
+    .mockResolvedValue(page([{ ...saved, status: "active" }]));
+  render(<NutritionPlans />);
+  fireEvent.click(await screen.findByRole("button", { name: "Saved plan · Saved" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Activate Plan" }));
+  expect(await screen.findByText(/it starts tomorrow/)).toBeTruthy();
+  expect(request).toHaveBeenCalledWith(paths.activate, expect.objectContaining({ method: "POST" }));
+});
+
+test("a saved plan can be deleted after confirmation", async () => {
+  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
+  const request = vi.spyOn(apiClient, "request")
+    .mockResolvedValueOnce(page([saved, archived]))
+    .mockResolvedValueOnce({ id: saved.id })
+    .mockResolvedValueOnce(page([archived]));
+  const onPlanActivated = vi.fn();
+  render(<NutritionPlans onPlanActivated={onPlanActivated} />);
+  const remove = await screen.findByRole("button", { name: "Delete Saved plan" });
+  fireEvent.click(remove);
+  expect(request).toHaveBeenCalledTimes(1);
+  fireEvent.click(remove);
+  expect(await screen.findByText("Plan deleted.")).toBeTruthy();
+  expect(request).toHaveBeenCalledWith("/plans/31", expect.objectContaining({ method: "DELETE" }));
+  expect(confirm.mock.calls[1][0]).toContain("check-in history is also deleted");
+  await screen.findByRole("button", { name: "Delete Previous plan" });
+  expect(screen.queryByRole("button", { name: "Delete Saved plan" })).toBeNull();
+  expect(onPlanActivated).toHaveBeenCalledTimes(1);
 });

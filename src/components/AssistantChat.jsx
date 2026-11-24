@@ -9,6 +9,7 @@ const uncertainSendErrors = new Set(["NETWORK_ERROR", "INVALID_API_RESPONSE"]);
 const recordedReplyErrors = new Set(["AI_UPSTREAM_FAILED", "AI_TIMEOUT"]);
 const recoveryDelaysMs = [0, 1000, 2000];
 const recoveryTimeoutMs = 5000;
+const replyErrors = { CHAT_UNAVAILABLE: "chat.unavailable", AI_RATE_LIMITED: "chat.rateLimited" };
 
 function mergeMessages(previous, updates) {
   const messages = new Map(previous.map((message) => [message.id, message]));
@@ -46,7 +47,7 @@ function ReplyStatus({ status, retry, sending, code }) {
   if (status !== "failed") return null;
   return (
     <>
-      <p role="alert">{t(code === "CHAT_UNAVAILABLE" ? "chat.unavailable" : "chat.failed")}</p>
+      <p role="alert">{t(replyErrors[code] ?? "chat.failed")}</p>
       {retry && <button type="button" disabled={sending} onClick={retry}>{t("chat.retryMessage")}</button>}
     </>
   );

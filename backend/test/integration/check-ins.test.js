@@ -185,12 +185,11 @@ test('G16 applies the new Istanbul date to check-ins and activation at midnight'
   assert.deepEqual(previous, {
     checkDate: '2026-01-22', planId: previousId, planDayNumber: 1, followedPlan: true,
   });
-  const activateReplacement = () => request('POST', `/plans/${replacementId}/activate`);
-  expectStatus(await activateReplacement(), 409, 'PLAN_CHECK_IN_EXISTS');
+  // After a same-day check-in, the replacement is activated for the next Istanbul day.
+  const { plan: replacement } = expectStatus(await request('POST', `/plans/${replacementId}/activate`), 200);
+  assert.equal(replacement.activeFrom, '2026-01-23');
 
   instant = afterMidnight;
-  const { plan: replacement } = expectStatus(await activateReplacement(), 200);
-  assert.equal(replacement.activeFrom, '2026-01-23');
   const { checkIn: next } = expectStatus(await request('PUT', '/check-ins/today', { followedPlan: false }), 200);
   assert.deepEqual(next, {
     checkDate: '2026-01-23', planId: replacementId, planDayNumber: 1, followedPlan: false,
@@ -259,17 +258,19 @@ for (const firstOperation of ['check-in', 'activation']) {
     const results = Object.fromEntries([[firstOperation, await pending[0]], [secondOperation, await pending[1]]]);
     const { checkIn } = expectStatus(results['check-in'], 200);
     const checkInFirst = firstOperation === 'check-in';
-    if (checkInFirst) expectStatus(results.activation, 409, 'PLAN_CHECK_IN_EXISTS');
-    else expectStatus(results.activation, 200);
-    const activeId = checkInFirst ? oldId : replacementId;
+    // Activation always succeeds. After an earlier check-in, the replacement starts the next day
+    // and today's answer stays with the plan that applied when it was recorded.
+    const { plan: activated } = expectStatus(results.activation, 200);
+    assert.equal(activated.activeFrom === initial.activeFrom, !checkInFirst);
+    const checkedId = checkInFirst ? oldId : replacementId;
     assert.deepEqual(checkIn, {
-      checkDate: initial.activeFrom, planId: activeId, planDayNumber: 1, followedPlan: false,
+      checkDate: initial.activeFrom, planId: checkedId, planDayNumber: 1, followedPlan: false,
     });
     const { rows } = await admin.query(`SELECT plan_id::text AS "planId", followed_plan AS "followedPlan"
       FROM public.plan_check_ins WHERE user_id = $1`, [userId]);
-    assert.deepEqual(rows, [{ planId: activeId, followedPlan: false }]);
+    assert.deepEqual(rows, [{ planId: checkedId, followedPlan: false }]);
     const { rows: [active] } = await admin.query(`SELECT id::text AS id FROM public.nutrition_plans
       WHERE user_id = $1 AND status = 'active'`, [userId]);
-    assert.equal(active.id, activeId);
+    assert.equal(active.id, replacementId);
   });
 }

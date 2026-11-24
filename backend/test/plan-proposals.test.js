@@ -105,7 +105,7 @@ test('Gemini receives a compact plan schema while Healthora enforces business ru
       ['mealType', 'title', 'portionDescription', 'caloriesKcal', 'proteinG', 'carbsG', 'fatG']);
     assert.deepEqual(meal.required, Object.keys(meal.properties));
     assert.doesNotMatch(JSON.stringify(schema), /"minItems"|"maxItems"|"minimum"|"maximum"|"additionalProperties"/);
-    assert.match(instruction, /exactly 21 days/i);
+    assert.match(instruction, /requestedDays/);
     assert.match(instruction, /caloriesKcal/);
   });
   await generate({ locale: 'tr' });

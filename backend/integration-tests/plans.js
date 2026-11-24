@@ -117,14 +117,28 @@ test('G09 saves and activates owned plans transactionally in PostgreSQL', async 
   const replacement = await save('replacement');
   await admin.query(`INSERT INTO public.plan_check_ins (user_id, plan_id, check_date, plan_day_number, followed_plan)
     VALUES ($1, $2, $3, 1, false)`, [userId, active.id, active.start_date]);
-  const blocked = await activate(replacement.id);
-  assert.equal(blocked.status, 409);
-  assert.equal(blocked.body.error.code, 'PLAN_CHECK_IN_EXISTS');
-  assert.equal((await activate(active.id)).status, 200);
+  // A same-day check-in no longer blocks a switch: the replacement starts on the next day.
+  const switched = await activate(replacement.id);
+  assert.equal(switched.status, 200);
+  const { rows: [{ next_day: nextDay }] } = await admin.query(
+    'SELECT ($1::date + 1)::text AS next_day', [active.start_date],
+  );
+  assert.equal(switched.body.plan.activeFrom, nextDay);
   const { rows: [states] } = await admin.query(`SELECT
     (SELECT status FROM public.nutrition_plans WHERE id = $1) AS active,
-    (SELECT status FROM public.nutrition_plans WHERE id = $2) AS replacement`, [active.id, replacement.id]);
-  assert.deepEqual(states, { active: 'active', replacement: 'saved' });
+    (SELECT active_until::text FROM public.nutrition_plans WHERE id = $1) AS active_until,
+    (SELECT status FROM public.nutrition_plans WHERE id = $2) AS replacement,
+    (SELECT plan_id::text FROM public.plan_check_ins WHERE user_id = $3 AND check_date = $4) AS checked_plan`,
+  [active.id, replacement.id, userId, active.start_date]);
+  assert.deepEqual(states, { active: 'archived', active_until: nextDay, replacement: 'active', checked_plan: active.id });
+
+  const deleted = await fetch(`${base}/plans/${active.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${alice}` } });
+  assert.equal(deleted.status, 200);
+  const { rows: leftovers } = await admin.query(
+    'SELECT 1 FROM public.plan_check_ins WHERE plan_id = $1 UNION ALL SELECT 1 FROM public.nutrition_plans WHERE id = $1',
+    [active.id],
+  );
+  assert.deepEqual(leftovers, []);
 });
 
 test('G13 reads owned calendar history and repeats the original days without generating or storing new ones', async (t) => {

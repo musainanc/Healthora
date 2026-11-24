@@ -34,9 +34,9 @@ export async function sendChatTurn(pool, userId, id, input, generateReply) {
     }
   } catch (error) {
     const timedOut = error?.name === 'TimeoutError' || (error instanceof ApiError && error.status === 504);
-    failure = timedOut
-      ? new ApiError(504, 'AI_TIMEOUT', 'The assistant did not respond in time.')
-      : new ApiError(502, 'AI_UPSTREAM_FAILED', 'The assistant could not complete the reply.');
+    if (timedOut) failure = new ApiError(504, 'AI_TIMEOUT', 'The assistant did not respond in time.');
+    else if (error?.code === 'AI_RATE_LIMITED') failure = error;
+    else failure = new ApiError(502, 'AI_UPSTREAM_FAILED', 'The assistant could not complete the reply.');
   }
   const assistant = await finishTurn(pool, userId, id, assistantMessage.id, {
     status: failure ? 'failed' : 'completed',
