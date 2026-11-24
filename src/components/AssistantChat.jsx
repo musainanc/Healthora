@@ -10,8 +10,10 @@ const uncertainSendErrors = new Set(["NETWORK_ERROR", "INVALID_API_RESPONSE"]);
 const recordedReplyErrors = new Set(["AI_UPSTREAM_FAILED", "AI_TIMEOUT"]);
 const recoveryDelaysMs = [0, 1000, 2000];
 const recoveryTimeoutMs = 5000;
-const replyErrors = { CHAT_UNAVAILABLE: "chat.unavailable", AI_RATE_LIMITED: "chat.rateLimited" };
-const pdfErrors = {
+const replyErrors = {
+  CHAT_UNAVAILABLE: "chat.unavailable",
+  AI_RATE_LIMITED: "chat.rateLimited",
+  TOO_MANY_REQUESTS: "chat.rateLimited",
   PDF_ONE_FILE: "chat.pdfOneFile",
   PDF_NOT_PDF: "chat.pdfNotPdf",
   UNSUPPORTED_MEDIA_TYPE: "chat.pdfNotPdf",
@@ -23,17 +25,8 @@ const pdfErrors = {
   PDF_NO_SUPPORTED_TESTS: "chat.pdfNoTests",
   PDF_UNREADABLE: "chat.pdfUnreadable",
   VALIDATION_ERROR: "chat.pdfUnreadable",
-  AI_RATE_LIMITED: "chat.rateLimited",
-  TOO_MANY_REQUESTS: "chat.rateLimited",
-  AI_UPSTREAM_FAILED: "chat.pdfUpstream",
-  AI_UPSTREAM_ERROR: "chat.pdfUpstream",
-  AI_TIMEOUT: "chat.pdfTimeout",
   PDF_INSIGHTS_UNAVAILABLE: "chat.pdfDisabled",
-  CREATE_FAILED: "chat.createError",
 };
-const uncertainUploadErrors = new Set(["NETWORK_ERROR", "INVALID_API_RESPONSE"]);
-// Fetch reports no upload progress, so the switch to "analysing" is estimated at 1 MiB/s.
-const uploadBytesPerMs = 1024 * 1024 / 1000;
 
 function mergeMessages(previous, updates) {
   const messages = new Map(previous.map((message) => [message.id, message]));
@@ -124,7 +117,36 @@ async function recoverTurn(id, requestId, messages, signal, recheck) {
   }
 }
 
-function ChatThread({ id, visible, onActivity, onPlanChangeRequest, incoming, uploadNotes, refresh }) {
+function PdfAttachment({ attachment, error, disabled, onFile, onRemove }) {
+  const { t } = useTranslation();
+  const inputId = useId();
+  const hintId = useId();
+  return (
+    <div className="assistant-pdf">
+      {attachment ? (
+        <p className="assistant-pdf-chip">
+          <span>{t("chat.pdfAttached", { name: attachment.name })}</span>
+          <button type="button" onClick={onRemove} disabled={disabled}>{t("chat.pdfRemove")}</button>
+        </p>
+      ) : (
+        <>
+          <label htmlFor={inputId}>{t("chat.pdfChoose")}</label>
+          <input id={inputId} type="file" accept=".pdf,application/pdf" aria-describedby={hintId} disabled={disabled}
+            onChange={(event) => {
+              const files = [...(event.target.files ?? [])];
+              event.target.value = "";
+              if (files.length) onFile(files);
+            }} />
+          <p id={hintId} className="dashboard-muted">{t("chat.pdfHint")}</p>
+        </>
+      )}
+      {attachment && <p className="dashboard-muted">{t("chat.pdfAsk")}</p>}
+      {error && <p role="alert" className="status-alert error">{t(replyErrors[error] ?? "chat.pdfNotPdf")}</p>}
+    </div>
+  );
+}
+
+function ChatThread({ id, visible, onActivity, onPlanChangeRequest }) {
   const { t, i18n } = useTranslation();
   const composerId = useId();
   const [messages, setMessages] = useState(null);
@@ -134,6 +156,12 @@ function ChatThread({ id, visible, onActivity, onPlanChangeRequest, incoming, up
   const [attempts, setAttempts] = useState([]);
   // Plan hand-offs are returned with a fresh reply only, keyed by the assistant message ID.
   const [planChanges, setPlanChanges] = useState({});
+  // A PDF is attached to the next message and sent with it. Attached files are kept by request
+  // ID only in memory so a retry can send them again. They show a temporary "PDF attached" note.
+  const [attachment, setAttachment] = useState(null);
+  const [attachmentError, setAttachmentError] = useState(null);
+  const [dragging, setDragging] = useState(false);
+  const [pdfTurns, setPdfTurns] = useState(() => new Map());
   const activeSend = useRef(null);
   const pendingSequence = messages?.find((message) => message.status === "pending")?.sequenceNumber;
   const sending = attempts.some(({ status }) => status === "pending");
@@ -146,7 +174,7 @@ function ChatThread({ id, visible, onActivity, onPlanChangeRequest, incoming, up
       if (!controller.signal.aborted) setHistoryError(true);
     });
     return () => controller.abort();
-  }, [id, historyAttempt, refresh]);
+  }, [id, historyAttempt]);
 
   useEffect(() => () => activeSend.current?.abort(), []);
 
@@ -215,12 +243,41 @@ function ChatThread({ id, visible, onActivity, onPlanChangeRequest, incoming, up
   const locale = normalizeLanguage(i18n.resolvedLanguage) ?? "tr";
   const content = draft.trim();
 
+  async function attach(files) {
+    setAttachmentError(null);
+    if (files.length !== 1) {
+      setAttachmentError("PDF_ONE_FILE");
+      return;
+    }
+    try {
+      const pdf = await preparePdf(files[0]);
+      setAttachment({ pdf, name: files[0].name });
+    } catch (error) {
+      setAttachmentError(error.code);
+    }
+  }
+
   function submit(event) {
     event.preventDefault();
     if (!content || content.length > maxMessageLength || sending) return;
+    const requestId = globalThis.crypto.randomUUID();
+    const body = { content, requestId, locale };
+    if (attachment) {
+      body.pdf = attachment.pdf;
+      setPdfTurns((previous) => new Map(previous).set(requestId, attachment.pdf));
+      setAttachment(null);
+    }
     setDraft("");
-    void send({ content, requestId: globalThis.crypto.randomUUID(), locale });
+    void send(body);
   }
+
+  // Enter sends the message. Shift+Enter starts a new line.
+  function sendOnEnter(event) {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    submit(event);
+  }
+
+  const withPdf = (body) => pdfTurns.has(body.requestId) ? { ...body, pdf: pdfTurns.get(body.requestId) } : body;
 
   if (historyError) {
     return (
@@ -237,44 +294,41 @@ function ChatThread({ id, visible, onActivity, onPlanChangeRequest, incoming, up
     );
   }
   if (!messages) return <p role="status">{t("chat.loadMessages")}</p>;
-  // PDF explanations come from the parent. A history read that started before the save would
-  // miss them, so they are merged into what is shown.
-  const shown = incoming?.length ? mergeMessages(messages, incoming) : messages;
 
-  const turnsByRequest = new Map(shown.filter(({ role, requestId }) => role === "user" && requestId)
+  const pdfNote = (requestId) => pdfTurns.has(requestId) && <p className="assistant-upload-note">{t("chat.pdfUploaded")}</p>;
+
+  const turnsByRequest = new Map(messages.filter(({ role, requestId }) => role === "user" && requestId)
     .map((message) => [message.requestId, message]));
   const attemptsByRequest = new Map(attempts.map((attempt) => [attempt.body.requestId, attempt]));
-  const repliesByRequest = new Set(shown.filter(({ role }) => role === "assistant").map(({ requestId }) => requestId));
+  const repliesByRequest = new Set(messages.filter(({ role }) => role === "assistant").map(({ requestId }) => requestId));
   const unsavedAttempts = attempts.filter(({ body }) => !repliesByRequest.has(body.requestId));
 
   return (
     <>
-      {!shown.length && !unsavedAttempts.length && <p className="dashboard-muted">{t("chat.noMessages")}</p>}
+      {!messages.length && !unsavedAttempts.length && <p className="dashboard-muted">{t("chat.noMessages")}</p>}
       <ol className="assistant-messages" aria-live="polite">
-        {shown.map((message) => {
+        {messages.map((message) => {
           const original = turnsByRequest.get(message.requestId);
           const pendingRetry = message.role === "assistant" && attemptsByRequest.get(message.requestId)?.status === "pending";
           const status = pendingRetry ? "pending" : message.status;
-          const retry = original && (() => send({ content: original.content, requestId: original.requestId, locale }));
-          const note = uploadNotes?.has(message.id) && (
-            <li key={message.id + ":upload"} className="assistant-upload-note">{t("chat.pdfUploaded")}</li>
-          );
-          return [note, (
+          const retry = original && (() => send(withPdf({ content: original.content, requestId: original.requestId, locale })));
+          return (
             <li key={message.id} className={"assistant-message " + message.role}>
               <strong>{t(message.role === "user" ? "chat.you" : "chat.title")}</strong>
               {status === "completed" && <p>{message.content}</p>}
+              {message.role === "user" && pdfNote(message.requestId)}
               <ReplyStatus status={status} retry={retry} sending={sending} />
               <MessageSources references={message.sourceReferences} />
               {status === "completed" && (
                 <PlanChangeAction changeRequest={planChanges[message.id]} onOpen={onPlanChangeRequest} />
               )}
             </li>
-          )];
+          );
         })}
         {unsavedAttempts.flatMap(({ body, status, retryable, code }) => {
           const userMessage = !turnsByRequest.has(body.requestId) && (
             <li key={body.requestId + ":user"} className="assistant-message user">
-              <strong>{t("chat.you")}</strong><p>{body.content}</p>
+              <strong>{t("chat.you")}</strong><p>{body.content}</p>{pdfNote(body.requestId)}
             </li>
           );
           const reply = (
@@ -286,64 +340,31 @@ function ChatThread({ id, visible, onActivity, onPlanChangeRequest, incoming, up
           return [userMessage, reply];
         })}
       </ol>
-      <form className="assistant-composer" onSubmit={submit}>
+      <form className={"assistant-composer" + (dragging ? " dragging" : "")} onSubmit={submit}
+        onDragOver={(event) => {
+          event.preventDefault();
+          if (!sending) setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          const files = [...(event.dataTransfer?.files ?? [])];
+          if (!sending && files.length) void attach(files);
+        }}>
         <label htmlFor={composerId}>{t("chat.message")}</label>
         <textarea id={composerId} rows={3} value={draft} maxLength={maxMessageLength}
-          onChange={(event) => setDraft(event.target.value)} />
+          onChange={(event) => setDraft(event.target.value)} onKeyDown={sendOnEnter} />
+        <PdfAttachment attachment={attachment} error={attachmentError} disabled={sending}
+          onFile={(files) => void attach(files)} onRemove={() => setAttachment(null)} />
         <button className="auth-submit" type="submit" disabled={sending || !content}>{t("chat.send")}</button>
       </form>
     </>
   );
 }
 
-function PdfUploadStatus({ upload }) {
-  const { t } = useTranslation();
-  if (!upload) return null;
-  if (upload.status === "error") return <p role="alert" className="status-alert error">{t(upload.message)}</p>;
-  const labels = { uploading: "chat.pdfUploading", analysing: "chat.pdfAnalysing", done: "chat.pdfDone" };
-  return <p role="status">{t(labels[upload.status])}</p>;
-}
-
-function PdfUpload({ upload, disabled, onFile }) {
-  const { t } = useTranslation();
-  const inputId = useId();
-  const hintId = useId();
-  const [dragging, setDragging] = useState(false);
-  const busy = upload?.status === "uploading" || upload?.status === "analysing";
-
-  function choose(files) {
-    if (!files?.length) return;
-    onFile(files.length === 1 ? files[0] : null);
-  }
-
-  return (
-    <div className={"assistant-pdf" + (dragging ? " dragging" : "")} aria-busy={busy}
-      onDragOver={(event) => {
-        event.preventDefault();
-        if (!disabled && !busy) setDragging(true);
-      }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={(event) => {
-        event.preventDefault();
-        setDragging(false);
-        if (!disabled && !busy) choose(event.dataTransfer?.files);
-      }}>
-      <p id={hintId} className="dashboard-muted">{t("chat.pdfHint")}</p>
-      <label htmlFor={inputId}>{t("chat.pdfChoose")}</label>
-      <input id={inputId} type="file" accept=".pdf,application/pdf" aria-describedby={hintId}
-        disabled={disabled || busy}
-        onChange={(event) => {
-          const files = [...(event.target.files ?? [])];
-          event.target.value = "";
-          choose(files);
-        }} />
-      <PdfUploadStatus upload={upload} />
-    </div>
-  );
-}
-
 export default function AssistantChat({ visible, onPlanChangeRequest }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [conversations, setConversations] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
   const [openedIds, setOpenedIds] = useState([]);
@@ -352,13 +373,6 @@ export default function AssistantChat({ visible, onPlanChangeRequest }) {
   const [listAttempt, setListAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const mutation = useRef(null);
-  const [upload, setUpload] = useState(null);
-  // Explanations returned by uploads, the IDs that get the temporary "PDF uploaded" note, and
-  // history refresh counters per conversation. None of this is stored.
-  const [incoming, setIncoming] = useState({});
-  const [uploadNotes, setUploadNotes] = useState(() => new Set());
-  const [refreshes, setRefreshes] = useState({});
-  const activeUpload = useRef(null);
 
   function select(id) {
     setSelectedId(id);
@@ -377,10 +391,7 @@ export default function AssistantChat({ visible, onPlanChangeRequest }) {
     return () => controller.abort();
   }, [listAttempt]);
 
-  useEffect(() => () => {
-    mutation.current?.abort();
-    activeUpload.current?.abort();
-  }, []);
+  useEffect(() => () => mutation.current?.abort(), []);
 
   function promote(id) {
     setConversations((items) => {
@@ -419,61 +430,7 @@ export default function AssistantChat({ visible, onPlanChangeRequest }) {
     }
   }
 
-  async function uploadPdf(file) {
-    if (activeUpload.current || mutation.current) return;
-    const fail = (code) => setUpload({ status: "error", message: pdfErrors[code] ?? "chat.pdfFailed" });
-    if (!file) {
-      fail("PDF_ONE_FILE");
-      return;
-    }
-    const controller = new AbortController();
-    activeUpload.current = controller;
-    const { signal } = controller;
-    setUpload({ status: "uploading" });
-    let id = selectedId;
-    let timer;
-    try {
-      const pdf = await preparePdf(file);
-      if (id === null) {
-        // An upload without a selected conversation starts a new one.
-        let conversation;
-        try {
-          ({ conversation } = await chatApi.create(t("chat.pdfTitle"), signal));
-        } catch (error) {
-          throw signal.aborted ? error : Object.assign(error, { code: "CREATE_FAILED" });
-        }
-        if (signal.aborted) return;
-        id = conversation.id;
-        setConversations((items) => [conversation, ...items]);
-        select(id);
-      }
-      timer = setTimeout(() => setUpload((current) => current?.status === "uploading"
-        ? { status: "analysing" } : current), Math.max(300, pdf.size / uploadBytesPerMs));
-      const locale = normalizeLanguage(i18n.resolvedLanguage) ?? "tr";
-      const { assistantMessage } = await chatApi.uploadPdf(id, pdf, locale, signal);
-      if (signal.aborted) return;
-      setIncoming((previous) => ({ ...previous, [id]: [...(previous[id] ?? []), assistantMessage] }));
-      setUploadNotes((previous) => new Set(previous).add(assistantMessage.id));
-      setUpload({ status: "done" });
-      promote(id);
-    } catch (error) {
-      if (signal.aborted) return;
-      if (uncertainUploadErrors.has(error.code)) {
-        // The server saves the explanation before answering. Reload this conversation so the
-        // user can see a saved explanation before uploading the same file again.
-        setRefreshes((previous) => ({ ...previous, [id]: (previous[id] ?? 0) + 1 }));
-        setUpload({ status: "error", message: "chat.pdfOutcomeUnknown" });
-        return;
-      }
-      fail(error.code);
-    } finally {
-      clearTimeout(timer);
-      if (activeUpload.current === controller) activeUpload.current = null;
-    }
-  }
-
   const selected = conversations?.find(({ id }) => id === selectedId);
-  const uploading = upload?.status === "uploading" || upload?.status === "analysing";
 
   return (
     <section id="assistant" aria-labelledby="assistant-title" className="dashboard-card assistant-chat">
@@ -511,18 +468,16 @@ export default function AssistantChat({ visible, onPlanChangeRequest }) {
               <>
                 <div className="assistant-thread-heading">
                   <h3>{selected.title ?? t("chat.untitled")}</h3>
-                  <button type="button" disabled={busy || uploading} onClick={() => changeConversations("delete")}>{t("chat.delete")}</button>
+                  <button type="button" disabled={busy} onClick={() => changeConversations("delete")}>{t("chat.delete")}</button>
                 </div>
               </>
             ) : <p className="dashboard-muted">{t("chat.noConversations")}</p>}
             {openedIds.map((id) => (
               <div key={id} hidden={id !== selectedId}>
                 <ChatThread id={id} visible={visible && id === selectedId} onActivity={promote}
-                  onPlanChangeRequest={onPlanChangeRequest} incoming={incoming[id]} uploadNotes={uploadNotes}
-                  refresh={refreshes[id] ?? 0} />
+                  onPlanChangeRequest={onPlanChangeRequest} />
               </div>
             ))}
-            <PdfUpload upload={upload} disabled={busy} onFile={(file) => void uploadPdf(file)} />
           </div>
         </div>
       )}

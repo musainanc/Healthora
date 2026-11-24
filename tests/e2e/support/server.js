@@ -2,6 +2,8 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { createApp } from "../../../backend/src/app.js";
 import { createPool } from "../../../backend/src/db/pool.js";
+import { withLabDisclaimer } from "../../../backend/src/services/chat-reply.service.js";
+import { readLabResults } from "../../../backend/src/services/pdf-insights.service.js";
 import { assertPreparedTestDatabase } from "../../../backend/test/helpers/test-database.js";
 import { adminPool, databaseUrl } from "./database.js";
 import { backendPort } from "./endpoints.js";
@@ -21,7 +23,8 @@ const app = createApp({
   allowedOrigins: [],
   pool,
   verifyIdToken: verifyFixtureToken,
-  explainPdf,
+  // The real PDF worker reads the synthetic upload attached to a message.
+  readPdf: (pdf, locale) => readLabResults(pdf, locale),
   planProposals: {
     generate: async ({ changeRequest, currentPlan, allowedMeals }) => ({
       plan: changeRequest && currentPlan ? {
@@ -41,7 +44,17 @@ const app = createApp({
       excerptIds: [],
     }),
   },
-  generateReply: async ({ content, conversationId, requestId }) => {
+  generateReply: async ({ content, conversationId, requestId, labResults, locale }) => {
+    // Only the paid model call is stubbed. It answers from the recognised lab results.
+    if (labResults) {
+      const low = labResults.filter(({ nutrient, status }) => nutrient && status === "low").map(({ test }) => test);
+      const read = labResults.map(({ test, value, unit }) => `${test} ${value} ${unit}`).join(", ");
+      return {
+        content: withLabDisclaimer(`Synthetic lab reply. Read: ${read}. Low nutrients: ${low.join(", ") || "none"}.`, locale),
+        sourceReferences: [],
+        ...(low.length && /plan/i.test(content) && { planChangeRequest: "Add oranges as a daily snack." }),
+      };
+    }
     if (content === "Synthetic plan change scenario") {
       return {
         content: "Synthetic budget suggestions.", sourceReferences: [],
@@ -61,12 +74,6 @@ const app = createApp({
   },
 });
 const server = createServer(app);
-
-// The real PDF worker reads the synthetic upload. Only the paid provider call is stubbed: it
-// keeps the detected catalog IDs in their original order.
-function explainPdf({ analyteIds }) {
-  return Promise.resolve([...analyteIds]);
-}
 
 server.listen(backendPort, "127.0.0.1");
 await once(server, "listening");
