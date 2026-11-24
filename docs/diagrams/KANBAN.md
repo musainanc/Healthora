@@ -69,7 +69,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 35 | G27 | Add PDF upload to the chat screen and make PDF analysis production-ready (updated) | `G19`, `G26` | 925 | @musainanc · [#57](https://github.com/musainanc/Healthora/issues/57) | **In Progress** · `task/issue-57-g27` (new branch from `main` at `d59411b`; closed PR #102 is not reused). Shared files: `src/components/dashboard/AssistantChat.jsx`, backend PDF insights route and `docs/backend/API_CONTRACT.md`; coordinate backend changes with the G26 owner. Next: implement backend resilience, the positioned reader and the chat upload UI, then open the PR. |
+| 35 | G27 | Add PDF upload to the chat screen and make PDF analysis production-ready (updated) | `G19`, `G26` | 925 | @musainanc · [#57](https://github.com/musainanc/Healthora/issues/57) | **In Progress** · `task/issue-57-g27` · [Draft PR #105](https://github.com/musainanc/Healthora/pull/105) at `65f8bbf`. Local checks passed: 108 backend, 107 Vitest, and parallel Playwright with both PDF scenarios. The 2 integration failures and 1 E2E failure that remain also fail on `main`. The PR also fixes a pre-existing PDF worker crash caused by loading the `@napi-rs/canvas` native addon. Next: Railway staging upload of a synthetic table PDF, a team decision on DECISIONS U5, CI results, then review. |
 
 ## Blocked by task dependencies
 
