@@ -69,7 +69,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 37 | G29 | Backend modüllerini tek Express uygulamasında birleştir | `G08`, `G09`, `G10`, `G12`, `G13`, `G15`, `G16`, `G18`, `G22`, `G23`, `G26` | 970 | @saltugsmc-hx · [#59](https://github.com/musainanc/Healthora/issues/59) | **In Review** · `task/issue-59-g29` · [PR #106](https://github.com/musainanc/Healthora/pull/106) at `ef90805`. [PR checks](https://github.com/musainanc/Healthora/pull/106/checks) passed, including application, PostgreSQL, Chromium, Lighthouse and SonarQube. Local verification passed 161 backend, 37 PostgreSQL and 21 Chromium tests. Next: independent human review and coordinate PDF route assertions with [PR #105](https://github.com/musainanc/Healthora/pull/105). |
+| 37 | G29 | Backend modüllerini tek Express uygulamasında birleştir | `G08`, `G09`, `G10`, `G12`, `G13`, `G15`, `G16`, `G18`, `G22`, `G23`, `G26` | 970 | @saltugsmc-hx · [#59](https://github.com/musainanc/Healthora/issues/59) | **In Review** · `task/issue-59-g29` · [PR #106](https://github.com/musainanc/Healthora/pull/106) at `3855c4a`. Integrated merged G27 and updated contract coverage for multipart chat, including foreign-conversation 404 before PDF processing or AI. Local verification passed 177 backend, 37 PostgreSQL and 15 Chromium E2E tests. [PR checks](https://github.com/musainanc/Healthora/pull/106/checks) passed. Next: human confirmation of the review fixes. |
 
 ## Blocked by task dependencies
 
