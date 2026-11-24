@@ -44,6 +44,55 @@ export function createLabelMatcher(definitions) {
   }));
 }
 
+const toNumber = (text) => Number(text.replace(',', '.'));
+const number = String.raw`(\d{1,6}(?:[.,]\d{1,5})?)`;
+const rangePattern = new RegExp(String.raw`${number}\s*[-–]\s*${number}`, 'u');
+const upperPattern = new RegExp(String.raw`([<≤])\s*${number}`, 'u');
+const lowerPattern = new RegExp(String.raw`([>≥])\s*${number}`, 'u');
+const highFlags = new Set(['h', 'hh', 'high', 'yuksek']);
+const lowFlags = new Set(['l', 'll', 'low', 'dusuk']);
+// Units are short tokens such as g/dl, mg/dl, ng/ml, u/l, %, fl or 103/ul. Anything else is dropped.
+const unitPattern = /^(?:%|[a-z]{1,5}(?:\/[a-z0-9.]{1,6})?|10\d{1,2}\/[a-z]{1,3})$/u;
+
+// Reads the result after a label: its value and comparison sign, then the unit, the lab's
+// H/L flag and the lab's own reference range from the rest of the row.
+function readMeasurement(prefix, run, after) {
+  const comparator = /([<>≤≥])\s*$/u.exec(prefix)?.[1] ?? null;
+  const tokens = after.split(/\s+/u).filter(Boolean);
+  let labFlag = null;
+  let unit = null;
+  for (const token of tokens.slice(0, 4)) {
+    const word = token.replace(/[()*,;]+/gu, '');
+    if (!labFlag && highFlags.has(word)) labFlag = 'H';
+    else if (!labFlag && lowFlags.has(word)) labFlag = 'L';
+    else if (!unit && unitPattern.test(word)) unit = word;
+  }
+  let referenceLow = null;
+  let referenceHigh = null;
+  const range = rangePattern.exec(after);
+  if (range) {
+    [referenceLow, referenceHigh] = [toNumber(range[1]), toNumber(range[2])];
+  } else {
+    const upper = upperPattern.exec(after);
+    const lower = lowerPattern.exec(after);
+    if (upper) referenceHigh = toNumber(upper[2]);
+    else if (lower) referenceLow = toNumber(lower[2]);
+  }
+  if (referenceLow !== null && referenceHigh !== null && referenceLow > referenceHigh) referenceLow = referenceHigh = null;
+  return { value: toNumber(run), comparator, unit, referenceLow, referenceHigh, labFlag };
+}
+
+// Compares a value with the lab's own reference range, or its H/L flag when no range is
+// printed. Healthora never supplies a range itself.
+export function rangeStatus({ value, comparator, referenceLow, referenceHigh, labFlag }) {
+  const flagged = labFlag === 'H' ? 'high' : labFlag === 'L' ? 'low' : 'unknown';
+  if (value === null || comparator) return flagged;
+  if (referenceLow !== null && value < referenceLow) return 'low';
+  if (referenceHigh !== null && value > referenceHigh) return 'high';
+  if (referenceLow !== null || referenceHigh !== null) return 'in_range';
+  return flagged;
+}
+
 // Splits a segment at its first numeric run. The text before it may contain only fillers,
 // punctuation, comparison signs and one parenthesised abbreviation or specimen.
 function readLeadingResult(segment) {
@@ -57,7 +106,7 @@ function readLeadingResult(segment) {
   if (!resultValue.test(run)) return { found: false, prefixOk: true, rejected: true };
   // A range without a preceding result, for example "12,0 - 17,5", is reference text only.
   if (/^\s*[-–]\s*\d/u.test(after)) return { found: false, prefixOk: true, rejected: true };
-  return { found: true };
+  return { found: true, measurement: readMeasurement(prefix, run, after) };
 }
 
 function isFillerPrefix(prefix) {
@@ -71,28 +120,35 @@ function isFillerPrefix(prefix) {
 // the start of the next row when the label ends its row.
 export function findAnalyteIds(rows, matchLabels) {
   const ids = new Set();
+  const measurements = new Map();
   const recognised = new Set();
+  const keep = (id, measurement) => {
+    ids.add(id);
+    // The first result for a test wins, so a later mention cannot replace it.
+    if (!measurements.has(id)) measurements.set(id, measurement);
+  };
   rows.forEach((row, index) => {
     const matches = matchLabels(row);
     matches.forEach((match, position) => {
       const end = matches[position + 1]?.start ?? row.length;
       const result = readLeadingResult(row.slice(match.end, end));
       if (result.found) {
-        ids.add(match.id);
+        keep(match.id, result.measurement);
         recognised.add(index);
         return;
       }
       const endsRow = position === matches.length - 1 && result.prefixOk && !result.rejected;
       const next = rows[index + 1];
       // The next row must hold only the value, so a numbered row of another test is not used.
-      if (endsRow && next !== undefined && !matchLabels(next).length && readLeadingResult(next).found) {
-        ids.add(match.id);
+      const nextResult = endsRow && next !== undefined && !matchLabels(next).length ? readLeadingResult(next) : null;
+      if (nextResult?.found) {
+        keep(match.id, nextResult.measurement);
         recognised.add(index);
         recognised.add(index + 1);
       }
     });
   });
-  return { ids, recognised };
+  return { ids, measurements, recognised };
 }
 
 // Groups positioned text items into rows: same page, y within a font-height tolerance,
@@ -152,5 +208,10 @@ export function readLabReport(pages, matchLabels, { collectRows = false } = {}) 
   const fromRows = findAnalyteIds(positioned, matchLabels);
   const fromLines = findAnalyteIds(eol, matchLabels);
   const analyteIds = [...new Set([...fromRows.ids, ...fromLines.ids])];
-  return collectRows ? { analyteIds, maskedRows: maskUnrecognisedRows(positioned, fromRows.recognised) } : { analyteIds };
+  // The positioned view is preferred. The end-of-line view only fills in tests it missed.
+  const results = analyteIds.map((id) => {
+    const measurement = fromRows.measurements.get(id) ?? fromLines.measurements.get(id);
+    return { id, ...measurement, status: rangeStatus(measurement) };
+  });
+  return collectRows ? { results, maskedRows: maskUnrecognisedRows(positioned, fromRows.recognised) } : { results };
 }

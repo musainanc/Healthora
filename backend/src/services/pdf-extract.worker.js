@@ -17,8 +17,9 @@ module.registerHooks?.({
 // worker never renders, so a constructor without methods is enough.
 globalThis.DOMMatrix ??= class DOMMatrix {};
 
-// Values, units, ranges and PDF text stay in this worker. Only catalog IDs (and masked rows
-// when optional AI row matching is enabled) are posted back. The caller terminates the worker.
+// Only recognised catalog tests leave this worker, each with its value, unit, the lab's printed
+// reference range and H/L flag. Other row text, names, identifiers and dates stay here, except
+// masked rows when optional AI row matching is enabled. The caller terminates the worker.
 const { pdf, collectRows = false } = workerData;
 try {
   const { extractLabReport } = await import('./pdf-extract.js');

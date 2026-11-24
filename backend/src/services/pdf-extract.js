@@ -30,9 +30,9 @@ export async function extractLabReport(data, { collectRows = false } = {}) {
       const page = await document.getPage(pageNumber);
       pages.push((await page.getTextContent()).items);
     }
-    const { analyteIds, maskedRows } = readLabReport(pages, matchPdfAnalyteLabels, { collectRows });
-    if (maskedRows?.length) return analyteIds.length ? { analyteIds, maskedRows } : { reason: 'layout', maskedRows };
-    return analyteIds.length ? { analyteIds } : { reason: 'layout' };
+    const { results, maskedRows } = readLabReport(pages, matchPdfAnalyteLabels, { collectRows });
+    if (maskedRows?.length) return results.length ? { results, maskedRows } : { reason: 'layout', maskedRows };
+    return results.length ? { results } : { reason: 'layout' };
   } catch {
     return { reason: 'unreadable' };
   } finally {

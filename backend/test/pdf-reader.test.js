@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { pdfAnalyteIds, matchPdfAnalyteLabels } from '../src/services/pdf-analytes.js';
 import { extractLabReport } from '../src/services/pdf-extract.js';
-import { explainPdfUpload } from '../src/services/pdf-insights.service.js';
-import { findAnalyteIds, maskUnrecognisedRows, normalizeText, readLabReport } from '../src/services/pdf-reader.js';
+import { readLabResults } from '../src/services/pdf-insights.service.js';
+import { findAnalyteIds, maskUnrecognisedRows, normalizeText, rangeStatus, readLabReport } from '../src/services/pdf-reader.js';
 import { syntheticPdf, tableItems } from './helpers/pdf-fixture.js';
 
 // All reports below are synthetic. Names, identifiers and values are invented.
@@ -11,6 +11,8 @@ import { syntheticPdf, tableItems } from './helpers/pdf-fixture.js';
 // test below and by the route tests.
 const extract = (pdf, collectRows = false) => extractLabReport(Uint8Array.from(pdf), { collectRows });
 
+const ids = ({ results }) => results.map(({ id }) => id).sort();
+const measure = (row) => Object.fromEntries(findAnalyteIds([normalizeText(row)], matchPdfAnalyteLabels).measurements);
 const read = (rows) => [...findAnalyteIds(rows.map(normalizeText), matchPdfAnalyteLabels).ids].sort();
 
 test('normalisation folds Turkish case, accents, micro signs, powers and spacing', () => {
@@ -23,7 +25,7 @@ test('normalisation folds Turkish case, accents, micro signs, powers and spacing
 });
 
 test('a single-line layout keeps working', async () => {
-  assert.deepEqual(await extract(syntheticPdf({ text: 'Hemoglobin: 13.5 g/dL' })), { analyteIds: ['hemoglobin'] });
+  assert.deepEqual(ids(await extract(syntheticPdf({ text: 'Hemoglobin: 13.5 g/dL' }))), ['hemoglobin']);
 });
 
 test('a multi-column table with row numbers, abbreviations and Turkish upper case is read by position', async () => {
@@ -39,8 +41,7 @@ test('a multi-column table with row numbers, abbreviations and Turkish upper cas
     ...tableItems([['25-OH Vitamin D', '31,4', 'ng/mL'], ['Total Kolesterol', '180', 'mg/dL']],
       { top: 744, columns: [430, 530, 570] }),
   ]] });
-  const { analyteIds } = await extract(pdf);
-  assert.deepEqual(analyteIds.sort(), ['alt', 'cholesterol', 'free-t4', 'glucose', 'hemoglobin', 'vitamin-d']);
+  assert.deepEqual(ids(await extract(pdf)), ['alt', 'cholesterol', 'free-t4', 'glucose', 'hemoglobin', 'vitamin-d']);
 });
 
 test('a label and its value on separate lines are matched, but a numbered row of another test is not', () => {
@@ -62,7 +63,7 @@ test('a table split across pages is read on every page', async () => {
     tableItems([['Test', 'Sonuç'], ['1', 'Lökosit', '6,8'], ['2', 'Trombosit', '250']], { columns: [40, 70, 260] }),
     tableItems([['Test', 'Sonuç'], ['3', 'Nötrofil', '3,9'], ['4', 'HDL Kolesterol', '52']], { columns: [40, 70, 260] }),
   ] });
-  assert.deepEqual((await extract(pdf)).analyteIds.sort(), ['hdl', 'neutrophils', 'platelets', 'wbc']);
+  assert.deepEqual(ids(await extract(pdf)), ['hdl', 'neutrophils', 'platelets', 'wbc']);
 });
 
 test('header and description rows without a value never match', () => {
@@ -87,36 +88,61 @@ test('"Hemoglobin A1c" and "Hemoglobin" are recognised separately', () => {
   assert.deepEqual(read(['Hemoglobin A1c']), []);
 });
 
-test('only IDs and the locale reach the provider, and only masked rows reach AI row matching', async () => {
+test('values, units, flags and the lab printed reference range are read from the result row', () => {
+  assert.deepEqual(measure('1 HEMOGLOBİN (HGB) 13,5 g/dL 12,0 - 17,5'), {
+    hemoglobin: { value: 13.5, comparator: null, unit: 'g/dl', referenceLow: 12, referenceHigh: 17.5, labFlag: null },
+  });
+  assert.deepEqual(measure('C Vitamini 0,2 L mg/dL 0,4-2,0')['vitamin-c'], {
+    value: 0.2, comparator: null, unit: 'mg/dl', referenceLow: 0.4, referenceHigh: 2, labFlag: 'L',
+  });
+  assert.deepEqual(measure('25-OH Vitamin D 18 ng/mL > 30')['vitamin-d'], {
+    value: 18, comparator: null, unit: 'ng/ml', referenceLow: 30, referenceHigh: null, labFlag: null,
+  });
+  assert.deepEqual(measure('CRP <0,5 mg/L < 5').crp, {
+    value: 0.5, comparator: '<', unit: 'mg/l', referenceLow: null, referenceHigh: 5, labFlag: null,
+  });
+  assert.equal(measure('Çinko 95 µg/dL 70-120').zinc.unit, 'ug/dl');
+  // An inverted range is not trusted.
+  assert.equal(measure('Ferritin 40 ng/mL 150 - 15').ferritin.referenceLow, null);
+});
+
+test('the status follows only the lab range or flag, never a range of our own', () => {
+  const at = (value, extra = {}) => rangeStatus({ value, comparator: null, referenceLow: 10, referenceHigh: 20, labFlag: null, ...extra });
+  assert.equal(at(9.9), 'low');
+  assert.equal(at(20.1), 'high');
+  assert.equal(at(10), 'in_range');
+  assert.equal(at(20), 'in_range');
+  assert.equal(at(5, { referenceLow: null, referenceHigh: null }), 'unknown');
+  assert.equal(at(5, { referenceLow: null, referenceHigh: null, labFlag: 'L' }), 'low');
+  assert.equal(at(0.5, { comparator: '<' }), 'unknown');
+  assert.equal(at(null), 'unknown');
+});
+
+test('only recognised tests leave the worker, and only masked rows reach AI row matching', async () => {
   const pdf = () => syntheticPdf({ pageItems: [tableItems([
     ['Hasta Adı', 'Synthetic Person'],
     ['TC Kimlik No', '10000000146'],
     ['Doğum Tarihi', '01.01.1990'],
-    ['1', 'HEMOGLOBİN', '13,5', 'g/dL'],
+    ['1', 'HEMOGLOBİN', '13,5', 'g/dL', '12,0 - 17,5'],
     ['2', 'Synthetic Marker', '7,25', 'U/L'],
     ['3', 'Telefon', '0500 000 00 00'],
   ])] });
   const catalog = new Set(pdfAnalyteIds);
-  const sensitive = /13,5|7,25|g\/dl|synthetic person|10000000146|1990|0500|kimlik|telefon|hasta/i;
+  const personal = /synthetic person|10000000146|1990|0500|kimlik|telefon|hasta|marker/i;
   for (const rowMatching of [false, true]) {
-    const providerInputs = [];
     const rowInputs = [];
-    const explain = async ({ analyteIds, locale, signal }) => {
-      providerInputs.push({ analyteIds, locale });
-      assert.ok(signal instanceof AbortSignal);
-      return analyteIds;
-    };
     const matchRows = rowMatching ? async ({ rows }) => {
       rowInputs.push(rows);
       return [];
     } : undefined;
     // The default parser runs the production worker.
-    const content = await explainPdfUpload(pdf(), 'tr', explain, { matchRows });
-    assert.match(content, /Hemoglobin/);
-    assert.deepEqual(providerInputs, [{ analyteIds: ['hemoglobin'], locale: 'tr' }]);
-    assert.ok(providerInputs[0].analyteIds.every((id) => catalog.has(id)));
+    const results = await readLabResults(pdf(), 'tr', { matchRows });
+    assert.deepEqual(results.map(({ id, value, unit, status }) => ({ id, value, unit, status })),
+      [{ id: 'hemoglobin', value: 13.5, unit: 'g/dl', status: 'in_range' }]);
+    assert.ok(results.every(({ id }) => catalog.has(id)));
+    assert.doesNotMatch(JSON.stringify(results), personal);
     assert.deepEqual(rowInputs, rowMatching ? [['# synthetic marker #,## u/l']] : []);
-    assert.doesNotMatch(JSON.stringify({ providerInputs, rowInputs }), sensitive);
+    assert.doesNotMatch(JSON.stringify(rowInputs), /synthetic person|10000000146|1990|0500|\d/i);
   }
 });
 

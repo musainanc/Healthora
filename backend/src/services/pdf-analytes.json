@@ -1,6 +1,8 @@
 [
   {
     "id": "blood-count",
+    "name": "Complete blood count",
+    "nutrient": false,
     "labels": [
       "complete blood count",
       "hemogram",
@@ -13,6 +15,8 @@
   },
   {
     "id": "hemoglobin",
+    "name": "Hemoglobin",
+    "nutrient": false,
     "labels": [
       "hemoglobin",
       "haemoglobin",
@@ -24,6 +28,8 @@
   },
   {
     "id": "a1c",
+    "name": "HbA1c",
+    "nutrient": false,
     "labels": [
       "hemoglobin a1c",
       "hba1c",
@@ -36,6 +42,8 @@
   },
   {
     "id": "hematocrit",
+    "name": "Hematocrit",
+    "nutrient": false,
     "labels": [
       "hematocrit",
       "haematocrit",
@@ -47,6 +55,8 @@
   },
   {
     "id": "glucose",
+    "name": "Glucose",
+    "nutrient": false,
     "labels": [
       "glucose",
       "fasting glucose",
@@ -67,6 +77,8 @@
   },
   {
     "id": "creatinine",
+    "name": "Creatinine",
+    "nutrient": false,
     "labels": [
       "creatinine",
       "kreatinin",
@@ -77,6 +89,8 @@
   },
   {
     "id": "urea",
+    "name": "Urea / BUN",
+    "nutrient": false,
     "labels": [
       "urea",
       "üre",
@@ -90,6 +104,8 @@
   },
   {
     "id": "egfr",
+    "name": "eGFR",
+    "nutrient": false,
     "labels": [
       "egfr",
       "gfr",
@@ -100,6 +116,8 @@
   },
   {
     "id": "sodium",
+    "name": "Sodium",
+    "nutrient": false,
     "labels": [
       "sodium",
       "sodyum"
@@ -109,6 +127,8 @@
   },
   {
     "id": "potassium",
+    "name": "Potassium",
+    "nutrient": false,
     "labels": [
       "potassium",
       "potasyum"
@@ -118,6 +138,8 @@
   },
   {
     "id": "chloride",
+    "name": "Chloride",
+    "nutrient": false,
     "labels": [
       "chloride",
       "klor",
@@ -128,6 +150,8 @@
   },
   {
     "id": "calcium",
+    "name": "Calcium",
+    "nutrient": true,
     "labels": [
       "calcium",
       "kalsiyum"
@@ -137,6 +161,8 @@
   },
   {
     "id": "magnesium",
+    "name": "Magnesium",
+    "nutrient": true,
     "labels": [
       "magnesium",
       "magnezyum"
@@ -146,6 +172,8 @@
   },
   {
     "id": "iron",
+    "name": "Iron",
+    "nutrient": true,
     "labels": [
       "iron",
       "demir",
@@ -158,6 +186,8 @@
   },
   {
     "id": "ferritin",
+    "name": "Ferritin",
+    "nutrient": true,
     "labels": [
       "ferritin"
     ],
@@ -166,6 +196,8 @@
   },
   {
     "id": "transferrin",
+    "name": "Transferrin",
+    "nutrient": false,
     "labels": [
       "transferrin",
       "transferin"
@@ -175,6 +207,8 @@
   },
   {
     "id": "vitamin-d",
+    "name": "Vitamin D",
+    "nutrient": true,
     "labels": [
       "vitamin d",
       "d vitamini",
@@ -190,6 +224,8 @@
   },
   {
     "id": "vitamin-b12",
+    "name": "Vitamin B12",
+    "nutrient": true,
     "labels": [
       "vitamin b12",
       "b12 vitamini",
@@ -202,6 +238,8 @@
   },
   {
     "id": "folate",
+    "name": "Folate",
+    "nutrient": true,
     "labels": [
       "folate",
       "folat",
@@ -213,6 +251,8 @@
   },
   {
     "id": "cholesterol",
+    "name": "Total cholesterol",
+    "nutrient": false,
     "labels": [
       "total cholesterol",
       "cholesterol",
@@ -226,6 +266,8 @@
   },
   {
     "id": "hdl",
+    "name": "HDL cholesterol",
+    "nutrient": false,
     "labels": [
       "hdl cholesterol",
       "hdl",
@@ -238,6 +280,8 @@
   },
   {
     "id": "ldl",
+    "name": "LDL cholesterol",
+    "nutrient": false,
     "labels": [
       "ldl cholesterol",
       "ldl",
@@ -250,6 +294,8 @@
   },
   {
     "id": "triglycerides",
+    "name": "Triglycerides",
+    "nutrient": false,
     "labels": [
       "triglycerides",
       "trigliserid",
@@ -261,6 +307,8 @@
   },
   {
     "id": "tsh",
+    "name": "TSH",
+    "nutrient": false,
     "labels": [
       "tsh",
       "tirotropin"
@@ -270,6 +318,8 @@
   },
   {
     "id": "free-t4",
+    "name": "Free T4",
+    "nutrient": false,
     "labels": [
       "free t4",
       "serbest t4",
@@ -283,6 +333,8 @@
   },
   {
     "id": "bilirubin",
+    "name": "Bilirubin",
+    "nutrient": false,
     "labels": [
       "bilirubin",
       "total bilirubin",
@@ -296,6 +348,8 @@
   },
   {
     "id": "albumin",
+    "name": "Albumin",
+    "nutrient": false,
     "labels": [
       "albumin",
       "albümin"
@@ -305,6 +359,8 @@
   },
   {
     "id": "total-protein",
+    "name": "Total protein",
+    "nutrient": false,
     "labels": [
       "total protein",
       "toplam protein"
@@ -314,6 +370,8 @@
   },
   {
     "id": "crp",
+    "name": "CRP",
+    "nutrient": false,
     "labels": [
       "crp",
       "c-reaktif protein",
@@ -326,6 +384,8 @@
   },
   {
     "id": "alt",
+    "name": "ALT",
+    "nutrient": false,
     "labels": [
       "alt",
       "sgpt",
@@ -337,6 +397,8 @@
   },
   {
     "id": "ast",
+    "name": "AST",
+    "nutrient": false,
     "labels": [
       "ast",
       "sgot",
@@ -348,6 +410,8 @@
   },
   {
     "id": "alp",
+    "name": "ALP",
+    "nutrient": false,
     "labels": [
       "alp",
       "alkalen fosfataz",
@@ -358,6 +422,8 @@
   },
   {
     "id": "ggt",
+    "name": "GGT",
+    "nutrient": false,
     "labels": [
       "ggt",
       "gama glutamil transferaz",
@@ -370,6 +436,8 @@
   },
   {
     "id": "wbc",
+    "name": "White blood cells",
+    "nutrient": false,
     "labels": [
       "wbc",
       "lökosit",
@@ -382,6 +450,8 @@
   },
   {
     "id": "rbc",
+    "name": "Red blood cells",
+    "nutrient": false,
     "labels": [
       "rbc",
       "eritrosit",
@@ -393,6 +463,8 @@
   },
   {
     "id": "mcv",
+    "name": "MCV",
+    "nutrient": false,
     "labels": [
       "mcv"
     ],
@@ -401,6 +473,8 @@
   },
   {
     "id": "mch",
+    "name": "MCH",
+    "nutrient": false,
     "labels": [
       "mch"
     ],
@@ -409,6 +483,8 @@
   },
   {
     "id": "mchc",
+    "name": "MCHC",
+    "nutrient": false,
     "labels": [
       "mchc"
     ],
@@ -417,6 +493,8 @@
   },
   {
     "id": "rdw",
+    "name": "RDW",
+    "nutrient": false,
     "labels": [
       "rdw"
     ],
@@ -425,6 +503,8 @@
   },
   {
     "id": "platelets",
+    "name": "Platelets",
+    "nutrient": false,
     "labels": [
       "plt",
       "platelets",
@@ -436,6 +516,8 @@
   },
   {
     "id": "neutrophils",
+    "name": "Neutrophils",
+    "nutrient": false,
     "labels": [
       "neutrophils",
       "nötrofil",
@@ -447,6 +529,8 @@
   },
   {
     "id": "lymphocytes",
+    "name": "Lymphocytes",
+    "nutrient": false,
     "labels": [
       "lymphocytes",
       "lenfosit",
@@ -458,6 +542,8 @@
   },
   {
     "id": "monocytes",
+    "name": "Monocytes",
+    "nutrient": false,
     "labels": [
       "monocytes",
       "monosit",
@@ -468,6 +554,8 @@
   },
   {
     "id": "eosinophils",
+    "name": "Eosinophils",
+    "nutrient": false,
     "labels": [
       "eosinophils",
       "eozinofil",
@@ -478,6 +566,8 @@
   },
   {
     "id": "basophils",
+    "name": "Basophils",
+    "nutrient": false,
     "labels": [
       "basophils",
       "bazofil",
@@ -488,6 +578,8 @@
   },
   {
     "id": "esr",
+    "name": "Erythrocyte sedimentation rate",
+    "nutrient": false,
     "labels": [
       "sedimantasyon",
       "sedimentasyon",
@@ -501,6 +593,8 @@
   },
   {
     "id": "uric-acid",
+    "name": "Uric acid",
+    "nutrient": false,
     "labels": [
       "uric acid",
       "ürik asit"
@@ -510,6 +604,8 @@
   },
   {
     "id": "free-t3",
+    "name": "Free T3",
+    "nutrient": false,
     "labels": [
       "free t3",
       "serbest t3",
@@ -521,6 +617,8 @@
   },
   {
     "id": "phosphorus",
+    "name": "Phosphorus",
+    "nutrient": false,
     "labels": [
       "phosphorus",
       "phosphate",
@@ -529,5 +627,31 @@
     ],
     "en": "Phosphorus works with calcium to support bones and teeth and helps cells store energy.",
     "tr": "Fosfor, kemik ve dişleri desteklemek için kalsiyumla birlikte çalışır ve hücrelerin enerji depolamasına yardımcı olur."
+  },
+  {
+    "id": "vitamin-c",
+    "name": "Vitamin C",
+    "nutrient": true,
+    "labels": [
+      "vitamin c",
+      "c vitamini",
+      "askorbik asit",
+      "ascorbic acid"
+    ],
+    "en": "Vitamin C is a nutrient that supports the immune system and helps the body absorb iron.",
+    "tr": "C vitamini, bağışıklık sistemini destekleyen ve vücudun demiri emmesine yardımcı olan bir besin öğesidir."
+  },
+  {
+    "id": "zinc",
+    "name": "Zinc",
+    "nutrient": true,
+    "labels": [
+      "zinc",
+      "çinko",
+      "cinko",
+      "zn"
+    ],
+    "en": "Zinc is a mineral that supports the immune system and wound healing.",
+    "tr": "Çinko, bağışıklık sistemini ve yara iyileşmesini destekleyen bir mineraldir."
   }
 ]
