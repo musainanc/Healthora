@@ -62,5 +62,5 @@ Calculate using unrounded intermediates. Return BMI to two decimal places and ro
 
 | Module | Pending decision |
 | --- | --- |
-| U5 | Review the [Gemini integration contract](AI_CONTRACT.md) with the AI team. Verify deployment credentials and live behavior with synthetic inputs before enabling the adapter. Verify provider retention before enabling real PDF submissions. |
+| U5 | Review the [Gemini integration contract](AI_CONTRACT.md) with the AI team. Verify deployment credentials and live behavior with synthetic inputs before enabling the adapter. **PDF submissions: overruled by human decision for G27.** On 2026-11-24 the project owner (@musainanc) decided that PDF explanations are enabled whenever the Gemini adapter is configured, without a separate provider retention check. The default flow sends Gemini only catalog IDs and the locale, never PDF text, values or personal data. Optional AI row matching sends masked rows and still needs separate team approval in the [AI contract](AI_CONTRACT.md#transient-pdf-v1). |
 | U7 | Select the hosting target for the Express service and confirm its deployment requirements. |
