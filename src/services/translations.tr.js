@@ -1,6 +1,7 @@
 import { calendarPlanTranslations } from "./calendarPlanTranslations.js";
 import { chatTranslations } from "./chatTranslations.js";
 import { nutritionPlanTranslations } from "./nutritionPlanTranslations.js";
+import { progressTranslations } from "./progressTranslations.js";
 
 export default {
   "chat": chatTranslations.tr,
@@ -198,6 +199,7 @@ export default {
     "noPlan": "Aktif beslenme planın yok.",
     "streak": "Güncel uyum serisi: {{streak}}"
   },
+  "progress": progressTranslations.tr,
   "metrics": {
     "bmiMissing": "Boy ve kilo ölçümü gerekli.",
     "title": "Sağlık göstergeleri",

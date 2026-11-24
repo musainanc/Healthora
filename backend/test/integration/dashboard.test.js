@@ -87,6 +87,9 @@ test('G23 uses only caller data and keeps missing dashboard fields explicit', as
   const foreignDashboard = await other('/dashboard');
   assert.equal(foreignDashboard.activePlan.id, foreign.id);
   assert.equal(foreignDashboard.adherence.streakCount, 1);
+  assert.deepEqual(foreignDashboard.adherence.history.at(-1), {
+    date, planId: foreign.id, dayNumber: 21, followedPlan: true,
+  });
 
   const path = `/dashboard?userId=${foreignId}&planId=${foreign.id}&checkDate=2020-01-01`;
   const empty = {
@@ -102,6 +105,12 @@ test('G23 uses only caller data and keeps missing dashboard fields explicit', as
     },
     adherence: { checkDate: date, todayStatus: 'unanswered', streakCount: 0 },
   };
+  const { history, ...emptyAdherence } = (await request(path)).adherence;
+  assert.deepEqual(emptyAdherence, empty.adherence);
+  assert.equal(history.length, 21);
+  assert.deepEqual(history[0], { date: '2026-12-11', planId: null, dayNumber: null, followedPlan: null });
+  assert.deepEqual(history.at(-1), { date, planId: null, dayNumber: null, followedPlan: null });
+  empty.adherence.history = history;
   assert.deepEqual(await request(path), empty);
 
   const { weight } = await request('/weights', {
@@ -127,7 +136,10 @@ test('G23 uses only caller data and keeps missing dashboard fields explicit', as
   });
   assert.equal(noMeasurement.activePlan.id, saved.id);
   assert.equal(noMeasurement.today.followedPlan, null);
-  assert.deepEqual(noMeasurement.adherence, empty.adherence);
+  assert.deepEqual(noMeasurement.adherence.history.at(-1), {
+    date, planId: saved.id, dayNumber: 21, followedPlan: null,
+  });
+  assert.equal(noMeasurement.adherence.streakCount, 0);
 });
 
 test('G23 composes a full plan day, check-in and metrics across Istanbul midnight on day 22', async (t) => {
@@ -180,7 +192,11 @@ test('G23 composes a full plan day, check-in and metrics across Istanbul midnigh
       },
     ],
   });
-  assert.deepEqual(finalCycleDay.adherence, { checkDate: before.date, todayStatus: 'yes', streakCount: 2 });
+  const { history, ...finalAdherence } = finalCycleDay.adherence;
+  assert.deepEqual(finalAdherence, { checkDate: before.date, todayStatus: 'yes', streakCount: 2 });
+  assert.equal(history.length, 21);
+  assert.deepEqual(history[0], { date: '2026-12-11', planId: plan.id, dayNumber: 1, followedPlan: null });
+  assert.deepEqual(history.at(-1), { date: before.date, planId: plan.id, dayNumber: 21, followedPlan: true });
 
   instant = after.timestamp;
   const repeatedDay = await request('/dashboard');
@@ -191,11 +207,17 @@ test('G23 composes a full plan day, check-in and metrics across Istanbul midnigh
   assert.equal(repeatedDay.today.dayNumber, 1);
   assert.equal(repeatedDay.today.meals[0].title, 'Current plan breakfast 1');
   assert.equal(repeatedDay.today.followedPlan, null);
-  assert.deepEqual(repeatedDay.adherence, { checkDate: after.date, todayStatus: 'unanswered', streakCount: 2 });
+  assert.deepEqual(repeatedDay.adherence, {
+    checkDate: after.date, todayStatus: 'unanswered', streakCount: 2,
+    history: [...history.slice(1), { date: after.date, planId: plan.id, dayNumber: 1, followedPlan: null }],
+  });
 
   await admin.query(`INSERT INTO public.plan_check_ins (user_id, plan_id, check_date, plan_day_number, followed_plan)
     VALUES ($1, $2, $3, 1, false)`, [userId, plan.id, after.date]);
   const declined = await request('/dashboard');
   assert.equal(declined.today.followedPlan, false);
-  assert.deepEqual(declined.adherence, { checkDate: after.date, todayStatus: 'no', streakCount: 0 });
+  assert.deepEqual(declined.adherence, {
+    checkDate: after.date, todayStatus: 'no', streakCount: 0,
+    history: [...history.slice(1), { date: after.date, planId: plan.id, dayNumber: 1, followedPlan: false }],
+  });
 });

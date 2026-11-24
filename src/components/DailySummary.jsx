@@ -3,9 +3,9 @@ import { getLocale } from "../services/i18n";
 import { apiGoalTypes, formatDashboardNumber, goalOptions } from "../services/dashboardGoals";
 import DashboardIcon from "./DashboardIcon";
 
-function SummaryCard({ id, title, icon, children }) {
+function SummaryCard({ id, title, icon, className = "", children }) {
   return (
-    <article className="dashboard-card daily-summary-card" aria-labelledby={id}>
+    <article className={`dashboard-card daily-summary-card ${className}`} aria-labelledby={id}>
       <div className="dashboard-card-label">
         <span className="dashboard-icon-tile"><DashboardIcon name={icon} /></span>
         <h3 id={id}>{title}</h3>
@@ -105,9 +105,10 @@ export default function DailySummary({ weightKg, activePlan, goal, today, adhere
             </SummaryCard>
           )}
           {adherence && (
-            <SummaryCard id="adherence-summary-title" icon="check" title={t("calendar.checkIn.label")}>
+            <SummaryCard id="adherence-summary-title" icon="check" title={t("calendar.checkIn.label")}
+              className="adherence-streak-card">
               <p className="daily-summary-plan">{t(`calendar.checkIn.${adherence.todayStatus}`)}</p>
-              <p className="dashboard-muted">{t("summary.streak", { streak })}</p>
+              <p className="adherence-streak-value">{t("summary.streak", { streak })}</p>
             </SummaryCard>
           )}
         </div>

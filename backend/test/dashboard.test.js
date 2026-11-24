@@ -63,7 +63,8 @@ test('dashboard reads the authenticated owner and commits one successful snapsho
   const ownerId = '9007199254740993';
   const { date } = apiContract.istanbulMidnight[0];
   const activePlan = { id: '9007199254740995', title: 'Synthetic plan' };
-  const today = { date, planId: activePlan.id, dayNumber: 21, meals: [{ title: 'Synthetic meal' }] };
+  const lastDay = { date, planId: activePlan.id, dayNumber: 21, followedPlan: true };
+  const today = { ...lastDay, meals: [{ title: 'Synthetic meal' }] };
   const latestWeight = { ...apiContract.weightMeasurement.json, userId: ownerId, weightKg: 80 };
   const profile = {
     userId: ownerId, heightCm: 180, birthDate: '2000-12-31', sexForCalculation: 'male',
@@ -95,11 +96,11 @@ test('dashboard reads the authenticated owner and commits one successful snapsho
       goalType: 'weight_loss', targetWeightKg: 75, goalStartWeightKg: 83, goalStartedAt: profile.goalStartedAt,
       weightChangeKg: -3, remainingWeightKg: 5, goalReached: false,
     },
-    activePlan, today, adherence,
+    activePlan, today, adherence: { ...adherence, history: [lastDay] },
   });
   assert.equal(query.mock.callCount(), 7);
   assert.deepEqual(query.mock.calls.slice(1, 6).map(({ arguments: [statement, values] }) =>
-    statement.values ?? values), [[ownerId], [ownerId], [ownerId], [ownerId], [ownerId, date, date]]);
+    statement.values ?? values), [[ownerId], [ownerId], [ownerId], [ownerId], [ownerId, '2026-12-11', date, date]]);
   assert.equal(query.mock.calls.at(-1).arguments[0], 'COMMIT');
   assert.deepEqual(release.mock.calls[0].arguments, [false]);
 });

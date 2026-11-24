@@ -99,21 +99,38 @@ test("reviews and revises a plan before an explicit save and separate activation
   await history.getByRole("button", { name: "Synthetic revised meal plan · Archived" }).click();
   await expect(preview.getByRole("heading", { name: "Synthetic revised meal plan" })).toBeFocused();
   await expect(activate).toHaveCount(0);
-  expect((await page.request.put("/api/v1/check-ins/today", { headers, data: { followedPlan: true } })).ok()).toBeTruthy();
+  const checkInResponse = await page.request.put("/api/v1/check-ins/today", { headers, data: { followedPlan: true } });
+  expect(checkInResponse.ok()).toBeTruthy();
+  const { checkIn } = await checkInResponse.json();
+  const tomorrow = new Date(`${checkIn.checkDate}T00:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  const nextDate = tomorrow.toISOString().slice(0, 10);
 
   await generate.click();
   await approve.check();
   await save.click();
-  // After today's check-in, activation succeeds and the new plan starts on the next Istanbul day.
-  const deferred = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith("/activate"));
+  // After today's check-in, the replacement starts on the next Istanbul day.
+  const deferredActivation = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith("/activate"));
   await activate.click();
-  expect((await deferred).status()).toBe(200);
-  await expect(page.getByText(/Because you already checked in today, it starts tomorrow/)).toBeVisible();
-  expect((await list()).plans.map(({ status }) => status)).toEqual(["active", "archived", "archived"]);
+  const activated = await deferredActivation;
+  expect(activated.status()).toBe(200);
+  const { plan: replacement } = await activated.json();
+  expect(replacement).toMatchObject({ status: "active", startDate: nextDate, activeFrom: nextDate });
+  const plans = (await list()).plans;
+  expect(plans.map(({ status }) => status)).toEqual(["active", "archived", "archived"]);
+  expect(plans.find(({ id }) => id === checkIn.planId)).toMatchObject({ status: "archived", activeUntil: nextDate });
+
+  const calendar = await page.request.get(`/api/v1/calendar?from=${checkIn.checkDate}&to=${nextDate}`, { headers });
+  expect(calendar.status()).toBe(200);
+  expect((await calendar.json()).days).toMatchObject([
+    { date: checkIn.checkDate, planId: checkIn.planId, followedPlan: true },
+    { date: nextDate, planId: replacement.id, dayNumber: 1, followedPlan: null },
+  ]);
+  await expect(page.getByRole("status").filter({ hasText: "Because you already checked in today, it starts tomorrow" })).toBeVisible();
 
   await page.getByLabel("Language").selectOption("tr");
   await expect(page.getByRole("heading", { name: "Beslenme Programları" })).toBeVisible();
-  await expect(page.getByText(/yarından itibaren/)).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "yarından itibaren (İstanbul saati) uygulanacak" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
