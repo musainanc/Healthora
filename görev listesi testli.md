@@ -922,25 +922,59 @@ module.exports = {
 - Sentetik PDF kullan; orijinal dosya veritabanında veya logda kalmamalı.
 
 
-### **G27 — Chat ekranına PDF yükleme özelliğini ekle**
+### **G27 — Add PDF upload to the chat screen and make PDF analysis production-ready (updated)**
 
-**Bağımlılık:** G19, G26
+**Dependencies:** G19, G26
 
-**Yapılacaklar:**
+**Note:** This task also covers the G26 backend gaps found in live use. Coordinate backend changes with the G26 owner (@tahaufkun). The existing `task/issue-57-g27` branch is behind `main` and will conflict in `AssistantChat.jsx`. Rebase it onto `main` or move the needed parts to a new branch first.
 
-- Chat ekranına PDF seçme alanı ekle.
-- İstenirse sürükle-bırak özelliği oluştur.
-- Dosya gönderim durumunu göster.
-- Boyut ve format hatalarını kullanıcıya bildir.
-- AI açıklamasını sohbet mesajı olarak göster.
-- Açıklamanın sohbet geçmişinde yeniden okunabilmesini sağla.
+**Tasks:**
 
-**Tamamlanma kontrolü:** Kullanıcı PDF yükleyebiliyor ve AI açıklamasını sohbet ekranında görebiliyor.
+**A. Configuration and resilience (backend)**
+- Make PDF analysis work without having to set `G26_PDF_INSIGHTS_ENABLED=true` separately. Preferred: enable it by default when `GEMINI_API_KEY` is set. Alternative: if the flag stays off, log a clear startup warning and show "PDF analysis is disabled on this server" in the frontend.
+- Move the PDF Gemini adapter to the shared generator (`createGeminiStructuredGenerator`) so it gets the fallback model chain, the 429 cooldown, minimal thinking and the `AI_RATE_LIMITED` mapping. Keep the 30-second total deadline.
+- Align the route path with the contract. Chat lives under `/api/v1/ai/conversations/...` but PDF uses `/api/v1/conversations/:id/pdf-insights`. Move the PDF route under `/ai/` or keep the old path as an alias, and record the chosen path in `API_CONTRACT.md`.
 
-**Ek otomatik test ve CI kabulü (mevcut göreve ek):**
+**B. Layout-independent test reader (backend worker)**
+- **Rebuild rows:** read pdf.js `getTextContent` items with their positions. Group items into rows by page and y coordinate (with a tolerance based on font height), then sort by x. Keep the existing EOL-based lines as a second view.
+- **Normalize:** apply NFKC. Use Turkish-aware case folding (İ→i, I→ı). Strip accents for matching. Unify µ/μ/u and ³/^3. Accept decimal commas.
+- **Find labels anywhere:** a label does not need to start the row; it may follow a row number or carry an abbreviation in parentheses (for example `1  HEMOGLOBİN (HGB)`). Use word boundaries and match the longest label first ("Hemoglobin A1c" before "Hemoglobin").
+- **Require result evidence:** a numeric result must follow the label in the same row. Accept `<`, `>`, `≤` and H/L/High/Low flags. If the label and value fall on separate lines, also check the next row.
+- **Exclude dates and identifiers:** numbers shaped like dates or long identifiers do not count as results. Header and description rows without a value do not count either. Keep the existing "no numeric result, no match" tests.
+- **Expand the catalog:** add common Turkish lab names, for example Açlık kan şekeri/AKŞ, Hemogram, Total kolesterol, HDL/LDL kolesterol, Serbest T4/sT4, 25-OH Vitamin D, ALT (SGPT), AST (SGOT), GGT, BUN and Sedimantasyon. Write English and Turkish catalog text for any new analyte.
+- **Output:** the worker still returns only distinct catalog IDs. Values, units, ranges and PDF text never leave the worker.
+- **Optional AI row matching:** `PDF_AI_ROW_MATCHING_ENABLED`, off by default. When enabled, rows that the local reader did not recognise and that contain a number are sent to AI under these rules:
+  - Rows with personal data (name, national ID, birth date, protocol, patient, doctor, phone, address) are dropped.
+  - Every digit is masked as `#`.
+  - Gemini output is limited to catalog IDs with an enum schema.
+  - Before enabling it, update "Transient PDF v1" in `AI_CONTRACT.md` and record the team's approval.
+- **Error messages:** give users distinct, clear messages for an encrypted PDF, exceeding the 10-page limit, and finding no supported test.
 
-- PDF doğru/yanlış format, büyük dosya, başarısız upload, AI açıklaması ve reload sonrası yalnızca metin geçmişi testlerini yaz.
-- Playwright artifact’lerinde gerçek PDF ya da hassas sağlık bilgisi bulunmamalı.
+**C. Chat interface (frontend)**
+- Add a keyboard-accessible PDF picker and a drag-and-drop area to the chat screen.
+- Show upload states: uploading, analysing, done, error.
+- Check the file type (`.pdf` extension and `%PDF-` signature) and the 5 MB limit in the client before sending. Uploads must work even when the browser sends no MIME type.
+- If no conversation is selected, create one automatically during the upload.
+- Show a distinct, clear message for each possible server error code: 413, 415, 422 (layout, pages, encrypted), 429 (`AI_RATE_LIMITED`), 502, 503 (`PDF_INSIGHTS_UNAVAILABLE`) and 504.
+- Show the AI explanation as an assistant message, with a temporary client-side note ("PDF uploaded") marking the upload. The note is not stored.
+- The explanation must be readable again from the chat history after a page reload.
+- Keep the history refresh after an unconfirmed upload (fix `edc8cda` on the existing branch).
+
+**Completion check:** Users can upload text-based lab PDFs in different layouts and see explanations of the recognised tests in the chat. For an unrecognised or invalid file, they get a message that tells them what to do. It works end to end on Railway staging with the Tier 1 key, without any extra hidden flag.
+
+**Additional automated test and CI acceptance:**
+- **Positioned synthetic PDF generator:** extend `test/helpers/pdf-fixture.js` to write several text items at x/y positions. The current generator writes one line, so it cannot test tables.
+- **Reader tests** (all with synthetic data):
+  - Single-line layout; multi-column table; label and value on separate lines.
+  - Upper-case Turkish labels ("HEMOGLOBİN", "GLUKOZ"); decimal comma; `<0,5` and H/L flags; a table split across pages.
+  - A header or description row without a value must not match. Date-like and national-ID-like numbers must not count as results. "Hemoglobin A1c" and "Hemoglobin" must be recognised separately.
+- **Worker privacy test:** in no scenario do values, units or personal data leave the worker. The provider stub request contains only IDs and the locale. With AI matching enabled, only masked rows are sent.
+- **Adapter tests:** fallback to another model, `AI_RATE_LIMITED` on 429, and the 30-second deadline.
+- **Frontend tests (Vitest):** valid and invalid format, oversized file, failed upload, a specific message for each error code, the AI explanation, and only text history after a reload.
+- **E2E tests (Playwright):** upload and reload scenarios with synthetic PDFs generated during the test. Artifacts must contain no real PDF or sensitive health information.
+- **Live validation:** make at least one successful upload on Railway staging with a synthetic table-layout PDF and attach the result to the PR.
+
+**Out of scope:** scanned (image) PDFs and OCR. Interpreting whether values are normal or abnormal is also out of scope; the product does not give medical interpretations or generate reference ranges.
 
 
 ### **G28 — AI güvenlik ve içerik kontrollerini tamamla**

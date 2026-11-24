@@ -60,7 +60,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
 | 33 | G25 | Görsel progress tracker ve kilo grafiğini geliştir | `G17`, `G21`, `G22`, `G24` | 878 | [#55](https://github.com/musainanc/Healthora/issues/55) |
-| 35 | G27 | Chat ekranına PDF yükleme özelliğini ekle | `G19`, `G26` | 925 | [#57](https://github.com/musainanc/Healthora/issues/57) |
+| 35 | G27 | Add PDF upload to the chat screen and make PDF analysis production-ready (updated) | `G19`, `G26` | 925 | [#57](https://github.com/musainanc/Healthora/issues/57) |
 | 36 | G28 | AI güvenlik ve içerik kontrollerini tamamla | `G15`, `G18`, `G26` | 946 | [#58](https://github.com/musainanc/Healthora/issues/58) |
 | 37 | G29 | Backend modüllerini tek Express uygulamasında birleştir | `G08`, `G09`, `G10`, `G12`, `G13`, `G15`, `G16`, `G18`, `G22`, `G23`, `G26` | 970 | [#59](https://github.com/musainanc/Healthora/issues/59) |
 
