@@ -141,6 +141,40 @@ test("mobile weight chart shows only measured Istanbul dates and uses the latest
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
+test("refresh updates historical chart points changed in another session with the latest weight unchanged", async ({ page, request, account }) => {
+  await page.clock.setFixedTime(new Date("2026-11-23T20:59:00Z"));
+  const headers = await openAccount(page, account);
+  const addWeight = async (weightKg, measuredAt) => {
+    const response = await page.request.post("/api/v1/weights", { headers, data: { weightKg, measuredAt } });
+    expect(response.status()).toBe(201);
+    return (await response.json()).weight;
+  };
+  const edited = await addWeight(85, "2020-01-02T12:00:00Z");
+  const removed = await addWeight(84, "2020-01-03T12:00:00Z");
+  const latest = await addWeight(82, "2020-01-06T12:00:00Z");
+  await page.goto("/#weight-goal");
+  const trend = page.getByRole("region", { name: "Weight trend" });
+  await trend.getByText("Show daily chart values").click();
+  const points = trend.getByRole("listitem");
+  await expect(points).toHaveCount(3);
+  await expect(points.first()).toContainText("85 kg");
+  await expect(points.nth(1)).toContainText("January 3, 2020");
+
+  // The request fixture uses a separate API session from the dashboard's browser context.
+  expect((await request.patch(`/api/v1/weights/${edited.id}`, { headers, data: { weightKg: 83 } })).status()).toBe(200);
+  expect((await request.delete(`/api/v1/weights/${removed.id}`, { headers })).status()).toBe(200);
+
+  const refreshed = page.waitForResponse("**/api/v1/dashboard");
+  await page.clock.setFixedTime(new Date("2026-11-23T21:00:00Z"));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  expect(await (await refreshed).json()).toMatchObject({ latestWeight: latest });
+  await expect(points).toHaveCount(2);
+  await expect(points.first()).toContainText("January 2, 2020");
+  await expect(points.first()).toContainText("83 kg");
+  await expect(points.last()).toContainText("January 6, 2020");
+  await expect(points.last()).toContainText("82 kg");
+});
+
 test("dashboard distinguishes temporary unavailability from an expired session", async ({ page, account }) => {
   await openAccount(page, account);
   await page.route("**/api/v1/dashboard", (route) => route.fulfill({

@@ -133,7 +133,7 @@ test("discards a pending dashboard response when the account changes", async () 
   expect(screen.queryByText("Previous account plan")).toBeNull();
 });
 
-test("refreshes today's snapshot when Istanbul crosses midnight without reloading weight history", async () => {
+test("refreshes today's snapshot and weight history when Istanbul crosses midnight", async () => {
   vi.useFakeTimers();
   try {
     vi.setSystemTime(new Date("2026-11-23T20:59:00Z"));
@@ -146,7 +146,7 @@ test("refreshes today's snapshot when Istanbul crosses midnight without reloadin
     await act(async () => window.dispatchEvent(new Event("focus")));
     expect(container.querySelector(".dashboard-date").dateTime).toBe("2026-11-24");
     expect(dashboardReads()).toHaveLength(2);
-    expect(fetchApi.mock.calls.filter(([url]) => url.pathname === "/api/v1/weights")).toHaveLength(1);
+    expect(fetchApi.mock.calls.filter(([url]) => url.pathname === "/api/v1/weights")).toHaveLength(2);
   } finally {
     vi.useRealTimers();
   }

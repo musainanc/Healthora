@@ -18,10 +18,6 @@ function validMetrics(metrics) {
   );
 }
 
-function sameWeightMeasurement(first, second) {
-  return first?.id === second?.id && first?.measuredAt === second?.measuredAt && first?.weightKg === second?.weightKg;
-}
-
 function checkDashboard(response, userId) {
   checkProfileResponse(response, userId);
   const { latestWeight, metrics, today, adherence } = response;
@@ -52,49 +48,37 @@ function DashboardAccount({ user, userId, onLogout }) {
     active && session.current === active && !active.controller.signal.aborted && auth.currentUser === user
   ), [user]);
 
-  const refresh = useCallback(async (active, includeHistory) => {
+  const refresh = useCallback(async (active) => {
     const { signal } = active.controller;
-    const loadHistory = async () => {
-      const response = await apiClient.request("/weights", { signal });
-      if (!validHistory(response, userId)) throw new Error("Unexpected weight history");
-      return response.measurements;
-    };
-    const [dashboard, initialHistory] = await Promise.allSettled([
+    // An older measurement can change without affecting the dashboard's latest weight.
+    const [dashboard, history] = await Promise.allSettled([
       apiClient.request("/dashboard", { signal }).then((response) => checkDashboard(response, userId)),
-      includeHistory ? loadHistory() : undefined,
+      apiClient.request("/weights", { signal }).then((response) => {
+        if (!validHistory(response, userId)) throw new Error("Unexpected weight history");
+        return response.measurements;
+      }),
     ]);
     if (!isCurrent(active)) return;
-    // A newer overview can reflect a measurement written from another session.
-    const changedWeight = !includeHistory && dashboard.status === "fulfilled"
-      && !sameWeightMeasurement(dashboard.value.latestWeight, active.historyWeight);
-    let history = initialHistory;
-    if (changedWeight) {
-      [history] = await Promise.allSettled([loadHistory()]);
-      if (!isCurrent(active)) return;
-    }
     const unauthorized = dashboard.reason?.status === 401 || history.reason?.status === 401;
     const temporaryFailure = dashboard.reason?.retryable && dashboard.reason.code !== "AUTH_UNAVAILABLE";
     if (unauthorized || !temporaryFailure) setSnapshot(unauthorized ? null : dashboard.value ?? null);
     setLoadError(unauthorized ? "dashboard.sessionExpired" : dashboard.status === "rejected" ? "dashboard.loadError" : null);
-    if (unauthorized || includeHistory || changedWeight) {
-      active.historyWeight = unauthorized ? undefined : history.value?.at(-1);
-      setMeasurements(unauthorized ? null : history.value ?? null);
-    }
-    if (includeHistory || changedWeight) setHistoryFailed(history.status === "rejected");
+    setMeasurements(unauthorized ? null : history.value ?? null);
+    setHistoryFailed(history.status === "rejected");
   }, [isCurrent, userId]);
 
-  const run = useCallback(async (active, includeHistory, write) => {
+  const run = useCallback(async (active, write) => {
     active.busy = true;
     setBusy(true);
     try {
       if (write) await write(active.controller.signal);
-      if (isCurrent(active)) await refresh(active, includeHistory);
+      if (isCurrent(active)) await refresh(active);
     } finally {
       // A plan or check-in can change while a snapshot or account write is in flight.
       if (isCurrent(active)) {
         while (active.refreshPending && isCurrent(active)) {
           active.refreshPending = false;
-          await refresh(active, false);
+          await refresh(active);
         }
         active.busy = false;
         if (isCurrent(active)) setBusy(false);
@@ -107,7 +91,7 @@ function DashboardAccount({ user, userId, onLogout }) {
     const active = { controller, busy: true, refreshPending: false };
     session.current = active;
     queueMicrotask(() => {
-      if (isCurrent(active)) void run(active, true);
+      if (isCurrent(active)) void run(active);
     });
     return () => controller.abort();
   }, [isCurrent, run]);
@@ -115,7 +99,7 @@ function DashboardAccount({ user, userId, onLogout }) {
   function write(path, method, body, check) {
     const active = session.current;
     if (!isCurrent(active) || active.busy) throw new Error("Dashboard is unavailable");
-    return run(active, true, async (signal) => {
+    return run(active, async (signal) => {
       const payload = typeof body === "function" ? await body(signal) : body;
       if (!isCurrent(active)) throw new Error("Session changed");
       const result = await apiClient.request(path, { method, body: payload, signal });
@@ -149,7 +133,7 @@ function DashboardAccount({ user, userId, onLogout }) {
     const active = session.current;
     if (!isCurrent(active)) return;
     if (active.busy) active.refreshPending = true;
-    else void run(active, false);
+    else void run(active);
   }, [isCurrent, run]);
 
   function retry() {
@@ -157,7 +141,7 @@ function DashboardAccount({ user, userId, onLogout }) {
     if (!isCurrent(active) || active.busy) return;
     if (!snapshot) setLoadError(null);
     setHistoryFailed(false);
-    void run(active, true);
+    void run(active);
   }
 
   const metrics = snapshot?.metrics;
