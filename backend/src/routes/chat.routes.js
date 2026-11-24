@@ -45,8 +45,8 @@ export function createChatRoutes(verifyIdToken, parseJson, generateReply) {
     const id = readConversationId(req.params.id);
     const turn = await sendChatTurn(req.app.locals.pool, req.appUser.id, id, readTurn(req.body), generateReply);
     if (!turn) return notFound(req, res, next);
-    const { status, userMessage, assistantMessage } = turn;
-    res.status(status).json({ userMessage, assistantMessage });
+    const { status, userMessage, assistantMessage, planRevision } = turn;
+    res.status(status).json({ userMessage, assistantMessage, ...(planRevision && { planRevision }) });
   });
 
   return routes;

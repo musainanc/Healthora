@@ -1,5 +1,6 @@
 import { ApiError } from '../middleware/errors.js';
 import { finishTurn, ownsConversation, reserveTurn } from '../repositories/chat.repository.js';
+import { readPlanChangeRequest } from './gemini-chat.service.js';
 
 export async function sendChatTurn(pool, userId, id, input, generateReply) {
   if (!generateReply) {
@@ -44,5 +45,10 @@ export async function sendChatTurn(pool, userId, id, input, generateReply) {
   });
   if (!assistant) return null;
   if (failure) throw failure;
-  return { status: kind === 'new' ? 201 : 200, userMessage, assistantMessage: assistant };
+  // The hand-off is transient: the user starts the reviewed plan proposal from the client.
+  const changeRequest = readPlanChangeRequest(reply.planChangeRequest);
+  return {
+    status: kind === 'new' ? 201 : 200, userMessage, assistantMessage: assistant,
+    ...(changeRequest && { planRevision: { changeRequest } }),
+  };
 }

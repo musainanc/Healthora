@@ -277,3 +277,28 @@ test.each([["PLAN_NOT_SAVED", 409], ["NOT_FOUND", 404]])(
     expect(request.mock.lastCall[0]).toBe(paths.history);
   },
 );
+
+test("an assistant plan change request revises the active plan as a reviewable preview", async () => {
+  const active = { id: "32", title: "Active plan", status: "active" };
+  const request = vi.spyOn(apiClient, "request")
+    .mockResolvedValueOnce(page([active, saved]))
+    .mockResolvedValueOnce(preview("Budget plan"));
+  render(<NutritionPlans planChangeRequest={{ id: "chat-1", changeRequest: "Make it budget friendly" }} />);
+  expect(await screen.findByRole("heading", { name: "Budget plan" })).toBeTruthy();
+  expect(request).toHaveBeenLastCalledWith(paths.proposal, expect.objectContaining({
+    method: "POST", body: { locale: "en", changeRequest: "Make it budget friendly", planId: "32" },
+  }));
+  expect(screen.getByText(/based on your assistant request/i)).toBeTruthy();
+  expect(box(/approve saving/i).checked).toBe(false);
+});
+
+test("an assistant plan change request starts a new preview when no plan exists", async () => {
+  const request = vi.spyOn(apiClient, "request")
+    .mockResolvedValueOnce(page())
+    .mockResolvedValueOnce(preview("Student plan"));
+  render(<NutritionPlans planChangeRequest={{ id: "chat-2", changeRequest: "Cheap student meals" }} />);
+  expect(await screen.findByRole("heading", { name: "Student plan" })).toBeTruthy();
+  expect(request).toHaveBeenLastCalledWith(paths.proposal, expect.objectContaining({
+    body: { locale: "en", changeRequest: "Cheap student meals" },
+  }));
+});

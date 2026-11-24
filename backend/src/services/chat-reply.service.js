@@ -37,12 +37,14 @@ export function createChatReply({ generate, retrieve, loadContext, deadlineMs = 
       return await Promise.race([deadline, (async () => {
         const excerpts = topics.length ? await retrieve(topics, signal) : [];
         checkDeadline();
-        const { content, excerptIds } = await generate({
+        const { content, excerptIds, planChangeRequest } = await generate({
           message: turn.content, locale: turn.locale ?? 'tr', history, wellnessContext, signal,
           approvedExcerpts: excerpts.map(({ id, text }) => ({ id, text })),
         });
         checkDeadline();
-        return { content, sourceReferences: citedSources(excerptIds, excerpts) };
+        const reply = { content, sourceReferences: citedSources(excerptIds, excerpts) };
+        if (planChangeRequest) reply.planChangeRequest = planChangeRequest;
+        return reply;
       })()]);
     } finally {
       clearTimeout(timer);

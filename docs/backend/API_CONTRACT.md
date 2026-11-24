@@ -197,7 +197,7 @@ Reusing a request ID within the same conversation with different normalized cont
 
 ### U5 — AI integration
 
-G15 uses the U4 send and history endpoints. The backend reserves a turn and releases the SQL transaction before context retrieval or provider I/O. The reply and approved source metadata are finalized together. Keep the public `502 AI_UPSTREAM_FAILED` and `504 AI_TIMEOUT` error codes for provider and retrieval failures. Timeouts share the AI contract's 15-second retrieval and generation budget. The [AI contract](AI_CONTRACT.md) defines upstream chat and plan shapes, upload validation, and source metadata.
+G15 uses the U4 send and history endpoints. The backend reserves a turn and releases the SQL transaction before context retrieval or provider I/O. The reply and approved source metadata are finalized together. When the user clearly asks to create or change their meal plan, a fresh `201` or `200` reply may also include `"planRevision": { "changeRequest": "..." }` with a nonblank instruction of up to 1,000 Unicode code points. The field is not stored and is absent from replays and history. The client submits it to `POST /api/v1/ai/plan-proposals` only after the user chooses to prepare the change, starting from the open preview or plan, otherwise the active or newest owned plan, otherwise a new plan. The result is an unsaved preview that still requires approval. Keep the public `502 AI_UPSTREAM_FAILED` and `504 AI_TIMEOUT` error codes for provider and retrieval failures. Timeouts share the AI contract's 15-second retrieval and generation budget. The [AI contract](AI_CONTRACT.md) defines upstream chat and plan shapes, upload validation, and source metadata.
 
 #### `POST /api/v1/conversations/:id/pdf-insights`
 

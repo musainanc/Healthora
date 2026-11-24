@@ -110,6 +110,7 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
   const activeView = dashboardLinks.find(({ id }) => hash === `#${id}`)?.id ?? "dashboard-main";
   const [openedAssistant, setOpenedAssistant] = useState(activeView === "assistant");
   const [openedPlans, setOpenedPlans] = useState(activeView === "nutrition-plans");
+  const [planChangeRequest, setPlanChangeRequest] = useState(null);
   const [appliedWeightKg, setWeightKg] = useState(null);
   const [appliedHeightCm, setHeightCm] = useState(null);
   const suppliedProfile = data?.profile ?? {};
@@ -167,6 +168,13 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
     mainRef.current.focus({ preventScroll: true });
     document.getElementById(activeView)?.scrollIntoView();
   }, [hash, activeView, ready]);
+
+  // The assistant hands a clear plan change to the plan view, which prepares a preview for approval.
+  function openPlanChange(changeRequest) {
+    setPlanChangeRequest({ id: globalThis.crypto.randomUUID(), changeRequest });
+    setOpenedPlans(true);
+    window.location.hash = "#nutrition-plans";
+  }
 
   function skipToContent(event) {
     event.preventDefault();
@@ -251,7 +259,9 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
           />}
         </div>
         <div data-dashboard-view="nutrition-plans" hidden={activeView !== "nutrition-plans"}>
-          {ready && (openedPlans || activeView === "nutrition-plans") && <NutritionPlans onPlanActivated={onOverviewChange} />}
+          {ready && (openedPlans || activeView === "nutrition-plans") && (
+            <NutritionPlans onPlanActivated={onOverviewChange} planChangeRequest={planChangeRequest} />
+          )}
         </div>
         <div data-dashboard-view="weight-goal" hidden={!ready || activeView !== "weight-goal"}>
           {(ready || !accountEdits) && <WeightGoal
@@ -269,7 +279,9 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
           <FutureFeatures />
         </div>
         <div data-dashboard-view="assistant" hidden={activeView !== "assistant"}>
-          {ready && (openedAssistant || activeView === "assistant") && <AssistantChat visible={activeView === "assistant"} />}
+          {ready && (openedAssistant || activeView === "assistant") && (
+            <AssistantChat visible={activeView === "assistant"} onPlanChangeRequest={openPlanChange} />
+          )}
         </div>
         <footer className="dashboard-footer">
           <span><DashboardIcon name="leaf" />{t("dashboard.footer")}</span>

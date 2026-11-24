@@ -95,14 +95,16 @@ test('the plan deadline aborts the model and discards late output', async () => 
   resolveProvider({ plan: fixture(), excerptIds: [] });
 });
 
-test('Gemini receives a minimal plan schema while Healthora enforces business rules', async () => {
+test('Gemini receives a compact plan schema while Healthora enforces business rules', async () => {
   const { createGeminiPlanAdapter } = await import('../src/services/plan-proposal.service.js');
   const generate = createGeminiPlanAdapter(async ({ schema, instruction }) => {
     const day = schema.properties.plan.properties.days.items;
     const meal = day.properties.meals.items;
     assert.deepEqual(Object.keys(day.properties), ['dayNumber', 'meals']);
-    assert.deepEqual(Object.keys(meal.properties), ['mealType', 'title']);
-    assert.doesNotMatch(JSON.stringify(schema), /"minItems"|"maxItems"|"minimum"|"maximum"|"enum"/);
+    assert.deepEqual(Object.keys(meal.properties),
+      ['mealType', 'title', 'portionDescription', 'caloriesKcal', 'proteinG', 'carbsG', 'fatG']);
+    assert.deepEqual(meal.required, Object.keys(meal.properties));
+    assert.doesNotMatch(JSON.stringify(schema), /"minItems"|"maxItems"|"minimum"|"maximum"|"additionalProperties"/);
     assert.match(instruction, /exactly 21 days/i);
     assert.match(instruction, /caloriesKcal/);
   });

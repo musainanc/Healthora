@@ -125,3 +125,33 @@ test("chat retries a failed reply and restores or deletes persisted history", as
   await expect(page.getByText("Synthetic wellness response.")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Second conversation", exact: true })).toBeVisible();
 });
+
+test("an assistant plan change request opens an unsaved plan preview", async ({ page, account }) => {
+  const uid = fixtureUid(account.email);
+  const headers = { Authorization: "Bearer " + fixtureToken(uid) };
+  expect((await page.request.post("/api/v1/auth/bootstrap", { headers, data: {} })).ok()).toBeTruthy();
+  expect((await page.request.put("/api/v1/profile", {
+    headers,
+    data: { birthDate: "2000-02-29", heightCm: 172, activityLevel: "moderately_active" },
+  })).ok()).toBeTruthy();
+  await page.goto("/");
+  await page.evaluate(({ uid, email, displayName }) => {
+    sessionStorage.setItem("healthora.e2e.account", JSON.stringify({ uid, email, displayName }));
+    sessionStorage.setItem("healthora.e2e.active", "true");
+  }, { uid, email: account.email, displayName: account.displayName });
+  await page.reload();
+  await page.getByRole("link", { name: "AI Assistant" }).click();
+  await page.getByRole("button", { name: "New conversation" }).click();
+  await page.getByRole("textbox", { name: "Message" }).fill("Synthetic plan change scenario");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Synthetic budget suggestions.")).toBeVisible();
+
+  const proposal = page.waitForRequest((request) => request.url().endsWith("/api/v1/ai/plan-proposals"));
+  await page.getByRole("button", { name: "Prepare this plan change" }).click();
+  expect((await proposal).postDataJSON()).toMatchObject({ changeRequest: "Make the plan budget friendly for a student." });
+  await expect(page).toHaveURL(/#nutrition-plans$/);
+  await expect(page.getByRole("heading", { name: "Synthetic meal plan" })).toBeVisible();
+  await expect(page.getByText(/based on your assistant request/)).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /approve saving/ })).not.toBeChecked();
+  expect((await (await page.request.get("/api/v1/plans", { headers })).json()).plans).toEqual([]);
+});

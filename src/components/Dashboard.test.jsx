@@ -322,3 +322,38 @@ test("calendar reloads the active plan when a stale check-in is rejected", async
   expect(screen.getByRole("heading", { name: "Program day 2" })).toBeTruthy();
   expect(yes.getAttribute("aria-pressed")).toBe("false");
 });
+
+test("an assistant plan change opens the nutrition plan view with a reviewable preview", async ({ onTestFinished }) => {
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  onTestFinished(() => { delete HTMLElement.prototype.scrollIntoView; });
+  window.history.replaceState(null, "", "/#assistant");
+  const days = Array.from({ length: 21 }, (_, index) => ({
+    dayNumber: index + 1, meals: [{ mealType: "lunch", title: "Bean salad", caloriesKcal: 410 }],
+  }));
+  const request = vi.spyOn(apiClient, "request").mockImplementation(async (path, options = {}) => {
+    if (path === "/ai/conversations") return { conversations: [{ id: "7", title: "Budget" }] };
+    if (path.startsWith("/ai/conversations/7/messages?")) return { messages: [], nextAfterSequence: null };
+    if (path === "/ai/conversations/7/messages") {
+      const base = { requestId: options.body.requestId, status: "completed" };
+      return {
+        userMessage: { ...base, id: "1", role: "user", sequenceNumber: 1, content: options.body.content },
+        assistantMessage: { ...base, id: "2", role: "assistant", sequenceNumber: 2, content: "Here are cheaper swaps." },
+        planRevision: { changeRequest: "Make the plan budget friendly for a student." },
+      };
+    }
+    if (path === "/plans") return { plans: [], nextBeforeId: null };
+    if (path === "/ai/plan-proposals") return { plan: { title: "Student budget plan", days }, sourceReferences: [] };
+    return new Promise(() => {});
+  });
+  render(<Dashboard user={{ uid: "budget-user" }} data={{ profile: {} }} />);
+  await screen.findByText("Ask your first question.");
+  fireEvent.change(screen.getByRole("textbox", { name: "Message" }), { target: { value: "I'm a student" } });
+  fireEvent.click(screen.getByRole("button", { name: "Send", exact: true }));
+  fireEvent.click(await screen.findByRole("button", { name: "Prepare this plan change" }));
+  expect(await screen.findByRole("heading", { name: "Student budget plan" })).toBeTruthy();
+  expect(window.location.hash).toBe("#nutrition-plans");
+  expect(request).toHaveBeenCalledWith("/ai/plan-proposals", expect.objectContaining({
+    body: { locale: "en", changeRequest: "Make the plan budget friendly for a student." },
+  }));
+  expect(screen.getAllByText("410 kcal").length).toBeGreaterThan(0);
+});

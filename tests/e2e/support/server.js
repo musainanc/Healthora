@@ -41,6 +41,12 @@ const app = createApp({
     }),
   },
   generateReply: async ({ content, conversationId, requestId }) => {
+    if (content === "Synthetic plan change scenario") {
+      return {
+        content: "Synthetic budget suggestions.", sourceReferences: [],
+        planChangeRequest: "Make the plan budget friendly for a student.",
+      };
+    }
     if (content !== "Synthetic retry scenario") return "Synthetic wellness response.";
     const key = conversationId + ":" + requestId;
     if (!attemptedReplies.delete(key)) {

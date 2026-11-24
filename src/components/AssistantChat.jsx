@@ -29,13 +29,24 @@ function MessageSources({ references }) {
   );
 }
 
-function ReplyStatus({ status, retry, sending }) {
+function PlanChangeAction({ changeRequest, onOpen }) {
+  const { t } = useTranslation();
+  if (!changeRequest || !onOpen) return null;
+  return (
+    <div className="assistant-plan-change">
+      <p className="dashboard-muted">{t("chat.planChangeHint")}</p>
+      <button type="button" onClick={() => onOpen(changeRequest)}>{t("chat.planChangeOpen")}</button>
+    </div>
+  );
+}
+
+function ReplyStatus({ status, retry, sending, code }) {
   const { t } = useTranslation();
   if (status === "pending") return <p role="status">{t("chat.pending")}</p>;
   if (status !== "failed") return null;
   return (
     <>
-      <p role="alert">{t("chat.failed")}</p>
+      <p role="alert">{t(code === "CHAT_UNAVAILABLE" ? "chat.unavailable" : "chat.failed")}</p>
       {retry && <button type="button" disabled={sending} onClick={retry}>{t("chat.retryMessage")}</button>}
     </>
   );
@@ -88,7 +99,7 @@ async function recoverTurn(id, requestId, messages, signal, recheck) {
   }
 }
 
-function ChatThread({ id, visible, onActivity }) {
+function ChatThread({ id, visible, onActivity, onPlanChangeRequest }) {
   const { t, i18n } = useTranslation();
   const composerId = useId();
   const [messages, setMessages] = useState(null);
@@ -96,6 +107,8 @@ function ChatThread({ id, visible, onActivity }) {
   const [historyAttempt, setHistoryAttempt] = useState(0);
   const [draft, setDraft] = useState("");
   const [attempts, setAttempts] = useState([]);
+  // Plan hand-offs are returned with a fresh reply only, keyed by the assistant message ID.
+  const [planChanges, setPlanChanges] = useState({});
   const activeSend = useRef(null);
   const pendingSequence = messages?.find((message) => message.status === "pending")?.sequenceNumber;
   const sending = attempts.some(({ status }) => status === "pending");
@@ -144,9 +157,13 @@ function ChatThread({ id, visible, onActivity }) {
     const isSameTurn = (attempt) => attempt.body.requestId === body.requestId;
     setAttempts((previous) => [...previous.filter((attempt) => !isSameTurn(attempt)), { body, status: "pending" }]);
     try {
-      const { userMessage, assistantMessage } = await chatApi.send(id, body, controller.signal);
+      const { userMessage, assistantMessage, planRevision } = await chatApi.send(id, body, controller.signal);
       if (controller.signal.aborted) return;
       setMessages((previous) => mergeMessages(previous, [userMessage, assistantMessage]));
+      const changeRequest = planRevision?.changeRequest;
+      if (typeof changeRequest === "string" && changeRequest.trim()) {
+        setPlanChanges((previous) => ({ ...previous, [assistantMessage.id]: changeRequest.trim() }));
+      }
       setAttempts((previous) => previous.filter((attempt) => !isSameTurn(attempt)));
       onActivity(id);
     } catch (error) {
@@ -162,8 +179,9 @@ function ChatThread({ id, visible, onActivity }) {
           return;
         }
       }
-      setAttempts((previous) => previous.map((attempt) =>
-        isSameTurn(attempt) ? { body, status: "failed", retryable: outcomeUnknown || error.retryable } : attempt));
+      setAttempts((previous) => previous.map((attempt) => isSameTurn(attempt)
+        ? { body, status: "failed", retryable: outcomeUnknown || error.retryable, code: error.code }
+        : attempt));
     } finally {
       activeSend.current = null;
     }
@@ -216,10 +234,13 @@ function ChatThread({ id, visible, onActivity }) {
               {status === "completed" && <p>{message.content}</p>}
               <ReplyStatus status={status} retry={retry} sending={sending} />
               <MessageSources references={message.sourceReferences} />
+              {status === "completed" && (
+                <PlanChangeAction changeRequest={planChanges[message.id]} onOpen={onPlanChangeRequest} />
+              )}
             </li>
           );
         })}
-        {unsavedAttempts.flatMap(({ body, status, retryable }) => {
+        {unsavedAttempts.flatMap(({ body, status, retryable, code }) => {
           const userMessage = !turnsByRequest.has(body.requestId) && (
             <li key={body.requestId + ":user"} className="assistant-message user">
               <strong>{t("chat.you")}</strong><p>{body.content}</p>
@@ -228,7 +249,7 @@ function ChatThread({ id, visible, onActivity }) {
           const reply = (
             <li key={body.requestId + ":assistant"} className="assistant-message assistant">
               <strong>{t("chat.title")}</strong>
-              <ReplyStatus status={status} retry={retryable && (() => send(body))} sending={sending} />
+              <ReplyStatus status={status} retry={retryable && (() => send(body))} sending={sending} code={code} />
             </li>
           );
           return [userMessage, reply];
@@ -244,7 +265,7 @@ function ChatThread({ id, visible, onActivity }) {
   );
 }
 
-export default function AssistantChat({ visible }) {
+export default function AssistantChat({ visible, onPlanChangeRequest }) {
   const { t } = useTranslation();
   const [conversations, setConversations] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
@@ -355,7 +376,8 @@ export default function AssistantChat({ visible }) {
             ) : <p className="dashboard-muted">{t("chat.noConversations")}</p>}
             {openedIds.map((id) => (
               <div key={id} hidden={id !== selectedId}>
-                <ChatThread id={id} visible={visible && id === selectedId} onActivity={promote} />
+                <ChatThread id={id} visible={visible && id === selectedId} onActivity={promote}
+                  onPlanChangeRequest={onPlanChangeRequest} />
               </div>
             ))}
           </div>

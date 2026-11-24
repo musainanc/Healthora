@@ -288,3 +288,31 @@ test("a pending replay is replaced by the completed reply without duplicating hi
   expect(screen.getAllByText(question.content)).toHaveLength(1);
   expect(screen.queryByText("Waiting for the assistant…")).toBeNull();
 });
+
+test("a plan change suggested by the assistant can be opened in nutrition plans", async () => {
+  const onPlanChangeRequest = vi.fn();
+  apiClient.request
+    .mockResolvedValueOnce({ conversations: [conversation] })
+    .mockResolvedValueOnce(page([]))
+    .mockImplementationOnce(async (_path, { body }) => ({
+      userMessage: { ...question, requestId: body.requestId },
+      assistantMessage: { ...answer, requestId: body.requestId },
+      planRevision: { changeRequest: "Make the plan budget friendly for a student." },
+    }));
+  render(<AssistantChat visible onPlanChangeRequest={onPlanChangeRequest} />);
+  await screen.findByText("Ask your first question.");
+  sendQuestion("I'm a student, make my plan budget friendly");
+  fireEvent.click(await screen.findByRole("button", { name: "Prepare this plan change" }));
+  expect(onPlanChangeRequest).toHaveBeenCalledWith("Make the plan budget friendly for a student.");
+});
+
+test("an unconfigured assistant reports that replies are unavailable", async () => {
+  apiClient.request
+    .mockResolvedValueOnce({ conversations: [conversation] })
+    .mockResolvedValueOnce(page([]))
+    .mockRejectedValueOnce(Object.assign(new Error("Unavailable"), { code: "CHAT_UNAVAILABLE", status: 503, retryable: true }));
+  render(<AssistantChat visible />);
+  await screen.findByText("Ask your first question.");
+  sendQuestion("Meal ideas?");
+  expect(await screen.findByText(/assistant is not available right now/i)).toBeTruthy();
+});

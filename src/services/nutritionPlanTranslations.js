@@ -57,6 +57,14 @@ const labels = {
   timeout: { en: "Plan generation timed out. Try again.", tr: "Program oluşturma işlemi zaman aşımına uğradı. Tekrar dene." },
   changeTooLong: { en: "Enter a change request of 1 to 1,000 characters.", tr: "1 ile 1.000 karakter arasında bir değişiklik isteği yaz." },
   sourceHeading: { en: "Sources used for this preview", tr: "Bu önizlemede kullanılan kaynaklar" },
+  assistantPreview: {
+    en: "This preview is based on your assistant request. Review it, then approve and save it to keep it.",
+    tr: "Bu önizleme asistana yaptığın isteğe göre hazırlandı. İncele, saklamak için onaylayıp kaydet.",
+  },
+  unavailableAi: {
+    en: "Plan generation is not available right now. Try again later.",
+    tr: "Program oluşturma şu anda kullanılamıyor. Daha sonra tekrar dene.",
+  },
 };
 
 function forLanguage(language) {

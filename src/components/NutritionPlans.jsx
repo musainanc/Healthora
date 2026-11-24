@@ -9,6 +9,7 @@ const errorLabels = {
   PLAN_CHECK_IN_EXISTS: "checkedIn",
   PLAN_DIET_UNVERIFIED: "dietError",
   AI_TIMEOUT: "timeout",
+  AI_UNAVAILABLE: "unavailableAi",
 };
 const progressLabels = { proposal: "generating", save: "saving", activate: "activating", detail: "opening" };
 
@@ -25,7 +26,7 @@ function planWithDays(plan) {
   return plan;
 }
 
-export default function NutritionPlans({ onPlanActivated }) {
+export default function NutritionPlans({ onPlanActivated, planChangeRequest }) {
   const { t, i18n } = useTranslation();
   const tx = (key, options) => t(`nutritionPlans.${key}`, options);
   const [list, setList] = useState({ plans: [], nextBeforeId: null });
@@ -41,6 +42,7 @@ export default function NutritionPlans({ onPlanActivated }) {
   const running = useRef(null);
   const heading = useRef(null);
   const feedback = useRef(null);
+  const handledPlanChange = useRef(null);
   const viewKey = view?.draftId ?? view?.plan.id;
   const listLoading = listRequest !== null;
   const updateWholePlan = Boolean(view?.preview && targets.length && preference &&
@@ -135,12 +137,36 @@ export default function NutritionPlans({ onPlanActivated }) {
       if (dayNumbers.length) body.dayNumbers = dayNumbers;
       if (mealTargets.length) body.mealTargets = mealTargets;
     }
+    requestPreview(body);
+  }
+
+  function requestPreview(body, fromAssistant = false) {
     void run("proposal", async (signal) => {
       const preview = await apiClient.request("/ai/plan-proposals", { method: "POST", body, signal });
       if (signal.aborted) return;
       showPlan({ plan: planWithDays(preview?.plan), preview, draftId: crypto.randomUUID() });
+      if (fromAssistant) setMessage({ key: "assistantPreview" });
     });
   }
+
+  // An assistant hand-off revises the open plan, then the active or newest plan, or starts a new one.
+  // The result is only a preview: saving still requires the user's explicit approval.
+  useEffect(() => {
+    const id = planChangeRequest?.id;
+    if (!id || handledPlanChange.current === id || listLoading || running.current) return;
+    handledPlanChange.current = id;
+    const changeRequest = [...(planChangeRequest.changeRequest ?? "").trim()].slice(0, 1000).join("").trim();
+    if (!changeRequest) return;
+    const body = { locale: normalizeLanguage(i18n.resolvedLanguage) ?? "tr", changeRequest };
+    if (preference) body.dietaryPreference = preference;
+    if (view?.draftId) body.currentPreview = view.preview;
+    else if (view?.plan.id) body.planId = view.plan.id;
+    else {
+      const start = list.plans.find(({ status }) => status === "active") ?? list.plans[0];
+      if (start) body.planId = start.id;
+    }
+    requestPreview(body, true);
+  });
 
   function toggleTarget(dayNumber, position) {
     setTargets((previous) => {
