@@ -66,6 +66,32 @@ test('a table split across pages is read on every page', async () => {
   assert.deepEqual(ids(await extract(pdf)), ['hdl', 'neutrophils', 'platelets', 'wbc']);
 });
 
+test('a label cannot take a standalone result from the next page', async () => {
+  const pdf = syntheticPdf({ pageItems: [
+    tableItems([['Vitamin C']]),
+    tableItems([['2'], ['Ferritin 9']]),
+  ] });
+  assert.deepEqual(ids(await extract(pdf)), ['ferritin']);
+});
+
+test('equality follows the lab reference operator through the worker and service', async () => {
+  for (const [referenceOperator, status] of [
+    ['<', 'high'], ['≤', 'in_range'], ['<=', 'in_range'],
+    ['>', 'low'], ['≥', 'in_range'], ['>=', 'in_range'],
+  ]) {
+    // The fixture uses ASCII PDF text. Test Unicode signs directly in the reader.
+    const row = `ALT 40 U/L ${referenceOperator}40`;
+    const measurement = measure(row).alt;
+    assert.equal(rangeStatus(measurement), status, row);
+    assert.equal(measurement.referenceOperator, referenceOperator, row);
+    if (/^[<>]=?$/.test(referenceOperator)) {
+      const [result] = await readLabResults(syntheticPdf({ text: row }), 'en');
+      assert.equal(result.status, status, row);
+      assert.equal(result.referenceOperator, referenceOperator, row);
+    }
+  }
+});
+
 test('header and description rows without a value never match', () => {
   assert.deepEqual(read([
     'Hemogram', 'Glukoz', 'Test Adı Sonuç Birim',
@@ -96,10 +122,10 @@ test('values, units, flags and the lab printed reference range are read from the
     value: 0.2, comparator: null, unit: 'mg/dl', referenceLow: 0.4, referenceHigh: 2, labFlag: 'L',
   });
   assert.deepEqual(measure('25-OH Vitamin D 18 ng/mL > 30')['vitamin-d'], {
-    value: 18, comparator: null, unit: 'ng/ml', referenceLow: 30, referenceHigh: null, labFlag: null,
+    value: 18, comparator: null, unit: 'ng/ml', referenceLow: 30, referenceHigh: null, referenceOperator: '>', labFlag: null,
   });
   assert.deepEqual(measure('CRP <0,5 mg/L < 5').crp, {
-    value: 0.5, comparator: '<', unit: 'mg/l', referenceLow: null, referenceHigh: 5, labFlag: null,
+    value: 0.5, comparator: '<', unit: 'mg/l', referenceLow: null, referenceHigh: 5, referenceOperator: '<', labFlag: null,
   });
   assert.equal(measure('Çinko 95 µg/dL 70-120').zinc.unit, 'ug/dl');
   // An inverted range is not trusted.

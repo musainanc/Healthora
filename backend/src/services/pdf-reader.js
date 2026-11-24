@@ -47,8 +47,8 @@ export function createLabelMatcher(definitions) {
 const toNumber = (text) => Number(text.replace(',', '.'));
 const number = String.raw`(\d{1,6}(?:[.,]\d{1,5})?)`;
 const rangePattern = new RegExp(String.raw`${number}\s*[-–]\s*${number}`, 'u');
-const upperPattern = new RegExp(String.raw`([<≤])\s*${number}`, 'u');
-const lowerPattern = new RegExp(String.raw`([>≥])\s*${number}`, 'u');
+const referenceLimitPattern = new RegExp(String.raw`([<>]=?|[≤≥])\s*${number}`, 'u');
+export const referenceOperators = new Set(['<', '<=', '≤', '>', '>=', '≥']);
 const highFlags = new Set(['h', 'hh', 'high', 'yuksek']);
 const lowFlags = new Set(['l', 'll', 'low', 'dusuk']);
 // Units are short tokens such as g/dl, mg/dl, ng/ml, u/l, %, fl or 103/ul. Anything else is dropped.
@@ -69,26 +69,30 @@ function readMeasurement(prefix, run, after) {
   }
   let referenceLow = null;
   let referenceHigh = null;
+  let referenceOperator;
   const range = rangePattern.exec(after);
   if (range) {
     [referenceLow, referenceHigh] = [toNumber(range[1]), toNumber(range[2])];
   } else {
-    const upper = upperPattern.exec(after);
-    const lower = lowerPattern.exec(after);
-    if (upper) referenceHigh = toNumber(upper[2]);
-    else if (lower) referenceLow = toNumber(lower[2]);
+    const limit = referenceLimitPattern.exec(after);
+    if (limit) {
+      referenceOperator = limit[1];
+      if (referenceOperator.startsWith('<') || referenceOperator === '≤') referenceHigh = toNumber(limit[2]);
+      else referenceLow = toNumber(limit[2]);
+    }
   }
   if (referenceLow !== null && referenceHigh !== null && referenceLow > referenceHigh) referenceLow = referenceHigh = null;
-  return { value: toNumber(run), comparator, unit, referenceLow, referenceHigh, labFlag };
+  return { value: toNumber(run), comparator, unit, referenceLow, referenceHigh,
+    ...(referenceOperator && { referenceOperator }), labFlag };
 }
 
 // Compares a value with the lab's own reference range, or its H/L flag when no range is
 // printed. Healthora never supplies a range itself.
-export function rangeStatus({ value, comparator, referenceLow, referenceHigh, labFlag }) {
+export function rangeStatus({ value, comparator, referenceLow, referenceHigh, referenceOperator, labFlag }) {
   const flagged = labFlag === 'H' ? 'high' : labFlag === 'L' ? 'low' : 'unknown';
   if (value === null || comparator) return flagged;
-  if (referenceLow !== null && value < referenceLow) return 'low';
-  if (referenceHigh !== null && value > referenceHigh) return 'high';
+  if (referenceLow !== null && (value < referenceLow || (value === referenceLow && referenceOperator === '>'))) return 'low';
+  if (referenceHigh !== null && (value > referenceHigh || (value === referenceHigh && referenceOperator === '<'))) return 'high';
   if (referenceLow !== null || referenceHigh !== null) return 'in_range';
   return flagged;
 }
@@ -140,7 +144,7 @@ export function findAnalyteIds(rows, matchLabels) {
       const endsRow = position === matches.length - 1 && result.prefixOk && !result.rejected;
       const next = rows[index + 1];
       // The next row must hold only the value, so a numbered row of another test is not used.
-      const nextResult = endsRow && next !== undefined && !matchLabels(next).length ? readLeadingResult(next) : null;
+      const nextResult = endsRow && next && !matchLabels(next).length ? readLeadingResult(next) : null;
       if (nextResult?.found) {
         keep(match.id, nextResult.measurement);
         recognised.add(index);
@@ -203,8 +207,9 @@ export function maskUnrecognisedRows(rows, recognised) {
 }
 
 export function readLabReport(pages, matchLabels, { collectRows = false } = {}) {
-  const positioned = pages.flatMap((items) => buildPositionedRows(items).map(normalizeText));
-  const eol = pages.flatMap((items) => buildEolLines(items).map(normalizeText)).filter(Boolean);
+  // Insert an empty row at each page boundary so the next-row fallback cannot cross it.
+  const positioned = pages.flatMap((items) => [...buildPositionedRows(items).map(normalizeText), '']);
+  const eol = pages.flatMap((items) => [...buildEolLines(items).map(normalizeText).filter(Boolean), '']);
   const fromRows = findAnalyteIds(positioned, matchLabels);
   const fromLines = findAnalyteIds(eol, matchLabels);
   const analyteIds = [...new Set([...fromRows.ids, ...fromLines.ids])];

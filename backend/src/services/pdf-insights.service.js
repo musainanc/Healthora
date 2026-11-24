@@ -3,7 +3,7 @@ import { Worker } from 'node:worker_threads';
 import { ApiError } from '../middleware/errors.js';
 import { AiRateLimitError } from './gemini-chat.service.js';
 import { pdfAnalyteCatalog } from './pdf-analytes.js';
-import { rangeStatus } from './pdf-reader.js';
+import { rangeStatus, referenceOperators } from './pdf-reader.js';
 
 const timeout = () => new ApiError(504, 'AI_TIMEOUT', 'The PDF could not be read in time.');
 // Each local reading outcome has its own code so the client can say what the user should do.
@@ -97,12 +97,14 @@ const finite = (value) => typeof value === 'number' && Number.isFinite(value) ? 
 // names, identifiers and dates never do. The status uses the lab's own printed range.
 function toLabResult(result, locale) {
   const entry = pdfAnalyteCatalog.get(result.id);
+  const { referenceOperator } = result;
   const measurement = {
     value: finite(result.value),
     comparator: ['<', '>', '≤', '≥'].includes(result.comparator) ? result.comparator : null,
     unit: typeof result.unit === 'string' && /^[a-z0-9%/.]{1,12}$/u.test(result.unit) ? result.unit : null,
     referenceLow: finite(result.referenceLow),
     referenceHigh: finite(result.referenceHigh),
+    ...(referenceOperators.has(referenceOperator) && { referenceOperator }),
     labFlag: result.labFlag === 'H' || result.labFlag === 'L' ? result.labFlag : null,
   };
   return {

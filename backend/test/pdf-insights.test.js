@@ -304,6 +304,12 @@ test('lab replies get the v3 system prompt, the results as data and a guaranteed
   assert.equal(withLabDisclaimer(`Done.\n\n${labDisclaimers.tr}`, 'tr'), `Done.\n\n${labDisclaimers.tr}`);
 });
 
+test('a lab disclaimer already in the reply is moved to the end', () => {
+  for (const [locale, disclaimer] of Object.entries(labDisclaimers)) {
+    assert.equal(withLabDisclaimer(`${disclaimer}\n\nMore text.`, locale), `More text.\n\n${disclaimer}`);
+  }
+});
+
 async function extract(pdf, collectRows = false) {
   const input = Uint8Array.from(pdf);
   // Forward only the test runner's coverage directory and let the worker exit on its own.

@@ -6,9 +6,9 @@ import { nutritionTopics } from './nutrition-retrieval.service.js';
 export function withLabDisclaimer(content, locale) {
   const disclaimer = labDisclaimers[locale] ?? labDisclaimers.en;
   const text = content.trim();
-  return text.includes(disclaimer) ? text : `${text}
-
-${disclaimer}`;
+  if (text.endsWith(disclaimer)) return text;
+  const body = text.replaceAll(disclaimer, '').trim();
+  return body ? `${body}\n\n${disclaimer}` : disclaimer;
 }
 
 export function citedSources(excerptIds, excerpts) {
