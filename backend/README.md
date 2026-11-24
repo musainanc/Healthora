@@ -80,11 +80,21 @@ Chat context uses relevant fields from the caller's profile, latest weight, and 
 
 For preview verification, create the backend key in Google AI Studio under **API keys → Create API key**. In Railway's preview backend service, mount the approved corpus through **Volumes**, put the file in the mounted path, and set `GEMINI_API_KEY`, `G15_NUTRITION_CORPUS_FILE`, and optionally `GEMINI_MODEL` under **Variables**. Verify with a synthetic account and an educational message that matches one catalog topic. Check that the reply and its source are returned and visible after reloading the conversation history. Routine CI uses deterministic fakes and requires no Gemini key.
 
-### Blood-test PDF explanations (G26)
+### Lab PDFs in chat (G26, G27)
 
-The worker detects cataloged lab tests in memory. Gemini receives only their IDs and the requested locale and returns an ordered list of IDs. The backend assembles a general educational explanation from its English or Turkish catalog. Values, units, PDF text, and the provider's response text are excluded from the stored message.
+A user attaches a lab report PDF to a chat message and sends both as `multipart/form-data` to `POST /api/v1/ai/conversations/:id/messages`. Nothing is generated before the message is sent. A worker thread reads the PDF in memory. It rebuilds table rows from text positions, normalises Turkish and English lab names, and recognises a catalog test only when a numeric result follows its label. For each recognised test it returns the value, unit, H/L flag and the lab's printed reference range. Express labels each result from that range only and passes the results to the chat reply for that turn. The reply follows the chat system prompt v3. It may suggest simple foods for low vitamin and mineral results and ends with a short "I'm not a doctor" disclaimer, which the server enforces. Neither the file nor the results are stored. Reading has a 15-second deadline.
 
-The API leaves PDF insights disabled by default. To verify with synthetic data, open the isolated Railway preview backend service, select **Variables**, and set `G26_PDF_INSIGHTS_ENABLED=true`, a server-side `GEMINI_API_KEY`, and optionally `GEMINI_MODEL`. Deploy the preview. With a synthetic Firebase account, create a conversation, then submit a synthetic text PDF containing a supported measurement such as `Hemoglobin: 13.5 g/dL` in the `file` part of `POST /api/v1/conversations/:id/pdf-insights`. Check for HTTP 201 and reload the conversation to verify that only the assistant explanation and localized disclaimer were recorded. Routine CI uses deterministic provider stubs. Enable real uploads only after the project owner has verified the provider's allowed use and retention terms for this deployment.
+PDF reading is enabled whenever `GEMINI_API_KEY` and the model settings are usable. Without them, or with `G26_PDF_INSIGHTS_ENABLED=false`, the server logs `pdf_insights_disabled` at startup. A message with a PDF then returns `503 PDF_INSIGHTS_UNAVAILABLE`, and the chat shows "PDF analysis is disabled on this server". `PDF_AI_ROW_MATCHING_ENABLED=true` also sends unrecognised numeric rows to Gemini, with personal rows dropped and every digit masked as `#`. It is off by default and needs the team approval recorded in the [AI contract](../docs/backend/AI_CONTRACT.md#transient-pdf-v2).
+
+To verify on Railway staging:
+1. Open the backend service, select **Variables**, and check that `GEMINI_API_KEY` is set and `G26_PDF_INSIGHTS_ENABLED` is unset or not `false`. Deploy.
+2. Sign in with a synthetic account, open **AI Assistant** and attach a synthetic table PDF. You can generate one with `syntheticPdf({ pageItems: [tableItems([...])] })` from `test/helpers/pdf-fixture.js`.
+3. Type a question and press Enter.
+4. Check that the reply uses the results and ends with the disclaimer, and that only the text remains after a reload.
+
+Routine CI uses deterministic provider stubs.
+
+PDF.js loads the optional `@napi-rs/canvas` native addon only to polyfill rendering APIs. The worker blocks it with `module.registerHooks` because loading a native addon in every short-lived worker crashed the API process under concurrent uploads (exit code `0xC0000005`, reproduced on Windows with Node 24 and on the G26 worker). Text extraction does not need it.
 
 ## Test the API with isolated PostgreSQL
 

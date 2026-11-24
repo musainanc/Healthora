@@ -2,7 +2,7 @@ import { ApiError } from '../middleware/errors.js';
 import { finishTurn, ownsConversation, reserveTurn } from '../repositories/chat.repository.js';
 import { readPlanChangeRequest } from './gemini-chat.service.js';
 
-export async function sendChatTurn(pool, userId, id, input, generateReply) {
+export async function sendChatTurn(pool, userId, id, input, generateReply, { labResults } = {}) {
   if (!generateReply) {
     if (!(await ownsConversation(pool, userId, id))) return null;
     throw new ApiError(503, 'CHAT_UNAVAILABLE', 'Chat replies are temporarily unavailable.');
@@ -25,6 +25,7 @@ export async function sendChatTurn(pool, userId, id, input, generateReply) {
       content: input.content,
       sequenceNumber: userMessage.sequenceNumber,
       locale: input.locale,
+      ...(labResults?.length && { labResults }),
     });
     reply = typeof generated === 'string' ? { content: generated, sourceReferences: [] } : generated;
     const content = reply?.content;

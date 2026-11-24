@@ -104,15 +104,16 @@ test("reviews and revises a plan before an explicit save and separate activation
   await generate.click();
   await approve.check();
   await save.click();
-  const blocked = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith("/activate"));
+  // After today's check-in, activation succeeds and the new plan starts on the next Istanbul day.
+  const deferred = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith("/activate"));
   await activate.click();
-  expect((await blocked).status()).toBe(409);
-  await expect(page.getByRole("alert")).toContainText("You already checked in today");
-  expect((await list()).plans.map(({ status }) => status)).toEqual(["saved", "active", "archived"]);
+  expect((await deferred).status()).toBe(200);
+  await expect(page.getByText(/Because you already checked in today, it starts tomorrow/)).toBeVisible();
+  expect((await list()).plans.map(({ status }) => status)).toEqual(["active", "archived", "archived"]);
 
   await page.getByLabel("Language").selectOption("tr");
   await expect(page.getByRole("heading", { name: "Beslenme Programları" })).toBeVisible();
-  await expect(page.getByRole("alert")).toContainText("Bugün için uyum kaydı oluşturdun");
+  await expect(page.getByText(/yarından itibaren/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 

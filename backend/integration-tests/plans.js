@@ -301,7 +301,10 @@ test('G18 previews and revisions use owned data and only explicit approval write
 
   const preview = await post(alice, '/ai/plan-proposals');
   assert.equal(preview.status, 200, JSON.stringify(preview.body));
-  assert.equal(inputs[0].wellnessContext.goalType, 'maintenance');
+  // A new 21-day plan is generated in three 7-day chunks.
+  const previewCalls = inputs.length;
+  assert.equal(previewCalls, 3);
+  assert.ok(inputs.every(({ wellnessContext }) => wellnessContext.goalType === 'maintenance'));
   assert.equal(await planCount(), 0);
 
   const saved = await post(alice, '/plans', { clientRequestId: 'explicit-approval', plan: preview.body.plan });
@@ -309,9 +312,11 @@ test('G18 previews and revisions use owned data and only explicit approval write
   const planId = saved.body.plan.id;
   const revise = { planId, changeRequest: 'Review day two', dayNumbers: [2] };
   assert.equal((await post(bob, '/ai/plan-proposals', revise)).status, 404);
-  assert.equal(inputs.length, 1);
+  assert.equal(inputs.length, previewCalls);
   assert.equal((await post(alice, '/ai/plan-proposals', revise)).status, 200);
-  assert.equal(inputs[1].currentPlan.days.length, 21);
+  assert.equal(inputs.length, previewCalls + 1);
+  // A targeted revision sends only the requested days of the owned saved plan.
+  assert.deepEqual(inputs.at(-1).currentPlan.days.map(({ dayNumber }) => dayNumber), [2]);
   assert.equal(await planCount(), 1);
 });
 
