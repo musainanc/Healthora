@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| G30 | G28 | G29 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25 | T03 | See the dependency queue |
+| G30 | G28, G29 | — | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25 | T03 | See the dependency queue |
 
 ## Done
 
@@ -70,7 +70,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
 | 36 | G28 | AI güvenlik ve içerik kontrollerini tamamla | `G15`, `G18`, `G26` | 946 | @EgeTimor · [#58](https://github.com/musainanc/Healthora/issues/58) | **In Progress** · `task/issue-58-g28` · Reconcile the prior draft with current chat and PDF contracts. Coordinate shared API files with [G29 PR #106](https://github.com/musainanc/Healthora/pull/106). |
-| 37 | G29 | Backend modüllerini tek Express uygulamasında birleştir | `G08`, `G09`, `G10`, `G12`, `G13`, `G15`, `G16`, `G18`, `G22`, `G23`, `G26` | 970 | @saltugsmc-hx · [#59](https://github.com/musainanc/Healthora/issues/59) | **In Review** · `task/issue-59-g29` · [PR #106](https://github.com/musainanc/Healthora/pull/106) at `3855c4a`. Integrated merged G27 and updated contract coverage for multipart chat, including foreign-conversation 404 before PDF processing or AI. Local verification passed 177 backend, 37 PostgreSQL and 15 Chromium E2E tests. [PR checks](https://github.com/musainanc/Healthora/pull/106/checks) passed. Next: human confirmation of the review fixes. |
+| 37 | G29 | Backend modüllerini tek Express uygulamasında birleştir | `G08`, `G09`, `G10`, `G12`, `G13`, `G15`, `G16`, `G18`, `G22`, `G23`, `G26` | 970 | @saltugsmc-hx · [#59](https://github.com/musainanc/Healthora/issues/59) | **In Progress** · `task/issue-59-g29` · [PR #106](https://github.com/musainanc/Healthora/pull/106) in draft. Rebuild and verify the G29 contract against current `main` after G25 merged. |
 
 ## Blocked by task dependencies
 
