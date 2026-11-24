@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| G25, G27, G28, G29 | — | — | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08 | T03 | See the dependency queue |
+| G25, G28, G29 | G27 | — | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08 | T03 | See the dependency queue |
 
 ## Done
 
@@ -60,7 +60,6 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
 | 33 | G25 | Görsel progress tracker ve kilo grafiğini geliştir | `G17`, `G21`, `G22`, `G24` | 878 | [#55](https://github.com/musainanc/Healthora/issues/55) |
-| 35 | G27 | Add PDF upload to the chat screen and make PDF analysis production-ready (updated) | `G19`, `G26` | 925 | [#57](https://github.com/musainanc/Healthora/issues/57) |
 | 36 | G28 | AI güvenlik ve içerik kontrollerini tamamla | `G15`, `G18`, `G26` | 946 | [#58](https://github.com/musainanc/Healthora/issues/58) |
 | 37 | G29 | Backend modüllerini tek Express uygulamasında birleştir | `G08`, `G09`, `G10`, `G12`, `G13`, `G15`, `G16`, `G18`, `G22`, `G23`, `G26` | 970 | [#59](https://github.com/musainanc/Healthora/issues/59) |
 
@@ -70,6 +69,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
+| 35 | G27 | Add PDF upload to the chat screen and make PDF analysis production-ready (updated) | `G19`, `G26` | 925 | @musainanc · [#57](https://github.com/musainanc/Healthora/issues/57) | **In Progress** · `task/issue-57-g27` (new branch from `main` at `d59411b`; closed PR #102 is not reused). Shared files: `src/components/dashboard/AssistantChat.jsx`, backend PDF insights route and `docs/backend/API_CONTRACT.md`; coordinate backend changes with the G26 owner. Next: implement backend resilience, the positioned reader and the chat upload UI, then open the PR. |
 
 ## Blocked by task dependencies
 
