@@ -198,6 +198,21 @@ export default {
     "noPlan": "No active nutrition plan.",
     "streak": "Current streak: {{streak}}"
   },
+  "progress": {
+    "adherence": "Plan adherence",
+    "week": "Last 7 days",
+    "cycle": "Current 21-day cycle",
+    "cycleDay": "Day {{day}}",
+    "upcoming": "Upcoming",
+    "noPlan": "No plan",
+    "noCycle": "No plan cycle applies today.",
+    "weightTrend": "Weight trend",
+    "startingWeight": "Weight at goal start",
+    "dailyWeight": "Latest measurement per day in Istanbul time",
+    "chartValues": "Show daily chart values",
+    "noWeights": "Record a measurement to see your trend.",
+    "loadingWeights": "Loading weight measurements…"
+  },
   "metrics": {
     "bmiMissing": "Requires a height and weight measurement.",
     "title": "Health Metrics",

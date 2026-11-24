@@ -3,6 +3,7 @@ import { Trans, useTranslation } from "react-i18next";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { getLocale } from "../services/i18n";
 import DailySummary from "./DailySummary";
+import AdherenceTracker from "./AdherenceTracker";
 import HealthMetrics from "./HealthMetrics";
 import WeightGoal from "./WeightGoal";
 import DashboardCalendar from "./DashboardCalendar";
@@ -245,6 +246,9 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
               )}
               <DailySummary weightKg={profile.weightKg} activePlan={data?.activePlan}
                 goal={data?.goal} today={data?.today} adherence={data?.adherence} />
+              {activeView === "dashboard-main" && data?.adherence?.history && (
+                <AdherenceTracker today={data.today} history={data.adherence.history} activePlan={data.activePlan} />
+              )}
               <HealthMetrics profile={profile} targetCaloriesKcal={data?.targetCaloriesKcal} />
             </>
           )}
@@ -273,6 +277,7 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
             onApplyHeight={setHeightCm}
             accountEdits={accountEdits}
             measurements={data?.measurements}
+            showWeightTrend={activeView === "weight-goal"}
           />}
         </div>
         <div data-dashboard-view="upcoming-features" hidden={activeView !== "upcoming-features"}>

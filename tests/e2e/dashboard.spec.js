@@ -64,7 +64,7 @@ test("dashboard renders the owned API snapshot and refreshes it after check-in a
     adherence: { todayStatus: "unanswered" },
   });
   await page.getByRole("link", { name: "Overview", exact: true }).click();
-  await expect(page.getByText(plan.title).filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("article", { name: "Nutrition plan" })).toContainText(plan.title);
   await expect(page.getByText("83.25 kg")).toBeVisible();
   await expect(page.getByText("76.5 kg")).toBeVisible();
   await expect(page.getByRole("article").filter({ hasText: "Body mass index" })).toContainText("25.7");
@@ -82,9 +82,63 @@ test("dashboard renders the owned API snapshot and refreshes it after check-in a
   const adherence = page.getByRole("article", { name: "Daily check-in" });
   await expect(adherence.getByText("Yes", { exact: true })).toBeVisible();
   await expect(adherence.getByText("Current streak: 1 day")).toBeVisible();
+  const week = page.getByRole("region", { name: "Last 7 days" });
+  const cycle = page.getByRole("region", { name: "Current 21-day cycle" });
+  await expect(week.getByRole("listitem")).toHaveCount(7);
+  await expect(week.getByRole("listitem").last()).toContainText("Yes");
+  await expect(cycle.getByRole("listitem")).toHaveCount(21);
+  await expect(cycle.getByRole("listitem").first()).toContainText("Yes");
+  await expect(cycle.getByRole("listitem").last()).toContainText("Upcoming");
   await page.reload();
   await expect(adherence.getByText("Yes", { exact: true })).toBeVisible();
+  await expect(cycle.getByRole("listitem").first()).toContainText("Yes");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await expect(meals.getByText("Synthetic oat bowl")).toBeVisible();
+
+  await page.getByRole("link", { name: "Calendar", exact: true }).click();
+  const afterCorrection = page.waitForResponse("**/api/v1/dashboard");
+  await page.getByRole("group", { name: "Daily check-in" }).getByRole("button", { name: "No" }).click();
+  expect((await afterCorrection).ok()).toBeTruthy();
+  await page.getByRole("link", { name: "Overview", exact: true }).click();
+  await expect(adherence.getByText("Current streak: 0 days")).toBeVisible();
+  await expect(cycle.getByRole("listitem").first()).toContainText(/\bNo\b/);
+});
+
+test("mobile weight chart shows only measured Istanbul dates and uses the latest reading on each day", async ({ page, account }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const headers = await openAccount(page, account);
+  const addWeight = async (weightKg, measuredAt) => {
+    expect((await page.request.post("/api/v1/weights", { headers, data: { weightKg, measuredAt } })).status()).toBe(201);
+  };
+  await page.goto("/#weight-goal");
+  const trend = page.getByRole("region", { name: "Weight trend" });
+  await expect(trend.getByText("Record a measurement to see your trend.")).toBeVisible();
+
+  await addWeight(84.25, "2020-01-01T21:00:00Z");
+  expect((await page.request.put("/api/v1/profile/goal", {
+    headers, data: { goalType: "weight_loss", targetWeightKg: 77.5 },
+  })).ok()).toBeTruthy();
+  await addWeight(83.25, "2020-01-02T12:00:00Z");
+  await addWeight(82.75, "2020-01-06T12:00:00Z");
+  await page.reload();
+
+  for (const value of ["84.25 kg", "77.5 kg", "82.75 kg"]) {
+    await expect(trend.getByRole("definition").filter({ hasText: value })).toBeVisible();
+  }
+  const values = trend.getByText("Show daily chart values");
+  await values.focus();
+  await page.keyboard.press("Enter");
+  const points = trend.getByRole("listitem");
+  await expect(points).toHaveCount(2);
+  await expect(points.first()).toContainText("January 2, 2020");
+  await expect(points.first()).toContainText("83.25 kg");
+  await expect(points.last()).toContainText("January 6, 2020");
+
+  await page.getByRole("combobox", { name: "Language" }).selectOption("tr");
+  const translatedTrend = page.getByRole("region", { name: "Kilo grafiği" });
+  await expect(translatedTrend.getByRole("listitem").first()).toContainText("2 Ocak 2020");
+  await expect(translatedTrend.getByRole("listitem").first()).toContainText("83,25 kg");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test("dashboard distinguishes temporary unavailability from an expired session", async ({ page, account }) => {

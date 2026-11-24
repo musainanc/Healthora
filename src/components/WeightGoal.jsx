@@ -5,6 +5,7 @@ import HeightForm from "./HeightForm";
 import DashboardIcon from "./DashboardIcon";
 import ProfileOnboarding from "./auth/ProfileOnboarding";
 import WeightHistory from "./WeightHistory";
+import WeightTrend from "./WeightTrend";
 import {
   apiGoalTypes,
   formatDashboardNumber,
@@ -22,7 +23,7 @@ function initialWeightInput(weightKg) {
 }
 
 export default function WeightGoal({
-  profile, goal, savedTargetCaloriesKcal, onApplyWeight, savedHeightCm, onApplyHeight, accountEdits, measurements,
+  profile, goal, savedTargetCaloriesKcal, onApplyWeight, savedHeightCm, onApplyHeight, accountEdits, measurements, showWeightTrend,
 }) {
   const { t, i18n } = useTranslation();
   const formatNumber = (value, digits = 0) => formatDashboardNumber(value, digits, getLocale(i18n.resolvedLanguage));
@@ -285,6 +286,10 @@ export default function WeightGoal({
           </p>
         </aside>
       </form>
+      {accountEdits && showWeightTrend && (
+        <WeightTrend measurements={measurements} currentWeightKg={profile.weightKg} goal={goal}
+          historyFailed={accountEdits.historyFailed} />
+      )}
       {accountEdits && <WeightHistory measurements={measurements} accountEdits={accountEdits} />}
     </section>
   );

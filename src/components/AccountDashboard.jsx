@@ -18,6 +18,10 @@ function validMetrics(metrics) {
   );
 }
 
+function sameWeightMeasurement(first, second) {
+  return first?.id === second?.id && first?.measuredAt === second?.measuredAt && first?.weightKg === second?.weightKg;
+}
+
 function checkDashboard(response, userId) {
   checkProfileResponse(response, userId);
   const { latestWeight, metrics, today, adherence } = response;
@@ -50,20 +54,33 @@ function DashboardAccount({ user, userId, onLogout }) {
 
   const refresh = useCallback(async (active, includeHistory) => {
     const { signal } = active.controller;
-    const [dashboard, history] = await Promise.allSettled([
+    const loadHistory = async () => {
+      const response = await apiClient.request("/weights", { signal });
+      if (!validHistory(response, userId)) throw new Error("Unexpected weight history");
+      return response.measurements;
+    };
+    const [dashboard, initialHistory] = await Promise.allSettled([
       apiClient.request("/dashboard", { signal }).then((response) => checkDashboard(response, userId)),
-      includeHistory ? apiClient.request("/weights", { signal }).then((response) => {
-        if (!validHistory(response, userId)) throw new Error("Unexpected weight history");
-        return response.measurements;
-      }) : undefined,
+      includeHistory ? loadHistory() : undefined,
     ]);
     if (!isCurrent(active)) return;
+    // A newer overview can reflect a measurement written from another session.
+    const changedWeight = !includeHistory && dashboard.status === "fulfilled"
+      && !sameWeightMeasurement(dashboard.value.latestWeight, active.historyWeight);
+    let history = initialHistory;
+    if (changedWeight) {
+      [history] = await Promise.allSettled([loadHistory()]);
+      if (!isCurrent(active)) return;
+    }
     const unauthorized = dashboard.reason?.status === 401 || history.reason?.status === 401;
     const temporaryFailure = dashboard.reason?.retryable && dashboard.reason.code !== "AUTH_UNAVAILABLE";
     if (unauthorized || !temporaryFailure) setSnapshot(unauthorized ? null : dashboard.value ?? null);
     setLoadError(unauthorized ? "dashboard.sessionExpired" : dashboard.status === "rejected" ? "dashboard.loadError" : null);
-    if (unauthorized || includeHistory) setMeasurements(unauthorized ? null : history.value ?? null);
-    if (includeHistory) setHistoryFailed(history.status === "rejected");
+    if (unauthorized || includeHistory || changedWeight) {
+      active.historyWeight = unauthorized ? undefined : history.value?.at(-1);
+      setMeasurements(unauthorized ? null : history.value ?? null);
+    }
+    if (includeHistory || changedWeight) setHistoryFailed(history.status === "rejected");
   }, [isCurrent, userId]);
 
   const run = useCallback(async (active, includeHistory, write) => {

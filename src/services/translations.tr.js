@@ -198,6 +198,21 @@ export default {
     "noPlan": "Aktif beslenme planın yok.",
     "streak": "Güncel uyum serisi: {{streak}}"
   },
+  "progress": {
+    "adherence": "Plana uyum",
+    "week": "Son 7 gün",
+    "cycle": "Mevcut 21 günlük döngü",
+    "cycleDay": "{{day}}. gün",
+    "upcoming": "Yaklaşan",
+    "noPlan": "Plan yok",
+    "noCycle": "Bugün için geçerli bir plan döngüsü yok.",
+    "weightTrend": "Kilo grafiği",
+    "startingWeight": "Hedef başlangıç kilosu",
+    "dailyWeight": "İstanbul saatine göre her günün son ölçümü",
+    "chartValues": "Grafikteki günlük ölçümleri göster",
+    "noWeights": "Grafiği görmek için bir kilo ölçümü kaydet.",
+    "loadingWeights": "Kilo ölçümleri yükleniyor…"
+  },
   "metrics": {
     "bmiMissing": "Boy ve kilo ölçümü gerekli.",
     "title": "Sağlık göstergeleri",

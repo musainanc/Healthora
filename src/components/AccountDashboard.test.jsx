@@ -16,6 +16,7 @@ const user = { uid: "synthetic", displayName: "Synthetic Member", getIdToken: vi
 let snapshot;
 let fetchApi;
 let response;
+let measurements;
 
 beforeEach(async () => {
   window.history.replaceState(null, "", "/");
@@ -24,10 +25,13 @@ beforeEach(async () => {
   const date = getCalendarToday().toISOString().slice(0, 10);
   snapshot = emptyDashboard(profile, date);
   response = () => Response.json(snapshot);
+  measurements = [];
   fetchApi = vi.fn(async (url, { headers }) => {
     expect(headers.Authorization).toBe("Bearer synthetic-token");
     if (url.pathname === "/api/v1/dashboard") return response();
-    if (url.pathname === "/api/v1/weights") return Response.json({ measurements: [], currentWeightKg: null });
+    if (url.pathname === "/api/v1/weights") {
+      return Response.json({ measurements, currentWeightKg: measurements.at(-1)?.weightKg ?? null });
+    }
     throw new Error("Unexpected API call");
   });
   vi.stubGlobal("fetch", fetchApi);
@@ -144,6 +148,37 @@ test("refreshes today's snapshot when Istanbul crosses midnight without reloadin
     expect(dashboardReads()).toHaveLength(2);
     expect(fetchApi.mock.calls.filter(([url]) => url.pathname === "/api/v1/weights")).toHaveLength(1);
   } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("refreshes chart history when the dashboard detects a newer measurement", async () => {
+  vi.useFakeTimers();
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  try {
+    vi.setSystemTime(new Date("2026-11-23T20:59:00Z"));
+    const original = { id: "45", userId, weightKg: 83.5, measuredAt: "2026-11-23T14:00:00Z" };
+    snapshot = emptyDashboard(profile, "2026-11-23");
+    snapshot.latestWeight = original;
+    snapshot.metrics.currentWeightKg = original.weightKg;
+    measurements = [original];
+    const { container } = render(account());
+    await act(async () => {});
+
+    vi.setSystemTime(new Date("2026-11-23T21:01:00Z"));
+    const latest = { id: "46", userId, weightKg: 81, measuredAt: "2026-11-23T21:00:00Z" };
+    snapshot.today.date = snapshot.adherence.checkDate = "2026-11-24";
+    snapshot.latestWeight = latest;
+    snapshot.metrics.currentWeightKg = latest.weightKg;
+    measurements = [original, latest];
+    await act(async () => window.dispatchEvent(new Event("focus")));
+    window.history.replaceState(null, "", "/#weight-goal");
+    await act(async () => window.dispatchEvent(new Event("hashchange")));
+    const chartValues = container.querySelector(".weight-chart-values");
+    expect(chartValues.textContent).toContain("November 24, 2026");
+    expect(chartValues.textContent).toContain("81 kg");
+  } finally {
+    delete HTMLElement.prototype.scrollIntoView;
     vi.useRealTimers();
   }
 });

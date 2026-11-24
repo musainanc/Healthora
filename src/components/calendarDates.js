@@ -7,7 +7,8 @@ const istanbulDateFormat = new Intl.DateTimeFormat("en-CA", {
 
 export function getCalendarToday(now = new Date()) {
   // Store calendar dates at UTC midnight so device time zones cannot shift the day.
-  return new Date(istanbulDateFormat.format(now) + "T00:00:00Z");
+  const parts = Object.fromEntries(istanbulDateFormat.formatToParts(now).map(({ type, value }) => [type, value]));
+  return new Date(`${parts.year.padStart(4, "0")}-${parts.month}-${parts.day}T00:00:00Z`);
 }
 
 export function shiftMonth(date, offset) {

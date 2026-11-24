@@ -5,6 +5,7 @@ import { apiClient } from "../services/apiClient";
 import i18n from "../services/i18n";
 import Dashboard from "./Dashboard";
 import DashboardCalendar from "./DashboardCalendar";
+import WeightTrend from "./WeightTrend";
 import { getCalendarToday } from "./calendarDates";
 
 beforeEach(async () => {
@@ -53,6 +54,92 @@ test("a populated profile can have no weight or active plan, and a supplied zero
   expect(screen.getByText("Synthetic plan")).toBeTruthy();
   expect(screen.getByText("Current streak: 0 days")).toBeTruthy();
   expect(screen.queryByText("No weight measurement yet.")).toBeNull();
+});
+
+test("adherence shows seven local dates and keeps previous-cycle answers out of the new cycle", () => {
+  const history = [
+    { date: "2026-12-26", planId: null, dayNumber: null, followedPlan: null },
+    { date: "2026-12-27", planId: "1", dayNumber: 16, followedPlan: null },
+    { date: "2026-12-28", planId: "1", dayNumber: 17, followedPlan: false },
+    { date: "2026-12-29", planId: "1", dayNumber: 18, followedPlan: null },
+    { date: "2026-12-30", planId: "2", dayNumber: 20, followedPlan: true },
+    { date: "2026-12-31", planId: "2", dayNumber: 21, followedPlan: true },
+    { date: "2027-01-01", planId: "2", dayNumber: 1, followedPlan: null },
+  ];
+  const today = { ...history.at(-1), meals: [] };
+  render(<Dashboard data={{
+    today,
+    activePlan: { id: "2" },
+    adherence: { todayStatus: "unanswered", streakCount: 2, history },
+  }} />);
+
+  const week = screen.getByRole("region", { name: "Last 7 days" });
+  expect(within(week).getAllByRole("listitem")).toHaveLength(7);
+  expect(week.textContent).toContain("No plan");
+  expect(week.textContent).toContain("Unanswered");
+  expect(week.textContent).toContain("No");
+  expect(week.textContent).toContain("Yes");
+  const cycle = screen.getByRole("region", { name: "Current 21-day cycle" });
+  const days = within(cycle).getAllByRole("listitem");
+  expect(days).toHaveLength(21);
+  expect(days[0].getAttribute("aria-current")).toBe("date");
+  expect(days[0].textContent).toContain("Unanswered");
+  expect(days[20].textContent).toContain("Upcoming");
+  expect(cycle.textContent).not.toContain("Yes");
+  expect(screen.getByText("Current streak: 2 days")).toBeTruthy();
+});
+
+test("the current cycle keeps earlier answers and ends when the replacement takes effect", () => {
+  const history = Array.from({ length: 21 }, (_, index) => ({
+    date: `2026-12-${index + 11}`,
+    planId: index < 15 ? "1" : "2",
+    dayNumber: index < 15 ? index + 7 : index - 14,
+    followedPlan: { 14: true, 15: false, 20: true }[index] ?? null,
+  }));
+  render(<Dashboard data={{
+    today: { ...history.at(-1), meals: [] },
+    activePlan: { id: "3", activeFrom: "2027-01-01" },
+    adherence: { todayStatus: "yes", streakCount: 1, history },
+  }} />);
+
+  const week = within(screen.getByRole("region", { name: "Last 7 days" })).getAllByRole("listitem");
+  const cycle = within(screen.getByRole("region", { name: "Current 21-day cycle" })).getAllByRole("listitem");
+  expect(week.map((day) => day.dataset.status)).toEqual(["yes", "no", "unanswered", "unanswered", "unanswered", "unanswered", "yes"]);
+  expect(cycle.slice(0, 7).map((day) => day.dataset.status)).toEqual(["no", "unanswered", "unanswered", "unanswered", "unanswered", "yes", "noPlan"]);
+  expect(cycle[5].getAttribute("aria-current")).toBe("date");
+});
+
+test("chart keeps the latest API-ordered reading on each Istanbul date and respects gaps in time", () => {
+  const { container } = render(<WeightTrend currentWeightKg={81} goal={{ targetWeightKg: 79 }} measurements={[
+    { measuredAt: "2020-01-01T21:00:00Z", weightKg: 85 },
+    { measuredAt: "2020-01-02T15:00:00Z", weightKg: 84 },
+    { measuredAt: "2020-01-02T15:00:00Z", weightKg: 83 },
+    { measuredAt: "2020-01-03T08:00:00Z", weightKg: 82 },
+    { measuredAt: "2020-01-06T08:00:00Z", weightKg: 81 },
+  ]} />);
+  const points = Array.from(container.querySelectorAll(".weight-chart-point"));
+  expect(points.map((point) => point.style.left)).toEqual(["0%", "25%", "100%"]);
+  const values = container.querySelector(".weight-chart-values ul");
+  expect(Array.from(values.children, (item) => [...item.children].map((cell) => cell.textContent))).toEqual([
+    ["January 2, 2020", "83 kg"],
+    ["January 3, 2020", "82 kg"],
+    ["January 6, 2020", "81 kg"],
+  ]);
+});
+
+test("a single recorded day is centered and an empty weight history has no plotted value", () => {
+  const { container, rerender } = render(<WeightTrend measurements={[]} />);
+  expect(screen.getByText("Record a measurement to see your trend.")).toBeTruthy();
+  expect(container.querySelector(".weight-chart-point")).toBeNull();
+
+  rerender(<WeightTrend measurements={[{ measuredAt: "2020-01-01T21:00:00Z", weightKg: 80 }]} />);
+  expect(container.querySelector(".weight-chart-point").style.left).toBe("50%");
+  expect(container.querySelectorAll(".weight-chart-point")).toHaveLength(1);
+});
+
+test("the chart keeps earlier ISO years valid when converting recorded timestamps to Istanbul dates", () => {
+  const { container } = render(<WeightTrend measurements={[{ measuredAt: "0999-12-30T12:00:00Z", weightKg: 80 }]} />);
+  expect(container.querySelector(".weight-chart-values time").dateTime).toBe("0999-12-30");
 });
 
 test("calendar marks only supplied dates and shows an empty day on selection", () => {
