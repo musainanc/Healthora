@@ -109,9 +109,10 @@ test("reviews and revises a plan before an explicit save and separate activation
   await generate.click();
   await approve.check();
   await save.click();
-  const activation = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith("/activate"));
+  // After today's check-in, the replacement starts on the next Istanbul day.
+  const deferredActivation = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith("/activate"));
   await activate.click();
-  const activated = await activation;
+  const activated = await deferredActivation;
   expect(activated.status()).toBe(200);
   const { plan: replacement } = await activated.json();
   expect(replacement).toMatchObject({ status: "active", startDate: nextDate, activeFrom: nextDate });
@@ -125,7 +126,7 @@ test("reviews and revises a plan before an explicit save and separate activation
     { date: checkIn.checkDate, planId: checkIn.planId, followedPlan: true },
     { date: nextDate, planId: replacement.id, dayNumber: 1, followedPlan: null },
   ]);
-  await expect(page.getByRole("status").filter({ hasText: "it starts tomorrow (Istanbul time)" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Because you already checked in today, it starts tomorrow" })).toBeVisible();
 
   await page.getByLabel("Language").selectOption("tr");
   await expect(page.getByRole("heading", { name: "Beslenme Programları" })).toBeVisible();

@@ -1,26 +1,42 @@
 import { addAbortListener } from 'node:events';
 import { Worker } from 'node:worker_threads';
 import { ApiError } from '../middleware/errors.js';
-import { pdfAnalyteExplanations } from './pdf-analytes.js';
+import { AiRateLimitError } from './gemini-chat.service.js';
+import { pdfAnalyteCatalog } from './pdf-analytes.js';
+import { rangeStatus, referenceOperators } from './pdf-reader.js';
 
-const disclaimers = {
-  en: 'This explanation does not replace professional medical advice.',
-  tr: 'Bu açıklama profesyonel tıbbi tavsiyenin yerini tutmaz.',
+const timeout = () => new ApiError(504, 'AI_TIMEOUT', 'The PDF could not be read in time.');
+// Each local reading outcome has its own code so the client can say what the user should do.
+const readingFailures = {
+  encrypted: ['PDF_ENCRYPTED', 'The PDF is password-protected or encrypted. Upload an unprotected copy.'],
+  pages: ['PDF_PAGE_LIMIT', 'The PDF exceeds the 10-page limit.'],
+  layout: ['PDF_NO_SUPPORTED_TESTS', 'No supported lab test with a result was found in the PDF text.'],
+  unreadable: ['PDF_UNREADABLE', 'The PDF could not be read.'],
 };
-const timeout = () => new ApiError(504, 'AI_TIMEOUT', 'The assistant did not respond in time.');
-const upstreamFailure = () => new ApiError(502, 'AI_UPSTREAM_FAILED', 'The assistant could not complete the reply.');
+const readingFailure = (reason) => new ApiError(422, ...(readingFailures[reason] ?? readingFailures.unreadable));
 
-async function parsePdf(pdf, signal) {
+async function parsePdf(pdf, signal, { collectRows = false } = {}) {
   signal.throwIfAborted();
-  const worker = new Worker(new URL('./pdf-extract.worker.js', import.meta.url), {
-    workerData: new Uint8Array(pdf.buffer),
-    transferList: [pdf.buffer],
-    env: {},
-    execArgv: [],
-    stdout: true,
-    stderr: true,
-    resourceLimits: { maxOldGenerationSizeMb: 128 },
-  });
+  // Transfer only a buffer that holds exactly this upload. A slice of a shared or pooled buffer
+  // is copied first so no unrelated memory reaches the worker, and the original is cleared.
+  const exclusive = pdf.byteOffset === 0 && pdf.byteLength === pdf.buffer.byteLength;
+  const data = exclusive ? new Uint8Array(pdf.buffer) : Uint8Array.from(pdf);
+  if (!exclusive) pdf.fill(0);
+  let worker;
+  try {
+    worker = new Worker(new URL('./pdf-extract.worker.js', import.meta.url), {
+      workerData: { pdf: data, collectRows },
+      transferList: [data.buffer],
+      env: {},
+      execArgv: [],
+      stdout: true,
+      stderr: true,
+      resourceLimits: { maxOldGenerationSizeMb: 128 },
+    });
+  } catch (error) {
+    if (data.byteLength) data.fill(0);
+    throw error;
+  }
   worker.stdout.resume();
   worker.stderr.resume();
   try {
@@ -45,8 +61,62 @@ function usingAbort(signal, reject, subscribe) {
   });
 }
 
-export async function explainPdfUpload(pdf, locale, explain, {
-  deadlineMs = 30_000, parse = parsePdf, now = () => performance.now(),
+// Runs a provider call under the shared deadline. Late results are discarded.
+function withinDeadline(signal, checkDeadline, call) {
+  return new Promise((resolve, reject) => {
+    usingAbort(signal, reject, (finish) => {
+      Promise.resolve().then(() => {
+        checkDeadline();
+        return call();
+      }).then(
+        (value) => finish(resolve, value),
+        (error) => finish(reject, error),
+      );
+    });
+  });
+}
+
+// Optional AI row matching adds catalog IDs for masked rows the local reader did not recognise.
+// It is best effort: a failure keeps the locally recognised IDs.
+async function matchMaskedRows(maskedRows, matchRows, signal, checkDeadline) {
+  if (!matchRows || !maskedRows?.length) return [];
+  try {
+    const ids = await withinDeadline(signal, checkDeadline, () => matchRows({ rows: [...maskedRows], signal }));
+    return Array.isArray(ids) ? ids.filter((id) => pdfAnalyteCatalog.has(id)) : [];
+  } catch (error) {
+    checkDeadline();
+    if (error instanceof AiRateLimitError) throw error;
+    console.warn(JSON.stringify({ event: 'pdf_row_matching_failed' }));
+    return [];
+  }
+}
+
+const finite = (value) => typeof value === 'number' && Number.isFinite(value) ? value : null;
+
+// Only catalog fields and the numbers read for a recognised test leave this module. Row text,
+// names, identifiers and dates never do. The status uses the lab's own printed range.
+function toLabResult(result, locale) {
+  const entry = pdfAnalyteCatalog.get(result.id);
+  const { referenceOperator } = result;
+  const measurement = {
+    value: finite(result.value),
+    comparator: ['<', '>', '≤', '≥'].includes(result.comparator) ? result.comparator : null,
+    unit: typeof result.unit === 'string' && /^[a-z0-9%/.]{1,12}$/u.test(result.unit) ? result.unit : null,
+    referenceLow: finite(result.referenceLow),
+    referenceHigh: finite(result.referenceHigh),
+    ...(referenceOperators.has(referenceOperator) && { referenceOperator }),
+    labFlag: result.labFlag === 'H' || result.labFlag === 'L' ? result.labFlag : null,
+  };
+  return {
+    id: result.id, test: entry.name, about: entry[locale], nutrient: entry.nutrient,
+    ...measurement, status: rangeStatus(measurement),
+  };
+}
+
+// Reads a PDF attached to a chat message. Returns the recognised lab results, or throws a 422
+// that tells the user what to do. The upload buffer is cleared on every outcome.
+export async function readLabResults(pdf, locale, {
+  deadlineMs = 15_000, parse = parsePdf, now = () => performance.now(), matchRows,
 } = {}) {
   const controller = new AbortController();
   const { signal } = controller;
@@ -57,41 +127,16 @@ export async function explainPdfUpload(pdf, locale, explain, {
     signal.throwIfAborted();
   }
   try {
-    const { analyteIds, reason } = await parse(pdf, signal);
+    const parsed = await parse(pdf, signal, { collectRows: Boolean(matchRows) });
     checkDeadline();
-    if (!analyteIds?.length) {
-      const message = reason === 'pages' ? 'The PDF exceeds the 10-page limit.' :
-        'The PDF is unreadable or does not contain supported text-based lab measurements.';
-      throw new ApiError(422, 'VALIDATION_ERROR', message);
+    const results = (parsed.results ?? []).filter(({ id }) => pdfAnalyteCatalog.has(id));
+    // Tests found only by optional AI row matching have no readable value.
+    const matched = await matchMaskedRows(parsed.maskedRows, matchRows, signal, checkDeadline);
+    for (const id of matched) {
+      if (!results.some((result) => result.id === id)) results.push({ id, value: null });
     }
-    let order;
-    try {
-      order = await new Promise((resolve, reject) => {
-        usingAbort(signal, reject, (finish) => {
-          Promise.resolve().then(() => {
-            checkDeadline();
-            return explain({ analyteIds: [...analyteIds], locale, signal });
-          }).then(
-            (value) => finish(resolve, value),
-            (error) => finish(reject, error),
-          );
-        });
-      });
-    } catch (error) {
-      checkDeadline();
-      if (error?.name === 'TimeoutError' || error?.status === 504) throw timeout();
-      throw upstreamFailure();
-    }
-    checkDeadline();
-    if (!Array.isArray(order) || order.length !== analyteIds.length) throw upstreamFailure();
-    const remaining = new Set(analyteIds);
-    const paragraphs = [];
-    for (const id of order) {
-      const text = pdfAnalyteExplanations.get(id)?.[locale];
-      if (!remaining.delete(id) || !text) throw upstreamFailure();
-      paragraphs.push(text);
-    }
-    return [...paragraphs, disclaimers[locale]].join('\n\n');
+    if (!results.length) throw readingFailure(parsed.reason);
+    return results.map((result) => toLabResult(result, locale));
   } finally {
     clearTimeout(timer);
     if (pdf.byteLength) pdf.fill(0);

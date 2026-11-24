@@ -11,9 +11,9 @@ async function start() {
   const verifyIdToken = createFirebaseIdTokenVerifier(config.firebaseProjectId);
   const pool = createPool(config.database);
   const [generateReply, planProposals] = await Promise.all([configureChatReply(pool), configurePlanProposals()]);
-  const explainPdf = configurePdfInsights();
+  const readPdf = configurePdfInsights();
   const server = createApp({
-    allowedOrigins: config.allowedOrigins, pool, verifyIdToken, generateReply, planProposals, explainPdf,
+    allowedOrigins: config.allowedOrigins, pool, verifyIdToken, generateReply, planProposals, readPdf,
   }).listen(config.port, config.host);
 
   try {

@@ -1,0 +1,98 @@
+import { expect } from "@playwright/test";
+import { syntheticPdf, tableItems } from "../../backend/test/helpers/pdf-fixture.js";
+import { test } from "./support/fixtures.js";
+import { fixtureToken, fixtureUid } from "./support/identity.js";
+
+// Every PDF here is generated during the test from invented values. No real report is used.
+const tablePdf = () => syntheticPdf({ pageItems: [tableItems([
+  ["Hasta Adı", "Synthetic Person"],
+  ["No", "Test Adı", "Sonuç", "Birim", "Referans"],
+  ["1", "HEMOGLOBİN (HGB)", "13,5", "g/dL", "12,0 - 17,5"],
+  ["2", "C Vitamini", "0,2", "mg/dL", "0,4 - 2,0"],
+])] });
+
+async function openAssistant(page, account) {
+  const uid = fixtureUid(account.email);
+  const headers = { Authorization: "Bearer " + fixtureToken(uid) };
+  expect((await page.request.post("/api/v1/auth/bootstrap", { headers, data: {} })).ok()).toBeTruthy();
+  expect((await page.request.put("/api/v1/profile", {
+    headers,
+    data: { birthDate: "2000-02-29", heightCm: 172, activityLevel: "moderately_active" },
+  })).ok()).toBeTruthy();
+  await page.goto("/");
+  await page.evaluate(({ uid, email, displayName }) => {
+    sessionStorage.setItem("healthora.e2e.account", JSON.stringify({ uid, email, displayName }));
+    sessionStorage.setItem("healthora.e2e.active", "true");
+  }, { uid, email: account.email, displayName: account.displayName });
+  await page.reload();
+  await page.getByRole("link", { name: "AI Assistant" }).click();
+  await page.getByRole("button", { name: "New conversation" }).click();
+  await expect(page.getByText("Ask your first question.")).toBeVisible();
+  return headers;
+}
+
+test("an attached PDF is answered only after the user sends a message, and the text reloads from history", async ({ page, account }) => {
+  const headers = await openAssistant(page, account);
+  const requests = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/messages")) requests.push(request);
+  });
+
+  await page.getByLabel("Attach a lab report PDF").setInputFiles({
+    name: "synthetic-report.pdf", mimeType: "", buffer: tablePdf(),
+  });
+  await expect(page.getByText("Attached: synthetic-report.pdf")).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(requests).toHaveLength(0);
+
+  const message = page.getByRole("textbox", { name: "Message" });
+  await message.fill("Which foods could help? Please update my plan.");
+  const response = page.waitForResponse((result) => result.request().method() === "POST" && result.url().endsWith("/messages"));
+  await message.press("Enter");
+  expect((await response).status()).toBe(201);
+  const request = requests[0];
+  expect(request.headers()["content-type"]).toMatch(/^multipart\/form-data/);
+  const sent = request.postDataBuffer().toString("latin1");
+  expect(sent).toContain("Content-Type: application/pdf");
+  expect(sent).not.toContain("synthetic-report.pdf");
+
+  const messages = page.locator(".assistant-messages > li");
+  await expect(messages).toHaveText([
+    /Which foods could help\? Please update my plan\.\s*PDF attached/,
+    /Read: Hemoglobin 13\.5 g\/dl, Vitamin C 0\.2 mg\/dl\. Low nutrients: Vitamin C\.[\s\S]*I'm not a doctor\. Please consult a qualified healthcare professional regarding your lab results\./,
+  ]);
+  await expect(page.getByRole("button", { name: "Prepare this plan change" })).toBeVisible();
+  await expect(page.getByText("Attached: synthetic-report.pdf")).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByText(/Low nutrients: Vitamin C/)).toBeVisible();
+  await expect(page.getByText("PDF attached")).toHaveCount(0);
+  const { conversations } = await (await page.request.get("/api/v1/ai/conversations", { headers })).json();
+  const history = await (await page.request.get(
+    "/api/v1/ai/conversations/" + conversations[0].id + "/messages", { headers })).json();
+  expect(history.messages.map(({ role }) => role)).toEqual(["user", "assistant"]);
+  expect(JSON.stringify(history)).not.toMatch(/Synthetic Person|Hasta|%PDF-/);
+});
+
+test("invalid and unsupported PDFs show what the user should do", async ({ page, account }) => {
+  await openAssistant(page, account);
+  const input = page.getByLabel("Attach a lab report PDF");
+  const message = page.getByRole("textbox", { name: "Message" });
+
+  await input.setInputFiles({ name: "synthetic.pdf", mimeType: "application/pdf", buffer: Buffer.from("not a PDF") });
+  await expect(page.getByText("This file is not a PDF. Choose a file ending in .pdf.")).toBeVisible();
+
+  async function sendWith(buffer, text) {
+    await page.getByLabel("Attach a lab report PDF").setInputFiles({ name: "synthetic.pdf", mimeType: "", buffer });
+    await message.fill(text);
+    const response = page.waitForResponse((result) => result.request().method() === "POST" && result.url().endsWith("/messages"));
+    await message.press("Enter");
+    return (await response).status();
+  }
+  expect(await sendWith(syntheticPdf({ pageItems: [tableItems([["Test Adı", "Sonuç"], ["Hemogram", ""]])] }), "Unsupported")).toBe(422);
+  await expect(page.getByText(/No supported test with a result was found/)).toBeVisible();
+  expect(await sendWith(syntheticPdf({ pages: 11 }), "Too long")).toBe(422);
+  await expect(page.getByText("The PDF has more than 10 pages. Attach only the pages with your results.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Ask your first question.")).toBeVisible();
+});

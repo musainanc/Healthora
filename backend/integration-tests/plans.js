@@ -309,6 +309,7 @@ test('G18 previews and revisions use owned data and only explicit approval write
   assert.equal(preview.status, 200, JSON.stringify(preview.body));
   const allDays = Array.from({ length: 21 }, (_, index) => index + 1);
   assert.deepEqual(preview.body.plan.days.map(({ dayNumber }) => dayNumber), allDays);
+  // A new plan requests three seven-day chunks covering the full cycle.
   assert.deepEqual(inputs.map(({ requestedDays }) => requestedDays), [
     [1, 2, 3, 4, 5, 6, 7],
     [8, 9, 10, 11, 12, 13, 14],
@@ -328,6 +329,7 @@ test('G18 previews and revisions use owned data and only explicit approval write
   assert.equal(revision.status, 200, JSON.stringify(revision.body));
   assert.equal(inputs.length, previewCalls + 1);
   const revisionInput = inputs[previewCalls];
+  // The provider receives only the targeted day from the owned plan.
   assert.deepEqual(revisionInput.requestedDays, [2]);
   assert.deepEqual(revisionInput.currentPlan.days, [preview.body.plan.days[1]]);
   assert.deepEqual(revision.body.plan, {

@@ -200,11 +200,28 @@ Reusing a request ID within the same conversation with different normalized cont
 
 G15 uses the U4 send and history endpoints. The backend reserves a turn and releases the SQL transaction before context retrieval or provider I/O. The reply and approved source metadata are finalized together. When the user clearly asks to create or change their meal plan, a fresh `201` or `200` reply may also include `"planRevision": { "changeRequest": "..." }` with a nonblank instruction of up to 1,000 Unicode code points. The field is not stored and is absent from replays and history. The client submits it to `POST /api/v1/ai/plan-proposals` only after the user chooses to prepare the change, starting from the open preview or plan, otherwise the active or newest owned plan, otherwise a new plan. The result is an unsaved preview that still requires approval. Keep the public `502 AI_UPSTREAM_FAILED` and `504 AI_TIMEOUT` error codes for provider and retrieval failures. Timeouts share the AI contract's 40-second retrieval and generation budget. When every model is rate limited, the turn fails with `429 AI_RATE_LIMITED`. The [AI contract](AI_CONTRACT.md) defines upstream chat and plan shapes, upload validation, and source metadata.
 
-#### `POST /api/v1/conversations/:id/pdf-insights`
+#### Chat messages with an attached lab PDF
 
-Requires Firebase authentication and an owned conversation. Send `multipart/form-data` with one `file` part, typed `application/pdf`. The file may contain up to 5 MiB and 10 pages. `Accept-Language` selects Turkish or English and defaults to English. A successful request returns `201 { "assistantMessage": Message }` using the U4 message shape. History shows the same general educational explanation of the detected tests, built from the server catalog, with its localized medical disclaimer. The API does not create a user message or retain the upload or its extracted measurements.
+`POST /api/v1/ai/conversations/:id/messages` also accepts `multipart/form-data`. The message has the same `content`, `requestId` and `locale` text fields as the JSON form, plus one `file` part typed `application/pdf`, up to 5 MiB and 10 pages. A PDF is never answered on its own: it is read only when the user sends a message with it. Authentication and ownership are checked before the upload is parsed. The recognised lab results, as defined in the [AI contract](AI_CONTRACT.md#transient-pdf-v2), go only to this turn's reply. The response, the stored turn, request-ID replays and retries follow the JSON form. The file and the results are not stored. A retry that must regenerate the reply sends the PDF again.
 
-Nonexistent, deleted, and other users' conversations return `404 NOT_FOUND`. An oversized file returns `413 PAYLOAD_TOO_LARGE`. A wrong upload or PDF media type or missing PDF signature returns `415 UNSUPPORTED_MEDIA_TYPE`. An invalid multipart form, malformed or encrypted PDF, page-limit violation, or unsupported text layout returns `422 VALIDATION_ERROR`. Provider errors and processing timeouts return `502 AI_UPSTREAM_FAILED` and `504 AI_TIMEOUT`. The endpoint returns `503 PDF_INSIGHTS_UNAVAILABLE` for an owned conversation while PDF insights are disabled.
+The G26 endpoints `POST /api/v1/ai/conversations/:id/pdf-insights` and `POST /api/v1/conversations/:id/pdf-insights` are removed. The chat client may show a temporary "PDF attached" note beside the user's message. The note is not stored.
+
+| Status and code | Cause |
+| --- | --- |
+| `404 NOT_FOUND` | Nonexistent, deleted, or another user's conversation. |
+| `413 PAYLOAD_TOO_LARGE` | The file exceeds 5 MiB. |
+| `415 UNSUPPORTED_MEDIA_TYPE` | Wrong upload or PDF media type, or a missing `%PDF-` signature. |
+| `422 VALIDATION_ERROR` | Invalid multipart form, for example no file, more than one file or an unknown field. |
+| `422 VALIDATION_FAILED` | Invalid `content`, `requestId` or `locale`. |
+| `422 PDF_ENCRYPTED` | Password-protected or encrypted PDF. |
+| `422 PDF_PAGE_LIMIT` | More than 10 pages. |
+| `422 PDF_NO_SUPPORTED_TESTS` | No supported test with a numeric result, including image-only PDFs. |
+| `422 PDF_UNREADABLE` | Malformed PDF. |
+| `503 CHAT_UNAVAILABLE` | Chat replies are not configured. |
+| `503 PDF_INSIGHTS_UNAVAILABLE` | PDF analysis is disabled on this server. Checked after ownership. |
+| `504 AI_TIMEOUT` | The PDF could not be read within 15 seconds, or the reply timed out. |
+
+Reply failures (`429 AI_RATE_LIMITED`, `502 AI_UPSTREAM_FAILED`, `504 AI_TIMEOUT`) follow the chat rules above.
 
 ### U6 — Unified dashboard
 
