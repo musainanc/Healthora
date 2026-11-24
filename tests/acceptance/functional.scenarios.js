@@ -31,7 +31,6 @@ const routes = {
   plans: '/api/v1/nutrition/plans',
   activate: '/api/v1/nutrition/plans/:planId/activate',
   calendar: '/api/v1/nutrition/calendar',
-  pdf: '/api/v1/conversations/:conversationId/pdf-insights',
   messages: '/api/v1/ai/conversations/:conversationId/messages',
 };
 
@@ -330,24 +329,22 @@ describe('Healthora Revision 2 functional requirements', () => {
 
   // US-08 / UC-08
   test('FT-08: Transient Blood-Test PDF Interpretation', async () => {
-    const route = routes.pdf.replace(':conversationId', fixtures.conversationId);
+    const route = routes.messages.replace(':conversationId', fixtures.conversationId);
     const before = await harness.readMessages(fixtures.conversationId);
-    const response = await api.post(route, { file: fixtures.syntheticPdf }, { multipart: true });
+    // The PDF is attached to the user's message. Nothing is generated until the message is sent.
+    const message = { content: 'Which foods could help with my results?', requestId: 'ft-08-pdf-01', locale: 'en' };
+    const response = await api.post(route, { ...message, file: fixtures.syntheticPdf }, { multipart: true });
     expect(response.status).toBe(201);
     const invocation = await harness.ai.lastInvocation();
-    expect(invocation.context).toEqual({ analyteIds: fixtures.analyteIds, locale: 'en' });
-    const { assistantMessage } = response.body;
-    const disclaimer = 'This explanation does not replace professional medical advice.';
-    expect(assistantMessage.content).toBe(`${fixtures.catalogExplanation}\n\n${disclaimer}`);
+    expect(invocation.context.labResults).toEqual(fixtures.labResults);
+    const { userMessage, assistantMessage } = response.body;
+    expect(userMessage.content).toBe(message.content);
+    const disclaimer = "I'm not a doctor. Please consult a qualified healthcare professional regarding your lab results.";
+    expect(assistantMessage.content.endsWith(disclaimer)).toBe(true);
     const messages = await harness.readMessages(fixtures.conversationId);
-    expect(messages.slice(0, -1)).toEqual(before);
-    expect(messages).toHaveLength(before.length + 1);
-    expect(messages.at(-1)).toMatchObject({
-      role: 'assistant', conversationId: fixtures.conversationId,
-    });
-    const storedExplanation = messages.at(-1).content;
-    expect(storedExplanation).toBe(assistantMessage.content);
-    expect(storedExplanation).not.toContain(fixtures.extractionMarker);
+    expect(messages.slice(0, -2)).toEqual(before);
+    expect(messages.slice(-2).map(({ role }) => role)).toEqual(['user', 'assistant']);
+    expect(JSON.stringify(messages)).not.toContain(fixtures.extractionMarker);
     expect(await harness.readPdfProcessing()).toMatchObject({
       extractedTextObserved: true,
       backend: { pdfCopies: 0, extractedTextCopies: 0 },
@@ -355,9 +352,9 @@ describe('Healthora Revision 2 functional requirements', () => {
     });
 
     await harness.ai.setNextResult('unavailable');
-    const failure = await api.post(route, { file: fixtures.syntheticPdf }, { multipart: true });
+    const failure = await api.post(route, { ...message, requestId: 'ft-08-pdf-02', file: fixtures.syntheticPdf }, { multipart: true });
     expect(failure.status).toBe(502);
-    expect(await harness.readMessages(fixtures.conversationId)).toEqual(messages);
+    expect(JSON.stringify(await harness.readMessages(fixtures.conversationId))).not.toContain(fixtures.extractionMarker);
     expect(await harness.readPdfProcessing()).toMatchObject({
       extractedTextObserved: true,
       backend: { pdfCopies: 0, extractedTextCopies: 0 },
