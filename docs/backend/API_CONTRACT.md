@@ -41,10 +41,10 @@ Return failures as JSON using this envelope. `code` is a stable machine-readable
 
 | HTTP status | Shared meaning |
 | --- | --- |
-| `400 Bad Request` | A JSON request body could not be parsed. |
+| `400 Bad Request` | A matched route could not parse its JSON body (`INVALID_JSON`), or Express could not decode a route parameter (`INVALID_PATH`). |
 | `401 Unauthorized` | The Firebase ID token is missing, invalid, or expired. |
 | `404 Not Found` | The resource is absent or outside the caller's ownership. Use the same response for both cases. |
-| `409 Conflict` | The request conflicts with current state, such as switching plans after today's check-in. |
+| `409 Conflict` | The request conflicts with current state, such as a check-in targeting a plan that has changed. |
 | `413 Content Too Large` | The request or upload exceeds the configured size limit. |
 | `415 Unsupported Media Type` | The request or upload has an unsupported media type. |
 | `422 Unprocessable Content` | The request is readable but fails field or domain validation. |
@@ -56,6 +56,7 @@ Return failures as JSON using this envelope. `code` is a stable machine-readable
 ## Integration points and contract tests
 
 - Register feature routers in [`backend/src/app.js`](../../backend/src/app.js), the shared Express composition point. Keep route definitions in their owning modules and use [`ApiError` and `handleError`](../../backend/src/middleware/errors.js) for the common error envelope. When multiple branches need the app entry point, agree on the integration owner and coordinate the order of router registrations.
+- The server loads its shared runtime configuration once at startup. `CORS_ALLOWED_ORIGINS` is a comma-separated list of exact HTTP(S) origins. An empty list grants no cross-origin access. CORS handles preflight `OPTIONS` requests before route matching and Firebase authentication. Actual protected requests always authenticate, including requests without an `Origin` header. Other unmatched methods and paths use `404 NOT_FOUND` without parsing a request body.
 - Route frontend feature requests through the shared `src/services/apiClient.js` introduced by G04. It owns base URL, Firebase token forwarding, and common error handling. Keep feature-specific response handling in the consuming module.
 - Reuse the synthetic [API contract fixtures](../../tests/fixtures/api-contract.json) in backend and frontend tests. The operational responses are checked against Express, the measurement example demonstrates camelCase and lossless IDs, and the date cases cover the Istanbul midnight boundary. The measurement example illustrates serialization for future endpoint contracts.
 - Define or update an endpoint's contract immediately before implementing it. Record method, path, authentication, ownership, query or body fields, nullability, response status and payload, and applicable errors. Update the contract and its test data in the same PR as the endpoint change.
@@ -155,7 +156,7 @@ All plan routes require a Firebase Bearer ID token and a bootstrapped account an
 
 The save route accepts JSON request bodies up to 2 MiB (2,097,152 bytes), including the `clientRequestId` and `plan` wrapper. Larger bodies return `413 PAYLOAD_TOO_LARGE`. This budget accommodates detailed 21-day plans with several meals per day and multibyte or escaped JSON text. Other endpoints keep their existing request limits.
 
-Plan metadata includes `id`, `title`, `version`, `status`, `repeatMode`, `startDate`, `activeFrom`, `activeUntil` and `createdAt`. Effective dates are nullable. A save starts at version 1 with status `saved` and null dates. Activation sets the start and effective dates to today's Istanbul calendar date, archives the previous active plan with today's date as the exclusive end, and preserves all check-ins.
+Plan metadata includes `id`, `title`, `version`, `status`, `repeatMode`, `startDate`, `activeFrom`, `activeUntil` and `createdAt`. Effective dates are nullable. A save starts at version 1 with status `saved` and null dates. Activation uses the current Istanbul date, or the following date when there is already a check-in for today. The previous plan's exclusive end is the replacement's effective start. Existing check-ins are preserved.
 
 The shared authentication, parsing and validation errors apply. A foreign or missing plan returns the shared `404`. Attempting to reactivate an archived plan returns `409 PLAN_NOT_SAVED`. A new save returns `422 PLAN_DIET_UNVERIFIED` when the server cannot verify the plan against the dietary constraints currently recorded for the caller.
 
