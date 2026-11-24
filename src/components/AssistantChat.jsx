@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { chatApi } from "../services/chatApi.js";
 import { normalizeLanguage } from "../services/i18n.js";
+import { preparePdf } from "../services/pdfUpload.js";
 import "./assistantChat.css";
 
 const maxMessageLength = 4000;
@@ -9,7 +10,23 @@ const uncertainSendErrors = new Set(["NETWORK_ERROR", "INVALID_API_RESPONSE"]);
 const recordedReplyErrors = new Set(["AI_UPSTREAM_FAILED", "AI_TIMEOUT"]);
 const recoveryDelaysMs = [0, 1000, 2000];
 const recoveryTimeoutMs = 5000;
-const replyErrors = { CHAT_UNAVAILABLE: "chat.unavailable", AI_RATE_LIMITED: "chat.rateLimited" };
+const replyErrors = {
+  CHAT_UNAVAILABLE: "chat.unavailable",
+  AI_RATE_LIMITED: "chat.rateLimited",
+  TOO_MANY_REQUESTS: "chat.rateLimited",
+  PDF_ONE_FILE: "chat.pdfOneFile",
+  PDF_NOT_PDF: "chat.pdfNotPdf",
+  UNSUPPORTED_MEDIA_TYPE: "chat.pdfNotPdf",
+  PDF_TOO_LARGE: "chat.pdfTooLarge",
+  PAYLOAD_TOO_LARGE: "chat.pdfTooLarge",
+  CONTENT_TOO_LARGE: "chat.pdfTooLarge",
+  PDF_ENCRYPTED: "chat.pdfEncrypted",
+  PDF_PAGE_LIMIT: "chat.pdfPageLimit",
+  PDF_NO_SUPPORTED_TESTS: "chat.pdfNoTests",
+  PDF_UNREADABLE: "chat.pdfUnreadable",
+  VALIDATION_ERROR: "chat.pdfUnreadable",
+  PDF_INSIGHTS_UNAVAILABLE: "chat.pdfDisabled",
+};
 
 function mergeMessages(previous, updates) {
   const messages = new Map(previous.map((message) => [message.id, message]));
@@ -100,6 +117,35 @@ async function recoverTurn(id, requestId, messages, signal, recheck) {
   }
 }
 
+function PdfAttachment({ attachment, error, disabled, onFile, onRemove }) {
+  const { t } = useTranslation();
+  const inputId = useId();
+  const hintId = useId();
+  return (
+    <div className="assistant-pdf">
+      {attachment ? (
+        <p className="assistant-pdf-chip">
+          <span>{t("chat.pdfAttached", { name: attachment.name })}</span>
+          <button type="button" onClick={onRemove} disabled={disabled}>{t("chat.pdfRemove")}</button>
+        </p>
+      ) : (
+        <>
+          <label htmlFor={inputId}>{t("chat.pdfChoose")}</label>
+          <input id={inputId} type="file" accept=".pdf,application/pdf" aria-describedby={hintId} disabled={disabled}
+            onChange={(event) => {
+              const files = [...(event.target.files ?? [])];
+              event.target.value = "";
+              if (files.length) onFile(files);
+            }} />
+          <p id={hintId} className="dashboard-muted">{t("chat.pdfHint")}</p>
+        </>
+      )}
+      {attachment && <p className="dashboard-muted">{t("chat.pdfAsk")}</p>}
+      {error && <p role="alert" className="status-alert error">{t(replyErrors[error] ?? "chat.pdfNotPdf")}</p>}
+    </div>
+  );
+}
+
 function ChatThread({ id, visible, onActivity, onPlanChangeRequest }) {
   const { t, i18n } = useTranslation();
   const composerId = useId();
@@ -110,6 +156,12 @@ function ChatThread({ id, visible, onActivity, onPlanChangeRequest }) {
   const [attempts, setAttempts] = useState([]);
   // Plan hand-offs are returned with a fresh reply only, keyed by the assistant message ID.
   const [planChanges, setPlanChanges] = useState({});
+  // A PDF is attached to the next message and sent with it. Attached files are kept by request
+  // ID only in memory so a retry can send them again. They show a temporary "PDF attached" note.
+  const [attachment, setAttachment] = useState(null);
+  const [attachmentError, setAttachmentError] = useState(null);
+  const [dragging, setDragging] = useState(false);
+  const [pdfTurns, setPdfTurns] = useState(() => new Map());
   const activeSend = useRef(null);
   const pendingSequence = messages?.find((message) => message.status === "pending")?.sequenceNumber;
   const sending = attempts.some(({ status }) => status === "pending");
@@ -191,12 +243,41 @@ function ChatThread({ id, visible, onActivity, onPlanChangeRequest }) {
   const locale = normalizeLanguage(i18n.resolvedLanguage) ?? "tr";
   const content = draft.trim();
 
+  async function attach(files) {
+    setAttachmentError(null);
+    if (files.length !== 1) {
+      setAttachmentError("PDF_ONE_FILE");
+      return;
+    }
+    try {
+      const pdf = await preparePdf(files[0]);
+      setAttachment({ pdf, name: files[0].name });
+    } catch (error) {
+      setAttachmentError(error.code);
+    }
+  }
+
   function submit(event) {
     event.preventDefault();
     if (!content || content.length > maxMessageLength || sending) return;
+    const requestId = globalThis.crypto.randomUUID();
+    const body = { content, requestId, locale };
+    if (attachment) {
+      body.pdf = attachment.pdf;
+      setPdfTurns((previous) => new Map(previous).set(requestId, attachment.pdf));
+      setAttachment(null);
+    }
     setDraft("");
-    void send({ content, requestId: globalThis.crypto.randomUUID(), locale });
+    void send(body);
   }
+
+  // Enter sends the message. Shift+Enter starts a new line.
+  function sendOnEnter(event) {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    submit(event);
+  }
+
+  const withPdf = (body) => pdfTurns.has(body.requestId) ? { ...body, pdf: pdfTurns.get(body.requestId) } : body;
 
   if (historyError) {
     return (
@@ -214,6 +295,8 @@ function ChatThread({ id, visible, onActivity, onPlanChangeRequest }) {
   }
   if (!messages) return <p role="status">{t("chat.loadMessages")}</p>;
 
+  const pdfNote = (requestId) => pdfTurns.has(requestId) && <p className="assistant-upload-note">{t("chat.pdfUploaded")}</p>;
+
   const turnsByRequest = new Map(messages.filter(({ role, requestId }) => role === "user" && requestId)
     .map((message) => [message.requestId, message]));
   const attemptsByRequest = new Map(attempts.map((attempt) => [attempt.body.requestId, attempt]));
@@ -228,11 +311,12 @@ function ChatThread({ id, visible, onActivity, onPlanChangeRequest }) {
           const original = turnsByRequest.get(message.requestId);
           const pendingRetry = message.role === "assistant" && attemptsByRequest.get(message.requestId)?.status === "pending";
           const status = pendingRetry ? "pending" : message.status;
-          const retry = original && (() => send({ content: original.content, requestId: original.requestId, locale }));
+          const retry = original && (() => send(withPdf({ content: original.content, requestId: original.requestId, locale })));
           return (
             <li key={message.id} className={"assistant-message " + message.role}>
               <strong>{t(message.role === "user" ? "chat.you" : "chat.title")}</strong>
               {status === "completed" && <p>{message.content}</p>}
+              {message.role === "user" && pdfNote(message.requestId)}
               <ReplyStatus status={status} retry={retry} sending={sending} />
               <MessageSources references={message.sourceReferences} />
               {status === "completed" && (
@@ -244,7 +328,7 @@ function ChatThread({ id, visible, onActivity, onPlanChangeRequest }) {
         {unsavedAttempts.flatMap(({ body, status, retryable, code }) => {
           const userMessage = !turnsByRequest.has(body.requestId) && (
             <li key={body.requestId + ":user"} className="assistant-message user">
-              <strong>{t("chat.you")}</strong><p>{body.content}</p>
+              <strong>{t("chat.you")}</strong><p>{body.content}</p>{pdfNote(body.requestId)}
             </li>
           );
           const reply = (
@@ -256,10 +340,23 @@ function ChatThread({ id, visible, onActivity, onPlanChangeRequest }) {
           return [userMessage, reply];
         })}
       </ol>
-      <form className="assistant-composer" onSubmit={submit}>
+      <form className={"assistant-composer" + (dragging ? " dragging" : "")} onSubmit={submit}
+        onDragOver={(event) => {
+          event.preventDefault();
+          if (!sending) setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          const files = [...(event.dataTransfer?.files ?? [])];
+          if (!sending && files.length) void attach(files);
+        }}>
         <label htmlFor={composerId}>{t("chat.message")}</label>
         <textarea id={composerId} rows={3} value={draft} maxLength={maxMessageLength}
-          onChange={(event) => setDraft(event.target.value)} />
+          onChange={(event) => setDraft(event.target.value)} onKeyDown={sendOnEnter} />
+        <PdfAttachment attachment={attachment} error={attachmentError} disabled={sending}
+          onFile={(files) => void attach(files)} onRemove={() => setAttachment(null)} />
         <button className="auth-submit" type="submit" disabled={sending || !content}>{t("chat.send")}</button>
       </form>
     </>

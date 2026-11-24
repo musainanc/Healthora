@@ -58,9 +58,22 @@ Calculate using unrounded intermediates. Return BMI to two decimal places and ro
 | 20 kg, 80 cm, 110 years, female, sedentary, maintenance | 31.25 | null | null | null |
 | No weight measurement | null | null | null | null |
 
+## G27 — Lab results in chat (owner decision, 2026-11-24)
+
+The project owner (@musainanc) decided the following for G27. In this specific context it overrides the earlier rules: the [agent guide](../../.AGENTS/AGENTS.md), [Scope](SCOPE.md) (reference-range categorization) and the "values never leave the worker" rule in the [AI contract](AI_CONTRACT.md).
+
+- A PDF is attached to a chat message and is never answered on its own. The reply uses the user's message and the recognised lab results.
+- For each recognised catalog test, the worker returns the value, unit, H/L flag and the reference range printed by the lab. These go to Gemini for that reply only and are not stored or logged. Names, identifiers, dates and other row text stay in the worker.
+- Express labels a result low, high, in range or unknown using only the lab's printed range or flag. Healthora never supplies or invents a reference range.
+- The assistant may suggest simple common foods only for low vitamin and mineral results (vitamin D, B12, folate, iron, ferritin, magnesium, calcium, vitamin C, zinc). It gives no diagnosis, interpretation, supplements or doses. Other out-of-range tests are referred to a healthcare professional.
+- A plan change is only proposed through the existing reviewed preview. It must be small and needs the user's approval.
+- Every such reply ends with "I'm not a doctor. Please consult a qualified healthcare professional regarding your lab results." or its Turkish equivalent, enforced by the server.
+
+Rationale (owner): the ranges come from the user's own lab report, the assistant states it is not a doctor, and the plan changes are small, harmless food additions.
+
 ## Open module dependencies
 
 | Module | Pending decision |
 | --- | --- |
-| U5 | Review the [Gemini integration contract](AI_CONTRACT.md) with the AI team. Verify deployment credentials and live behavior with synthetic inputs before enabling the adapter. Verify provider retention before enabling real PDF submissions. |
+| U5 | Review the [Gemini integration contract](AI_CONTRACT.md) with the AI team. Verify deployment credentials and live behavior with synthetic inputs before enabling the adapter. **PDF submissions: overruled by human decision for G27.** On 2026-11-24 the project owner (@musainanc) decided that PDF reading is enabled whenever the Gemini adapter is configured, without a separate provider retention check. See the G27 lab results decision below for what reaches Gemini. Optional AI row matching sends masked rows and still needs separate team approval in the [AI contract](AI_CONTRACT.md#transient-pdf-v2). |
 | U7 | Select the hosting target for the Express service and confirm its deployment requirements. |

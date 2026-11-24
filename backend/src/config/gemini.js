@@ -11,7 +11,7 @@ const defaultModel = 'gemini-3.5-flash-lite';
 const defaultFallbackModels = 'gemini-3.1-flash-lite,gemini-3.5-flash';
 const validModel = /^[a-z0-9][a-z0-9.-]*$/i;
 
-function readSettings(env) {
+export function readGeminiSettings(env) {
   const apiKey = env.GEMINI_API_KEY?.trim();
   const model = env.GEMINI_MODEL?.trim() || defaultModel;
   const fallbacks = (env.GEMINI_FALLBACK_MODELS ?? defaultFallbackModels).split(',')
@@ -33,7 +33,7 @@ async function loadRetriever(env, event) {
 }
 
 export async function configureChatReply(pool, env = process.env) {
-  const { apiKey, models, usable } = readSettings(env);
+  const { apiKey, models, usable } = readGeminiSettings(env);
   if (!usable) {
     if (apiKey || env.G15_NUTRITION_CORPUS_FILE?.trim()) {
       console.warn(JSON.stringify({ event: 'chat_configuration_unavailable' }));
@@ -50,7 +50,7 @@ export async function configureChatReply(pool, env = process.env) {
 }
 
 export async function configurePlanProposals(env = process.env) {
-  const { apiKey, models, usable } = readSettings(env);
+  const { apiKey, models, usable } = readGeminiSettings(env);
   if (!usable) return undefined;
   const retrieve = await loadRetriever(env, 'plan_proposal_corpus_unavailable');
   // Plan chunks are larger, so a parallel attempt starts only after a long wait.

@@ -120,20 +120,6 @@ function touchConversation(client, id) {
   );
 }
 
-export function appendPdfExplanation(pool, userId, id, content) {
-  return withLockedConversation(pool, userId, id, async (client) => {
-    const { rows: [message] } = await client.query(
-      `INSERT INTO public.ai_messages AS m (conversation_id, sequence_number, role, content, status)
-       SELECT $1, COALESCE(MAX(sequence_number), 0) + 1, 'assistant', $2, 'completed'
-       FROM public.ai_messages WHERE conversation_id = $1
-       RETURNING ${messageColumns}`,
-      [id, content],
-    );
-    await touchConversation(client, id);
-    return message;
-  });
-}
-
 export function reserveTurn(pool, userId, id, { requestId, content }) {
   return withLockedConversation(pool, userId, id, async (client) => {
     const { rows } = await client.query(

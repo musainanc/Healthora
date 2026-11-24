@@ -1,5 +1,15 @@
 import { ApiError } from '../middleware/errors.js';
+import { labDisclaimers } from './gemini-chat.service.js';
 import { nutritionTopics } from './nutrition-retrieval.service.js';
+
+// Replies about lab results always end with the short disclaimer in the reply locale.
+export function withLabDisclaimer(content, locale) {
+  const disclaimer = labDisclaimers[locale] ?? labDisclaimers.en;
+  const text = content.trim();
+  if (text.endsWith(disclaimer)) return text;
+  const body = text.replaceAll(disclaimer, '').trim();
+  return body ? `${body}\n\n${disclaimer}` : disclaimer;
+}
 
 export function citedSources(excerptIds, excerpts) {
   const catalog = new Map(excerpts.map(({ id, title, url }) => [id, { title, url }]));
@@ -37,12 +47,18 @@ export function createChatReply({ generate, retrieve, loadContext, deadlineMs = 
       return await Promise.race([deadline, (async () => {
         const excerpts = topics.length ? await retrieve(topics, signal) : [];
         checkDeadline();
+        const locale = turn.locale ?? 'tr';
+        const labResults = turn.labResults?.length ? turn.labResults : undefined;
         const { content, excerptIds, planChangeRequest } = await generate({
-          message: turn.content, locale: turn.locale ?? 'tr', history, wellnessContext, signal,
+          message: turn.content, locale, history, wellnessContext, signal,
           approvedExcerpts: excerpts.map(({ id, text }) => ({ id, text })),
+          ...(labResults && { labResults }),
         });
         checkDeadline();
-        const reply = { content, sourceReferences: citedSources(excerptIds, excerpts) };
+        const reply = {
+          content: labResults ? withLabDisclaimer(content, locale) : content,
+          sourceReferences: citedSources(excerptIds, excerpts),
+        };
         if (planChangeRequest) reply.planChangeRequest = planChangeRequest;
         return reply;
       })()]);

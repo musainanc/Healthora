@@ -6,6 +6,7 @@ import { createApp } from '../src/app.js';
 
 const allowedOrigin = 'http://localhost:5173';
 const deniedOrigin = 'https://other.example';
+const multipartType = 'multipart/form-data; boundary=synthetic-test-boundary';
 const protectedRoutes = [
   ['POST', '/auth/bootstrap'], ['GET', '/users/me'],
   ['GET', '/profile'], ['PUT', '/profile'], ['PUT', '/profile/goal'],
@@ -16,7 +17,7 @@ const protectedRoutes = [
   ['GET', '/calendar'], ['GET', '/check-ins'], ['PUT', '/check-ins/today'], ['GET', '/dashboard'],
   ['GET', '/ai/conversations'], ['POST', '/ai/conversations'], ['DELETE', '/ai/conversations/1'],
   ['GET', '/ai/conversations/1/messages'], ['POST', '/ai/conversations/1/messages'],
-  ['POST', '/conversations/1/pdf-insights'],
+  ['POST', '/ai/conversations/1/messages', multipartType],
 ];
 const jsonWrites = [
   ['PUT', '/profile'], ['PUT', '/profile/goal'], ['POST', '/weights'], ['PATCH', '/weights/1'],
@@ -45,10 +46,11 @@ test('every protected v1 route authenticates before parsing a body or querying P
   const query = t.mock.fn();
   const request = await startApp(t, { allowedOrigins: [allowedOrigin], verifyIdToken, pool: { query } });
 
-  for (const [method, path] of protectedRoutes) {
-    await t.test(`${method} ${path}`, async () => {
+  for (const [method, path, contentType = 'application/json'] of protectedRoutes) {
+    const label = contentType === multipartType ? ' (multipart)' : '';
+    await t.test(`${method} ${path}${label}`, async () => {
       const hasBody = ['POST', 'PUT', 'PATCH'].includes(method);
-      const headers = hasBody ? { 'Content-Type': 'application/json' } : {};
+      const headers = hasBody ? { 'Content-Type': contentType } : {};
       const missing = await request(path, { method, headers: { ...headers, Origin: allowedOrigin }, body: hasBody ? '{' : undefined });
       await assertContract(missing, apiContract.responses.unauthorized);
       assert.equal(missing.headers.get('www-authenticate'), 'Bearer');
@@ -84,9 +86,12 @@ test('every account-bound route returns the same 404 for a verified UID without 
     allowedOrigins: [], pool: { query }, verifyIdToken: async () => ({ uid: 'uninitialized-test-uid' }),
   });
   const accountBoundRoutes = protectedRoutes.filter(([, path]) => path !== '/auth/bootstrap');
-  for (const [method, path] of accountBoundRoutes) {
-    await t.test(`${method} ${path}`, async () => {
-      const response = await request(path, { method, headers: { Authorization: 'Bearer synthetic-token' } });
+  for (const [method, path, contentType] of accountBoundRoutes) {
+    const label = contentType === multipartType ? ' (multipart)' : '';
+    await t.test(`${method} ${path}${label}`, async () => {
+      const headers = { Authorization: 'Bearer synthetic-token' };
+      if (contentType) headers['Content-Type'] = contentType;
+      const response = await request(path, { method, headers, body: contentType ? '{' : undefined });
       await assertContract(response, apiContract.responses.notFound);
       assert.equal(response.headers.get('cache-control'), 'no-store');
     });
@@ -100,7 +105,7 @@ test('every account-bound route returns the same 404 for a verified UID without 
 
 test('unmatched v1 requests return the shared 404 even if their body is malformed', async (t) => {
   const request = await startApp(t, { allowedOrigins: [allowedOrigin] });
-  for (const path of ['/missing', '/health']) {
+  for (const path of ['/missing', '/health', '/conversations/1/pdf-insights']) {
     const response = await request(path, {
       method: 'POST', headers: { Origin: allowedOrigin, 'Content-Type': 'application/json' }, body: '{',
     });

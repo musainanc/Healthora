@@ -1,7 +1,9 @@
 import definitions from './pdf-analytes.json' with { type: 'json' };
+import { createLabelMatcher } from './pdf-reader.js';
 
-// Only fixed catalog text may become PDF insight content.
-export const pdfAnalyteIdsByLabel = new Map(definitions.flatMap(({ id, labels }) =>
-  labels.map((label) => [label, id])));
+export const pdfAnalyteIds = definitions.map(({ id }) => id);
 
-export const pdfAnalyteExplanations = new Map(definitions.map(({ id, en, tr }) => [id, { en, tr }]));
+export const matchPdfAnalyteLabels = createLabelMatcher(definitions);
+
+// Display name, the vitamin or mineral flag, and short English and Turkish descriptions.
+export const pdfAnalyteCatalog = new Map(definitions.map(({ id, name, nutrient, en, tr }) => [id, { name, nutrient, en, tr }]));

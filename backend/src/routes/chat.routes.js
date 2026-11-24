@@ -1,14 +1,22 @@
 import { Router } from 'express';
 import { authenticateFirebase, requireAppUser } from '../middleware/auth.js';
-import { notFound } from '../middleware/errors.js';
+import { ApiError, notFound } from '../middleware/errors.js';
+import { readPdfUpload } from '../middleware/pdf-upload.js';
+import { requireJson } from '../middleware/require-json.js';
 import {
-  createConversation, deleteConversation, listConversations, listMessages,
+  createConversation, deleteConversation, listConversations, listMessages, ownsConversation,
 } from '../repositories/chat.repository.js';
 import { sendChatTurn } from '../services/chat.service.js';
 import { readConversation, readConversationId, readHistoryQuery, readTurn } from '../validation/chat.js';
-import { requireJson } from '../middleware/require-json.js';
 
-export function createChatRoutes(verifyIdToken, parseJson, generateReply) {
+const turnFields = ['content', 'requestId', 'locale'];
+
+function sendTurn(res, turn) {
+  const { status, userMessage, assistantMessage, planRevision } = turn;
+  res.status(status).json({ userMessage, assistantMessage, ...(planRevision && { planRevision }) });
+}
+
+export function createChatRoutes(verifyIdToken, parseJson, generateReply, readPdf) {
   const routes = Router();
   const owned = [authenticateFirebase(verifyIdToken), requireAppUser];
   const write = [...owned, requireJson, parseJson];
@@ -34,12 +42,35 @@ export function createChatRoutes(verifyIdToken, parseJson, generateReply) {
     if (!page) return notFound(req, res, next);
     res.json(page);
   });
+  // A message with an attached lab PDF arrives as multipart/form-data. Ownership is checked before
+  // the upload is parsed. The PDF is read in memory and its recognised results go to this turn's
+  // reply only. Neither the file nor the results are stored.
+  routes.post('/ai/conversations/:id/messages', (req, _res, next) => {
+    next(req.is('multipart/form-data') ? undefined : 'route');
+  }, owned, async (req, res, next) => {
+    const id = readConversationId(req.params.id);
+    const { pool } = req.app.locals;
+    if (!(await ownsConversation(pool, req.appUser.id, id))) return notFound(req, res, next);
+    if (!generateReply) throw new ApiError(503, 'CHAT_UNAVAILABLE', 'Chat replies are temporarily unavailable.');
+    if (!readPdf) throw new ApiError(503, 'PDF_INSIGHTS_UNAVAILABLE', 'PDF analysis is disabled on this server.');
+    const { pdf, fields } = await readPdfUpload(req, { fields: turnFields });
+    let input;
+    try {
+      input = readTurn(fields);
+    } catch (error) {
+      pdf.fill(0);
+      throw error;
+    }
+    const labResults = await readPdf(pdf, input.locale);
+    const turn = await sendChatTurn(pool, req.appUser.id, id, input, generateReply, { labResults });
+    if (!turn) return notFound(req, res, next);
+    sendTurn(res, turn);
+  });
   routes.post('/ai/conversations/:id/messages', write, async (req, res, next) => {
     const id = readConversationId(req.params.id);
     const turn = await sendChatTurn(req.app.locals.pool, req.appUser.id, id, readTurn(req.body), generateReply);
     if (!turn) return notFound(req, res, next);
-    const { status, userMessage, assistantMessage, planRevision } = turn;
-    res.status(status).json({ userMessage, assistantMessage, ...(planRevision && { planRevision }) });
+    sendTurn(res, turn);
   });
 
   return routes;

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import apiContract from '../../../tests/fixtures/api-contract.json' with { type: 'json' };
 import { accountFixture } from '../../integration-tests/account-fixture.js';
-import { syntheticPdf } from '../helpers/pdf-fixture.js';
+import { readLabResults } from '../../src/services/pdf-insights.service.js';
+import { syntheticPdf, tableItems } from '../helpers/pdf-fixture.js';
 
 test('one Express app shares persisted user state across backend modules', async (t) => {
   const planPreview = {
@@ -11,14 +12,16 @@ test('one Express app shares persisted user state across backend modules', async
       dayNumber: index + 1, meals: [{ mealType: 'snack', title: 'Apple' }],
     })),
   };
-  const pdfCalls = t.mock.fn(async () => ['hemoglobin']);
+  const readPdf = t.mock.fn(readLabResults);
+  const generateReply = t.mock.fn(async ({ labResults }) =>
+    labResults ? 'Synthetic PDF chat reply' : 'Synthetic chat reply');
   const { base, alice, bob } = await accountFixture(t, 'g29', async (admin, users) => {
     await admin.query(`DELETE FROM public.plan_check_ins WHERE user_id IN
       (SELECT id FROM public.app_users WHERE firebase_uid = ANY($1::text[]))`, [users]);
   }, {
-    generateReply: async () => 'Synthetic chat reply',
+    generateReply,
     planProposals: { generate: async () => ({ plan: planPreview, excerptIds: [] }) },
-    explainPdf: pdfCalls,
+    readPdf,
   });
 
   async function request(path, { caller = alice, method = 'GET', body, status = 200 } = {}) {
@@ -72,14 +75,28 @@ test('one Express app shares persisted user state across backend modules', async
     method: 'POST', status: 201, body: { content: 'A synthetic nutrition question', requestId: 'g29-chat' },
   });
   assert.equal(turn.assistantMessage.content, 'Synthetic chat reply');
-  const upload = `/conversations/${conversation.id}/pdf-insights`;
   const pdf = new FormData();
-  pdf.set('file', new Blob([syntheticPdf()], { type: 'application/pdf' }), 'synthetic.pdf');
-  assert.deepEqual(await request(upload, { caller: bob, method: 'POST', body: pdf, status: 404 }),
+  const report = syntheticPdf({ pageItems: [tableItems([
+    ['Test Adı', 'Sonuç', 'Birim', 'Referans'],
+    ['HEMOGLOBİN (HGB)', '13,5', 'g/dL', '12,0 - 17,5'],
+  ])] });
+  pdf.set('file', new Blob([report], { type: 'application/pdf' }), 'synthetic.pdf');
+  pdf.set('content', 'A synthetic question about this report');
+  pdf.set('requestId', 'g29-pdf-chat');
+  pdf.set('locale', 'en');
+  assert.deepEqual(await request(messages, { caller: bob, method: 'POST', body: pdf, status: 404 }),
     apiContract.responses.notFound.body);
-  assert.equal(pdfCalls.mock.callCount(), 0);
-  const { assistantMessage: insight } = await request(upload, { method: 'POST', body: pdf, status: 201 });
-  assert.deepEqual((await request(messages)).messages, [turn.userMessage, turn.assistantMessage, insight]);
+  assert.equal(readPdf.mock.callCount(), 0);
+  assert.equal(generateReply.mock.callCount(), 1);
+  const pdfTurn = await request(messages, { method: 'POST', body: pdf, status: 201 });
+  assert.equal(readPdf.mock.callCount(), 1);
+  assert.equal(generateReply.mock.callCount(), 2);
+  assert.deepEqual(generateReply.mock.calls[1].arguments[0].labResults.map(({ id }) => id), ['hemoglobin']);
+  assert.equal(pdfTurn.userMessage.content, pdf.get('content'));
+  assert.equal(pdfTurn.assistantMessage.content, 'Synthetic PDF chat reply');
+  assert.deepEqual((await request(messages)).messages, [
+    turn.userMessage, turn.assistantMessage, pdfTurn.userMessage, pdfTurn.assistantMessage,
+  ]);
   assert.deepEqual(await request(messages, { caller: bob, status: 404 }), apiContract.responses.notFound.body);
   assert.deepEqual(await request(`/plans/${saved.id}`, { caller: bob, status: 404 }), apiContract.responses.notFound.body);
   const otherDashboard = await request(`/dashboard?userId=${userId}`, { caller: bob });
