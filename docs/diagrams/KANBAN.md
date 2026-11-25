@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| — | T09 | G30 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25, G29, G28, G31 | T03 | See the dependency queue |
+| G32, G33 | T09 | — | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25, G29, G28, G31, G30 | T03 | See the dependency queue |
 
 ## Done
 
@@ -53,6 +53,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | G29 | @saltugsmc-hx · [Issue #59](https://github.com/musainanc/Healthora/issues/59) closed as completed after [PR #106](https://github.com/musainanc/Healthora/pull/106) merged into `main` at `99cf61f` on 2026-11-24 with human approval. Order 37. Prerequisites: `G08`, `G09`, `G10`, `G12`, `G13`, `G15`, `G16`, `G18`, `G22`, `G23`, `G26`. All 11 [PR checks](https://github.com/musainanc/Healthora/pull/106/checks) passed at `0ff8c38`, including 178 backend, 37 PostgreSQL, 17 Chromium E2E, and 8 dashboard browser tests. The unified API test verified that a foreign conversation returns 404 before PDF reading or AI. Full security-suite verification remains tracked in [T09 / #60](https://github.com/musainanc/Healthora/issues/60). |
 | G28 | @EgeTimor · [Issue #58](https://github.com/musainanc/Healthora/issues/58) closed as completed after [PR #109](https://github.com/musainanc/Healthora/pull/109) merged into `main` at `cbe2462` on 2026-11-25. Order 36. Prerequisites: `G15`, `G18`, `G26`. All 10 [PR checks](https://github.com/musainanc/Healthora/pull/109/checks) passed at `8a845b5`, including PostgreSQL, Chromium E2E, Lighthouse, SonarQube and Railway staging deployment. Staging health and readiness returned HTTP 200. The project owner confirmed the nutrition response, diagnosis refusal and both short PDF scenarios, and accepted the long-request scenario for merge. |
 | G31 | @musainanc · [Issue #62](https://github.com/musainanc/Healthora/issues/62) closed as completed after [PR #111](https://github.com/musainanc/Healthora/pull/111) merged into `main` at `ed180a1` on 2026-11-25. Order 40. Prerequisites: `G28`, `G29`. The owner accepted the manual scenarios and authorized a one-time merge without independent review. Local verification passed 186 backend and 40 PostgreSQL tests, including the calendar cycle and transaction rollback. All nine [PR checks](https://github.com/musainanc/Healthora/pull/111/checks) passed at `6d3b969`, including [T05 PostgreSQL CI](https://github.com/musainanc/Healthora/actions/runs/45605605655). Remaining security-suite work is tracked in [T09 / #60](https://github.com/musainanc/Healthora/issues/60). |
+| G30 | @musainanc · [Issue #61](https://github.com/musainanc/Healthora/issues/61) closed as completed after [PR #110](https://github.com/musainanc/Healthora/pull/110) merged into `main` at `049112e` on 2026-11-25. Order 39. Prerequisites: `G11`, `G14`, `G19`, `G20`, `G21`, `G24`, `G25`, `G27`. The merge requester confirmed independent review. All 11 [PR checks](https://github.com/musainanc/Healthora/pull/110/checks) passed at `ca5dbb4`, including Chromium navigation, PostgreSQL, dashboard browser, Lighthouse, SonarCloud Quality Gate, and Railway staging checks. |
 
 ## Not planned
 
@@ -64,6 +65,8 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
+| 41 | G32 | Frontend uçtan uca kullanıcı testlerini yap | `G29`, `G30` | 1071 | [#63](https://github.com/musainanc/Healthora/issues/63) |
+| 42 | G33 | Mobil tasarımı, erişilebilirliği ve son arayüz düzenlemelerini tamamla | `G30` | 1096 | [#64](https://github.com/musainanc/Healthora/issues/64) |
 
 ## In Progress and In Review
 
@@ -72,14 +75,11 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
 | 38 | T09 | Uygulama güvenliği, bağımlılık, secret ve OWASP kontrollerini ekle (Yeni: Security Testing) | `G28`, `G29`, `T04`, `T05` | 994 | @EgeTimor · [#60](https://github.com/musainanc/Healthora/issues/60) | **In Progress** · `task/issue-60-t09` · [Draft PR #112](https://github.com/musainanc/Healthora/pull/112). Local checks passed at `779a206`: 187 backend, 40 PostgreSQL, 136 frontend, four Chromium PDF tests, both high-severity npm audits, and redacted Gitleaks. Next: hosted CI, staging baseline setup, and course assessment evidence. |
-| 39 | G30 | Frontend ekranlarını tek uygulamada birleştir | `G11`, `G14`, `G19`, `G20`, `G21`, `G24`, `G25`, `G27` | 1026 | @musainanc · [#61](https://github.com/musainanc/Healthora/issues/61) | **In Review** · `task/issue-61-g30` · [PR #110](https://github.com/musainanc/Healthora/pull/110). All 9 [PR checks](https://github.com/musainanc/Healthora/pull/110/checks) passed at `0828dfd`, including frontend-checks with the new production bundle check, Chromium E2E with the navigation and logout redirect tests, dashboard browser, PostgreSQL, and SonarCloud. Shared files: `src/App.jsx` (logout handler), `package.json` (`test:bundle`). Next: independent human review and a merge decision. |
 
 ## Blocked by task dependencies
 
 | Order | Task | Title | Prerequisites | Source line |
 | --- | --- | --- | --- | --- |
-| 41 | G32 | Frontend uçtan uca kullanıcı testlerini yap | `G29`, `G30` | 1071 |
-| 42 | G33 | Mobil tasarımı, erişilebilirliği ve son arayüz düzenlemelerini tamamla | `G30` | 1096 |
 | 43 | T10 | Production öncesi zorunlu test ve kalite kapısını tamamla (Yeni: Release Quality Gate) | `T03`, `T04`, `T05`, `T06`, `T07`, `T08`, `T09`, `G31`, `G32`, `G33` | 1120 |
 | 44 | G34 | Railway üretim dağıtımını tamamla (U7) | `G06`, `G29`, `G30`, `G31`, `G32`, `T10` | 1144 |
 | 45 | G35 | Railway üzerinde gerçek uçtan uca testleri tamamla | `G33`, `G34` | 1170 |
