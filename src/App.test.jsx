@@ -556,12 +556,54 @@ test("TC-12: Back after logout cannot choose the next account's first dashboard 
     expect(screen.getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBe("page");
     expect(window.location.hash).toBe("");
 
-    // The same kind of jump within the second account's own entries keeps its view.
+    // Open Calendar again before jumping to the second account's existing Calendar entry.
+    act(() => {
+      window.history.pushState(null, "", "/#calendar");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
     act(() => {
       window.history.replaceState(secondAccountEntry, "", "/#calendar");
       window.dispatchEvent(new PopStateEvent("popstate", { state: secondAccountEntry }));
     });
     expect(screen.getByRole("link", { name: "Calendar" }).getAttribute("aria-current")).toBe("page");
+  } finally {
+    window.history.replaceState(null, "", "/");
+    delete HTMLElement.prototype.scrollIntoView;
+  }
+});
+
+test("an observed sign-out expires the dashboard view before the same user signs back in", async () => {
+  const user = { uid: "observer-sign-out", email: "observer@example.test", displayName: "Observer Test User" };
+  const auth = {};
+  let notifyAuthState;
+
+  for (const key of ["API_KEY", "AUTH_DOMAIN", "PROJECT_ID", "STORAGE_BUCKET", "MESSAGING_SENDER_ID", "APP_ID"]) {
+    vi.stubEnv(`VITE_FIREBASE_${key}`, "mock-value");
+  }
+
+  getAuth.mockReturnValue(auth);
+  onAuthStateChanged.mockImplementation((_auth, callback) => {
+    notifyAuthState = bindTestAuth(auth, callback);
+    return vi.fn();
+  });
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  window.history.replaceState(null, "", "/?source=bookmark#calendar");
+  try {
+    const { default: i18n } = await import("./services/i18n");
+    await i18n.changeLanguage("en");
+    const { default: App } = await import("./App");
+    render(<App />);
+    act(() => notifyAuthState(user));
+    expect((await screen.findByRole("link", { name: "Calendar" })).getAttribute("aria-current")).toBe("page");
+
+    act(() => notifyAuthState(null));
+    expect(screen.queryByRole("navigation", { name: "Main navigation" })).toBeNull();
+    expect(signOut).not.toHaveBeenCalled();
+
+    act(() => notifyAuthState(user));
+    expect((await screen.findByRole("link", { name: "Overview" })).getAttribute("aria-current")).toBe("page");
+    expect(window.location.hash).toBe("");
+    expect(window.location.search).toBe("?source=bookmark");
   } finally {
     window.history.replaceState(null, "", "/");
     delete HTMLElement.prototype.scrollIntoView;

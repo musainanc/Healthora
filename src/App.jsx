@@ -16,6 +16,7 @@ export default function App() {
   useEffect(() => {
     if (!auth) return;
     return onAuthStateChanged(auth, (user) => {
+      if (!user) endViewSession();
       setSession(user ? { user, displayName: user.displayName?.trim(), viewSession: viewSessionFor(user.uid) } : null);
     });
   }, []);
@@ -23,7 +24,6 @@ export default function App() {
   const handleLogout = async () => {
     await logoutUser();
     // The next sign-in starts on the overview, including after Back returns to an earlier view.
-    endViewSession();
     const { pathname, search } = window.location;
     window.history.replaceState(window.history.state, "", pathname + search);
     setActiveScreen("login");

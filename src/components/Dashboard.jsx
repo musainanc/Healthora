@@ -103,20 +103,27 @@ function DashboardSession({ user, viewSession, onLogout, data, status = "ready",
   }, [calendarDate, onOverviewChange]);
 
   useEffect(() => {
+    let syncedHash;
+
     function syncHash() {
       // Back or Forward can reach an entry from an earlier session, which opens the overview instead.
-      // A jump between entries with the same fragment fires only popstate, so both events run this check.
-      const nextHash = viewSession ? claimViewEntry(viewSession) : window.location.hash;
-      setHash(nextHash);
-      if (nextHash === "#assistant") setOpenedAssistant(true);
-      if (nextHash === "#nutrition-plans") setOpenedPlans(true);
+      syncedHash = viewSession ? claimViewEntry(viewSession) : window.location.hash;
+      setHash(syncedHash);
+      if (syncedHash === "#assistant") setOpenedAssistant(true);
+      if (syncedHash === "#nutrition-plans") setOpenedPlans(true);
     }
 
-    window.addEventListener("popstate", syncHash);
+    function syncSameFragmentEntry() {
+      // Fragment changes finish with hashchange, after the browser's own focus handling.
+      // Traversal between entries with an identical fragment only fires popstate.
+      if (window.location.hash === syncedHash) syncHash();
+    }
+
+    window.addEventListener("popstate", syncSameFragmentEntry);
     window.addEventListener("hashchange", syncHash);
     syncHash();
     return () => {
-      window.removeEventListener("popstate", syncHash);
+      window.removeEventListener("popstate", syncSameFragmentEntry);
       window.removeEventListener("hashchange", syncHash);
     };
   }, [viewSession]);

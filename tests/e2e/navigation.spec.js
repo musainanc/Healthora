@@ -131,6 +131,22 @@ test("a signed-out deep link opens after sign-up and every main screen is reacha
   await expect(page.getByRole("heading", { name: "Complete your health profile" })).toHaveCount(0);
 });
 
+test("keyboard navigation focuses the main region when opening Calendar on a narrow viewport", async ({ page, account }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/");
+  await signUp(page, account);
+  await page.getByRole("button", { name: "Log Out", exact: true }).click();
+  await signIn(page, account);
+  await expectOverviewAfterSignIn(page, account);
+
+  for (const view of views.slice(0, 2)) {
+    await navigation(page).getByRole("link", { name: view.link, exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expectView(page, account, view);
+    await expect(page.locator("main#dashboard-main")).toBeFocused();
+  }
+});
+
 test("after logout and Back, the same account signs in to the overview and a fresh deep link still opens", async ({ page, account }) => {
   await page.goto("/");
   await signUp(page, account);
