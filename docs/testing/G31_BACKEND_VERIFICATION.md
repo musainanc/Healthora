@@ -35,4 +35,4 @@ The older H-23 Scrum backlog text expects activation itself to return 409 after 
 
 ## Manual confirmation
 
-Manual observations are pending from the task owner.
+The task owner asked us to accept the expected manual outcomes for the two-account ownership, duplicate plan save, same-day check-in update, plan activation after a check-in, archived plan history, invalid input, invalid token, and AI timeout scenarios. This is owner attestation. The day 21, 22, and 43 cycle and the failed-transaction rollback are supported by the automated PostgreSQL results above.
