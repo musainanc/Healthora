@@ -2,6 +2,7 @@ name: Security checks
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
   schedule:
@@ -31,6 +32,20 @@ jobs:
   api-security:
     if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18@sha256:c699303802144847d238196173655dbbecf7a96aeca1565f2b02eb671a1f0b6b
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local-test-password
+          POSTGRES_DB: healthora_security_test
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d healthora_security_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,7 +54,16 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --prefix backend --ignore-scripts
-      - run: npm --prefix backend test -- 'test/security/*.test.js'
+      - run: npm --prefix backend run test:security
+      - name: Check PDF temporary-file residue
+        working-directory: backend
+        run: node --test --test-name-pattern="PDF uploads leave the process temporary directory empty" test/pdf-insights.test.js
+      - name: Verify persisted ownership and AI quotas
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:local-test-password@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/healthora_security_test
+        run: |
+          npm --prefix backend run test:integration:setup
+          npm --prefix backend run test:integration
 
   secrets:
     if: github.event_name == 'push' || github.event_name == 'pull_request'
@@ -51,7 +75,7 @@ jobs:
           persist-credentials: false
       - name: Scan Git history with redaction
         run: |
-          docker run --rm --user "$(id -u):$(id -g)" -v "${PWD}:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.29.0 \
+          docker run --rm --user "$(id -u):$(id -g)" -v "${PWD}:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.29.0@sha256:71d3ee5990f2176f763b438298453fc37e87b119122045e176ca9d44ff00b08b \
             git --redact=100 --no-banner /repo
 
   staging-passive-baseline:
@@ -73,7 +97,7 @@ jobs:
             exit 1
           fi
           status=0
-          docker run --rm ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
+          docker run --rm ghcr.io/zaproxy/zaproxy:stable@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af zap-baseline.py \
             -t "$STAGING_ORIGIN" -m 1 -T 5 -s > "$RUNNER_TEMP/zap-output" 2>&1 || status=$?
           awk '/^FAIL-NEW: [0-9]+[[:space:]]+FAIL-INPROG: [0-9]+[[:space:]]+WARN-NEW: [0-9]+[[:space:]]+WARN-INPROG: [0-9]+[[:space:]]+INFO: [0-9]+[[:space:]]+IGNORE: [0-9]+[[:space:]]+PASS: [0-9]+[[:space:]]*$/' "$RUNNER_TEMP/zap-output" >> "$GITHUB_STEP_SUMMARY"
           rm -f "$RUNNER_TEMP/zap-output"

@@ -9,6 +9,7 @@
     "dev": "node --watch src/server.js",
     "migrate": "node src/db/migrate.js",
     "test": "node test/helpers/run-unit-tests.js",
+    "test:security": "node --test \"test/security/*.test.js\"",
     "test:integration:setup": "node test/helpers/prepare-database.js",
     "test:integration": "node --import ./integration-tests/local-database.js --test integration-tests/auth.js integration-tests/profile-weights.js integration-tests/chat.js integration-tests/plans.js integration-tests/pdf-insights.js \"test/integration/*.test.js\""
   },
