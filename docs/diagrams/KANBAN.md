@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| — | G28 | G30 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25, G29 | T03 | See the dependency queue |
+| T09, G31 | — | G30 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25, G29, G28 | T03 | See the dependency queue |
 
 ## Done
 
@@ -51,6 +51,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | G27 | @musainanc · [Issue #57](https://github.com/musainanc/Healthora/issues/57) closed as completed after [PR #105](https://github.com/musainanc/Healthora/pull/105) merged into `main` at `c3be1a2` on 2026-11-24. Order 35. Prerequisites: `G19`, `G26`. All 11 [PR checks](https://github.com/musainanc/Healthora/pull/105/checks) passed at `5b02df7`. The merge requester confirmed the Railway staging check with a synthetic PDF and independent human approval. |
 | G25 | @ilayydasenn · [Issue #55](https://github.com/musainanc/Healthora/issues/55) closed as completed after [PR #107](https://github.com/musainanc/Healthora/pull/107) merged into `main` at `099e55e` on 2026-11-24 with project owner approval. Order 33. Prerequisites: `G17`, `G21`, `G22`, `G24`. All nine [PR checks](https://github.com/musainanc/Healthora/pull/107/checks) passed at `d7dda2d`. [Chromium E2E](https://github.com/musainanc/Healthora/actions/runs/45470597432/job/138717203287) passed 17 tests, including refresh after another session edited and deleted older weight measurements. |
 | G29 | @saltugsmc-hx · [Issue #59](https://github.com/musainanc/Healthora/issues/59) closed as completed after [PR #106](https://github.com/musainanc/Healthora/pull/106) merged into `main` at `99cf61f` on 2026-11-24 with human approval. Order 37. Prerequisites: `G08`, `G09`, `G10`, `G12`, `G13`, `G15`, `G16`, `G18`, `G22`, `G23`, `G26`. All 11 [PR checks](https://github.com/musainanc/Healthora/pull/106/checks) passed at `0ff8c38`, including 178 backend, 37 PostgreSQL, 17 Chromium E2E, and 8 dashboard browser tests. The unified API test verified that a foreign conversation returns 404 before PDF reading or AI. Full security-suite verification remains tracked in [T09 / #60](https://github.com/musainanc/Healthora/issues/60). |
+| G28 | @EgeTimor · [Issue #58](https://github.com/musainanc/Healthora/issues/58) closed as completed after [PR #109](https://github.com/musainanc/Healthora/pull/109) merged into `main` at `cbe2462` on 2026-11-25. Order 36. Prerequisites: `G15`, `G18`, `G26`. All 10 [PR checks](https://github.com/musainanc/Healthora/pull/109/checks) passed at `8a845b5`, including PostgreSQL, Chromium E2E, Lighthouse, SonarQube and Railway staging deployment. Staging health and readiness returned HTTP 200. The project owner confirmed the nutrition response, diagnosis refusal and both short PDF scenarios, and accepted the long-request scenario for merge. |
 
 ## Not planned
 
@@ -62,7 +63,8 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
-| — | — | No unclaimed card has all prerequisites complete. | — | — | — |
+| 38 | T09 | Uygulama güvenliği, bağımlılık, secret ve OWASP kontrollerini ekle (Yeni: Security Testing) | `G28`, `G29`, `T04`, `T05` | 994 | [#60](https://github.com/musainanc/Healthora/issues/60) |
+| 40 | G31 | Backend sınır durumlarını ve veri güvenliğini test et | `G28`, `G29` | 1048 | [#62](https://github.com/musainanc/Healthora/issues/62) |
 
 ## In Progress and In Review
 
@@ -70,15 +72,12 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 36 | G28 | AI güvenlik ve içerik kontrollerini tamamla | `G15`, `G18`, `G26` | 946 | @EgeTimor · [#58](https://github.com/musainanc/Healthora/issues/58) | **In Progress** · `task/issue-58-g28` · [Draft PR #109](https://github.com/musainanc/Healthora/pull/109). Long PDF plan request feedback published at `8a845b5`. Local verification passed with 186 backend, 40 PostgreSQL, and four Chromium PDF tests. Final CI and synthetic Railway staging validation are pending with the reviewing team. |
 | 39 | G30 | Frontend ekranlarını tek uygulamada birleştir | `G11`, `G14`, `G19`, `G20`, `G21`, `G24`, `G25`, `G27` | 1026 | @musainanc · [#61](https://github.com/musainanc/Healthora/issues/61) | **In Review** · `task/issue-61-g30` · [PR #110](https://github.com/musainanc/Healthora/pull/110). All 9 [PR checks](https://github.com/musainanc/Healthora/pull/110/checks) passed at `0828dfd`, including frontend-checks with the new production bundle check, Chromium E2E with the navigation and logout redirect tests, dashboard browser, PostgreSQL, and SonarCloud. Shared files: `src/App.jsx` (logout handler), `package.json` (`test:bundle`). Next: independent human review and a merge decision. |
 
 ## Blocked by task dependencies
 
 | Order | Task | Title | Prerequisites | Source line |
 | --- | --- | --- | --- | --- |
-| 38 | T09 | Uygulama güvenliği, bağımlılık, secret ve OWASP kontrollerini ekle (Yeni: Security Testing) | `G28`, `G29`, `T04`, `T05` | 994 |
-| 40 | G31 | Backend sınır durumlarını ve veri güvenliğini test et | `G28`, `G29` | 1048 |
 | 41 | G32 | Frontend uçtan uca kullanıcı testlerini yap | `G29`, `G30` | 1071 |
 | 42 | G33 | Mobil tasarımı, erişilebilirliği ve son arayüz düzenlemelerini tamamla | `G30` | 1096 |
 | 43 | T10 | Production öncesi zorunlu test ve kalite kapısını tamamla (Yeni: Release Quality Gate) | `T03`, `T04`, `T05`, `T06`, `T07`, `T08`, `T09`, `G31`, `G32`, `G33` | 1120 |
