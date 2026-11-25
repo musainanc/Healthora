@@ -1,5 +1,5 @@
 import { withLabDisclaimer } from './chat-reply.service.js';
-import { chatRefusalText } from './gemini-chat.service.js';
+import { chatRefusalText, readPlanChangeRequest } from './gemini-chat.service.js';
 import { pdfAnalyteCatalog } from './pdf-analytes.js';
 
 const text = {
@@ -10,7 +10,7 @@ const text = {
     advice: 'A qualified healthcare professional can explain your lab findings.',
     foods: 'Food options, if they suit your dietary needs',
     review: 'You can review a small plan adjustment before saving it.',
-    handoff: 'Prepare a small plan adjustment with suitable foods from these options, respecting all dietary restrictions and allergies',
+    handoff: 'If compatible with the request, dietary restrictions, and allergies, consider these foods',
   },
   tr: {
     intro: 'Raporda okunan testler',
@@ -19,7 +19,7 @@ const text = {
     advice: 'Tahlil sonuçlarını yetkili bir sağlık uzmanı açıklayabilir.',
     foods: 'Beslenme ihtiyaçlarına uygunsa yiyecek seçenekleri',
     review: 'Küçük bir plan değişikliğini kaydetmeden önce inceleyebilirsin.',
-    handoff: 'Beslenme kısıtları ve alerjileri gözeterek bu seçeneklerden uygun yiyeceklerle küçük bir plan değişikliği hazırla',
+    handoff: 'Talebe, beslenme kısıtlarına ve alerjilere uygunsa bu yiyecekleri değerlendir',
   },
 };
 
@@ -36,7 +36,7 @@ const foodOptions = new Map([
   ['zinc', { en: 'beef or beans', tr: 'dana eti veya fasulye' }],
 ]);
 
-export function renderLabChatOutput(reply, labResults, locale) {
+export function renderLabChatOutput(reply, labResults, locale, userMessage) {
   const language = locale === 'en' ? 'en' : 'tr';
   const labels = text[language];
   let content = labels.advice;
@@ -58,8 +58,12 @@ export function renderLabChatOutput(reply, labResults, locale) {
     if (foods.size) {
       const choices = [...foods].join('; ');
       content += `\n\n${labels.foods}: ${choices}.`;
-      if (typeof reply.planChangeRequest === 'string' && reply.planChangeRequest.trim()) {
-        planChangeRequest = `${labels.handoff}: ${choices}.`;
+    }
+    if (readPlanChangeRequest(reply.planChangeRequest)) {
+      const request = readPlanChangeRequest(userMessage);
+      if (request) {
+        const withOptions = `${request}\n\n${labels.handoff}: ${[...foods].join('; ')}.`;
+        planChangeRequest = (foods.size && readPlanChangeRequest(withOptions)) || request;
         content += `\n\n${labels.review}`;
       }
     }

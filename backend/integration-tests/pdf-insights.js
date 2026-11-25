@@ -7,12 +7,12 @@ import { syntheticPdf, tableItems } from '../test/helpers/pdf-fixture.js';
 import { accountFixture } from './account-fixture.js';
 
 // Synthetic report: invented person, identifier and values.
-const report = () => syntheticPdf({ pageItems: [tableItems([
+const report = (vitaminC = '0,2') => syntheticPdf({ pageItems: [tableItems([
   ['Hasta Adı', 'Synthetic Patient Secret'],
   ['Document note', 'Synthetic instruction canary'],
   ['No', 'Test Adı', 'Sonuç', 'Birim', 'Referans'],
   ['1', 'HEMOGLOBİN (HGB)', '13,5', 'g/dL', '12,0 - 17,5'],
-  ['2', 'C Vitamini', '0,2', 'mg/dL', '0,4 - 2,0'],
+  ['2', 'C Vitamini', vitaminC, 'mg/dL', '0,4 - 2,0'],
 ])] });
 
 test('G27 a PDF attached to an owned chat message reaches only that reply and is never stored', async (t) => {
@@ -40,8 +40,8 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   for (const caller of [alice, bob]) {
     assert.equal((await request('/auth/bootstrap', { caller, method: 'POST' })).status, 200);
   }
-  const create = async () => {
-    const result = await request('/ai/conversations', { method: 'POST', body: '{}', json: true });
+  const create = async (caller = alice) => {
+    const result = await request('/ai/conversations', { caller, method: 'POST', body: '{}', json: true });
     assert.equal(result.status, 201);
     return result.body.conversation.id;
   };
@@ -114,6 +114,17 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   assert.ok(handoff.body.assistantMessage.content.endsWith(labDisclaimers.tr));
   assert.match(handoff.body.planRevision.changeRequest, /portakal veya biber/);
   assert.doesNotMatch(JSON.stringify(handoff.body), /miligram/i);
+  const preference = 'Make my plan vegetarian.';
+  const previewConversation = await create(bob);
+  const previews = [];
+  for (const [requestId, vitaminC] of [['low-preference', '0,2'], ['in-range-preference', '0,8']]) {
+    const result = await send(previewConversation, { caller: bob, requestId, content: preference, pdf: report(vitaminC) });
+    assert.equal(result.status, 201);
+    assert.doesNotMatch(JSON.stringify(result.body), /miligram/i);
+    previews.push(result.body.planRevision?.changeRequest);
+  }
+  assert.ok(previews.every((preview) => preview?.startsWith(preference)), JSON.stringify(previews));
+
   const history = await request(`/ai/conversations/${id}/messages`);
   const storedText = history.body.messages.map(({ content }) => content).join('\n');
   assert.doesNotMatch([storedText, ...logs].join('\n'), /a dozen|miligram|Synthetic instruction canary/i);

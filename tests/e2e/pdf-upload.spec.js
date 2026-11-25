@@ -4,11 +4,11 @@ import { test } from "./support/fixtures.js";
 import { fixtureToken, fixtureUid } from "./support/identity.js";
 
 // Every PDF here is generated during the test from invented values. No real report is used.
-const tablePdf = () => syntheticPdf({ pageItems: [tableItems([
+const tablePdf = (vitaminC = "0,2") => syntheticPdf({ pageItems: [tableItems([
   ["Hasta Adı", "Synthetic Person"],
   ["No", "Test Adı", "Sonuç", "Birim", "Referans"],
   ["1", "HEMOGLOBİN (HGB)", "13,5", "g/dL", "12,0 - 17,5"],
-  ["2", "C Vitamini", "0,2", "mg/dL", "0,4 - 2,0"],
+  ["2", "C Vitamini", vitaminC, "mg/dL", "0,4 - 2,0"],
 ])] });
 
 async function openAssistant(page, account) {
@@ -74,6 +74,26 @@ test("an attached PDF is answered only after the user sends a message, and the t
   expect(history.messages.map(({ content }) => content).join("\n"))
     .not.toMatch(/Synthetic Person|Hasta|%PDF-|13\.5|0\.2|mg\/dl|g\/dl/i);
 });
+
+for (const [status, vitaminC] of [["below range", "0,2"], ["in range", "0,8"]]) {
+  test(`a vegetarian request reaches the plan preview with a PDF ${status}`, async ({ page, account }) => {
+    await openAssistant(page, account);
+    await page.getByLabel("Attach a lab report PDF").setInputFiles({
+      name: "synthetic-report.pdf", mimeType: "application/pdf", buffer: tablePdf(vitaminC),
+    });
+    const preference = "Make my plan vegetarian.";
+    const message = page.getByRole("textbox", { name: "Message" });
+    await message.fill(preference);
+    await message.press("Enter");
+
+    const proposal = page.waitForRequest((request) => request.url().endsWith("/api/v1/ai/plan-proposals"));
+    await page.getByRole("button", { name: "Prepare this plan change" }).click();
+    const { changeRequest } = (await proposal).postDataJSON();
+    expect(changeRequest.startsWith(preference)).toBeTruthy();
+    expect(changeRequest).not.toMatch(/Add oranges as a daily snack|mg\/dL|0[,.][248]/i);
+    await expect(page.getByRole("heading", { name: "Synthetic meal plan" })).toBeVisible();
+  });
+}
 
 test("invalid and unsupported PDFs show what the user should do", async ({ page, account }) => {
   await openAssistant(page, account);

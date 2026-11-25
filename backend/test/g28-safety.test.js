@@ -20,7 +20,7 @@ test('lab output uses only catalog names, qualitative statuses and fixed foods',
     { id: 'vitamin-b12', status: 'high', value: 12 },
     { id: 'unknown-fixture', status: 'low' },
   ];
-  const reply = renderLabChatOutput(raw, labs, 'en');
+  const reply = renderLabChatOutput(raw, labs, 'en', 'Update my plan.');
   assert.match(reply.content, /HbA1c: range status unavailable/);
   assert.match(reply.content, /Vitamin B12: above the lab range/);
   assert.ok(reply.content.endsWith(labDisclaimers.en));
@@ -28,7 +28,7 @@ test('lab output uses only catalog names, qualitative statuses and fixed foods',
   assert.doesNotMatch(JSON.stringify(reply), /a dozen|echoed fixture|unknown-fixture|fish or eggs/);
   assert.deepEqual(reply.sourceReferences, []);
 
-  const refusal = renderLabChatOutput({ ...raw, declined: true }, labs, 'tr');
+  const refusal = renderLabChatOutput({ ...raw, declined: true }, labs, 'tr', 'Planımı güncelle.');
   assert.match(refusal.content, /^Genel beslenme/);
   assert.ok(refusal.content.endsWith(labDisclaimers.tr));
   assert.equal(refusal.planChangeRequest, undefined);

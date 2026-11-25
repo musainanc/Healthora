@@ -34,7 +34,7 @@ export async function sendChatTurn(pool, userId, id, input, generateReply, { lab
         !Array.isArray(reply.sourceReferences)) {
       throw new Error('Invalid reply');
     }
-    if (labResults?.length) reply = renderLabChatOutput(reply, labResults, input.locale);
+    if (labResults?.length) reply = renderLabChatOutput(reply, labResults, input.locale, input.content);
   } catch (error) {
     const timedOut = error?.name === 'TimeoutError' || (error instanceof ApiError && error.status === 504);
     if (timedOut) failure = new ApiError(504, 'AI_TIMEOUT', 'The assistant did not respond in time.');

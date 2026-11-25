@@ -52,7 +52,7 @@ const app = createApp({
       return {
         content: withLabDisclaimer(`Synthetic lab reply. Read: ${read}. Low nutrients: ${low.join(", ") || "none"}.`, locale),
         sourceReferences: [],
-        ...(low.length && /plan/i.test(content) && { planChangeRequest: "Add oranges as a daily snack." }),
+        ...(/plan/i.test(content) && { planChangeRequest: "Add oranges as a daily snack." }),
       };
     }
     if (content === "Synthetic plan change scenario") {
