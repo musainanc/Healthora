@@ -105,15 +105,20 @@ function DashboardSession({ user, viewSession, onLogout, data, status = "ready",
   useEffect(() => {
     function syncHash() {
       // Back or Forward can reach an entry from an earlier session, which opens the overview instead.
+      // A jump between entries with the same fragment fires only popstate, so both events run this check.
       const nextHash = viewSession ? claimViewEntry(viewSession) : window.location.hash;
       setHash(nextHash);
       if (nextHash === "#assistant") setOpenedAssistant(true);
       if (nextHash === "#nutrition-plans") setOpenedPlans(true);
     }
 
+    window.addEventListener("popstate", syncHash);
     window.addEventListener("hashchange", syncHash);
     syncHash();
-    return () => window.removeEventListener("hashchange", syncHash);
+    return () => {
+      window.removeEventListener("popstate", syncHash);
+      window.removeEventListener("hashchange", syncHash);
+    };
   }, [viewSession]);
 
   useLayoutEffect(() => {

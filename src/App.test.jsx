@@ -545,6 +545,23 @@ test("TC-12: Back after logout cannot choose the next account's first dashboard 
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     });
     expect(screen.getByRole("link", { name: "Calendar" }).getAttribute("aria-current")).toBe("page");
+    const secondAccountEntry = window.history.state;
+
+    // A history jump between two #calendar entries fires popstate without hashchange.
+    act(() => {
+      window.history.replaceState(firstAccountEntry, "", "/#calendar");
+      window.dispatchEvent(new PopStateEvent("popstate", { state: firstAccountEntry }));
+    });
+    expect(screen.getByRole("link", { name: "Calendar" }).getAttribute("aria-current")).toBeNull();
+    expect(screen.getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBe("page");
+    expect(window.location.hash).toBe("");
+
+    // The same kind of jump within the second account's own entries keeps its view.
+    act(() => {
+      window.history.replaceState(secondAccountEntry, "", "/#calendar");
+      window.dispatchEvent(new PopStateEvent("popstate", { state: secondAccountEntry }));
+    });
+    expect(screen.getByRole("link", { name: "Calendar" }).getAttribute("aria-current")).toBe("page");
   } finally {
     window.history.replaceState(null, "", "/");
     delete HTMLElement.prototype.scrollIntoView;

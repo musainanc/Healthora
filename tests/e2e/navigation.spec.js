@@ -213,3 +213,54 @@ test("Back after a new account signs in in the same tab keeps that account on th
     }
   }
 });
+
+test("a history jump between Calendar entries of two accounts keeps the new account off the earlier entry", async ({ page, account }) => {
+  const nextAccount = {
+    ...account,
+    email: "t06-" + randomUUID().replaceAll("-", "") + "@example.test",
+  };
+  try {
+    await page.goto("/");
+    await signUp(page, account);
+    await signOutFromGoalAfterCalendar(page, account, { back: false });
+
+    await signUp(page, nextAccount, { fromLogin: true });
+    await expectOverviewAfterSignIn(page, nextAccount);
+    await navigation(page).getByRole("link", { name: "Calendar", exact: true }).click();
+    await expectView(page, nextAccount, views[1]);
+
+    // Two entries back is the earlier account's #calendar entry, so the fragment does not change.
+    const events = await page.evaluate(() => new Promise((resolve) => {
+      const seen = [];
+      const record = (event) => seen.push(event.type);
+      window.addEventListener("popstate", record);
+      window.addEventListener("hashchange", record);
+      history.go(-2);
+      setTimeout(() => {
+        window.removeEventListener("popstate", record);
+        window.removeEventListener("hashchange", record);
+        resolve(seen);
+      }, 500);
+    }));
+    expect(events).toEqual(["popstate"]);
+    await expectOverviewAfterSignIn(page, nextAccount);
+
+    // Ordinary Back and Forward within the new account's own entries still follow its views.
+    await page.goForward();
+    await page.goForward();
+    await expectView(page, nextAccount, views[1]);
+    await page.goBack();
+    await expectOverviewAfterSignIn(page, nextAccount);
+    await page.goForward();
+    await expectView(page, nextAccount, views[1]);
+    await page.reload();
+    await expectView(page, nextAccount, views[1]);
+  } finally {
+    const pool = adminPool();
+    try {
+      await pool.query("DELETE FROM public.app_users WHERE firebase_uid = $1", [fixtureUid(nextAccount.email)]);
+    } finally {
+      await pool.end();
+    }
+  }
+});
