@@ -70,7 +70,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 36 | G28 | AI güvenlik ve içerik kontrollerini tamamla | `G15`, `G18`, `G26` | 946 | @EgeTimor · [#58](https://github.com/musainanc/Healthora/issues/58) | **In Progress** · `task/issue-58-g28` · [Draft PR #109](https://github.com/musainanc/Healthora/pull/109). Local unit, PostgreSQL, and Chromium checks passed at `2bad7a4`. All five [PR checks](https://github.com/musainanc/Healthora/pull/109/checks) passed on attempt 1. Synthetic live model validation is pending. Shared API files checked against [G29 PR #106](https://github.com/musainanc/Healthora/pull/106). |
+| 36 | G28 | AI güvenlik ve içerik kontrollerini tamamla | `G15`, `G18`, `G26` | 946 | @EgeTimor · [#58](https://github.com/musainanc/Healthora/issues/58) | **In Progress** · `task/issue-58-g28` · [Draft PR #109](https://github.com/musainanc/Healthora/pull/109). PDF output protection and merged G29 verified locally at `a283f9f` with 186 backend, 40 PostgreSQL, and 25 Chromium tests. Latest PR CI and synthetic live staging validation are pending. |
 
 ## Blocked by task dependencies
 
