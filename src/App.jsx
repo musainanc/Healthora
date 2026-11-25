@@ -6,6 +6,7 @@ import Login from "./components/auth/Login";
 import Register from "./components/auth/Register";
 import Welcome from "./components/auth/Welcome";
 import { auth, firebaseSetupError, missingFirebaseConfig, logoutUser, onAuthStateChanged } from "./services/firebase";
+import { endViewSession, viewSessionFor } from "./services/viewSession";
 
 export default function App() {
   const { t } = useTranslation();
@@ -15,13 +16,14 @@ export default function App() {
   useEffect(() => {
     if (!auth) return;
     return onAuthStateChanged(auth, (user) => {
-      setSession(user ? { user, displayName: user.displayName?.trim() } : null);
+      setSession(user ? { user, displayName: user.displayName?.trim(), viewSession: viewSessionFor(user.uid) } : null);
     });
   }, []);
 
   const handleLogout = async () => {
     await logoutUser();
-    // The next account starts on the overview instead of the previous account's view.
+    // The next sign-in starts on the overview, including after Back returns to an earlier view.
+    endViewSession();
     const { pathname, search } = window.location;
     window.history.replaceState(window.history.state, "", pathname + search);
     setActiveScreen("login");
@@ -29,7 +31,7 @@ export default function App() {
 
   const handleProfileSaved = (user) => {
     setSession((current) => current?.user.uid === user.uid
-      ? { user, displayName: user.displayName?.trim() }
+      ? { ...current, user, displayName: user.displayName?.trim() }
       : current);
   };
 
@@ -45,7 +47,7 @@ export default function App() {
   }
 
   if (session?.displayName) {
-    return <AccountSession key={session.user.uid} user={session.user} onLogout={handleLogout} />;
+    return <AccountSession key={session.user.uid} user={session.user} viewSession={session.viewSession} onLogout={handleLogout} />;
   }
 
   if (!session && activeScreen === "welcome") {

@@ -36,7 +36,7 @@ export default function AccountDashboard(props) {
   return <DashboardAccount key={props.user.uid} {...props} />;
 }
 
-function DashboardAccount({ user, userId, onLogout }) {
+function DashboardAccount({ user, userId, viewSession, onLogout }) {
   const [snapshot, setSnapshot] = useState(null);
   const [measurements, setMeasurements] = useState(null);
   const [loadError, setLoadError] = useState(null);
@@ -163,7 +163,7 @@ function DashboardAccount({ user, userId, onLogout }) {
     measurements,
   };
   const status = data ? "ready" : loadError ? "error" : "loading";
-  return <Dashboard user={user} onLogout={onLogout} data={data} status={status}
+  return <Dashboard user={user} viewSession={viewSession} onLogout={onLogout} data={data} status={status}
     loadError={loadError} onOverviewChange={refreshOverview}
     accountEdits={{
       disabled: busy || Boolean(loadError),

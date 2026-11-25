@@ -10,6 +10,7 @@ import DashboardCalendar from "./DashboardCalendar";
 import NutritionPlans from "./NutritionPlans";
 import AssistantChat from "./AssistantChat";
 import { getCalendarToday, watchCalendarDay } from "./calendarDates";
+import { claimViewEntry, markViewEntry } from "../services/viewSession";
 import DashboardIcon from "./DashboardIcon";
 import "./auth/auth.css";
 import "./dashboard.css";
@@ -64,9 +65,9 @@ export default function Dashboard(props) {
   return <DashboardSession key={props.user?.uid} {...props} />;
 }
 
-function DashboardSession({ user, onLogout, data, status = "ready", accountEdits, loadError, onOverviewChange }) {
+function DashboardSession({ user, viewSession, onLogout, data, status = "ready", accountEdits, loadError, onOverviewChange }) {
   const { t, i18n } = useTranslation();
-  const [hash, setHash] = useState(() => globalThis.window?.location.hash ?? "");
+  const [hash, setHash] = useState(() => (viewSession ? claimViewEntry(viewSession) : globalThis.window?.location.hash ?? ""));
   const mainRef = useRef(null);
   const activeView = dashboardLinks.find(({ id }) => hash === `#${id}`)?.id ?? "dashboard-main";
   const [openedAssistant, setOpenedAssistant] = useState(activeView === "assistant");
@@ -103,6 +104,7 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
 
   useEffect(() => {
     function syncHash() {
+      if (viewSession) markViewEntry(viewSession);
       setHash(window.location.hash);
       if (window.location.hash === "#assistant") setOpenedAssistant(true);
       if (window.location.hash === "#nutrition-plans") setOpenedPlans(true);
@@ -111,7 +113,7 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
     window.addEventListener("hashchange", syncHash);
     syncHash();
     return () => window.removeEventListener("hashchange", syncHash);
-  }, []);
+  }, [viewSession]);
 
   useLayoutEffect(() => {
     if (hash !== `#${activeView}`) return;

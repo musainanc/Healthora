@@ -13,7 +13,7 @@ function hasRequiredProfile({ profile, onboardingComplete }) {
   );
 }
 
-export default function AccountSession({ user, onLogout }) {
+export default function AccountSession({ user, viewSession, onLogout }) {
   const { t } = useTranslation();
   const [account, setAccount] = useState(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -79,7 +79,7 @@ export default function AccountSession({ user, onLogout }) {
   };
 
   if (account && hasRequiredProfile(account.response)) {
-    return <AccountDashboard user={user} userId={account.userId} onLogout={onLogout} />;
+    return <AccountDashboard user={user} userId={account.userId} viewSession={viewSession} onLogout={onLogout} />;
   }
 
   return (

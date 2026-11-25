@@ -475,3 +475,61 @@ test("TC-11: Logging out returns the next session to the overview instead of the
     delete HTMLElement.prototype.scrollIntoView;
   }
 });
+
+test("TC-12: Back after logout cannot choose the next account's first dashboard view", async () => {
+  const firstUser = { uid: "tc-12-first", email: "tc12-first@example.test", displayName: "First History User" };
+  const secondUser = { uid: "tc-12-second", email: "tc12-second@example.test", displayName: "Second History User" };
+  const auth = {};
+  let notifyAuthState;
+
+  for (const key of ["API_KEY", "AUTH_DOMAIN", "PROJECT_ID", "STORAGE_BUCKET", "MESSAGING_SENDER_ID", "APP_ID"]) {
+    vi.stubEnv(`VITE_FIREBASE_${key}`, "mock-value");
+  }
+
+  getAuth.mockReturnValue(auth);
+  onAuthStateChanged.mockImplementation((_auth, callback) => {
+    notifyAuthState = bindTestAuth(auth, callback);
+    return vi.fn();
+  });
+  signOut.mockImplementationOnce(async () => notifyAuthState(null));
+  signInWithEmailAndPassword.mockImplementationOnce(async () => {
+    notifyAuthState(secondUser);
+    return { user: secondUser };
+  });
+
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  window.history.replaceState(null, "", "/#calendar");
+  try {
+    const { default: i18n } = await import("./services/i18n");
+    await i18n.changeLanguage("en");
+    const { default: App } = await import("./App");
+    render(<App />);
+    act(() => notifyAuthState(firstUser));
+    expect((await screen.findByRole("link", { name: "Calendar" })).getAttribute("aria-current")).toBe("page");
+    const firstAccountEntry = window.history.state;
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Log Out", exact: true }));
+    });
+    expect(await screen.findByRole("heading", { name: "Welcome Back" })).toBeTruthy();
+    // Back returns to the entry the first account opened while the login screen stays visible.
+    act(() => {
+      window.history.replaceState(firstAccountEntry, "", "/#calendar");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(screen.getByRole("heading", { name: "Welcome Back" })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: secondUser.email } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "MockPassword123!" } });
+    fireEvent.click(screen.getByRole("button", { name: "Log In", exact: true }));
+
+    const overviewLink = await screen.findByRole("link", { name: "Overview" });
+    expect(screen.getByRole("link", { name: "Calendar" }).getAttribute("aria-current")).toBeNull();
+    expect(overviewLink.getAttribute("aria-current")).toBe("page");
+    expect(window.location.hash).toBe("");
+    expect(await screen.findByRole("heading", { name: "Hello, Second History User" })).toBeTruthy();
+  } finally {
+    window.history.replaceState(null, "", "/");
+    delete HTMLElement.prototype.scrollIntoView;
+  }
+});

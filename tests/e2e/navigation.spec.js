@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
+import { adminPool } from "./support/database.js";
 import { test } from "./support/fixtures.js";
+import { fixtureUid } from "./support/identity.js";
 
 const views = [
   { link: "Overview", hash: "#dashboard-main", heading: (account) => "Hello, " + account.displayName },
@@ -28,8 +31,9 @@ async function fillCredentials(page, account) {
   await page.getByLabel("Password", { exact: true }).fill(account.password);
 }
 
-async function signUp(page, account) {
-  await page.getByRole("button", { name: "Create Account" }).click();
+async function signUp(page, account, { fromLogin = false } = {}) {
+  if (fromLogin) await page.getByRole("button", { name: "Sign Up", exact: true }).click();
+  else await page.getByRole("button", { name: "Create Account" }).click();
   await page.getByLabel("Display Name").fill(account.displayName);
   await fillCredentials(page, account);
   await page.getByLabel("Confirm Password").fill(account.password);
@@ -41,6 +45,35 @@ async function signUp(page, account) {
   await page.getByLabel("Activity level").selectOption("lightly_active");
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(navigation(page)).toBeVisible();
+}
+
+async function expectOverviewAfterSignIn(page, account) {
+  await expect(navigation(page).getByRole("link", { name: "Overview", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(navigation(page).locator('[aria-current="page"]')).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: views[0].heading(account), exact: true })).toBeVisible();
+  expect(new URL(page.url()).hash).toBe("");
+}
+
+async function signIn(page, account) {
+  await fillCredentials(page, account);
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+}
+
+async function signOutFromGoalAfterCalendar(page, account) {
+  await navigation(page).getByRole("link", { name: "Calendar", exact: true }).click();
+  await expectView(page, account, views[1]);
+  await navigation(page).getByRole("link", { name: "My Goal", exact: true }).click();
+  await expectView(page, account, views[3]);
+  await page.getByRole("button", { name: "Log Out", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Welcome Back" })).toBeVisible();
+  expect(new URL(page.url()).hash).toBe("");
+  await expectSignedOut(page);
+
+  // Back returns to the earlier session's Calendar entry while the login screen stays visible.
+  await page.goBack();
+  await expect(page).toHaveURL(/#calendar$/);
+  await expect(page.getByRole("heading", { name: "Welcome Back" })).toBeVisible();
+  await expectSignedOut(page);
 }
 
 async function expectSignedOut(page) {
@@ -97,35 +130,48 @@ test("a signed-out deep link opens after sign-up and every main screen is reacha
   await expect(page.getByRole("heading", { name: "Complete your health profile" })).toHaveCount(0);
 });
 
-test("logging out hides protected screens and later sign-ins follow the requested view", async ({ page, account }) => {
+test("after logout and Back, the same account signs in to the overview and a fresh deep link still opens", async ({ page, account }) => {
   await page.goto("/");
   await signUp(page, account);
-  await navigation(page).getByRole("link", { name: "My Goal", exact: true }).click();
-  await expectView(page, account, views[3]);
+  await signOutFromGoalAfterCalendar(page, account);
+
+  await signIn(page, account);
+  await expectOverviewAfterSignIn(page, account);
+  await page.reload();
+  await expectOverviewAfterSignIn(page, account);
 
   await page.getByRole("button", { name: "Log Out", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Welcome Back" })).toBeVisible();
-  expect(new URL(page.url()).hash).toBe("");
-  await expectSignedOut(page);
-  await page.goBack();
-  await expect(page.getByRole("heading", { name: "Welcome Back" })).toBeVisible();
-  await expectSignedOut(page);
-
   // Leave the document first so the bookmarked fragment is a fresh page load, not a same-document hash change.
   await page.goto("about:blank");
   await page.goto("/#assistant");
   await expect(page.getByRole("heading", { name: "Start your healthier life with small steps" })).toBeVisible();
   await expectSignedOut(page);
   await page.getByRole("button", { name: "Log In", exact: true }).click();
-  await fillCredentials(page, account);
-  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await signIn(page, account);
   await expectView(page, account, views[4]);
+  await page.reload();
+  await expectView(page, account, views[4]);
+});
 
-  await page.getByRole("button", { name: "Log Out", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Welcome Back" })).toBeVisible();
-  await fillCredentials(page, account);
-  await page.getByRole("button", { name: "Log In", exact: true }).click();
-  await expect(navigation(page)).toBeVisible();
-  await expect(navigation(page).getByRole("link", { name: "Overview", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("heading", { name: views[0].heading(account), exact: true })).toBeVisible();
+test("after logout and Back, a new account in the same tab finishes onboarding on the overview", async ({ page, account }) => {
+  const nextAccount = {
+    ...account,
+    email: "t06-" + randomUUID().replaceAll("-", "") + "@example.test",
+  };
+  try {
+    await page.goto("/");
+    await signUp(page, account);
+    await signOutFromGoalAfterCalendar(page, account);
+
+    await signUp(page, nextAccount, { fromLogin: true });
+    await expectOverviewAfterSignIn(page, nextAccount);
+  } finally {
+    const pool = adminPool();
+    try {
+      await pool.query("DELETE FROM public.app_users WHERE firebase_uid = $1", [fixtureUid(nextAccount.email)]);
+    } finally {
+      await pool.end();
+    }
+  }
 });
