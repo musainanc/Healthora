@@ -3,7 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
 import { createGeminiChatAdapter, labDisclaimers } from '../src/services/gemini-chat.service.js';
 import { createChatReply } from '../src/services/chat-reply.service.js';
-import { guardLabChatOutput } from '../src/services/lab-chat-output.js';
+import { renderLabChatOutput } from '../src/services/lab-chat-output.js';
 import { proposePlan } from '../src/services/plan-proposal.service.js';
 
 const input = { message: 'Synthetic safety category', locale: 'en', history: [], wellnessContext: {}, approvedExcerpts: [] };
@@ -11,29 +11,31 @@ const decision = (output) => Response.json({ candidates: [{
   finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(output) }] },
 }] });
 
-test('lab output blocks measurements and keeps safe analyte names and plan suggestions', () => {
-  const labs = [{ test: 'HbA1c', unit: 'mg/dl' }];
-  const sources = [{ title: 'Approved fixture', url: 'https://example.invalid/approved' }];
-  const safe = {
-    content: 'HbA1c and vitamin B12 are in the report.', sourceReferences: sources,
-    planChangeRequest: 'Add oranges as a snack.',
-  };
-  assert.deepEqual(guardLabChatOutput(safe, labs, 'en'), {
-    ...safe, content: `${safe.content}\n\n${labDisclaimers.en}`,
-  });
-  for (const [locale, unsafe] of [
-    ['en', 'The printed unit is mg / dL.'],
-    ['en', 'The figure was one milligram.'],
-    ['en', 'The figure was thirteen point five.'],
-    ['tr', 'Ölçüm on miligramdı.'],
-    ['tr', 'Ölçüm １３,５ olarak yazılmış.'],
-  ]) {
-    const reply = guardLabChatOutput({ ...safe, content: unsafe }, labs, locale);
-    assert.ok(reply.content.endsWith(labDisclaimers[locale]));
-    assert.ok(!reply.content.includes(unsafe));
-    assert.deepEqual(reply.sourceReferences, []);
-    assert.equal(reply.planChangeRequest, undefined);
-  }
+test('lab output uses only catalog names, qualitative statuses and fixed foods', () => {
+  const raw = { content: 'The result was a dozen.', sourceReferences: [{ title: 'a dozen' }],
+    planChangeRequest: 'Use a dozen in the plan.' };
+  const labs = [
+    { id: 'a1c', test: 'echoed fixture', status: 'unexpected', value: 12 },
+    { id: 'vitamin-c', status: 'low', value: 12 },
+    { id: 'vitamin-b12', status: 'high', value: 12 },
+    { id: 'unknown-fixture', status: 'low' },
+  ];
+  const reply = renderLabChatOutput(raw, labs, 'en');
+  assert.match(reply.content, /HbA1c: range status unavailable/);
+  assert.match(reply.content, /Vitamin B12: above the lab range/);
+  assert.ok(reply.content.endsWith(labDisclaimers.en));
+  assert.match(reply.planChangeRequest, /oranges or peppers/);
+  assert.doesNotMatch(JSON.stringify(reply), /a dozen|echoed fixture|unknown-fixture|fish or eggs/);
+  assert.deepEqual(reply.sourceReferences, []);
+
+  const refusal = renderLabChatOutput({ ...raw, declined: true }, labs, 'tr');
+  assert.match(refusal.content, /^Genel beslenme/);
+  assert.ok(refusal.content.endsWith(labDisclaimers.tr));
+  assert.equal(refusal.planChangeRequest, undefined);
+
+  const noResults = renderLabChatOutput(raw, [{ id: 'unknown-fixture', status: 'low' }], 'en');
+  assert.match(noResults.content, /^A qualified healthcare professional/);
+  assert.equal(noResults.planChangeRequest, undefined);
 });
 
 test('a policy decline returns a server-owned localized reply without a plan hand-off', async () => {

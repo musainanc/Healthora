@@ -59,13 +59,13 @@ test("an attached PDF is answered only after the user sends a message, and the t
   const messages = page.locator(".assistant-messages > li");
   await expect(messages).toHaveText([
     /Which foods could help\? Please update my plan\.\s*PDF attached/,
-    /Read: Hemoglobin, Vitamin C\. Low nutrients: Vitamin C\.[\s\S]*I'm not a doctor\. Please consult a qualified healthcare professional regarding your lab results\./,
+    /Hemoglobin: within the lab range\.[\s\S]*Vitamin C: below the lab range\.[\s\S]*oranges or peppers\.[\s\S]*I'm not a doctor\. Please consult a qualified healthcare professional regarding your lab results\./,
   ]);
   await expect(page.getByRole("button", { name: "Prepare this plan change" })).toBeVisible();
   await expect(page.getByText("Attached: synthetic-report.pdf")).toHaveCount(0);
 
   await page.reload();
-  await expect(page.getByText(/Low nutrients: Vitamin C/)).toBeVisible();
+  await expect(page.getByText(/Vitamin C: below the lab range/)).toBeVisible();
   await expect(page.getByText("PDF attached")).toHaveCount(0);
   const { conversations } = await (await page.request.get("/api/v1/ai/conversations", { headers })).json();
   const history = await (await page.request.get(

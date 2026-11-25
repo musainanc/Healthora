@@ -67,7 +67,9 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   assert.equal(response.status, 201);
   const { userMessage, assistantMessage } = response.body;
   assert.equal(userMessage.content, 'Suggest foods for my results.');
-  assert.equal(assistantMessage.content, `Synthetic food ideas for Vitamin C.\n\n${labDisclaimers.en}`);
+  assert.match(assistantMessage.content, /Vitamin C: below the lab range/);
+  assert.match(assistantMessage.content, /oranges or peppers/);
+  assert.ok(assistantMessage.content.endsWith(labDisclaimers.en));
   assert.deepEqual(turns[0].labResults.map(({ id: test, status }) => ({ test, status })),
     [{ test: 'hemoglobin', status: 'in_range' }, { test: 'vitamin-c', status: 'low' }]);
 
@@ -83,7 +85,7 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   );
   assert.deepEqual(rows, [
     { role: 'user', content: 'Suggest foods for my results.', source_references: null },
-    { role: 'assistant', content: `Synthetic food ideas for Vitamin C.\n\n${labDisclaimers.en}`, source_references: null },
+    { role: 'assistant', content: assistantMessage.content, source_references: null },
   ]);
 
   const deletedId = await create();
@@ -94,14 +96,14 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   beforeReply = undefined;
 
   overrideReply = {
-    content: 'Hemoglobin was 13.5 g/dL, with a printed range of 12.0 to 17.5.',
-    sourceReferences: [], planChangeRequest: 'Include the reported 13.5 g/dL in the plan.',
+    content: 'The lower reference limit for hemoglobin was a dozen.',
+    sourceReferences: [], planChangeRequest: 'Include the lower limit of a dozen in the plan.',
   };
   const echoed = await send(id, { requestId: 'echoed-data' });
   assert.equal(echoed.status, 201);
-  assert.doesNotMatch(JSON.stringify(echoed.body), /13\.5|17\.5|g\/dL/i);
+  assert.doesNotMatch(JSON.stringify(echoed.body), /a dozen/i);
   assert.ok(echoed.body.assistantMessage.content.endsWith(labDisclaimers.en));
-  assert.equal(echoed.body.planRevision, undefined);
+  assert.match(echoed.body.planRevision.changeRequest, /oranges or peppers/);
 
   overrideReply = {
     content: 'C vitamini laboratuvar aralığının altında.',
@@ -109,12 +111,12 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   };
   const handoff = await send(id, { requestId: 'echoed-handoff', locale: 'tr' });
   assert.equal(handoff.status, 201);
-  assert.ok(handoff.body.assistantMessage.content.startsWith(overrideReply.content));
   assert.ok(handoff.body.assistantMessage.content.endsWith(labDisclaimers.tr));
-  assert.equal(handoff.body.planRevision, undefined);
+  assert.match(handoff.body.planRevision.changeRequest, /portakal veya biber/);
+  assert.doesNotMatch(JSON.stringify(handoff.body), /miligram/i);
   const history = await request(`/ai/conversations/${id}/messages`);
   const storedText = history.body.messages.map(({ content }) => content).join('\n');
-  assert.doesNotMatch([storedText, ...logs].join('\n'), /13\.5|17\.5|g\/dL|miligram|Synthetic instruction canary/i);
+  assert.doesNotMatch([storedText, ...logs].join('\n'), /a dozen|miligram|Synthetic instruction canary/i);
 
   assert.doesNotMatch(JSON.stringify({ logs, rows }), /Synthetic Patient Secret|Synthetic instruction canary|private-fixture|%PDF-|13,5|0,4 - 2,0/);
   assert.doesNotMatch(JSON.stringify(turns), /Synthetic Patient Secret|Synthetic instruction canary|hasta/i);

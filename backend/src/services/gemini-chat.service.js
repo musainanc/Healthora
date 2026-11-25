@@ -124,8 +124,12 @@ function readStructuredResponse(payload) {
   return JSON.parse(text);
 }
 
+export function chatRefusalText(locale) {
+  return locale === 'en' ? refusals.en : refusals.tr;
+}
+
 function refusal(locale) {
-  return { content: locale === 'en' ? refusals.en : refusals.tr, excerptIds: [] };
+  return { content: chatRefusalText(locale), excerptIds: [], declined: true };
 }
 
 function readReply(reply, locale) {
