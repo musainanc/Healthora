@@ -10,6 +10,7 @@ const text = {
     advice: 'A qualified healthcare professional can explain your lab findings.',
     foods: 'Food options, if they suit your dietary needs',
     review: 'You can review a small plan adjustment before saving it.',
+    shortenRequest: 'To open a preview, shorten your plan change request and send it again.',
     handoff: 'If compatible with the request, dietary restrictions, and allergies, consider these foods',
   },
   tr: {
@@ -19,6 +20,7 @@ const text = {
     advice: 'Tahlil sonuçlarını yetkili bir sağlık uzmanı açıklayabilir.',
     foods: 'Beslenme ihtiyaçlarına uygunsa yiyecek seçenekleri',
     review: 'Küçük bir plan değişikliğini kaydetmeden önce inceleyebilirsin.',
+    shortenRequest: 'Önizleme açmak için plan değişikliği isteğini kısaltıp yeniden gönder.',
     handoff: 'Talebe, beslenme kısıtlarına ve alerjilere uygunsa bu yiyecekleri değerlendir',
   },
 };
@@ -64,8 +66,8 @@ export function renderLabChatOutput(reply, labResults, locale, userMessage) {
       if (request) {
         const withOptions = `${request}\n\n${labels.handoff}: ${[...foods].join('; ')}.`;
         planChangeRequest = (foods.size && readPlanChangeRequest(withOptions)) || request;
-        content += `\n\n${labels.review}`;
       }
+      content += `\n\n${planChangeRequest ? labels.review : labels.shortenRequest}`;
     }
   }
   // Provider prose, source metadata and raw result fields never cross this persistence boundary.

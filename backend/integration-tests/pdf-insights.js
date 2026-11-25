@@ -125,6 +125,17 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   }
   assert.ok(previews.every((preview) => preview?.startsWith(preference)), JSON.stringify(previews));
 
+  const longPreference = `${'Öğünlerimi hafta sonu hazırlıyorum. '.repeat(32)}Planımı vejetaryen yap.`;
+  const longTurn = await send(previewConversation, {
+    caller: bob, requestId: 'long-preference', content: longPreference, locale: 'tr',
+  });
+  assert.equal(longTurn.status, 201);
+  assert.equal(longTurn.body.userMessage.content, longPreference);
+  assert.equal(longTurn.body.planRevision, undefined);
+  assert.match(longTurn.body.assistantMessage.content, /plan değişikliği isteğini kısaltıp yeniden gönder/);
+  assert.ok(longTurn.body.assistantMessage.content.endsWith(labDisclaimers.tr));
+  assert.doesNotMatch(longTurn.body.assistantMessage.content, /miligram|0,2|0,4 - 2,0/);
+
   const history = await request(`/ai/conversations/${id}/messages`);
   const storedText = history.body.messages.map(({ content }) => content).join('\n');
   assert.doesNotMatch([storedText, ...logs].join('\n'), /a dozen|miligram|Synthetic instruction canary/i);
