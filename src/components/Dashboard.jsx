@@ -11,7 +11,6 @@ import NutritionPlans from "./NutritionPlans";
 import AssistantChat from "./AssistantChat";
 import { getCalendarToday, watchCalendarDay } from "./calendarDates";
 import DashboardIcon from "./DashboardIcon";
-import { withUpdatedMeasurements } from "../services/dashboardGoals";
 import "./auth/auth.css";
 import "./dashboard.css";
 
@@ -21,46 +20,7 @@ const dashboardLinks = [
   { id: "nutrition-plans", labelKey: "nutritionPlans.title" },
   { id: "weight-goal", labelKey: "dashboard.myGoal" },
   { id: "assistant", labelKey: "chat.title" },
-  { id: "upcoming-features", labelKey: "common.comingSoon" },
 ];
-
-const futureFeatures = [
-  { id: "meals", icon: "meals" },
-  { id: "progress", icon: "progress" },
-  { id: "blood", icon: "blood" },
-];
-
-function FutureFeatures() {
-  const { t } = useTranslation();
-  return (
-    <section id="upcoming-features" aria-labelledby="upcoming-features-title">
-      <div className="dashboard-section-heading">
-        <div>
-          <h2 id="upcoming-features-title">{t("dashboard.futureTitle")}</h2>
-          <p className="dashboard-muted">{t("dashboard.futureSubtitle")}</p>
-        </div>
-        <span className="dashboard-muted">{t("dashboard.growing")}</span>
-      </div>
-      <div className="future-features-grid">
-        {futureFeatures.map((feature) => (
-          <article key={feature.id} className="dashboard-card future-feature-card">
-            <div className="future-feature-top">
-              <span className="dashboard-icon-tile">
-                <DashboardIcon name={feature.icon} />
-              </span>
-              <span className="coming-soon-badge">{t("common.comingSoon")}</span>
-            </div>
-            <h3>{t(`dashboard.features.${feature.id}.title`)}</h3>
-            <p className="dashboard-muted">{t(`dashboard.features.${feature.id}.description`)}</p>
-            <span className="future-feature-footer">
-              {t("common.comingSoon")} <DashboardIcon name="arrow" />
-            </span>
-          </article>
-        ))}
-      </div>
-    </section>
-  );
-}
 
 function DashboardHeader({ userName, onLogout, isLoggingOut, activeView }) {
   const { t } = useTranslation();
@@ -112,16 +72,7 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
   const [openedAssistant, setOpenedAssistant] = useState(activeView === "assistant");
   const [openedPlans, setOpenedPlans] = useState(activeView === "nutrition-plans");
   const [planChangeRequest, setPlanChangeRequest] = useState(null);
-  const [appliedWeightKg, setWeightKg] = useState(null);
-  const [appliedHeightCm, setHeightCm] = useState(null);
-  const suppliedProfile = data?.profile ?? {};
-  const savedHeightCm = appliedHeightCm ?? suppliedProfile.heightCm;
-  const weightKg = appliedWeightKg ?? suppliedProfile.weightKg;
-  const profile = accountEdits ? suppliedProfile : {
-    ...withUpdatedMeasurements(suppliedProfile, weightKg, savedHeightCm),
-    weightKg,
-    heightCm: savedHeightCm,
-  };
+  const profile = data?.profile ?? {};
   const ready = status === "ready";
   const refreshFailed = ready && Boolean(loadError);
   const showErrorNearCards = refreshFailed && activeView === "dashboard-main";
@@ -268,20 +219,14 @@ function DashboardSession({ user, onLogout, data, status = "ready", accountEdits
           )}
         </div>
         <div data-dashboard-view="weight-goal" hidden={!ready || activeView !== "weight-goal"}>
-          {(ready || !accountEdits) && <WeightGoal
-            profile={ready ? suppliedProfile : {}}
-            goal={ready ? data?.goal : null}
-            savedTargetCaloriesKcal={ready ? data?.targetCaloriesKcal : null}
-            onApplyWeight={setWeightKg}
-            savedHeightCm={ready ? savedHeightCm : null}
-            onApplyHeight={setHeightCm}
+          {ready && accountEdits && <WeightGoal
+            profile={profile}
+            goal={data?.goal}
+            savedTargetCaloriesKcal={data?.targetCaloriesKcal}
             accountEdits={accountEdits}
             measurements={data?.measurements}
             showWeightTrend={activeView === "weight-goal"}
           />}
-        </div>
-        <div data-dashboard-view="upcoming-features" hidden={activeView !== "upcoming-features"}>
-          <FutureFeatures />
         </div>
         <div data-dashboard-view="assistant" hidden={activeView !== "assistant"}>
           {ready && (openedAssistant || activeView === "assistant") && (

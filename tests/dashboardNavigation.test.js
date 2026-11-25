@@ -20,9 +20,8 @@ test("dashboard URLs show the matching view and expose one current menu item", a
       ["#nutrition-plans", "Beslenme Programları"],
       ["#weight-goal", "Hedefim"],
       ["#assistant", "AI Asistanı"],
-      ["#upcoming-features", "Yakında"],
     ];
-    for (const hash of ["", "#unknown", ...views.map(([href]) => href)]) {
+    for (const hash of ["", "#unknown", "#upcoming-features", ...views.map(([href]) => href)]) {
       globalThis.window = { location: { hash } };
       const html = renderToStaticMarkup(createElement(Dashboard, { user: { email: "private-address@example.test" } }));
       assert.ok(html.includes("Healthora üyesi"));
@@ -39,8 +38,8 @@ test("dashboard URLs show the matching view and expose one current menu item", a
       }
 
       assert.ok(html.includes('id="calendar"'));
-      assert.ok(html.includes('id="weight-goal"'));
-      assert.ok(html.includes('id="upcoming-features"'));
+      assert.ok(!html.includes("upcoming-features"));
+      assert.ok(!html.includes("Yakında"));
     }
   } finally {
     delete globalThis.window;
@@ -48,7 +47,7 @@ test("dashboard URLs show the matching view and expose one current menu item", a
   }
 });
 
-test("measurement fields start empty and retain supplied values", async () => {
+test("goal fields show the saved account values and the server goal type", async () => {
   const vite = await createServer({
     server: { middlewareMode: true, ws: false, watch: null },
     appType: "custom",
@@ -58,36 +57,35 @@ test("measurement fields start empty and retain supplied values", async () => {
     const { default: Dashboard } = await vite.ssrLoadModule("/src/components/Dashboard.jsx");
     const { default: i18n } = await vite.ssrLoadModule("/src/services/i18n.js");
     await i18n.changeLanguage("tr");
-    const suppliedData = {
-      profile: { weightKg: 80, heightCm: 181 },
-      goal: { type: "lose", targetWeightKg: 75, strategy: "gradual" },
-    };
+    globalThis.window = { location: { hash: "#weight-goal" } };
+    const accountEdits = { disabled: false, goalUnavailable: false, historyFailed: false };
+    const profile = { userId: "1", birthDate: "2000-01-01", heightCm: 181, activityLevel: "sedentary", weightKg: 80 };
+    const savedData = { profile, goal: { goalType: "weight_loss", targetWeightKg: 75 }, measurements: [] };
     for (const [data, current, target, height, selected] of [
-      [undefined, "", "", "", null],
-      [suppliedData, "80", "75", "181", "lose"],
-      [{ ...suppliedData, goal: null }, "80", "", "181", null],
-      [{ ...suppliedData, goal: { ...suppliedData.goal, type: "maintain", targetWeightKg: 80 } }, "80", "80", "181", "maintain"],
+      [savedData, "80", "75", "181", "lose"],
+      [{ ...savedData, goal: null }, "80", "", "181", null],
+      [{ ...savedData, goal: { goalType: "maintenance", targetWeightKg: null } }, "80", "", "181", "maintain"],
+      [{ ...savedData, profile: { ...profile, weightKg: null } }, "", "75", "181", "lose"],
     ]) {
-      const html = renderToStaticMarkup(createElement(Dashboard, { data }));
+      const html = renderToStaticMarkup(createElement(Dashboard, { data, accountEdits }));
       assert.match(html, /<legend[^>]*>Lütfen hedefinizi seçin<\/legend>/);
       const radios = Array.from(html.matchAll(/<input[^>]*name="weight-goal-type"[^>]*>/g), ([input]) => input);
       assert.equal(radios.length, 3);
       const checked = radios.filter((input) => input.includes('checked=""'));
       assert.deepEqual(checked.map((input) => input.match(/value="([^"]+)"/)[1]), selected ? [selected] : []);
-      for (const [id, placeholder, value] of [
-        ["height-cm", "Boyunuzu cm cinsinden girin", height],
-        ["current-weight-kg", "Mevcut kilonuzu girin", current],
-        ["target-weight-kg", "Hedef kilonuzu girin", target],
-      ]) {
+      for (const [id, value] of [["heightCm", height], ["current-weight-kg", current], ["target-weight-kg", target]]) {
         const input = html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))?.[0];
-        assert.ok(input?.includes(`placeholder="${placeholder}"`), id);
-        assert.ok(input.includes(`value="${value}"`), id);
-        if (id === "target-weight-kg") {
-          assert.equal(input.toLowerCase().includes('readonly=""'), selected === "maintain");
-        }
+        assert.ok(input?.includes(`value="${value}"`), id);
+        assert.equal(input.toLowerCase().includes('readonly=""'), id === "current-weight-kg", id);
       }
+      assert.ok(!html.includes('id="goal-strategy"'));
+      assert.ok(!html.includes('id="height-cm"'));
     }
+
+    const signedOutHtml = renderToStaticMarkup(createElement(Dashboard, { data: savedData }));
+    assert.ok(!signedOutHtml.includes('name="weight-goal-type"'));
   } finally {
+    delete globalThis.window;
     await vite.close();
   }
 });

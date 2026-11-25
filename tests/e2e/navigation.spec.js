@@ -1,0 +1,131 @@
+import { expect } from "@playwright/test";
+import { test } from "./support/fixtures.js";
+
+const views = [
+  { link: "Overview", hash: "#dashboard-main", heading: (account) => "Hello, " + account.displayName },
+  { link: "Calendar", hash: "#calendar", heading: () => "Your health calendar" },
+  { link: "Nutrition Plans", hash: "#nutrition-plans", heading: () => "Nutrition Plans" },
+  { link: "My Goal", hash: "#weight-goal", heading: () => "Set your weight goal" },
+  { link: "AI Assistant", hash: "#assistant", heading: () => "AI Assistant" },
+];
+
+function navigation(page) {
+  return page.getByRole("navigation", { name: "Main navigation" });
+}
+
+async function expectView(page, account, view) {
+  await expect(page).toHaveURL(new RegExp(view.hash + "$"));
+  await expect(navigation(page).getByRole("link", { name: view.link, exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(navigation(page).locator('[aria-current="page"]')).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: view.heading(account), exact: true })).toBeVisible();
+  for (const other of views.filter(({ hash }) => hash !== view.hash)) {
+    await expect(page.getByRole("heading", { name: other.heading(account), exact: true })).toHaveCount(0);
+  }
+}
+
+async function fillCredentials(page, account) {
+  await page.getByLabel("Email", { exact: true }).fill(account.email);
+  await page.getByLabel("Password", { exact: true }).fill(account.password);
+}
+
+async function signUp(page, account) {
+  await page.getByRole("button", { name: "Create Account" }).click();
+  await page.getByLabel("Display Name").fill(account.displayName);
+  await fillCredentials(page, account);
+  await page.getByLabel("Confirm Password").fill(account.password);
+  await page.getByRole("button", { name: "Sign Up", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Complete your health profile" })).toBeVisible();
+  await expect(navigation(page)).toHaveCount(0);
+  await page.getByLabel("Date of birth").fill("1995-06-15");
+  await page.getByLabel("Height (cm)", { exact: true }).fill("170");
+  await page.getByLabel("Activity level").selectOption("lightly_active");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(navigation(page)).toBeVisible();
+}
+
+async function expectSignedOut(page) {
+  await expect(navigation(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Log Out", exact: true })).toHaveCount(0);
+  expect((await page.request.get("/api/v1/dashboard")).status()).toBe(401);
+}
+
+test("a signed-out deep link opens after sign-up and every main screen is reachable from one navigation", async ({ page, account }) => {
+  await page.goto("/#calendar");
+  await expect(page.getByRole("heading", { name: "Start your healthier life with small steps" })).toBeVisible();
+  await expectSignedOut(page);
+
+  await signUp(page, account);
+  await expectView(page, account, views[1]);
+
+  for (const view of [...views.slice(2), views[0]]) {
+    await navigation(page).getByRole("link", { name: view.link, exact: true }).click();
+    await expectView(page, account, view);
+  }
+
+  const overview = page.locator('[data-dashboard-view="dashboard-main"]');
+  await expect(overview.getByRole("heading", { name: "Health Summary" })).toBeVisible();
+  await expect(overview.getByRole("heading", { name: "Health Metrics" })).toBeVisible();
+  await expect(page.getByText(/coming soon/i)).toHaveCount(0);
+
+  await navigation(page).getByRole("link", { name: "Nutrition Plans", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Generate a plan" })).toBeVisible();
+
+  await navigation(page).getByRole("link", { name: "My Goal", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Health profile" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Height (cm)" })).toHaveValue("170");
+  await expect(page.getByRole("region", { name: "Weight trend" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Weight history" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save goal" })).toBeVisible();
+  await expect(page.getByLabel("Goal strategy")).toHaveCount(0);
+  await expect(page.getByText(/this session/i)).toHaveCount(0);
+
+  await navigation(page).getByRole("link", { name: "AI Assistant", exact: true }).click();
+  const assistant = page.getByRole("region", { name: "AI Assistant" });
+  await assistant.getByRole("button", { name: "New conversation" }).click();
+  await expect(assistant.getByRole("textbox", { name: "Message" })).toBeVisible();
+  await expect(assistant.getByLabel("Attach a lab report PDF")).toBeAttached();
+
+  await page.goBack();
+  await expectView(page, account, views[3]);
+  await page.goBack();
+  await expectView(page, account, views[2]);
+  await page.goForward();
+  await expectView(page, account, views[3]);
+
+  await page.reload();
+  await expectView(page, account, views[3]);
+  await expect(page.getByRole("heading", { name: "Complete your health profile" })).toHaveCount(0);
+});
+
+test("logging out hides protected screens and later sign-ins follow the requested view", async ({ page, account }) => {
+  await page.goto("/");
+  await signUp(page, account);
+  await navigation(page).getByRole("link", { name: "My Goal", exact: true }).click();
+  await expectView(page, account, views[3]);
+
+  await page.getByRole("button", { name: "Log Out", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Welcome Back" })).toBeVisible();
+  expect(new URL(page.url()).hash).toBe("");
+  await expectSignedOut(page);
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Welcome Back" })).toBeVisible();
+  await expectSignedOut(page);
+
+  // Leave the document first so the bookmarked fragment is a fresh page load, not a same-document hash change.
+  await page.goto("about:blank");
+  await page.goto("/#assistant");
+  await expect(page.getByRole("heading", { name: "Start your healthier life with small steps" })).toBeVisible();
+  await expectSignedOut(page);
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await fillCredentials(page, account);
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await expectView(page, account, views[4]);
+
+  await page.getByRole("button", { name: "Log Out", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Welcome Back" })).toBeVisible();
+  await fillCredentials(page, account);
+  await page.getByRole("button", { name: "Log In", exact: true }).click();
+  await expect(navigation(page)).toBeVisible();
+  await expect(navigation(page).getByRole("link", { name: "Overview", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: views[0].heading(account), exact: true })).toBeVisible();
+});

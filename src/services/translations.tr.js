@@ -40,8 +40,6 @@ export default {
     "member": "Healthora üyesi",
     "email": "E-posta",
     "password": "Şifre",
-    "demo": "Demo",
-    "comingSoon": "Yakında",
     "logout": "Çıkış Yap",
     "loggingOut": "Çıkılıyor…",
     "kcalPerDay": "kcal/gün",
@@ -127,15 +125,9 @@ export default {
     "passwordLength": "Şifre en az 8 karakter uzunluğunda olmalıdır.",
     "passwordStrength": "Şifre en az bir büyük harf, bir küçük harf ve bir rakam içermelidir.",
     "passwordMismatch": "Şifreler eşleşmiyor.",
-    "currentWeight": "Hedef belirlemek için geçerli bir mevcut kilo gereklidir.",
     "goalType": "Lütfen bir kilo hedefi seçin.",
-    "targetWeight": "Lütfen sıfırdan büyük, geçerli bir hedef kilo girin.",
     "loseWeight": "Kilo vermek için hedef kilo mevcut kilodan düşük olmalıdır.",
-    "gainWeight": "Kilo almak için hedef kilo mevcut kilodan yüksek olmalıdır.",
-    "maintainWeight": "Kiloyu koruma hedefinde hedef kilo mevcut kiloyla aynı olmalıdır.",
-    "strategy": "Kalori hedefi için geçerli bir strateji seçin.",
-    "currentWeightRange": "Mevcut kilo için {{min}}–{{max}} kg arasında bir değer girin.",
-    "targetWeightRange": "Hedef kilo için {{min}}–{{max}} kg arasında bir değer girin."
+    "gainWeight": "Kilo almak için hedef kilo mevcut kilodan yüksek olmalıdır."
   },
   "setup": {
     "title": "Firebase yapılandırması gerekli",
@@ -160,29 +152,8 @@ export default {
     "refreshError": "Panel kartları yenilenemedi. Son yüklenen veriler gösteriliyor.",
     "sessionExpired": "Oturumun doğrulanamadı. Lütfen tekrar giriş yap.",
     "profileIncomplete": "Sağlık profilin eksik.",
-    "futureTitle": "Yolculuğunun sıradaki adımları",
-    "futureSubtitle": "Healthora ile daha fazlası yakında burada.",
-    "growing": "Birlikte büyüyoruz",
     "footer": "Healthora · Sağlıklı alışkanlıklar, her gün.",
-    "disclaimer": "Bu panel bilgilendirme amaçlıdır; tıbbi teşhis değildir.",
-    "features": {
-      "meals": {
-        "title": "Beslenme & Öğünler",
-        "description": "Öğünlerini ve besin değerlerini tek bir yerde takip et."
-      },
-      "progress": {
-        "title": "İlerleme",
-        "description": "Zaman içindeki değişimini ve alışkanlıklarını keşfet."
-      },
-      "blood": {
-        "title": "Kan Sonuçları",
-        "description": "Tahlil kayıtlarını düzenli ve anlaşılır bir görünümde incele."
-      },
-      "assistant": {
-        "title": "AI Sağlık Asistanı",
-        "description": "Sağlıklı yaşam soruların için bilgilendirici destek al."
-      }
-    }
+    "disclaimer": "Bu panel bilgilendirme amaçlıdır; tıbbi teşhis değildir."
   },
   "summary": {
     "todayMeals": "Bugünün planlı öğünleri",
@@ -220,7 +191,6 @@ export default {
     "eyebrow": "SANA AİT BİR YOLCULUK",
     "title": "Kilo hedefini belirle",
     "subtitle": "Hedefini seç, günlük enerji görünümünü birlikte düzenleyelim.",
-    "goal": "Hedefin",
     "lose": {
       "label": "Kilo ver",
       "description": "Daha düşük bir hedef"
@@ -235,38 +205,19 @@ export default {
     },
     "currentWeight": "Mevcut kilo",
     "targetWeight": "Hedef kilo",
-    "strategy": "Hedef stratejisi",
-    "gradual": "Kademeli",
-    "steady": "Standart",
-    "balance": "Denge",
-    "save": "Hedefi Kaydet",
-    "sessionOnly": "Yalnızca bu oturum için",
-    "saved": "Hedef bu oturumda uygulandı. Kalıcı olarak kaydedilmedi; sayfa yenilendiğinde sıfırlanır.",
     "preview": "Hedef önizlemesi",
     "previewTitle": "Her gün, hedefine bir adım daha.",
     "maintenance": "Koruma değeri",
     "selectedGoal": "Seçilen hedef",
-    "selectedStrategy": "Strateji",
     "disclaimer": "Bu önizleme kişisel beslenme önerisi veya tıbbi teşhis değildir.",
     "chooseGoal": "Lütfen hedefinizi seçin",
     "currentPlaceholder": "Mevcut kilonuzu girin",
-    "targetPlaceholder": "Hedef kilonuzu girin",
-    "targetFollowsCurrent": "Kiloyu koruma modunda hedef kilo, mevcut kiloyu izler.",
-    "applyMeasurements": "Kiloyu ve Hedefi Uygula",
-    "measurementsSaved": "Kilo ve hedef bu oturum için güncellendi. Sayfa yenilendiğinde değişiklikler sıfırlanır."
+    "targetPlaceholder": "Hedef kilonuzu girin"
   },
   "welcome": {
     "title": "Sağlıklı yaşamına küçük adımlarla başla",
     "subtitle": "Healthora ile sağlık ölçümlerini ve günlük beslenme özetini tek bir yerde gör. Kilo hedefini belirle ve günlük kalori hedefini planla.",
     "createAccount": "Hesap Oluştur"
-  },
-  "height": {
-    "label": "Boy (cm)",
-    "placeholder": "Boyunuzu cm cinsinden girin",
-    "apply": "Boyu Uygula",
-    "rangeError": "Boy için {{min}}–{{max}} cm arasında bir değer girin.",
-    "sessionNote": "Boy bilgisi bu oturum için geçerlidir. Sayfa yenilendiğinde sıfırlanır.",
-    "applied": "Boy bilgisi bu oturum için güncellendi."
   },
   "calendar": {
     ...calendarPlanTranslations("tr"),

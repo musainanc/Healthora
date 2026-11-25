@@ -413,25 +413,6 @@
 .weight-goal-section > .dashboard-section-heading {
   margin-bottom: 1.5rem;
 }
-.height-form {
-  margin-bottom: 1.5rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--dashboard-border);
-}
-
-.height-form-fields {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 0.5rem 1rem;
-  margin-bottom: 0.5rem;
-}
-
-.height-form-fields .form-group {
-  flex: 0 1 18rem;
-  min-width: 0;
-  margin: 0;
-}
 
 .account-edit-section {
   margin-block: 1.5rem;
@@ -720,56 +701,6 @@
   height: 15px;
   margin-top: 2px;
 }
-.future-features-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1.25rem;
-}
-.future-feature-card {
-  padding: 1.25rem;
-  display: flex;
-  flex-direction: column;
-}
-.future-feature-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem;
-  margin-bottom: 1rem;
-}
-.future-feature-card .dashboard-icon-tile {
-  background: #f1f5f9;
-  color: #64748b;
-}
-.coming-soon-badge {
-  background: #f8fafc;
-  color: #475569;
-  border: 1px solid var(--dashboard-border);
-  padding: 0.2rem 0.5rem;
-  border-radius: 9999px;
-  font-size: 0.6rem;
-  white-space: nowrap;
-}
-.future-feature-card h3 {
-  font-size: 0.85rem;
-  margin-bottom: 0.5rem;
-}
-.future-feature-card > .dashboard-muted {
-  font-size: 0.75rem;
-}
-.future-feature-footer {
-  margin-top: auto;
-  padding-top: 1.2rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.7rem;
-  color: var(--dashboard-muted);
-}
-.future-feature-footer .dashboard-icon {
-  width: 15px;
-  height: 15px;
-}
 .dashboard-footer {
   display: flex;
   justify-content: space-between;
@@ -807,7 +738,7 @@
     border-top: 1px solid var(--dashboard-border);
     padding-top: 0.45rem;
   }
-  .health-metrics-grid, .future-features-grid {
+  .health-metrics-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .daily-summary-card {
@@ -984,10 +915,6 @@
   }
   .goal-preview {
     padding: 1.25rem;
-  }
-  .future-features-grid {
-    grid-template-columns: 1fr;
-    gap: 0.85rem;
   }
 }
 

@@ -420,3 +420,58 @@ test("TC-10: Successful Logout and Removal of Authenticated Access", async () =>
   expect(screen.queryByText(user.displayName)).toBeNull();
   expect(signInWithEmailAndPassword).not.toHaveBeenCalled();
 });
+
+test("TC-11: Logging out returns the next session to the overview instead of the previous view", async () => {
+  const firstUser = { uid: "tc-11-first", email: "tc11-first@example.test", displayName: "First View User" };
+  const secondUser = { uid: "tc-11-second", email: "tc11-second@example.test", displayName: "Second View User" };
+  const auth = {};
+  let notifyAuthState;
+
+  for (const key of ["API_KEY", "AUTH_DOMAIN", "PROJECT_ID", "STORAGE_BUCKET", "MESSAGING_SENDER_ID", "APP_ID"]) {
+    vi.stubEnv(`VITE_FIREBASE_${key}`, "mock-value");
+  }
+
+  getAuth.mockReturnValue(auth);
+  onAuthStateChanged.mockImplementation((_auth, callback) => {
+    notifyAuthState = bindTestAuth(auth, callback);
+    return vi.fn();
+  });
+  signOut.mockImplementationOnce(async () => notifyAuthState(null));
+  signInWithEmailAndPassword.mockImplementationOnce(async () => {
+    notifyAuthState(secondUser);
+    return { user: secondUser };
+  });
+
+  // jsdom has no layout, so the dashboard's fragment scrolling is a no-op here.
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  window.history.replaceState(null, "", "/?source=bookmark#weight-goal");
+  try {
+    const { default: i18n } = await import("./services/i18n");
+    await i18n.changeLanguage("en");
+    const { default: App } = await import("./App");
+    render(<App />);
+    act(() => notifyAuthState(firstUser));
+
+    const goalLink = await screen.findByRole("link", { name: "My Goal" });
+    expect(goalLink.getAttribute("aria-current")).toBe("page");
+    expect(await screen.findByRole("heading", { name: "Set your weight goal" })).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Log Out", exact: true }));
+    });
+    expect(await screen.findByRole("heading", { name: "Welcome Back" })).toBeTruthy();
+    expect(window.location.hash).toBe("");
+    expect(window.location.search).toBe("?source=bookmark");
+
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: secondUser.email } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "MockPassword123!" } });
+    fireEvent.click(screen.getByRole("button", { name: "Log In", exact: true }));
+
+    expect(await screen.findByRole("heading", { name: "Hello, Second View User" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "My Goal" }).getAttribute("aria-current")).toBeNull();
+  } finally {
+    window.history.replaceState(null, "", "/");
+    delete HTMLElement.prototype.scrollIntoView;
+  }
+});

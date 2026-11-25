@@ -21,6 +21,9 @@ export default function App() {
 
   const handleLogout = async () => {
     await logoutUser();
+    // The next account starts on the overview instead of the previous account's view.
+    const { pathname, search } = window.location;
+    window.history.replaceState(window.history.state, "", pathname + search);
     setActiveScreen("login");
   };
 
