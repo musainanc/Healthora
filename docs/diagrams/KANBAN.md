@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| T09, G31 | — | G30 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25, G29, G28 | T03 | See the dependency queue |
+| T09 | G31 | G30 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25, G29, G28 | T03 | See the dependency queue |
 
 ## Done
 
@@ -64,7 +64,6 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
 | 38 | T09 | Uygulama güvenliği, bağımlılık, secret ve OWASP kontrollerini ekle (Yeni: Security Testing) | `G28`, `G29`, `T04`, `T05` | 994 | [#60](https://github.com/musainanc/Healthora/issues/60) |
-| 40 | G31 | Backend sınır durumlarını ve veri güvenliğini test et | `G28`, `G29` | 1048 | [#62](https://github.com/musainanc/Healthora/issues/62) |
 
 ## In Progress and In Review
 
@@ -73,6 +72,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
 | 39 | G30 | Frontend ekranlarını tek uygulamada birleştir | `G11`, `G14`, `G19`, `G20`, `G21`, `G24`, `G25`, `G27` | 1026 | @musainanc · [#61](https://github.com/musainanc/Healthora/issues/61) | **In Review** · `task/issue-61-g30` · [PR #110](https://github.com/musainanc/Healthora/pull/110). All 9 [PR checks](https://github.com/musainanc/Healthora/pull/110/checks) passed at `0828dfd`, including frontend-checks with the new production bundle check, Chromium E2E with the navigation and logout redirect tests, dashboard browser, PostgreSQL, and SonarCloud. Shared files: `src/App.jsx` (logout handler), `package.json` (`test:bundle`). Next: independent human review and a merge decision. |
+| 40 | G31 | Backend sınır durumlarını ve veri güvenliğini test et | `G28`, `G29` | 1048 | @musainanc · [#62](https://github.com/musainanc/Healthora/issues/62) | **In Progress** · `task/issue-62-g31`. Next: record manual confirmation and verify existing backend and PostgreSQL checks. |
 
 ## Blocked by task dependencies
 
