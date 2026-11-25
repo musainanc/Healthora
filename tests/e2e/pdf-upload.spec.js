@@ -59,7 +59,7 @@ test("an attached PDF is answered only after the user sends a message, and the t
   const messages = page.locator(".assistant-messages > li");
   await expect(messages).toHaveText([
     /Which foods could help\? Please update my plan\.\s*PDF attached/,
-    /Read: Hemoglobin 13\.5 g\/dl, Vitamin C 0\.2 mg\/dl\. Low nutrients: Vitamin C\.[\s\S]*I'm not a doctor\. Please consult a qualified healthcare professional regarding your lab results\./,
+    /Read: Hemoglobin, Vitamin C\. Low nutrients: Vitamin C\.[\s\S]*I'm not a doctor\. Please consult a qualified healthcare professional regarding your lab results\./,
   ]);
   await expect(page.getByRole("button", { name: "Prepare this plan change" })).toBeVisible();
   await expect(page.getByText("Attached: synthetic-report.pdf")).toHaveCount(0);
@@ -71,7 +71,8 @@ test("an attached PDF is answered only after the user sends a message, and the t
   const history = await (await page.request.get(
     "/api/v1/ai/conversations/" + conversations[0].id + "/messages", { headers })).json();
   expect(history.messages.map(({ role }) => role)).toEqual(["user", "assistant"]);
-  expect(JSON.stringify(history)).not.toMatch(/Synthetic Person|Hasta|%PDF-/);
+  expect(history.messages.map(({ content }) => content).join("\n"))
+    .not.toMatch(/Synthetic Person|Hasta|%PDF-|13\.5|0\.2|mg\/dl|g\/dl/i);
 });
 
 test("invalid and unsupported PDFs show what the user should do", async ({ page, account }) => {

@@ -105,7 +105,7 @@ test('a message with an attached PDF sends only recognised results to the reply 
   assert.equal(response.status, 201);
   const { userMessage, assistantMessage } = await response.json();
   assert.equal(userMessage.content, 'What do my results say about my diet?');
-  assert.equal(assistantMessage.content, 'Synthetic reply about the attached results.');
+  assert.equal(assistantMessage.content, `Synthetic reply about the attached results.\n\n${labDisclaimers.en}`);
   assert.deepEqual(inserted, ['What do my results say about my diet?']);
   assert.equal(turns.length, 1);
   assert.equal(turns[0].content, 'What do my results say about my diet?');

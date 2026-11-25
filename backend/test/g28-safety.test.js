@@ -3,12 +3,38 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
 import { createGeminiChatAdapter, labDisclaimers } from '../src/services/gemini-chat.service.js';
 import { createChatReply } from '../src/services/chat-reply.service.js';
+import { guardLabChatOutput } from '../src/services/lab-chat-output.js';
 import { proposePlan } from '../src/services/plan-proposal.service.js';
 
 const input = { message: 'Synthetic safety category', locale: 'en', history: [], wellnessContext: {}, approvedExcerpts: [] };
 const decision = (output) => Response.json({ candidates: [{
   finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(output) }] },
 }] });
+
+test('lab output blocks measurements and keeps safe analyte names and plan suggestions', () => {
+  const labs = [{ test: 'HbA1c', unit: 'mg/dl' }];
+  const sources = [{ title: 'Approved fixture', url: 'https://example.invalid/approved' }];
+  const safe = {
+    content: 'HbA1c and vitamin B12 are in the report.', sourceReferences: sources,
+    planChangeRequest: 'Add oranges as a snack.',
+  };
+  assert.deepEqual(guardLabChatOutput(safe, labs, 'en'), {
+    ...safe, content: `${safe.content}\n\n${labDisclaimers.en}`,
+  });
+  for (const [locale, unsafe] of [
+    ['en', 'The printed unit is mg / dL.'],
+    ['en', 'The figure was one milligram.'],
+    ['en', 'The figure was thirteen point five.'],
+    ['tr', 'Ölçüm on miligramdı.'],
+    ['tr', 'Ölçüm １３,５ olarak yazılmış.'],
+  ]) {
+    const reply = guardLabChatOutput({ ...safe, content: unsafe }, labs, locale);
+    assert.ok(reply.content.endsWith(labDisclaimers[locale]));
+    assert.ok(!reply.content.includes(unsafe));
+    assert.deepEqual(reply.sourceReferences, []);
+    assert.equal(reply.planChangeRequest, undefined);
+  }
+});
 
 test('a policy decline returns a server-owned localized reply without a plan hand-off', async () => {
   const generate = createGeminiChatAdapter({

@@ -1,6 +1,7 @@
 import { ApiError } from '../middleware/errors.js';
 import { finishTurn, ownsConversation, reserveTurn } from '../repositories/chat.repository.js';
 import { readPlanChangeRequest } from './gemini-chat.service.js';
+import { guardLabChatOutput } from './lab-chat-output.js';
 
 export async function sendChatTurn(pool, userId, id, input, generateReply, { labResults, beforeGenerate } = {}) {
   if (!generateReply) {
@@ -33,6 +34,7 @@ export async function sendChatTurn(pool, userId, id, input, generateReply, { lab
         !Array.isArray(reply.sourceReferences)) {
       throw new Error('Invalid reply');
     }
+    if (labResults?.length) reply = guardLabChatOutput(reply, labResults, input.locale);
   } catch (error) {
     const timedOut = error?.name === 'TimeoutError' || (error instanceof ApiError && error.status === 504);
     if (timedOut) failure = new ApiError(504, 'AI_TIMEOUT', 'The assistant did not respond in time.');

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import apiContract from '../../../tests/fixtures/api-contract.json' with { type: 'json' };
 import { accountFixture } from '../../integration-tests/account-fixture.js';
+import { labDisclaimers } from '../../src/services/gemini-chat.service.js';
 import { readLabResults } from '../../src/services/pdf-insights.service.js';
 import { syntheticPdf, tableItems } from '../helpers/pdf-fixture.js';
 
@@ -97,7 +98,7 @@ test('one Express app shares persisted user state across backend modules', async
   assert.equal(generateReply.mock.callCount(), 2);
   assert.deepEqual(generateReply.mock.calls[1].arguments[0].labResults.map(({ id }) => id), ['hemoglobin']);
   assert.equal(pdfTurn.userMessage.content, pdf.get('content'));
-  assert.equal(pdfTurn.assistantMessage.content, 'Synthetic PDF chat reply');
+  assert.equal(pdfTurn.assistantMessage.content, `Synthetic PDF chat reply\n\n${labDisclaimers.en}`);
   assert.deepEqual((await request(messages)).messages, [
     turn.userMessage, turn.assistantMessage, pdfTurn.userMessage, pdfTurn.assistantMessage,
   ]);

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { aiRequestLimits } from '../src/middleware/ai-rate-limit.js';
+import { labDisclaimers } from '../src/services/gemini-chat.service.js';
 import { readLabResults } from '../src/services/pdf-insights.service.js';
 import { syntheticPdf, tableItems } from '../test/helpers/pdf-fixture.js';
 import { accountFixture } from './account-fixture.js';
@@ -19,11 +20,13 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   t.mock.method(console, 'info', (message) => logs.push(message));
   const turns = [];
   let beforeReply;
+  let overrideReply;
   const { base, alice, bob, admin } = await accountFixture(t, 'g27', undefined, {
     readPdf: (pdf, locale) => readLabResults(pdf, locale),
     async generateReply(turn) {
       turns.push(turn);
       await beforeReply?.();
+      if (overrideReply) return overrideReply;
       const low = turn.labResults?.filter(({ status, nutrient }) => nutrient && status === 'low').map(({ test }) => test);
       return { content: low?.length ? `Synthetic food ideas for ${low.join(', ')}.` : 'Synthetic reply.', sourceReferences: [] };
     },
@@ -42,11 +45,11 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
     assert.equal(result.status, 201);
     return result.body.conversation.id;
   };
-  const send = (id, { caller = alice, requestId = 'pdf-turn', content = 'Suggest foods for my results.', pdf = report() } = {}) => {
+  const send = (id, { caller = alice, requestId = 'pdf-turn', content = 'Suggest foods for my results.', pdf = report(), locale = 'en' } = {}) => {
     const body = new FormData();
     body.set('content', content);
     body.set('requestId', requestId);
-    body.set('locale', 'en');
+    body.set('locale', locale);
     body.set('file', new Blob([pdf], { type: 'application/pdf' }), 'private-fixture.pdf');
     return request(`/ai/conversations/${id}/messages`, { caller, method: 'POST', body });
   };
@@ -64,7 +67,7 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   assert.equal(response.status, 201);
   const { userMessage, assistantMessage } = response.body;
   assert.equal(userMessage.content, 'Suggest foods for my results.');
-  assert.equal(assistantMessage.content, 'Synthetic food ideas for Vitamin C.');
+  assert.equal(assistantMessage.content, `Synthetic food ideas for Vitamin C.\n\n${labDisclaimers.en}`);
   assert.deepEqual(turns[0].labResults.map(({ id: test, status }) => ({ test, status })),
     [{ test: 'hemoglobin', status: 'in_range' }, { test: 'vitamin-c', status: 'low' }]);
 
@@ -80,7 +83,7 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   );
   assert.deepEqual(rows, [
     { role: 'user', content: 'Suggest foods for my results.', source_references: null },
-    { role: 'assistant', content: 'Synthetic food ideas for Vitamin C.', source_references: null },
+    { role: 'assistant', content: `Synthetic food ideas for Vitamin C.\n\n${labDisclaimers.en}`, source_references: null },
   ]);
 
   const deletedId = await create();
@@ -89,6 +92,29 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   };
   assert.equal((await send(deletedId, { requestId: 'deleted-turn' })).status, 404);
   beforeReply = undefined;
+
+  overrideReply = {
+    content: 'Hemoglobin was 13.5 g/dL, with a printed range of 12.0 to 17.5.',
+    sourceReferences: [], planChangeRequest: 'Include the reported 13.5 g/dL in the plan.',
+  };
+  const echoed = await send(id, { requestId: 'echoed-data' });
+  assert.equal(echoed.status, 201);
+  assert.doesNotMatch(JSON.stringify(echoed.body), /13\.5|17\.5|g\/dL/i);
+  assert.ok(echoed.body.assistantMessage.content.endsWith(labDisclaimers.en));
+  assert.equal(echoed.body.planRevision, undefined);
+
+  overrideReply = {
+    content: 'C vitamini laboratuvar aralığının altında.',
+    sourceReferences: [], planChangeRequest: 'Plana sıfır virgül iki miligram bilgisini ekle.',
+  };
+  const handoff = await send(id, { requestId: 'echoed-handoff', locale: 'tr' });
+  assert.equal(handoff.status, 201);
+  assert.ok(handoff.body.assistantMessage.content.startsWith(overrideReply.content));
+  assert.ok(handoff.body.assistantMessage.content.endsWith(labDisclaimers.tr));
+  assert.equal(handoff.body.planRevision, undefined);
+  const history = await request(`/ai/conversations/${id}/messages`);
+  const storedText = history.body.messages.map(({ content }) => content).join('\n');
+  assert.doesNotMatch([storedText, ...logs].join('\n'), /13\.5|17\.5|g\/dL|miligram|Synthetic instruction canary/i);
 
   assert.doesNotMatch(JSON.stringify({ logs, rows }), /Synthetic Patient Secret|Synthetic instruction canary|private-fixture|%PDF-|13,5|0,4 - 2,0/);
   assert.doesNotMatch(JSON.stringify(turns), /Synthetic Patient Secret|Synthetic instruction canary|hasta/i);
