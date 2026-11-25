@@ -528,6 +528,23 @@ test("TC-12: Back after logout cannot choose the next account's first dashboard 
     expect(overviewLink.getAttribute("aria-current")).toBe("page");
     expect(window.location.hash).toBe("");
     expect(await screen.findByRole("heading", { name: "Hello, Second History User" })).toBeTruthy();
+
+    // Back while the second account is signed in reaches the first account's entry again.
+    act(() => {
+      window.history.replaceState(firstAccountEntry, "", "/#calendar");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(screen.getByRole("link", { name: "Calendar" }).getAttribute("aria-current")).toBeNull();
+    expect(screen.getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBe("page");
+    expect(window.location.hash).toBe("");
+    expect(screen.getByRole("heading", { name: "Hello, Second History User" })).toBeTruthy();
+
+    // The second account's own in-app navigation still changes the view.
+    act(() => {
+      window.history.pushState(null, "", "/#calendar");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(screen.getByRole("link", { name: "Calendar" }).getAttribute("aria-current")).toBe("page");
   } finally {
     window.history.replaceState(null, "", "/");
     delete HTMLElement.prototype.scrollIntoView;

@@ -40,7 +40,8 @@ function entryState() {
   return state && typeof state === "object" ? state : {};
 }
 
-// Returns the fragment the session may open. An entry from another session falls back to the overview.
+// Returns the fragment the session may open. Unmarked entries, such as a fresh deep link or in-app navigation,
+// become the session's own; an entry from another session falls back to the overview.
 export function claimViewEntry(viewSession) {
   const state = entryState();
   const owner = state[stateKey];
@@ -49,11 +50,4 @@ export function claimViewEntry(viewSession) {
   const url = owner ? pathname + search : pathname + search + hash;
   window.history.replaceState({ ...state, [stateKey]: viewSession }, "", url);
   return window.location.hash;
-}
-
-// Marks entries created by in-app navigation without taking over another session's entries.
-export function markViewEntry(viewSession) {
-  const state = entryState();
-  if (state[stateKey]) return;
-  window.history.replaceState({ ...state, [stateKey]: viewSession }, "", window.location.href);
 }

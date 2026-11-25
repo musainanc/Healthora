@@ -10,7 +10,7 @@ import DashboardCalendar from "./DashboardCalendar";
 import NutritionPlans from "./NutritionPlans";
 import AssistantChat from "./AssistantChat";
 import { getCalendarToday, watchCalendarDay } from "./calendarDates";
-import { claimViewEntry, markViewEntry } from "../services/viewSession";
+import { claimViewEntry } from "../services/viewSession";
 import DashboardIcon from "./DashboardIcon";
 import "./auth/auth.css";
 import "./dashboard.css";
@@ -104,10 +104,11 @@ function DashboardSession({ user, viewSession, onLogout, data, status = "ready",
 
   useEffect(() => {
     function syncHash() {
-      if (viewSession) markViewEntry(viewSession);
-      setHash(window.location.hash);
-      if (window.location.hash === "#assistant") setOpenedAssistant(true);
-      if (window.location.hash === "#nutrition-plans") setOpenedPlans(true);
+      // Back or Forward can reach an entry from an earlier session, which opens the overview instead.
+      const nextHash = viewSession ? claimViewEntry(viewSession) : window.location.hash;
+      setHash(nextHash);
+      if (nextHash === "#assistant") setOpenedAssistant(true);
+      if (nextHash === "#nutrition-plans") setOpenedPlans(true);
     }
 
     window.addEventListener("hashchange", syncHash);

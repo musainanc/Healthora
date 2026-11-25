@@ -59,7 +59,7 @@ async function signIn(page, account) {
   await page.getByRole("button", { name: "Log In", exact: true }).click();
 }
 
-async function signOutFromGoalAfterCalendar(page, account) {
+async function signOutFromGoalAfterCalendar(page, account, { back = true } = {}) {
   await navigation(page).getByRole("link", { name: "Calendar", exact: true }).click();
   await expectView(page, account, views[1]);
   await navigation(page).getByRole("link", { name: "My Goal", exact: true }).click();
@@ -68,6 +68,7 @@ async function signOutFromGoalAfterCalendar(page, account) {
   await expect(page.getByRole("heading", { name: "Welcome Back" })).toBeVisible();
   expect(new URL(page.url()).hash).toBe("");
   await expectSignedOut(page);
+  if (!back) return;
 
   // Back returns to the earlier session's Calendar entry while the login screen stays visible.
   await page.goBack();
@@ -166,6 +167,43 @@ test("after logout and Back, a new account in the same tab finishes onboarding o
 
     await signUp(page, nextAccount, { fromLogin: true });
     await expectOverviewAfterSignIn(page, nextAccount);
+  } finally {
+    const pool = adminPool();
+    try {
+      await pool.query("DELETE FROM public.app_users WHERE firebase_uid = $1", [fixtureUid(nextAccount.email)]);
+    } finally {
+      await pool.end();
+    }
+  }
+});
+
+test("Back after a new account signs in in the same tab keeps that account on the overview", async ({ page, account }) => {
+  const nextAccount = {
+    ...account,
+    email: "t06-" + randomUUID().replaceAll("-", "") + "@example.test",
+  };
+  try {
+    await page.goto("/");
+    await signUp(page, account);
+    await signOutFromGoalAfterCalendar(page, account, { back: false });
+
+    await signUp(page, nextAccount, { fromLogin: true });
+    await expectOverviewAfterSignIn(page, nextAccount);
+
+    // Back reaches the earlier session's Calendar entry while the new account is signed in.
+    await page.goBack();
+    await expectOverviewAfterSignIn(page, nextAccount);
+    await page.reload();
+    await expectOverviewAfterSignIn(page, nextAccount);
+
+    await navigation(page).getByRole("link", { name: "Calendar", exact: true }).click();
+    await expectView(page, nextAccount, views[1]);
+    await page.goBack();
+    await expectOverviewAfterSignIn(page, nextAccount);
+    await page.goForward();
+    await expectView(page, nextAccount, views[1]);
+    await page.reload();
+    await expectView(page, nextAccount, views[1]);
   } finally {
     const pool = adminPool();
     try {

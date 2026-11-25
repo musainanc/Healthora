@@ -52,16 +52,15 @@ test("an entry from an earlier session opens the overview and keeps the query st
   expect(window.history.state).toEqual({ [stateKey]: "session-b" });
 });
 
-test("in-app navigation marks new entries without taking over another session's entries", async () => {
-  const { markViewEntry } = await import("./viewSession");
+test("in-app navigation keeps its own entries and resets entries from another session", async () => {
+  const { claimViewEntry } = await import("./viewSession");
   window.history.replaceState(null, "", "/#nutrition-plans");
-  markViewEntry("session-b");
+  expect(claimViewEntry("session-b")).toBe("#nutrition-plans");
   expect(window.history.state).toEqual({ [stateKey]: "session-b" });
-  expect(window.location.hash).toBe("#nutrition-plans");
 
   window.history.replaceState({ [stateKey]: "session-a" }, "", "/#calendar");
-  markViewEntry("session-b");
-  expect(window.history.state).toEqual({ [stateKey]: "session-a" });
+  expect(claimViewEntry("session-b")).toBe("");
+  expect(window.history.state).toEqual({ [stateKey]: "session-b" });
 });
 
 test("blocked session storage keeps the identifier for the current document", async () => {
