@@ -72,7 +72,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
 | 39 | G30 | Frontend ekranlarını tek uygulamada birleştir | `G11`, `G14`, `G19`, `G20`, `G21`, `G24`, `G25`, `G27` | 1026 | @musainanc · [#61](https://github.com/musainanc/Healthora/issues/61) | **In Review** · `task/issue-61-g30` · [PR #110](https://github.com/musainanc/Healthora/pull/110). All 9 [PR checks](https://github.com/musainanc/Healthora/pull/110/checks) passed at `0828dfd`, including frontend-checks with the new production bundle check, Chromium E2E with the navigation and logout redirect tests, dashboard browser, PostgreSQL, and SonarCloud. Shared files: `src/App.jsx` (logout handler), `package.json` (`test:bundle`). Next: independent human review and a merge decision. |
-| 40 | G31 | Backend sınır durumlarını ve veri güvenliğini test et | `G28`, `G29` | 1048 | @musainanc · [#62](https://github.com/musainanc/Healthora/issues/62) | **In Progress** · `task/issue-62-g31`. Next: record manual confirmation and verify existing backend and PostgreSQL checks. |
+| 40 | G31 | Backend sınır durumlarını ve veri güvenliğini test et | `G28`, `G29` | 1048 | @musainanc · [#62](https://github.com/musainanc/Healthora/issues/62) | **In Progress** · `task/issue-62-g31` · [Draft PR #111](https://github.com/musainanc/Healthora/pull/111). Local verification passed 186 backend and 40 PostgreSQL tests. [T05 CI](https://github.com/musainanc/Healthora/actions/runs/45602924558) passed 40 PostgreSQL tests. Next: record manual confirmation and verify PR checks. |
 
 ## Blocked by task dependencies
 
