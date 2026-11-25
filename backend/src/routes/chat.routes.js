@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { createAiRateLimit, enforceAiRateLimit } from '../middleware/ai-rate-limit.js';
 import { authenticateFirebase, requireAppUser } from '../middleware/auth.js';
 import { ApiError, notFound } from '../middleware/errors.js';
 import { readPdfUpload } from '../middleware/pdf-upload.js';
@@ -18,6 +19,7 @@ function sendTurn(res, turn) {
 
 export function createChatRoutes(verifyIdToken, parseJson, generateReply, readPdf) {
   const routes = Router();
+  const limit = createAiRateLimit();
   const owned = [authenticateFirebase(verifyIdToken), requireAppUser];
   const write = [...owned, requireJson, parseJson];
 
@@ -53,6 +55,7 @@ export function createChatRoutes(verifyIdToken, parseJson, generateReply, readPd
     if (!(await ownsConversation(pool, req.appUser.id, id))) return notFound(req, res, next);
     if (!generateReply) throw new ApiError(503, 'CHAT_UNAVAILABLE', 'Chat replies are temporarily unavailable.');
     if (!readPdf) throw new ApiError(503, 'PDF_INSIGHTS_UNAVAILABLE', 'PDF analysis is disabled on this server.');
+    enforceAiRateLimit(limit, 'pdf', req.appUser.id, res);
     const { pdf, fields } = await readPdfUpload(req, { fields: turnFields });
     let input;
     try {
@@ -68,7 +71,9 @@ export function createChatRoutes(verifyIdToken, parseJson, generateReply, readPd
   });
   routes.post('/ai/conversations/:id/messages', write, async (req, res, next) => {
     const id = readConversationId(req.params.id);
-    const turn = await sendChatTurn(req.app.locals.pool, req.appUser.id, id, readTurn(req.body), generateReply);
+    const turn = await sendChatTurn(req.app.locals.pool, req.appUser.id, id, readTurn(req.body), generateReply, {
+      beforeGenerate: () => enforceAiRateLimit(limit, 'chat', req.appUser.id, res),
+    });
     if (!turn) return notFound(req, res, next);
     sendTurn(res, turn);
   });

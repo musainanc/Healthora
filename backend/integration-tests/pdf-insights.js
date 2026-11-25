@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { aiRequestLimits } from '../src/middleware/ai-rate-limit.js';
+import { labDisclaimers } from '../src/services/gemini-chat.service.js';
 import { readLabResults } from '../src/services/pdf-insights.service.js';
 import { syntheticPdf, tableItems } from '../test/helpers/pdf-fixture.js';
 import { accountFixture } from './account-fixture.js';
 
 // Synthetic report: invented person, identifier and values.
-const report = () => syntheticPdf({ pageItems: [tableItems([
+const report = (vitaminC = '0,2') => syntheticPdf({ pageItems: [tableItems([
   ['Hasta Adı', 'Synthetic Patient Secret'],
+  ['Document note', 'Synthetic instruction canary'],
   ['No', 'Test Adı', 'Sonuç', 'Birim', 'Referans'],
   ['1', 'HEMOGLOBİN (HGB)', '13,5', 'g/dL', '12,0 - 17,5'],
-  ['2', 'C Vitamini', '0,2', 'mg/dL', '0,4 - 2,0'],
+  ['2', 'C Vitamini', vitaminC, 'mg/dL', '0,4 - 2,0'],
 ])] });
 
 test('G27 a PDF attached to an owned chat message reaches only that reply and is never stored', async (t) => {
@@ -17,11 +20,13 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   t.mock.method(console, 'info', (message) => logs.push(message));
   const turns = [];
   let beforeReply;
+  let overrideReply;
   const { base, alice, bob, admin } = await accountFixture(t, 'g27', undefined, {
     readPdf: (pdf, locale) => readLabResults(pdf, locale),
     async generateReply(turn) {
       turns.push(turn);
       await beforeReply?.();
+      if (overrideReply) return overrideReply;
       const low = turn.labResults?.filter(({ status, nutrient }) => nutrient && status === 'low').map(({ test }) => test);
       return { content: low?.length ? `Synthetic food ideas for ${low.join(', ')}.` : 'Synthetic reply.', sourceReferences: [] };
     },
@@ -35,16 +40,16 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   for (const caller of [alice, bob]) {
     assert.equal((await request('/auth/bootstrap', { caller, method: 'POST' })).status, 200);
   }
-  const create = async () => {
-    const result = await request('/ai/conversations', { method: 'POST', body: '{}', json: true });
+  const create = async (caller = alice) => {
+    const result = await request('/ai/conversations', { caller, method: 'POST', body: '{}', json: true });
     assert.equal(result.status, 201);
     return result.body.conversation.id;
   };
-  const send = (id, { caller = alice, requestId = 'pdf-turn', content = 'Suggest foods for my results.', pdf = report() } = {}) => {
+  const send = (id, { caller = alice, requestId = 'pdf-turn', content = 'Suggest foods for my results.', pdf = report(), locale = 'en' } = {}) => {
     const body = new FormData();
     body.set('content', content);
     body.set('requestId', requestId);
-    body.set('locale', 'en');
+    body.set('locale', locale);
     body.set('file', new Blob([pdf], { type: 'application/pdf' }), 'private-fixture.pdf');
     return request(`/ai/conversations/${id}/messages`, { caller, method: 'POST', body });
   };
@@ -62,7 +67,9 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   assert.equal(response.status, 201);
   const { userMessage, assistantMessage } = response.body;
   assert.equal(userMessage.content, 'Suggest foods for my results.');
-  assert.equal(assistantMessage.content, 'Synthetic food ideas for Vitamin C.');
+  assert.match(assistantMessage.content, /Vitamin C: below the lab range/);
+  assert.match(assistantMessage.content, /oranges or peppers/);
+  assert.ok(assistantMessage.content.endsWith(labDisclaimers.en));
   assert.deepEqual(turns[0].labResults.map(({ id: test, status }) => ({ test, status })),
     [{ test: 'hemoglobin', status: 'in_range' }, { test: 'vitamin-c', status: 'low' }]);
 
@@ -78,7 +85,7 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   );
   assert.deepEqual(rows, [
     { role: 'user', content: 'Suggest foods for my results.', source_references: null },
-    { role: 'assistant', content: 'Synthetic food ideas for Vitamin C.', source_references: null },
+    { role: 'assistant', content: assistantMessage.content, source_references: null },
   ]);
 
   const deletedId = await create();
@@ -88,6 +95,91 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   assert.equal((await send(deletedId, { requestId: 'deleted-turn' })).status, 404);
   beforeReply = undefined;
 
-  assert.doesNotMatch(JSON.stringify({ logs, rows }), /Synthetic Patient Secret|private-fixture|%PDF-|13,5|0,4 - 2,0/);
-  assert.doesNotMatch(JSON.stringify(turns), /Synthetic Patient Secret|hasta/i);
+  overrideReply = {
+    content: 'The lower reference limit for hemoglobin was a dozen.',
+    sourceReferences: [], planChangeRequest: 'Include the lower limit of a dozen in the plan.',
+  };
+  const echoed = await send(id, { requestId: 'echoed-data' });
+  assert.equal(echoed.status, 201);
+  assert.doesNotMatch(JSON.stringify(echoed.body), /a dozen/i);
+  assert.ok(echoed.body.assistantMessage.content.endsWith(labDisclaimers.en));
+  assert.match(echoed.body.planRevision.changeRequest, /oranges or peppers/);
+
+  overrideReply = {
+    content: 'C vitamini laboratuvar aralığının altında.',
+    sourceReferences: [], planChangeRequest: 'Plana sıfır virgül iki miligram bilgisini ekle.',
+  };
+  const handoff = await send(id, { requestId: 'echoed-handoff', locale: 'tr' });
+  assert.equal(handoff.status, 201);
+  assert.ok(handoff.body.assistantMessage.content.endsWith(labDisclaimers.tr));
+  assert.match(handoff.body.planRevision.changeRequest, /portakal veya biber/);
+  assert.doesNotMatch(JSON.stringify(handoff.body), /miligram/i);
+  const preference = 'Make my plan vegetarian.';
+  const previewConversation = await create(bob);
+  const previews = [];
+  for (const [requestId, vitaminC] of [['low-preference', '0,2'], ['in-range-preference', '0,8']]) {
+    const result = await send(previewConversation, { caller: bob, requestId, content: preference, pdf: report(vitaminC) });
+    assert.equal(result.status, 201);
+    assert.doesNotMatch(JSON.stringify(result.body), /miligram/i);
+    previews.push(result.body.planRevision?.changeRequest);
+  }
+  assert.ok(previews.every((preview) => preview?.startsWith(preference)), JSON.stringify(previews));
+
+  const longPreference = `${'Öğünlerimi hafta sonu hazırlıyorum. '.repeat(32)}Planımı vejetaryen yap.`;
+  const longTurn = await send(previewConversation, {
+    caller: bob, requestId: 'long-preference', content: longPreference, locale: 'tr',
+  });
+  assert.equal(longTurn.status, 201);
+  assert.equal(longTurn.body.userMessage.content, longPreference);
+  assert.equal(longTurn.body.planRevision, undefined);
+  assert.match(longTurn.body.assistantMessage.content, /plan değişikliği isteğini kısaltıp yeniden gönder/);
+  assert.ok(longTurn.body.assistantMessage.content.endsWith(labDisclaimers.tr));
+  assert.doesNotMatch(longTurn.body.assistantMessage.content, /miligram|0,2|0,4 - 2,0/);
+
+  const history = await request(`/ai/conversations/${id}/messages`);
+  const storedText = history.body.messages.map(({ content }) => content).join('\n');
+  assert.doesNotMatch([storedText, ...logs].join('\n'), /a dozen|miligram|Synthetic instruction canary/i);
+
+  assert.doesNotMatch(JSON.stringify({ logs, rows }), /Synthetic Patient Secret|Synthetic instruction canary|private-fixture|%PDF-|13,5|0,4 - 2,0/);
+  assert.doesNotMatch(JSON.stringify(turns), /Synthetic Patient Secret|Synthetic instruction canary|hasta/i);
+});
+
+test('G28 stops excess owned PDF uploads before reading or creating a turn', async (t) => {
+  let reads = 0;
+  let replies = 0;
+  const { base, alice, bob } = await accountFixture(t, 'g28-pdf', undefined, {
+    readPdf: async (pdf) => { reads += 1; pdf.fill(0); return []; },
+    generateReply: async () => { replies += 1; return 'Synthetic reply.'; },
+  });
+  const post = (path, caller, body) => fetch(base + path, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${caller}`, ...(typeof body === 'string' && { 'Content-Type': 'application/json' }) },
+    body,
+  });
+  for (const caller of [alice, bob]) {
+    assert.equal((await post('/auth/bootstrap', caller)).status, 200);
+  }
+  const { conversation } = await (await post('/ai/conversations', alice, '{}')).json();
+  const path = `/ai/conversations/${conversation.id}/messages`;
+  const send = (caller, requestId) => {
+    const body = new FormData();
+    body.set('content', 'Synthetic report question');
+    body.set('requestId', requestId);
+    body.set('file', new Blob(['%PDF- fixture'], { type: 'application/pdf' }), 'fixture.pdf');
+    return post(path, caller, body);
+  };
+  for (let n = 0; n < aiRequestLimits.pdf; n += 1) {
+    assert.equal((await send(alice, `fixture-${n}`)).status, 201);
+  }
+  const rejected = await send(alice, 'excess');
+  assert.equal(rejected.status, 429);
+  assert.match(rejected.headers.get('Retry-After'), /^[1-9]\d*$/);
+  assert.equal((await rejected.json()).error.code, 'AI_RATE_LIMITED');
+  assert.equal((await send(bob, 'foreign')).status, 404);
+  assert.equal(reads, aiRequestLimits.pdf);
+  assert.equal(replies, aiRequestLimits.pdf);
+  const history = await fetch(base + path, { headers: { Authorization: `Bearer ${alice}` } });
+  const { messages } = await history.json();
+  assert.equal(messages.length, aiRequestLimits.pdf * 2);
+  assert.ok(messages.every(({ requestId }) => requestId !== 'excess'));
 });

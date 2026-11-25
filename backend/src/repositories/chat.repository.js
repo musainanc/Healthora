@@ -120,7 +120,7 @@ function touchConversation(client, id) {
   );
 }
 
-export function reserveTurn(pool, userId, id, { requestId, content }) {
+export function reserveTurn(pool, userId, id, { requestId, content }, beforeGenerate) {
   return withLockedConversation(pool, userId, id, async (client) => {
     const { rows } = await client.query(
       `SELECT ${messageColumns} FROM public.ai_messages AS m
@@ -135,7 +135,13 @@ export function reserveTurn(pool, userId, id, { requestId, content }) {
     if (userMessage && assistantMessage && assistantMessage.status !== 'failed') {
       return { kind: 'replay', userMessage, assistantMessage };
     }
-    if (userMessage && assistantMessage) {
+    const isRetry = Boolean(userMessage && assistantMessage);
+    // A request ID can already belong to an assistant-only flow or a legacy row.
+    if (!isRetry && rows.length > 0) {
+      throw new ApiError(409, 'REQUEST_ID_CONFLICT', 'This request ID is already in use.');
+    }
+    beforeGenerate?.();
+    if (isRetry) {
       const { rows: [pending] } = await client.query(
         `UPDATE public.ai_messages AS m SET status = 'pending', content = '', source_references = NULL,
            updated_at = statement_timestamp()
@@ -145,11 +151,6 @@ export function reserveTurn(pool, userId, id, { requestId, content }) {
       await touchConversation(client, id);
       return { kind: 'retry', userMessage, assistantMessage: pending };
     }
-    // A request ID can already belong to an assistant-only flow or a legacy row.
-    if (rows.length > 0) {
-      throw new ApiError(409, 'REQUEST_ID_CONFLICT', 'This request ID is already in use.');
-    }
-
     const { rows: inserted } = await client.query(
       `WITH last_message AS (
          SELECT COALESCE(MAX(sequence_number), 0) AS sequence_number

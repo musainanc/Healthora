@@ -48,11 +48,11 @@ const app = createApp({
     // Only the paid model call is stubbed. It answers from the recognised lab results.
     if (labResults) {
       const low = labResults.filter(({ nutrient, status }) => nutrient && status === "low").map(({ test }) => test);
-      const read = labResults.map(({ test, value, unit }) => `${test} ${value} ${unit}`).join(", ");
+      const read = labResults.map(({ test }) => test).join(", ");
       return {
         content: withLabDisclaimer(`Synthetic lab reply. Read: ${read}. Low nutrients: ${low.join(", ") || "none"}.`, locale),
         sourceReferences: [],
-        ...(low.length && /plan/i.test(content) && { planChangeRequest: "Add oranges as a daily snack." }),
+        ...(/plan/i.test(content) && { planChangeRequest: "Add oranges as a daily snack." }),
       };
     }
     if (content === "Synthetic plan change scenario") {

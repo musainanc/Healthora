@@ -1,14 +1,15 @@
 import { ApiError } from '../middleware/errors.js';
 import { finishTurn, ownsConversation, reserveTurn } from '../repositories/chat.repository.js';
 import { readPlanChangeRequest } from './gemini-chat.service.js';
+import { renderLabChatOutput } from './lab-chat-output.js';
 
-export async function sendChatTurn(pool, userId, id, input, generateReply, { labResults } = {}) {
+export async function sendChatTurn(pool, userId, id, input, generateReply, { labResults, beforeGenerate } = {}) {
   if (!generateReply) {
     if (!(await ownsConversation(pool, userId, id))) return null;
     throw new ApiError(503, 'CHAT_UNAVAILABLE', 'Chat replies are temporarily unavailable.');
   }
 
-  const turn = await reserveTurn(pool, userId, id, input);
+  const turn = await reserveTurn(pool, userId, id, input, beforeGenerate);
   if (!turn) return null;
   const { kind, userMessage, assistantMessage } = turn;
   if (kind === 'replay') {
@@ -33,10 +34,13 @@ export async function sendChatTurn(pool, userId, id, input, generateReply, { lab
         !Array.isArray(reply.sourceReferences)) {
       throw new Error('Invalid reply');
     }
+    if (labResults?.length) reply = renderLabChatOutput(reply, labResults, input.locale, input.content);
   } catch (error) {
     const timedOut = error?.name === 'TimeoutError' || (error instanceof ApiError && error.status === 504);
     if (timedOut) failure = new ApiError(504, 'AI_TIMEOUT', 'The assistant did not respond in time.');
-    else if (error?.code === 'AI_RATE_LIMITED') failure = error;
+    else if (error?.code === 'AI_RATE_LIMITED') {
+      failure = new ApiError(429, 'AI_RATE_LIMITED', 'The AI service usage limit was reached. Try again later.');
+    }
     else failure = new ApiError(502, 'AI_UPSTREAM_FAILED', 'The assistant could not complete the reply.');
   }
   const assistant = await finishTurn(pool, userId, id, assistantMessage.id, {

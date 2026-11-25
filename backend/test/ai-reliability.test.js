@@ -126,7 +126,7 @@ test('constrained plans drop generated free text instead of failing the whole pr
 test('chat can hand a clear plan change request to the plan proposal flow', async (t) => {
   let instruction;
   let output = {
-    content: 'I can prepare a budget-friendly version for you to review.', excerptIds: [],
+    disposition: 'answer', content: 'I can prepare a budget-friendly version for you to review.', excerptIds: [],
     planChangeRequest: ' Make the whole plan budget friendly for a student. ',
   };
   const generate = createGeminiChatAdapter({
@@ -183,7 +183,7 @@ test('chat can hand a clear plan change request to the plan proposal flow', asyn
   assert.equal(body.assistantMessage.content, output.content);
   assert.deepEqual(body.planRevision, { changeRequest: 'Make the whole plan budget friendly for a student.' });
 
-  output = { content: 'Protein supports muscle repair.', excerptIds: [], planChangeRequest: '' };
+  output = { disposition: 'answer', content: 'Protein supports muscle repair.', excerptIds: [], planChangeRequest: '' };
   const plain = await (await send()).json();
   assert.equal(plain.planRevision, undefined);
 });

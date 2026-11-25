@@ -13,7 +13,7 @@ const turn = {
   content: 'What is protein? My email is fixture@example.invalid.', sequenceNumber: 7, locale: 'en',
 };
 const completed = (output) => Response.json({ candidates: [{
-  finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(output) }] },
+  finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ disposition: 'answer', planChangeRequest: '', ...output }) }] },
 }] });
 
 test('Gemini receives bounded chat data and only cited approved URLs are returned', async () => {

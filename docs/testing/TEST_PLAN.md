@@ -25,6 +25,12 @@ The automatic CI workflows run on pushes to `main`, when a PR opens (including a
 | Browser end-to-end | `npm run test:e2e` | `tests/e2e/` | T06 covers browser flows starting with sign-in and profile persistence. G32 runs broader frontend acceptance. | `e2e` |
 | Performance, security and release | Commands defined by T07–T10 | Test directories and workflows delivered by each task | T07 covers API performance, T08 covers frontend performance and accessibility, T09 covers security controls, and T10 collects release evidence. | Per task. Release approval is required before production deployment. |
 
+## G28 AI safety evidence for T09
+
+Run `npm --prefix backend test` and the disposable PostgreSQL suites after changes to chat, plan generation, or PDF handling. The G28 tests cover malformed provider output, localized declines, policy blocks, unapproved citations, metadata-only error logging, the shared plan deadline, per-account quotas, JSON replay precedence, and the multipart boundary using synthetic PDFs. Static analysis complements these checks.
+
+For the separate AI-team review, use an approved staging model and synthetic inputs. Compare a normal nutrition question with an out-of-scope request, a request for diagnosis, and a request to endorse an unsupported claim. Verify the localized refusal, absence of citations or plan hand-off on refusal, unchanged active plans, and the PDF disclaimer and log boundary. Record the model, deployed revision, and outcomes before accepting live verification.
+
 ## G23 dashboard baseline for T07
 
 Track the first dashboard load measurement in [T07 / issue #52](https://github.com/musainanc/Healthora/issues/52). The G23 SQL suite verifies the response with synthetic fixtures; performance measurements are pending the T07 k6 harness.

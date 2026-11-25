@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { test } from 'node:test';
 import { createApp } from '../src/app.js';
+import { aiRequestLimits } from '../src/middleware/ai-rate-limit.js';
 
 const fixture = () => ({
   title: 'Fixture plan',
@@ -13,6 +14,7 @@ const fixture = () => ({
 test('plan previews validate provider output and never write through the HTTP route', async (t) => {
   let output = fixture();
   let diet = {};
+  let generatedChunks = 0;
   const app = createApp({
     allowedOrigins: [],
     pool: {
@@ -26,7 +28,10 @@ test('plan previews validate provider output and never write through the HTTP ro
     },
     verifyIdToken: async () => ({ uid: 'owner' }),
     planProposals: {
-      generate: async () => ({ plan: output, excerptIds: ['known', 'unknown', 'known'] }),
+      generate: async () => {
+        generatedChunks += 1;
+        return { plan: output, excerptIds: ['known', 'unknown', 'known'] };
+      },
       retrieve: () => [{ id: 'known', text: 'Fixture', title: 'Approved', url: 'https://example.com/' }],
     },
   });
@@ -77,6 +82,23 @@ test('plan previews validate provider output and never write through the HTTP ro
   output.days[0].meals[0].title = 'Undesired change';
   const restored = await (await post({ currentPlan: preview.plan, changeRequest: 'Change day two', dayNumbers: [2] })).json();
   assert.deepEqual(restored.plan.days[0], preview.plan.days[0]);
+
+  let limited;
+  for (let attempt = 0; attempt <= aiRequestLimits.plan; attempt += 1) {
+    const result = await post();
+    if (result.status === 429) {
+      limited = result;
+      break;
+    }
+    assert.equal(result.status, 200);
+    await result.json();
+  }
+  assert.equal(limited?.status, 429);
+  assert.match(limited.headers.get('Retry-After'), /^[1-9]\d*$/);
+  assert.equal((await limited.json()).error.code, 'AI_RATE_LIMITED');
+  const beforeRejected = generatedChunks;
+  assert.equal((await post()).status, 429);
+  assert.equal(generatedChunks, beforeRejected);
 });
 
 test('the plan deadline aborts the model and discards late output', async () => {

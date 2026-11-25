@@ -1,4 +1,5 @@
 import { Router, json } from 'express';
+import { createAiRateLimit, enforceAiRateLimit } from '../middleware/ai-rate-limit.js';
 import { authenticateFirebase, requireAppUser } from '../middleware/auth.js';
 import { ApiError, notFound } from '../middleware/errors.js';
 import { requireJson } from '../middleware/require-json.js';
@@ -13,6 +14,7 @@ const parseProposalJson = json({ limit: 2 * 1024 * 1024 + 32 * 1024, strict: fal
 
 export function createPlanRoutes(verifyIdToken, planProposals) {
   const routes = Router();
+  const limit = createAiRateLimit();
   const owned = [authenticateFirebase(verifyIdToken), requireAppUser];
 
   routes.post('/ai/plan-proposals', owned, requireJson, parseProposalJson, async (req, res, next) => {
@@ -25,6 +27,7 @@ export function createPlanRoutes(verifyIdToken, planProposals) {
       const { title, days } = startingPlan;
       input.currentPlan = { title, days };
     }
+    enforceAiRateLimit(limit, 'plan', req.appUser.id, res);
     const profile = await findProfile(pool, req.appUser.id);
     res.json(await proposePlan(planProposals, input, profile));
   });

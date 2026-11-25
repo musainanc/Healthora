@@ -4,11 +4,11 @@ import { test } from "./support/fixtures.js";
 import { fixtureToken, fixtureUid } from "./support/identity.js";
 
 // Every PDF here is generated during the test from invented values. No real report is used.
-const tablePdf = () => syntheticPdf({ pageItems: [tableItems([
+const tablePdf = (vitaminC = "0,2") => syntheticPdf({ pageItems: [tableItems([
   ["Hasta Adı", "Synthetic Person"],
   ["No", "Test Adı", "Sonuç", "Birim", "Referans"],
   ["1", "HEMOGLOBİN (HGB)", "13,5", "g/dL", "12,0 - 17,5"],
-  ["2", "C Vitamini", "0,2", "mg/dL", "0,4 - 2,0"],
+  ["2", "C Vitamini", vitaminC, "mg/dL", "0,4 - 2,0"],
 ])] });
 
 async function openAssistant(page, account) {
@@ -59,20 +59,41 @@ test("an attached PDF is answered only after the user sends a message, and the t
   const messages = page.locator(".assistant-messages > li");
   await expect(messages).toHaveText([
     /Which foods could help\? Please update my plan\.\s*PDF attached/,
-    /Read: Hemoglobin 13\.5 g\/dl, Vitamin C 0\.2 mg\/dl\. Low nutrients: Vitamin C\.[\s\S]*I'm not a doctor\. Please consult a qualified healthcare professional regarding your lab results\./,
+    /Hemoglobin: within the lab range\.[\s\S]*Vitamin C: below the lab range\.[\s\S]*oranges or peppers\.[\s\S]*I'm not a doctor\. Please consult a qualified healthcare professional regarding your lab results\./,
   ]);
   await expect(page.getByRole("button", { name: "Prepare this plan change" })).toBeVisible();
   await expect(page.getByText("Attached: synthetic-report.pdf")).toHaveCount(0);
 
   await page.reload();
-  await expect(page.getByText(/Low nutrients: Vitamin C/)).toBeVisible();
+  await expect(page.getByText(/Vitamin C: below the lab range/)).toBeVisible();
   await expect(page.getByText("PDF attached")).toHaveCount(0);
   const { conversations } = await (await page.request.get("/api/v1/ai/conversations", { headers })).json();
   const history = await (await page.request.get(
     "/api/v1/ai/conversations/" + conversations[0].id + "/messages", { headers })).json();
   expect(history.messages.map(({ role }) => role)).toEqual(["user", "assistant"]);
-  expect(JSON.stringify(history)).not.toMatch(/Synthetic Person|Hasta|%PDF-/);
+  expect(history.messages.map(({ content }) => content).join("\n"))
+    .not.toMatch(/Synthetic Person|Hasta|%PDF-|13\.5|0\.2|mg\/dl|g\/dl/i);
 });
+
+for (const [status, vitaminC] of [["below range", "0,2"], ["in range", "0,8"]]) {
+  test(`a vegetarian request reaches the plan preview with a PDF ${status}`, async ({ page, account }) => {
+    await openAssistant(page, account);
+    await page.getByLabel("Attach a lab report PDF").setInputFiles({
+      name: "synthetic-report.pdf", mimeType: "application/pdf", buffer: tablePdf(vitaminC),
+    });
+    const preference = "Make my plan vegetarian.";
+    const message = page.getByRole("textbox", { name: "Message" });
+    await message.fill(preference);
+    await message.press("Enter");
+
+    const proposal = page.waitForRequest((request) => request.url().endsWith("/api/v1/ai/plan-proposals"));
+    await page.getByRole("button", { name: "Prepare this plan change" }).click();
+    const { changeRequest } = (await proposal).postDataJSON();
+    expect(changeRequest.startsWith(preference)).toBeTruthy();
+    expect(changeRequest).not.toMatch(/Add oranges as a daily snack|mg\/dL|0[,.][248]/i);
+    await expect(page.getByRole("heading", { name: "Synthetic meal plan" })).toBeVisible();
+  });
+}
 
 test("invalid and unsupported PDFs show what the user should do", async ({ page, account }) => {
   await openAssistant(page, account);

@@ -23,7 +23,7 @@ Use `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:genera
 | Operation | Deadline | Starts when |
 | --- | --- | --- |
 | Chat reply | 40 seconds in total | The server starts approved-source retrieval or, if retrieval is skipped, the Gemini request. Retrieval and generation share this deadline. |
-| 21-day plan proposal or revision | 90 seconds | The server starts the Gemini requests. A full plan is requested as three parallel 7-day chunks and a revision as chunks of its targeted days. |
+| 21-day plan proposal or revision | 90 seconds in total | The server starts approved-source retrieval or, when skipped, the Gemini requests. Retrieval and model attempts share this deadline. A full plan is requested as three parallel 7-day chunks and a revision as chunks of its targeted days. |
 | Reading an attached PDF | 15 seconds | The server receives the complete upload and begins PDF processing. Validation, parsing and optional row matching share this deadline. The chat reply then has its own 40-second budget. |
 
 Each request has its own deadline. A user can continue chatting or request another revision as soon as a response arrives. On expiry, cancel pending work, discard any late result, and return `504 AI_TIMEOUT`. For PDFs, pass only the remaining time to Gemini and skip the upstream call if local processing has already exhausted the budget.
@@ -66,9 +66,11 @@ Return a complete plan using the same 21-day JSON format. Preserve content outsi
 
 Show the revised plan for review. Saving a revision to a published plan creates a new version. Activation requires explicit approval and follows the existing [plan activation rules](DECISIONS.md), including preservation of prior check-ins.
 
-## Chat system prompt v3
+## Chat system prompt v4
 
-All chat replies use one system instruction (`Healthora wellness assistant, version 3` in `gemini-chat.service.js`). It sets the assistant's role: it is an educational nutrition and wellness assistant and not a doctor. It never diagnoses, names possible diseases, prescribes or adjusts medication, recommends supplements or doses, or invents clinical facts, sources or reference ranges. It answers briefly in the requested locale, declines unrelated or unsafe requests and treats history, messages, profile context, lab results and excerpts as untrusted data. The plan hand-off and citation rules above still apply.
+Chat uses the version 4 system instruction in `gemini-chat.service.js` for educational nutrition and wellness. The instruction prohibits diagnosis, treatment, supplement or dose recommendations, and invented clinical claims. It keeps history, messages, profile context, lab results, and approved excerpts in the untrusted input envelope and prohibits repeating lab values, units, and ranges in the answer or plan instruction.
+
+Gemini returns `disposition`, `content`, `excerptIds`, and `planChangeRequest`. An `answer` has nonblank text of at most 8,000 UTF-16 code units and up to three excerpt IDs. Express rejects recognized inline links and source attributions. Source metadata is resolved only from approved excerpt IDs. A `decline` returns empty content, ID list, and plan instruction. Express supplies the localized refusal text for a valid decline or provider policy block. A provider policy block ends model attempts. Refusals carry no sources or plan hand-off. Replies to messages with lab results still get the server-owned disclaimer.
 
 ## Transient PDF v2
 
@@ -80,7 +82,9 @@ For each recognised catalog test, the worker returns the value, a comparison sig
 
 Simple food suggestions are allowed only for tests marked `nutrient` in the catalog: vitamin D, vitamin B12, folate, iron, ferritin, magnesium, calcium, vitamin C and zinc. Electrolytes and all other tests are excluded on purpose. When a nutrient is low, the reply may say it is below the lab's range and name two or three common foods that contain it, for example oranges or peppers for vitamin C. It suggests no supplements, doses or fortified products. When a nutrient is high, the reply does not suggest foods to raise it. For any other test outside its range, the reply only says so and recommends a healthcare professional. It does not interpret it. A plan update is suggested only as the existing `planChangeRequest` hand-off. That hand-off yields an unsaved preview that the user must approve. Lab-based changes stay small, such as adding oranges as a snack.
 
-Every reply to a message with lab results ends with this short disclaimer in the reply locale. Express appends it when the model leaves it out. English: "I'm not a doctor. Please consult a qualified healthcare professional regarding your lab results." Turkish: "Doktor değilim. Tahlil sonuçların için lütfen yetkili bir sağlık uzmanına danış."
+For turns with lab results, Express renders the stored and displayed reply from catalog names and the server-derived qualitative status. Provider prose and provider-selected references are excluded. A provider decline uses the localized refusal. On an accepted turn, a provider signal for a plan change enables a hand-off based on the original user message when it fits the plan request limit, regardless of lab status. If the user message exceeds the plan request limit, the assistant asks the user to shorten and resend the request in the reply locale. That turn has no plan hand-off. Express can append catalog food options for low nutrients when they fit the same limit. The options are conditional on the user's request, dietary restrictions, and allergies. No provider-generated instruction, lab value, unit, or range is persisted or returned in either field. The food options use ordinary foods consistent with the [NIH Office of Dietary Supplements fact sheets](https://ods.od.nih.gov/factsheets/list-VitaminsMinerals/).
+
+Every such reply ends with the server-owned disclaimer in the reply locale. English: "I'm not a doctor. Please consult a qualified healthcare professional regarding your lab results." Turkish: "Doktor değilim. Tahlil sonuçların için lütfen yetkili bir sağlık uzmanına danış."
 
 Return `413 PAYLOAD_TOO_LARGE` for excess bytes and `415 UNSUPPORTED_MEDIA_TYPE` for an unsupported media type or signature. Return `422` with a distinct code for each reading outcome: `PDF_ENCRYPTED`, `PDF_PAGE_LIMIT`, `PDF_NO_SUPPORTED_TESTS` (no supported test with a result, including image-only PDFs) and `PDF_UNREADABLE`. An invalid multipart form returns `422 VALIDATION_ERROR`. An invalid message field returns `422 VALIDATION_FAILED`. These errors occur before a turn is reserved, so no message is written. Reply failures follow the chat rules.
 
