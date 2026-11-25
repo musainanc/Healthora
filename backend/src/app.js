@@ -29,7 +29,7 @@ export function createApp({ allowedOrigins, pool, verifyIdToken, generateReply, 
   app.use('/api/v1', createPlanRoutes(verifyIdToken, planProposals));
   app.use('/api/v1', createCalendarRoutes(verifyIdToken));
   app.use('/api/v1', createCheckInRoutes(verifyIdToken, parseJsonValue));
-  app.use('/api/v1', parseJson, healthRoutes);
+  app.use('/api/v1', healthRoutes);
   app.use(notFound);
   app.use(handleError);
   return app;

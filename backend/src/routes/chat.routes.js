@@ -3,19 +3,12 @@ import { createAiRateLimit, enforceAiRateLimit } from '../middleware/ai-rate-lim
 import { authenticateFirebase, requireAppUser } from '../middleware/auth.js';
 import { ApiError, notFound } from '../middleware/errors.js';
 import { readPdfUpload } from '../middleware/pdf-upload.js';
+import { requireJson } from '../middleware/require-json.js';
 import {
   createConversation, deleteConversation, listConversations, listMessages, ownsConversation,
 } from '../repositories/chat.repository.js';
 import { sendChatTurn } from '../services/chat.service.js';
 import { readConversation, readConversationId, readHistoryQuery, readTurn } from '../validation/chat.js';
-
-function requireJson(req, _res, next) {
-  const mediaType = req.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase();
-  if (mediaType !== 'application/json') {
-    throw new ApiError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json.');
-  }
-  next();
-}
 
 const turnFields = ['content', 'requestId', 'locale'];
 

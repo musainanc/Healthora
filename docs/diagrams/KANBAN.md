@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| G30 | G28 | G29 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25 | T03 | See the dependency queue |
+| G30 | G28 | — | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25, G29 | T03 | See the dependency queue |
 
 ## Done
 
@@ -50,6 +50,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | T08 | @EgeTimor · [Issue #54](https://github.com/musainanc/Healthora/issues/54) closed as completed after [PR #104](https://github.com/musainanc/Healthora/pull/104) merged into main at `83ebd67` on 2026-11-23. Order 32. Prerequisites: G24 and T02. [Lighthouse CI](https://github.com/musainanc/Healthora/actions/runs/45208923299) verified the signed-out welcome screen before three mobile measurements at `88cda2f`. Median scores were 100 performance, 92 accessibility, and 100 best practices. The signed-in measurement plan is documented in the [baseline report](../testing/LIGHTHOUSE_BASELINE.md). |
 | G27 | @musainanc · [Issue #57](https://github.com/musainanc/Healthora/issues/57) closed as completed after [PR #105](https://github.com/musainanc/Healthora/pull/105) merged into `main` at `c3be1a2` on 2026-11-24. Order 35. Prerequisites: `G19`, `G26`. All 11 [PR checks](https://github.com/musainanc/Healthora/pull/105/checks) passed at `5b02df7`. The merge requester confirmed the Railway staging check with a synthetic PDF and independent human approval. |
 | G25 | @ilayydasenn · [Issue #55](https://github.com/musainanc/Healthora/issues/55) closed as completed after [PR #107](https://github.com/musainanc/Healthora/pull/107) merged into `main` at `099e55e` on 2026-11-24 with project owner approval. Order 33. Prerequisites: `G17`, `G21`, `G22`, `G24`. All nine [PR checks](https://github.com/musainanc/Healthora/pull/107/checks) passed at `d7dda2d`. [Chromium E2E](https://github.com/musainanc/Healthora/actions/runs/45470597432/job/138717203287) passed 17 tests, including refresh after another session edited and deleted older weight measurements. |
+| G29 | @saltugsmc-hx · [Issue #59](https://github.com/musainanc/Healthora/issues/59) closed as completed after [PR #106](https://github.com/musainanc/Healthora/pull/106) merged into `main` at `99cf61f` on 2026-11-24 with human approval. Order 37. Prerequisites: `G08`, `G09`, `G10`, `G12`, `G13`, `G15`, `G16`, `G18`, `G22`, `G23`, `G26`. All 11 [PR checks](https://github.com/musainanc/Healthora/pull/106/checks) passed at `0ff8c38`, including 178 backend, 37 PostgreSQL, 17 Chromium E2E, and 8 dashboard browser tests. The unified API test verified that a foreign conversation returns 404 before PDF reading or AI. Full security-suite verification remains tracked in [T09 / #60](https://github.com/musainanc/Healthora/issues/60). |
 
 ## Not planned
 
@@ -69,8 +70,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 36 | G28 | AI güvenlik ve içerik kontrollerini tamamla | `G15`, `G18`, `G26` | 946 | @EgeTimor · [#58](https://github.com/musainanc/Healthora/issues/58) | **In Progress** · `task/issue-58-g28` · Reconcile the prior draft with current chat and PDF contracts. Coordinate shared API files with [G29 PR #106](https://github.com/musainanc/Healthora/pull/106). |
-| 37 | G29 | Backend modüllerini tek Express uygulamasında birleştir | `G08`, `G09`, `G10`, `G12`, `G13`, `G15`, `G16`, `G18`, `G22`, `G23`, `G26` | 970 | @saltugsmc-hx · [#59](https://github.com/musainanc/Healthora/issues/59) | **In Review** · `task/issue-59-g29` · [PR #106](https://github.com/musainanc/Healthora/pull/106) at `0ff8c38`. Rebuilt from current `main` with merged G25 and G27, including a registered-route comparison and the dashboard adherence-history assertion. Local verification passed 178 backend, 37 PostgreSQL, 135 frontend, and 25 Chromium tests. [PR checks](https://github.com/musainanc/Healthora/pull/106/checks) passed. Next: human review of the rebuilt revision. |
+| 36 | G28 | AI güvenlik ve içerik kontrollerini tamamla | `G15`, `G18`, `G26` | 946 | @EgeTimor · [#58](https://github.com/musainanc/Healthora/issues/58) | **In Progress** · `task/issue-58-g28` · [Draft PR #109](https://github.com/musainanc/Healthora/pull/109). Local unit, PostgreSQL, and Chromium checks passed at `2bad7a4`. All five [PR checks](https://github.com/musainanc/Healthora/pull/109/checks) passed on attempt 1. Synthetic live model validation is pending. Shared API files checked against [G29 PR #106](https://github.com/musainanc/Healthora/pull/106). |
 
 ## Blocked by task dependencies
 

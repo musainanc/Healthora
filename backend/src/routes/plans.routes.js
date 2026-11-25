@@ -2,6 +2,7 @@ import { Router, json } from 'express';
 import { createAiRateLimit, enforceAiRateLimit } from '../middleware/ai-rate-limit.js';
 import { authenticateFirebase, requireAppUser } from '../middleware/auth.js';
 import { ApiError, notFound } from '../middleware/errors.js';
+import { requireJson } from '../middleware/require-json.js';
 import { activatePlan, deletePlan, findOwnedPlan, listOwnedPlans, savePlan } from '../repositories/plans.repository.js';
 import { findProfile } from '../repositories/profile-weights.repository.js';
 import { proposePlan } from '../services/plan-proposal.service.js';
@@ -10,13 +11,6 @@ import { readPlanId, readPlanSave, readProposalRequest } from '../validation/pla
 // Allow full meal descriptions and UTF-8 text while bounding the save request.
 const parsePlanJson = json({ limit: 2 * 1024 * 1024, strict: false });
 const parseProposalJson = json({ limit: 2 * 1024 * 1024 + 32 * 1024, strict: false });
-
-function requireJson(req, _res, next) {
-  if (req.get('Content-Type')?.split(';', 1)[0].trim().toLowerCase() !== 'application/json') {
-    throw new ApiError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json.');
-  }
-  next();
-}
 
 export function createPlanRoutes(verifyIdToken, planProposals) {
   const routes = Router();
