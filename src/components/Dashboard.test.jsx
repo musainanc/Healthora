@@ -156,61 +156,90 @@ test("calendar marks only supplied dates and shows an empty day on selection", (
   expect(screen.queryByText("83.5 kg")).toBeNull();
 });
 
-test("session-only measurements can be applied without a calorie baseline and reset when the user changes", () => {
-  const { rerender } = render(<Dashboard user={{ uid: "first-user" }} />);
-  fireEvent.click(screen.getByRole("radio", { name: /maintain weight/i, hidden: true }));
-  fireEvent.change(screen.getByLabelText("Current weight (kg)"), { target: { value: "83" } });
-  fireEvent.click(screen.getByText("Apply Weight and Goal"));
-  expect(screen.getByText("83 kg")).toBeTruthy();
+function savedAccount(overrides = {}) {
+  return {
+    disabled: false,
+    retryDisabled: false,
+    goalUnavailable: false,
+    historyFailed: false,
+    saveProfile: vi.fn(async () => {}),
+    saveGoal: vi.fn(async () => {}),
+    saveWeight: vi.fn(async () => {}),
+    deleteWeight: vi.fn(async () => {}),
+    ...overrides,
+  };
+}
 
-  rerender(<Dashboard user={{ uid: "second-user" }} />);
-  expect(screen.queryByText("83 kg")).toBeNull();
-  expect(screen.getByLabelText("Current weight (kg)").value).toBe("");
+test("the goal view edits only saved account data and offers no session-only path", () => {
+  const data = {
+    profile: { userId: "1", birthDate: "2000-01-01", heightCm: 181, activityLevel: "sedentary", weightKg: 83 },
+    goal: { goalType: "weight_loss", targetWeightKg: 75 },
+    measurements: [],
+  };
+  const { container, rerender } = render(<Dashboard user={{ uid: "account-user" }} data={data} />);
+  const goalView = container.querySelector('[data-dashboard-view="weight-goal"]');
+  expect(goalView.children).toHaveLength(0);
+  expect(screen.queryByText("Apply Weight and Goal")).toBeNull();
+
+  rerender(<Dashboard user={{ uid: "account-user" }} data={data} accountEdits={savedAccount()} />);
+  const currentWeight = screen.getByLabelText("Current weight (kg)");
+  expect(currentWeight.value).toBe("83");
+  expect(currentWeight.readOnly).toBe(true);
+  expect(screen.getByLabelText("Target weight (kg)").value).toBe("75");
+  expect(screen.getByRole("textbox", { name: "Height (cm)", hidden: true }).value).toBe("181");
+  expect(screen.queryByLabelText("Goal strategy")).toBeNull();
+  expect(container.querySelector("#height-cm")).toBeNull();
+  expect(container.textContent).not.toMatch(/for this session|this session only/i);
 });
 
-test("a refresh preserves same-user drafts and fills untouched inputs from the response", () => {
+test("a refresh preserves the same user's goal draft and fills untouched inputs from the response", () => {
   const user = { uid: "draft-user" };
-  const { rerender } = render(<Dashboard user={user} />);
-  fireEvent.change(screen.getByLabelText("Current weight (kg)"), { target: { value: "83" } });
-  fireEvent.change(screen.getByRole("textbox", { name: "Height (cm)", hidden: true }), { target: { value: "180" } });
+  const edits = savedAccount();
+  const profile = { userId: "1", birthDate: "2000-01-01", heightCm: 181, activityLevel: "sedentary", weightKg: 81 };
+  const { rerender } = render(<Dashboard user={user} accountEdits={edits}
+    data={{ profile, goal: null, measurements: [] }} />);
+  fireEvent.change(screen.getByLabelText("Target weight (kg)"), { target: { value: "74" } });
 
-  rerender(<Dashboard user={user} status="loading" />);
-  rerender(<Dashboard user={user} status="error" />);
-  rerender(<Dashboard user={user} data={{
-    profile: { weightKg: 81, heightCm: 181 },
-    goal: { type: "lose", targetWeightKg: 75 },
+  rerender(<Dashboard user={user} accountEdits={edits} data={{
+    profile: { ...profile, weightKg: 80 },
+    goal: { goalType: "weight_loss", targetWeightKg: 75 },
+    measurements: [],
   }} />);
 
-  expect(screen.getByLabelText("Current weight (kg)").value).toBe("83");
-  expect(screen.getByRole("textbox", { name: "Height (cm)", hidden: true }).value).toBe("180");
-  expect(screen.getByLabelText("Target weight (kg)").value).toBe("75");
+  expect(screen.getByLabelText("Current weight (kg)").value).toBe("80");
+  expect(screen.getByLabelText("Target weight (kg)").value).toBe("74");
+  expect(screen.getByRole("radio", { name: /lose weight/i, hidden: true }).checked).toBe(true);
 });
 
-test("both views use the saved calorie target and goal drafts wait for a matching server value", () => {
+test("both views use the saved calorie target and goal drafts wait for a matching server value", async () => {
+  const edits = savedAccount();
   const data = {
-    profile: { weightKg: 83, heightCm: 181, maintenanceCaloriesKcal: 2300 },
-    goal: { type: "lose", targetWeightKg: 75, strategy: "gradual" },
+    profile: { userId: "1", birthDate: "2000-01-01", heightCm: 181, activityLevel: "sedentary", weightKg: 83, maintenanceCaloriesKcal: 2300 },
+    goal: { goalType: "weight_loss", targetWeightKg: 75 },
     targetCaloriesKcal: 2050,
+    measurements: [],
   };
-  const { container, rerender } = render(<Dashboard data={data} />);
+  const { container, rerender } = render(<Dashboard data={data} accountEdits={edits} />);
   const preview = container.querySelector(".goal-preview-calories output");
   const overview = within(container.querySelector('[data-dashboard-view="dashboard-main"]'));
   const targetWeight = screen.getByLabelText("Target weight (kg)");
 
   expect(overview.getByText("2,050")).toBeTruthy();
   expect(preview.textContent).toBe("2,050");
-  fireEvent.change(screen.getByLabelText("Goal strategy"), { target: { value: "steady" } });
+  fireEvent.change(targetWeight, { target: { value: "74" } });
   expect(preview.textContent).toBe("—");
-  fireEvent.change(screen.getByLabelText("Goal strategy"), { target: { value: "gradual" } });
+  fireEvent.change(targetWeight, { target: { value: "75" } });
   expect(preview.textContent).toBe("2,050");
 
   fireEvent.change(targetWeight, { target: { value: "74" } });
-  expect(preview.textContent).toBe("—");
-  fireEvent.click(screen.getByText("Apply Weight and Goal"));
-  expect(preview.textContent).toBe("—");
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: /save goal/i, hidden: true }));
+  });
+  expect(edits.saveGoal).toHaveBeenCalledExactlyOnceWith({ goalType: "weight_loss", targetWeightKg: 74 });
   expect(overview.getByText("2,050")).toBeTruthy();
 
-  rerender(<Dashboard data={{ ...data, goal: { ...data.goal, targetWeightKg: 74 }, targetCaloriesKcal: 2000 }} />);
+  rerender(<Dashboard data={{ ...data, goal: { ...data.goal, targetWeightKg: 74 }, targetCaloriesKcal: 2000 }}
+    accountEdits={edits} />);
   expect(preview.textContent).toBe("2,000");
 });
 

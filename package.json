@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "npm run test:dashboard && npm run test:auth && npm run test:i18n",
+    "test": "npm run test:dashboard && npm run test:auth && npm run test:i18n && npm run test:bundle",
+    "test:bundle": "node --test tests/productionBundle.test.js",
     "test:requirements": "python3 tests/validate_requirements.py",
     "lint": "oxlint",
     "test:i18n": "node --test tests/i18n.test.js",

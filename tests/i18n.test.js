@@ -5,7 +5,7 @@ import tr from "../src/services/translations.tr.js";
 import en from "../src/services/translations.en.js";
 import i18n, { getLocale, languageStorageKey, normalizeLanguage, resolveLanguage } from "../src/services/i18n.js";
 import { getAuthErrorKey } from "../src/services/authMessages.js";
-import { formatDashboardNumber, goalOptions, strategyOptions, validateWeightGoal } from "../src/services/dashboardGoals.js";
+import { formatDashboardNumber, goalOptions } from "../src/services/dashboardGoals.js";
 
 function flatten(resource, prefix = "") {
   return Object.fromEntries(Object.entries(resource).flatMap(([key, value]) => {
@@ -71,22 +71,16 @@ test("changing language updates document language and stores only a language pre
   }
 });
 
-test("goal validation returns translatable keys", () => {
-  assert.equal(validateWeightGoal(72, 68.5, "lose"), "");
-  assert.equal(validateWeightGoal(72, 75, "gain"), "");
-  assert.equal(validateWeightGoal(72, 72, "maintain"), "");
-  const errors = [
-    validateWeightGoal(0, 68, "lose"), validateWeightGoal(72, NaN, "lose"),
-    validateWeightGoal(72, 73, "lose"), validateWeightGoal(72, 71, "gain"),
-    validateWeightGoal(72, 71, "maintain"), validateWeightGoal(72, 68, "unknown"),
-  ];
-  for (const key of errors) {
+test("goal options and saved-goal errors have translations in both languages", () => {
+  for (const key of ["validation.goalType", "validation.loseWeight", "validation.gainWeight", "accountEdits.invalidWeight", "accountEdits.goalError"]) {
     assert.ok(resources.tr[key], key);
     assert.ok(resources.en[key], key);
   }
-  for (const option of [...goalOptions, ...strategyOptions]) {
-    assert.ok(resources.en[option.labelKey]);
-    if (option.descriptionKey) assert.ok(resources.en[option.descriptionKey]);
+  for (const option of goalOptions) {
+    for (const key of [option.labelKey, option.descriptionKey]) {
+      assert.ok(resources.tr[key], key);
+      assert.ok(resources.en[key], key);
+    }
   }
 });
 
@@ -109,7 +103,7 @@ test("Firebase errors use translated known messages or a safe generic fallback",
 });
 
 test("literal translation keys referenced by current screens exist in both languages", () => {
-  const files = ["App.jsx", "components/Dashboard.jsx", "components/DailySummary.jsx", "components/HealthMetrics.jsx", "components/WeightGoal.jsx", "components/HeightForm.jsx", "components/DashboardCalendar.jsx", "components/LanguageSwitcher.jsx", "components/auth/Login.jsx", "components/auth/Register.jsx", "components/auth/Welcome.jsx", "components/auth/PasswordInput.jsx"];
+  const files = ["App.jsx", "components/Dashboard.jsx", "components/DailySummary.jsx", "components/HealthMetrics.jsx", "components/WeightGoal.jsx", "components/DashboardCalendar.jsx", "components/LanguageSwitcher.jsx", "components/auth/Login.jsx", "components/auth/Register.jsx", "components/auth/Welcome.jsx", "components/auth/PasswordInput.jsx"];
   for (const file of files) {
     const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
     for (const [, key] of source.matchAll(/(?:\bt\(|i18nKey=)["']([\w.]+)["']/g)) {
@@ -123,8 +117,8 @@ test("calendar dates and measurement feedback are available in the active langua
   const english = i18n.getFixedT("en");
   const turkish = i18n.getFixedT("tr");
   assert.equal(english("calendar.recordDate", { date: "November 18, 2026" }), "November 18, 2026, weight recorded");
-  assert.equal(turkish("validation.currentWeightRange", { min: 20, max: 500 }), "Mevcut kilo için 20–500 kg arasında bir değer girin.");
-  assert.equal(english("height.applied"), "Your height was updated for this session.");
+  assert.equal(turkish("calendar.recordDate", { date: "18 Kasım 2026" }), "18 Kasım 2026, kilo kaydı var");
+  assert.equal(english("accountEdits.weightAdded"), "Weight added.");
 });
 
 test("welcome, display-name onboarding and password confirmation controls have bilingual messages", () => {
