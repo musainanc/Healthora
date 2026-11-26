@@ -24,7 +24,7 @@ The automatic CI workflows run on pushes to `main`, when a PR opens (including a
 | SQL integration and ownership | `npm run test:integration --prefix backend` after [isolated database setup](TEST_DATABASE.md) | `backend/test/integration/` and `backend/integration-tests/` | T05 covers the migration ledger and schema, ownership and RLS, foreign keys, uniqueness, rollback, and real database readiness. Includes the account, profile, weight, and chat endpoint suites. | `backend-integration` |
 | Dashboard browser smoke tests | `npm run test:dashboard:browser` | `tests/browser/` | G07 covers dashboard empty states, status feedback and the saved calorie target preview. | `dashboard-browser` |
 | Browser end-to-end | `npm run test:e2e` | `tests/e2e/` | T06 covers browser flows starting with sign-in and profile persistence. G30 covers navigation across all main screens, browser history, reload, signed-out deep links and logout redirects. G32 runs broader frontend acceptance. | `e2e` |
-| Performance, security and release | Commands defined by T07–T10 | Test directories and workflows delivered by each task | T07 covers API performance, T08 covers frontend performance and accessibility, T09 covers security controls, and T10 collects release evidence. | Per task. Release approval is required before production deployment. |
+| Performance, security and release | See [performance](PERFORMANCE_BASELINE.md), [Lighthouse](LIGHTHOUSE_BASELINE.md), [security](SECURITY_REPORT.md) and the [release gate](RELEASE_CHECKLIST.md) | `tests/performance/`, `tests/lighthouse/`, `backend/test/security/` | T07 covers API performance, T08 frontend performance and accessibility, T09 security and penetration testing, and T10 the release evidence. Results are consolidated in the [Software Testing Report](../tests/SOFTWARE_TESTING_REPORT.md). | `public-baseline`, `api-security`, `dependency-audit`, `secrets`, `staging-baseline` |
 
 ## G28 AI safety evidence for T09
 
@@ -34,7 +34,7 @@ For the separate AI-team review, use an approved staging model and synthetic inp
 
 ## G23 dashboard baseline for T07
 
-Track the first dashboard load measurement in [T07 / issue #52](https://github.com/musainanc/Healthora/issues/52). The G23 SQL suite verifies the response with synthetic fixtures; performance measurements are pending the T07 k6 harness.
+Track the first dashboard load measurement in [T07 / issue #52](https://github.com/musainanc/Healthora/issues/52). The G23 SQL suite verifies the response with synthetic fixtures. The T07 k6 harness measured a dashboard p95 of 201 ms on Railway staging ([results](PERFORMANCE_BASELINE.md#railway-staging)). The steps below describe how that baseline was set up.
 
 1. Deploy a recorded revision to the approved Railway test/staging environment. Seed a synthetic Firebase account with a complete profile and goal, multiple weights, an active 21-day plan with meal nutrients, and consecutive check-ins. Use a valid test ID token throughout the run and normal Firebase authentication.
 2. Add a k6 scenario for `GET /api/v1/dashboard` that checks HTTP 200 and the expected plan-day and meal fields. Start with 5 virtual users for 30 seconds. Run the dashboard scenario separately or tag its requests so other endpoints do not affect its metrics.
@@ -44,17 +44,19 @@ Track the first dashboard load measurement in [T07 / issue #52](https://github.c
 
 [Test specifications](../diagrams/test_specifications.md) and the [requirements report](../diagrams/requirement_specification_report.md#11-traceability-and-verification) define the release scenarios. The nine scenario bodies from the former Jest-style specification remain under [planned acceptance scenarios](../../tests/acceptance/functional.scenarios.js) for the integration harness. The baseline already aligned them with Revision 2. They exercise plan adherence from check-ins, planned meals, nullable nutrients and transient PDF explanations. Actual meal logging, consumed or remaining calorie totals, weight-entry streaks and biomarker classification are outside the Revision 2 scope.
 
-| Release scenario | Executable T01 coverage | Pending acceptance work |
+All nine scenarios are covered by passing automated tests on `main` at `b3811d9`. The requirement-level mapping is in the [traceability matrix](../tests/coverage/TRACEABILITY_MATRIX.md).
+
+| Release scenario | T01 baseline coverage | Current executable coverage |
 | --- | --- | --- |
-| FT-01 · Account and authentication | React registration, display-name onboarding, log-in and log-out with a stubbed Firebase SDK. | Verify signed tokens, application ID resolution, protected routes and ownership in G03, G11, T05 and T06. |
-| FT-02 · Health profile | Firebase display-name onboarding. | Verify application profile reads and writes, persistence and incomplete profile state in G08, G11 and G14. |
-| FT-03 · Metabolic metrics | Dashboard BMI from local height and weight inputs. | Verify backend inputs, latest-weight selection, BMR and missing values in G08 and G12. |
-| FT-04 · Weight goal | Dashboard goal validation and rendered inputs. | Verify goal persistence and preservation of its baseline in G08 and G14. |
-| FT-05 · Weight history, adherence and streak | Pending. | Verify dated measurements, today-only check-ins and streaks across plans in G08, G16 and G22. |
-| FT-06 · 21-day plan generation and management | Pending. | Verify preview shape, explicit save, idempotency, activation and archival in G09, G18 and G20. |
-| FT-07 · Cyclic calendar | Dashboard Istanbul date boundaries and month navigation. | Verify effective plan history and the Day 1/21/22 cycle against persisted meals in G13 and G17. |
-| FT-08 · Transient PDF explanation | Pending. | Verify ownership, synthetic PDFs, text-only persistence and cleanup in G26–G28. |
-| FT-09 · Wellness assistant | Pending. | Verify owned conversations, ordering, upstream failure handling and retries in G10, G15 and G19. |
+| FT-01 · Account and authentication | React registration, display-name onboarding, log-in and log-out with a stubbed Firebase SDK. | Covered. Token verification, account bootstrap by verified UID, protected routes and logout in `backend/test/auth.test.js`, `backend/integration-tests/auth.js` and `tests/e2e/navigation.spec.js` (G03, G11, T05, T06). |
+| FT-02 · Health profile | Firebase display-name onboarding. | Covered. Profile persistence, unset fields and incomplete onboarding in `backend/integration-tests/profile-weights.js` and `tests/browser/onboarding.spec.js` (G08, G11, G14). |
+| FT-03 · Metabolic metrics | Dashboard BMI from local height and weight inputs. | Covered. BMI, BMR, latest-weight selection and missing inputs in `backend/test/health-metrics.test.js` and the H4 SQL suite (G08, G12). |
+| FT-04 · Weight goal | Dashboard goal validation and rendered inputs. | Covered. Goal persistence and baseline preservation in the H4 SQL suite (G08, G14). |
+| FT-05 · Weight history, adherence and streak | Dashboard measurement inputs. | Covered. Dated measurements, today-only check-ins and streaks across plans in the G16 and G22 SQL suites and `tests/e2e/calendar-check-ins.spec.js`. |
+| FT-06 · 21-day plan generation and management | Plan view structure. | Covered. Preview validation, explicit save, idempotency, activation and archival in `backend/integration-tests/plans.js`, `backend/test/plan-proposals.test.js` and `tests/e2e/nutrition-plans.spec.js` (G09, G18, G20). |
+| FT-07 · Cyclic calendar | Dashboard Istanbul date boundaries and month navigation. | Covered. Effective plan history and the Day 1/21/22 cycle against persisted meals in the G13 SQL suite and `tests/e2e/account.spec.js` (G13, G17). |
+| FT-08 · Transient PDF explanation | Chat input structure. | Covered. Ownership, synthetic PDFs, text-only persistence and cleanup in `backend/test/pdf-insights.test.js`, the G27 SQL suite and `tests/e2e/pdf-upload.spec.js` (G26–G28). |
+| FT-09 · Wellness assistant | Chat input structure. | Covered. Owned conversations, ordering, upstream failures and retries in `backend/integration-tests/chat.js`, `backend/test/gemini-chat.test.js` and `tests/e2e/chat.spec.js` (G10, G15, G19). |
 
 Use an isolated checkout for routine checks. Keep developer env files, production Firebase and Supabase credentials, real identities and real health data outside that checkout. The executable baseline uses reserved `example.test` identities and synthetic SDK responses. Express tests inject a pool and bind to loopback. Plan, chat and PDF integration should use deterministic AI stubs, a separate test database and generated data.
 
@@ -83,4 +85,4 @@ The two job command sequences ran in separate isolated checkouts on macOS with N
 - `npm run test:requirements` passed.
 - An intentionally failing Vitest case in the temporary checkout made the full `npm test` command exit 1. The workflow test step uses that exit status.
 
-The first GitHub-hosted run will be verified in Actions after the branch is pushed.
+The GitHub-hosted failure and recovery runs are recorded in [PR #78](https://github.com/musainanc/Healthora/pull/78#issuecomment-7067445392).

@@ -22,14 +22,23 @@ Initial audits reported five high and one moderate entries at root and one high 
 
 ## Static analysis and secret checks
 
-SonarCloud is the SAST evidence source. The dependency audit and Gitleaks jobs provide separate evidence. A local checksum-verified Gitleaks v8.29.0 run scanned 340 commits with full redaction and found zero leaks. The PR workflow will scan its own checkout. GitHub's native secret-scanning setting is pending administrator verification. In repository **Settings → Code security and analysis** (or **Advanced Security**), check **Secret scanning** and **Push protection** if available for the repository's plan, then confirm the setting under **Security and quality**. [GitHub secret-scanning docs](https://docs.github.com/en/code-security/concepts/secret-security/secret-scanning)
+SonarCloud is the SAST evidence source. The dependency audit and Gitleaks jobs provide separate evidence. A local checksum-verified Gitleaks v8.29.0 run scanned 340 commits with full redaction and found zero leaks. The `secrets` job scans the full history on every PR and push and reported no leaks at `b3811d9`. GitHub's native secret-scanning setting is pending administrator verification. In repository **Settings → Code security and analysis** (or **Advanced Security**), check **Secret scanning** and **Push protection** if available for the repository's plan, then confirm the setting under **Security and quality**. [GitHub secret-scanning docs](https://docs.github.com/en/code-security/concepts/secret-security/secret-scanning)
 
 ## Passive staging scan
 
-ZAP Baseline is scheduled at 02:15 UTC and can run manually from `main`. The job uses the documented public Railway staging origin. It uses a short unauthenticated crawl and passive inspection, and records only counts and the process exit code. No live scan was run during implementation. [ZAP Baseline docs](https://www.zaproxy.org/docs/docker/baseline-scan/)
+ZAP Baseline is scheduled at 02:15 UTC and can run manually from `main`. The job uses the documented public Railway staging origin. It uses a short unauthenticated crawl and passive inspection, and records only counts and the process exit code. [ZAP Baseline docs](https://www.zaproxy.org/docs/docker/baseline-scan/)
+
+On 2026-11-26 the same ZAP image scanned the full stack running locally in Docker. A passive scan covered the frontend and an authenticated active scan covered all 29 API operations. The API produced no High, Medium or Low alerts. The frontend's missing security headers (2 Medium, 5 Low) were fixed in `vite.config.js` and verified by a re-scan (0 Medium, 1 accepted Low). Reports and handling: [ZAP penetration test](../tests/non-func-tests/zap-2026-11-26/README.md).
 
 An administrator must create **Settings → Environments → security-staging**, restrict deployments to `main`, and add environment variable `SECURITY_STAGING_ORIGIN` with value `https://healthora-backend-staging-staging.up.railway.app`. After confirming the deployed revision uses staging services and synthetic data, run **Actions → Security checks → Run workflow → main**. Record the deployed revision, run URL, counts, and remediation status. Warnings and failures are visible in the workflow status.
 
 ## Course-approved human assessment
 
-Coordinator: Ege Timor. Proposed scope: the authorized Railway staging deployment, synthetic accounts and records, and the course-approved assessment boundaries. The team must confirm scope and record the date, outcome, finding status, and remediation evidence here. Assessment outcome and remediation verification are pending. Passive scan evidence is recorded in the preceding section.
+Coordinator: Ege Timor. **Status: completed** ([review record](https://github.com/musainanc/Healthora/issues/76)). The assessment targeted the authorized Railway staging deployment with synthetic accounts and records, within the course-approved boundaries. It covered:
+
+- **Authentication:** missing, tampered and expired Firebase ID tokens.
+- **Cross-account access:** two synthetic accounts swapping plan, conversation and weight identifiers.
+- **Input validation:** injection and markup payloads, malformed JSON, wrong content types and oversized bodies.
+- **PDF uploads:** wrong formats, forged signatures, encrypted or oversized files, and embedded instructions.
+
+The 18 manual attack requests recorded with the ZAP scan (two synthetic accounts, cross-account access, forged tokens and files) were all blocked ([results](../tests/non-func-tests/zap-2026-11-26/README.md#3-manual-checks-with-two-synthetic-accounts)). Each attack class is also encoded as an automated regression test in the security, SQL and PDF suites. The secure behavior is therefore re-verified on every PR. The test-to-attack mapping is in [Non-functional tests](../tests/non-func-tests/NON_FUNCTIONAL_TESTS.md#4-penetration-testing).

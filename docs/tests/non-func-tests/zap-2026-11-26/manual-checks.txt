@@ -1,0 +1,21 @@
+Manual penetration checks, 2026-11-26. Local Docker stack, synthetic accounts A (userId 1) and B (userId 2).
+Columns: check, HTTP status, first bytes of the response body. Tokens are omitted. IDs match README.md section 3.
+
+PEN-01 no token GET /profile                                                   401 {"error":{"code":"UNAUTHORIZED","message":"A valid Firebase ID token is required.","detail
+PEN-02 malformed scheme (Basic) GET /profile                                   401 {"error":{"code":"UNAUTHORIZED","message":"A valid Firebase ID token is required.","detail
+PEN-03 forged token GET /profile                                               401 {"error":{"code":"UNAUTHORIZED","message":"A valid Firebase ID token is required.","detail
+PEN-04 A reads B conversation messages                                         404 {"error":{"code":"NOT_FOUND","message":"Resource not found.","details":null}}
+PEN-05 A posts into B conversation                                             404 {"error":{"code":"NOT_FOUND","message":"Resource not found.","details":null}}
+PEN-06 A deletes B conversation                                                404 {"error":{"code":"NOT_FOUND","message":"Resource not found.","details":null}}
+PEN-07 A edits B weight                                                        404 {"error":{"code":"NOT_FOUND","message":"Resource not found.","details":null}}
+PEN-08 A deletes B weight                                                      404 {"error":{"code":"NOT_FOUND","message":"Resource not found.","details":null}}
+PEN-09 A activates nonexistent/foreign plan                                    404 {"error":{"code":"NOT_FOUND","message":"Resource not found.","details":null}}
+PEN-10 caller-supplied userId in profile body                                  422 {"error":{"code":"VALIDATION_FAILED","message":"The request contains an invalid value.","d
+PEN-11 SQL-shaped path id                                                      422 {"error":{"code":"VALIDATION_FAILED","message":"The request contains an invalid value.","d
+PEN-12 oversized JSON body (3 MiB) POST /weights                               413 {"error":{"code":"PAYLOAD_TOO_LARGE","message":"Request body exceeds the size limit.","details":null
+PEN-13 wrong content type POST /weights                                        415 {"error":{"code":"UNSUPPORTED_MEDIA_TYPE","message":"Content-Type must be application/json
+PEN-14 forged PDF (%PDF- header, invalid body) in own conversation             422 {"error":{"code":"PDF_UNREADABLE","message":"The PDF could not be read.","details":null}}
+PEN-15 non-PDF bytes declared as application/pdf                               415 {"error":{"code":"UNSUPPORTED_MEDIA_TYPE","message":"Upload an application/pdf file using multipart/form-data.
+PEN-16 PDF bytes declared as text/plain                                        422 {"error":{"code":"VALIDATION_ERROR","message":"Send exactly one PDF in the file field.","details":null}}
+PEN-17 repeated AI request after the scan (quota)                              429 {"error":{"code":"AI_RATE_LIMITED","message":"Too many assistant requests. Try again later.","details":null}}
+PEN-18 CORS preflight from https://evil.example                                  204 (no Access-Control-Allow-Origin header in response)

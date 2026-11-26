@@ -29,7 +29,9 @@ The frontend suite includes the dashboard, component, authentication, and locali
 | Frontend | 50.21% | 68.01% | 50.00% |
 | Backend | 64.83% | 82.32% | 75.22% |
 
-Inspect `tools/coverage/reports/frontend/coverage-summary.json` and the corresponding backend summary for per-file gaps. Examples include the frontend entry point and the backend production server and migration runner. The [initial CI analysis](https://github.com/musainanc/Healthora/actions/runs/45021085533/attempts/3) loaded both application reports and identified coverage and security findings in the new tooling. Recheck the Quality Gate with the updated tooling report and workflow before marking the task complete.
+Inspect `tools/coverage/reports/frontend/coverage-summary.json` and the corresponding backend summary for per-file gaps. Examples include the frontend entry point and the backend production server and migration runner. The [initial CI analysis](https://github.com/musainanc/Healthora/actions/runs/45021085533/attempts/3) loaded both application reports and identified coverage and security findings in the new tooling. They were addressed before T04 was accepted.
+
+On `main` at `b3811d9` (2026-11-26), the Quality Gate passed with security rating A, 0 security hotspots, 87.5% coverage and 0.6% duplication on new code. Frontend line coverage is 83.84% and backend line coverage is 86.31%. See [SonarQube results](../tests/quality/SONARQUBE_RESULTS.md) and [code coverage](../tests/coverage/CODE_COVERAGE.md).
 
 ## Verify the scanner scope
 
