@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| — | T10 | — | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25, G29, G28, G31, G30, G32, G33, T09, T03 | — | See the dependency queue |
+| — | — | T10 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25, G29, G28, G31, G30, G32, G33, T09, T03 | — | See the dependency queue |
 
 ## Done
 
@@ -74,7 +74,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 43 | T10 | Production öncesi zorunlu test ve kalite kapısını tamamla (Yeni: Release Quality Gate) | `T03`, `T04`, `T05`, `T06`, `T07`, `T08`, `T09`, `G31`, `G32`, `G33` | 1120 | @EgeTimor · [#65](https://github.com/musainanc/Healthora/issues/65) | **In Progress** · `task/issue-65-t10` · [Draft PR #113](https://github.com/musainanc/Healthora/pull/113). Evidence follow-up at `82cd78a`. Requirements validation passed. Local Lighthouse medians at reviewed SHA `f69cccb` were 100 Performance, 92 Accessibility, and 100 Best Practices. Candidate SonarQube and same-SHA staging evidence remain pending. |
+| 43 | T10 | Production öncesi zorunlu test ve kalite kapısını tamamla (Yeni: Release Quality Gate) | `T03`, `T04`, `T05`, `T06`, `T07`, `T08`, `T09`, `G31`, `G32`, `G33` | 1120 | @EgeTimor · [#65](https://github.com/musainanc/Healthora/issues/65) | **In Review** · `task/issue-65-t10` · [PR #113](https://github.com/musainanc/Healthora/pull/113). All applicable PR workflows passed at `82cd78a`. Independent checklist review is pending. T10 release acceptance still requires candidate SonarQube and same-SHA staging evidence. |
 
 ## Blocked by task dependencies
 
