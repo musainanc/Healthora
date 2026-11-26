@@ -34,7 +34,7 @@ test('protected API responses reject unauthenticated callers without exposing id
   assert.equal(query.mock.callCount(), 0);
 });
 
-test('invalid protected inputs produce JSON errors without reflecting submitted text or reaching resource queries', async (t) => {
+async function assertRejectedInputs(t, cases, marker) {
   const query = t.mock.fn(async ({ text, values }) => {
     assert.match(text, /FROM public\.app_users/);
     assert.deepEqual(values, ['security-fixture']);
@@ -50,20 +50,7 @@ test('invalid protected inputs produce JSON errors without reflecting submitted 
   await once(server, 'listening');
 
   const base = `http://127.0.0.1:${server.address().port}/api/v1`;
-  const marker = '<b>invalid-fixture</b>';
-  const encoded = encodeURIComponent(marker);
-  const cases = [
-    ['GET', `/plans/${encoded}`, undefined, 422, 'VALIDATION_FAILED'],
-    ['GET', `/plans?beforeId=${encoded}`, undefined, 422, 'VALIDATION_FAILED'],
-    ['POST', '/plans', { days: marker }, 422, 'VALIDATION_FAILED'],
-    ['DELETE', `/weights/${encoded}`, undefined, 422, 'VALIDATION_FAILED'],
-    ['POST', '/weights', { weightKg: marker }, 422, 'VALIDATION_FAILED'],
-    ['GET', `/ai/conversations/${encoded}/messages`, undefined, 422, 'VALIDATION_FAILED'],
-    ['GET', `/ai/conversations/1/messages?afterSequence=${encoded}`, undefined, 422, 'VALIDATION_FAILED'],
-    ['POST', '/ai/conversations/1/messages', { requestId: marker, content: [marker] }, 422, 'VALIDATION_FAILED'],
-    ['POST', '/weights', { weightKg: 'x'.repeat(100 * 1024) }, 413, 'PAYLOAD_TOO_LARGE'],
-  ];
-  for (const [method, path, body, status, code] of cases) {
+  for (const [method, path, body, status, code, field] of cases) {
     const response = await fetch(base + path, {
       method,
       headers: { Authorization: 'Bearer test-fixture', 'Content-Type': 'application/json' },
@@ -74,12 +61,53 @@ test('invalid protected inputs produce JSON errors without reflecting submitted 
     assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
     assert.match(response.headers.get('content-type'), /^application\/json/);
     const raw = await response.text();
-    assert.doesNotMatch(raw, /invalid-fixture|stack|postgres|syntax error/i);
+    assert.ok(!raw.includes(marker));
+    assert.doesNotMatch(raw, /stack|postgres|syntax error/i);
     const envelope = JSON.parse(raw);
     assert.deepEqual(Object.keys(envelope), ['error']);
     assert.deepEqual(Object.keys(envelope.error), ['code', 'message', 'details']);
     assert.equal(envelope.error.code, code);
+    if (field) {
+      assert.deepEqual(envelope.error, {
+        code, message: 'The request contains an invalid value.', details: { field },
+      });
+    }
   }
   assert.equal(query.mock.callCount(), cases.length);
   assert.equal(generateReply.mock.callCount(), 0);
+}
+
+test('invalid protected inputs produce JSON errors without reflecting submitted text or reaching resource queries', async (t) => {
+  const marker = '<b>invalid-fixture</b>';
+  const encoded = encodeURIComponent(marker);
+  await assertRejectedInputs(t, [
+    ['GET', `/plans/${encoded}`, undefined, 422, 'VALIDATION_FAILED'],
+    ['GET', `/plans?beforeId=${encoded}`, undefined, 422, 'VALIDATION_FAILED'],
+    ['POST', '/plans', { days: marker }, 422, 'VALIDATION_FAILED'],
+    ['DELETE', `/weights/${encoded}`, undefined, 422, 'VALIDATION_FAILED'],
+    ['POST', '/weights', { weightKg: marker }, 422, 'VALIDATION_FAILED'],
+    ['GET', `/ai/conversations/${encoded}/messages`, undefined, 422, 'VALIDATION_FAILED'],
+    ['GET', `/ai/conversations/1/messages?afterSequence=${encoded}`, undefined, 422, 'VALIDATION_FAILED'],
+    ['POST', '/ai/conversations/1/messages', { requestId: marker, content: [marker] }, 422, 'VALIDATION_FAILED'],
+    ['POST', '/weights', { weightKg: 'x'.repeat(100 * 1024) }, 413, 'PAYLOAD_TOO_LARGE'],
+  ], 'invalid-fixture');
+});
+
+test('plan, weight and chat validators reject SQL-shaped values before resource queries', async (t) => {
+  const marker = 'sql-boundary-fixture';
+  // A quoted literal with a type cast exercises SQL punctuation without a data-changing statement.
+  const input = `'${marker}'::text`;
+  const encoded = encodeURIComponent(input);
+  const cases = [
+    ['GET', `/plans/${encoded}`, undefined, 'id'],
+    ['GET', `/plans?beforeId=${encoded}`, undefined, 'id'],
+    ['POST', '/ai/plan-proposals', { planId: input }, 'id'],
+    ['DELETE', `/weights/${encoded}`, undefined, 'id'],
+    ['POST', '/weights', { weightKg: input }, 'weightKg'],
+    ['GET', `/ai/conversations/${encoded}/messages`, undefined, 'id'],
+    ['GET', `/ai/conversations/1/messages?afterSequence=${encoded}`, undefined, 'afterSequence'],
+    ['POST', '/ai/conversations/1/messages', { content: 'Synthetic question', requestId: 'sql-fixture', locale: input }, 'locale'],
+  ];
+  await assertRejectedInputs(t, cases.map(([method, path, body, field]) =>
+    [method, path, body, 422, 'VALIDATION_FAILED', field]), marker);
 });
