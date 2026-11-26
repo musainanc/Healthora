@@ -73,7 +73,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 38 | T09 | Uygulama güvenliği, bağımlılık, secret ve OWASP kontrollerini ekle (Yeni: Security Testing) | `G28`, `G29`, `T04`, `T05` | 994 | @EgeTimor · [#60](https://github.com/musainanc/Healthora/issues/60) | **In Progress** · `task/issue-60-t09` · [PR #112](https://github.com/musainanc/Healthora/pull/112) marked ready for review at `5157b61`. Ege verified two dedicated security tests and 187 general backend tests. Updated CI and the team staging baseline and course assessment evidence are pending. |
+| 38 | T09 | Uygulama güvenliği, bağımlılık, secret ve OWASP kontrollerini ekle (Yeni: Security Testing) | `G28`, `G29`, `T04`, `T05` | 994 | @EgeTimor · [#60](https://github.com/musainanc/Healthora/issues/60) | **In Progress** · `task/issue-60-t09` · [PR #112](https://github.com/musainanc/Healthora/pull/112) ready for review. Ege verified three dedicated security tests and 187 general backend tests at `fc34195`. Final CI, staging baseline, and course assessment evidence are pending. |
 
 ## Blocked by task dependencies
 
