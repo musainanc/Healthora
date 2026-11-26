@@ -74,7 +74,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 43 | T10 | Production öncesi zorunlu test ve kalite kapısını tamamla (Yeni: Release Quality Gate) | `T03`, `T04`, `T05`, `T06`, `T07`, `T08`, `T09`, `G31`, `G32`, `G33` | 1120 | @EgeTimor · [#65](https://github.com/musainanc/Healthora/issues/65) | **In Progress** · `task/issue-65-t10`. Next: document the same-SHA release gate and collect verification evidence. |
+| 43 | T10 | Production öncesi zorunlu test ve kalite kapısını tamamla (Yeni: Release Quality Gate) | `T03`, `T04`, `T05`, `T06`, `T07`, `T08`, `T09`, `G31`, `G32`, `G33` | 1120 | @EgeTimor · [#65](https://github.com/musainanc/Healthora/issues/65) | **In Progress** · `task/issue-65-t10` · [Draft PR #113](https://github.com/musainanc/Healthora/pull/113). Checklist and requirements validation at `8033adc`. Next: resolve the candidate SonarQube gate, collect staging evidence, and verify Railway release controls. |
 
 ## Blocked by task dependencies
 
