@@ -21,6 +21,20 @@ Open the Actions runs for the candidate and verify their full commit SHA and suc
 
 Assess security, data ownership, and database transaction findings before approval. Any unresolved critical or high-risk finding, cross-account access, or transaction violation blocks release. Record remaining lower-risk findings with an owner, tracking link, and reviewer disposition. Include the T09 human assessment record when the team supplies it. Keep staging runs on synthetic identities and data.
 
+## Release evidence follow-up
+
+The reviewed `main` tip is `f69cccb10f080cb78b4b6279b114dd80b9195ba9`. GitHub returned no Actions runs or Railway deployment records for this exact SHA. Production approval and candidate selection remain open in [#65](https://github.com/musainanc/Healthora/issues/65).
+
+| Evidence | Follow-up status |
+| --- | --- |
+| SonarQube `main` Quality Gate | The [`d7516ad` run](https://github.com/musainanc/Healthora/actions/runs/45783168021) uploaded its analysis and then failed the gate. The log does not list the failed metrics, and the SonarCloud API returned HTTP 404 without project access. A project member should open **Healthora → main → Quality Gate** and record each failed metric, observed value, threshold, and analysis link. Remediate those conditions and attach a passing `main` run for the final candidate. The [passing PR analysis](https://github.com/musainanc/Healthora/actions/runs/45786152336/job/139793913778) applies to PR #113 only. |
+| Lighthouse | The older [`d7516ad` CI report](https://github.com/musainanc/Healthora/actions/runs/45783168080) has mobile medians of 100 Performance, 92 Accessibility, and 100 Best Practices. See the local run below for the reviewed tip. The final candidate still requires its own CI run and score record. |
+| Railway staging revision | No deployment record matches the reviewed SHA. The staging operator should record the active successful deployment URL, full SHA, service, and verification time before and after both staging checks. |
+| k6 thresholds | Pending a verified staging deployment and refreshed synthetic fixture. Record the [T07](PERFORMANCE_BASELINE.md#before-each-staging-benchmark) run URL, deployed SHA, and threshold results. |
+| Passive staging scan | Pending a verified staging deployment. Record the [T09](SECURITY_REPORT.md#passive-staging-scan) run URL, deployed SHA, rule findings and reviewer disposition. A skipped staging job supplies no scan evidence. |
+
+On 2026-11-26, `npm run test:lighthouse` ran against a clean Git archive of `f69cccb10f080cb78b4b6279b114dd80b9195ba9` using local Chrome. The welcome smoke test passed. Each of the three mobile runs scored 100 Performance, 92 Accessibility, and 100 Best Practices. These scores cover the built welcome page on loopback.
+
 ## GitHub enforcement
 
 The project owner accepted manual CI review for T03. The private repository's current plan does not expose Rulesets for `main` (GitHub returned HTTP 403 and reported `protected: false`). The table lists observed Actions job names. The release reviewer checks them individually and records approval against the full candidate SHA in #65. [T03 decision](https://github.com/musainanc/Healthora/issues/27#issuecomment-7077207545) · [Archived setup guide](https://github.com/musainanc/Healthora/pull/81)
