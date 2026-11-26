@@ -22,18 +22,18 @@ export const missingFirebaseConfig = Object.entries(firebaseConfig)
   .filter(([, value]) => !value?.trim())
   .map(([key]) => key);
 
-let app = null;
-let auth = null;
-let firebaseSetupError = "";
+function initializeFirebase() {
+  if (missingFirebaseConfig.length > 0) return { app: null, auth: null, setupError: "" };
 
-if (missingFirebaseConfig.length === 0) {
   try {
-    app = initializeApp(firebaseConfig);
-    auth = getAuth(app);
+    const firebaseApp = initializeApp(firebaseConfig);
+    return { app: firebaseApp, auth: getAuth(firebaseApp), setupError: "" };
   } catch (error) {
-    firebaseSetupError = error.message;
+    return { app: null, auth: null, setupError: error.message };
   }
 }
+
+const { app, auth, setupError: firebaseSetupError } = initializeFirebase();
 
 export { auth, firebaseSetupError };
 
