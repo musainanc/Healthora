@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| — | — | T10 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25, G29, G28, G31, G30, G32, G33, T09, T03 | — | See the dependency queue |
+| — | — | — | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25, G29, G28, G31, G30, G32, G33, T09, T03, T10 | — | See the dependency queue |
 
 ## Done
 
@@ -58,6 +58,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | G33 | [Issue #64](https://github.com/musainanc/Healthora/issues/64) closed as completed on 2026-11-25. Order 42. Prerequisite: `G30`. |
 | T09 | @EgeTimor. [Issue #60](https://github.com/musainanc/Healthora/issues/60) closed as completed after [PR #112](https://github.com/musainanc/Healthora/pull/112) merged into `main` at `bd005da` on 2026-11-26. Order 38. Prerequisites: `G28`, `G29`, `T04`, `T05`. All 13 applicable [PR checks](https://github.com/musainanc/Healthora/pull/112/checks) passed at `fc34195`. [Security CI](https://github.com/musainanc/Healthora/actions/runs/45779263311) passed three dedicated security tests, the PDF residue check, 40 PostgreSQL tests, both dependency audits, and Gitleaks. The passive staging scan and course assessment remain team follow-ups recorded in the [security report](../testing/SECURITY_REPORT.md). |
 | T03 | Order 5. Prerequisite: T02. Accepted as Done on the board by project-owner decision on 2026-11-26, based on the [team decision](https://github.com/musainanc/Healthora/issues/27#issuecomment-7077207545) to manually review frontend-checks and backend-checks before merging. [Issue #27](https://github.com/musainanc/Healthora/issues/27) is closed as Not planned. GitHub reports that branch rules require a plan upgrade or a public repository. The setup guide is archived in [PR #81](https://github.com/musainanc/Healthora/pull/81). |
+| T10 | @EgeTimor · [Issue #65](https://github.com/musainanc/Healthora/issues/65) closed as completed. Order 43. Prerequisites: `T03`, `T04`, `T05`, `T06`, `T07`, `T08`, `T09`, `G31`, `G32`, `G33`. The project owner approved the release checklist, and [PR #113](https://github.com/musainanc/Healthora/pull/113) merged into `main` at `6cc61da` after all applicable [PR checks](https://github.com/musainanc/Healthora/pull/113/checks) passed on `82cd78a`. Production approval remains pending on the exact release SHA. |
 
 ## Not planned
 
@@ -74,7 +75,6 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 43 | T10 | Production öncesi zorunlu test ve kalite kapısını tamamla (Yeni: Release Quality Gate) | `T03`, `T04`, `T05`, `T06`, `T07`, `T08`, `T09`, `G31`, `G32`, `G33` | 1120 | @EgeTimor · [#65](https://github.com/musainanc/Healthora/issues/65) | **In Review** · `task/issue-65-t10` · [PR #113](https://github.com/musainanc/Healthora/pull/113). All applicable PR workflows passed at `82cd78a`. Independent checklist review is pending. T10 release acceptance still requires candidate SonarQube and same-SHA staging evidence. |
 
 ## Blocked by task dependencies
 
@@ -83,6 +83,8 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 | 44 | G34 | Railway üretim dağıtımını tamamla (U7) | `G06`, `G29`, `G30`, `G31`, `G32`, `T10` | 1144 |
 | 45 | G35 | Railway üzerinde gerçek uçtan uca testleri tamamla | `G33`, `G34` | 1170 |
 | 46 | G36 | Son teslim ve yayın kontrolünü tamamla | `G31`, `G32`, `G33`, `G35` | 1195 |
+
+- [G34 / #66](https://github.com/musainanc/Healthora/issues/66) remains blocked pending release approval. Record a passing [main SonarQube Quality Gate](https://github.com/musainanc/Healthora/actions/runs/45818189352), Lighthouse CI results, k6 thresholds, and passive staging scan results with finding disposition for the exact release SHA before authorizing production deployment.
 
 ## Parallel pull points
 
