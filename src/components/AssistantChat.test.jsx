@@ -92,6 +92,21 @@ test("history reloads after an error and follows the sequence cursor", async () 
   expect(apiClient.request).toHaveBeenLastCalledWith(messagesPath + "?limit=100&afterSequence=1", expect.anything());
 });
 
+test("stored chat text is displayed literally when it contains HTML markup", async () => {
+  const userText = '<strong data-fixture="user">Meal ideas?</strong>';
+  const assistantText = '<strong data-fixture="assistant">Try a balanced meal.</strong>';
+  apiClient.request
+    .mockResolvedValueOnce({ conversations: [conversation] })
+    .mockResolvedValueOnce(page([
+      { ...question, content: userText },
+      { ...answer, content: assistantText },
+    ]));
+  const { container } = render(<AssistantChat visible />);
+  expect(await screen.findByText(userText)).toBeTruthy();
+  expect(await screen.findByText(assistantText)).toBeTruthy();
+  expect(container.querySelector("[data-fixture]")).toBeNull();
+});
+
 test("a transport failure preserves the request ID when the user retries", async () => {
   const pending = Promise.withResolvers();
   apiClient.request

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { test } from 'node:test';
 import { aiRequestLimits } from '../src/middleware/ai-rate-limit.js';
@@ -113,6 +115,31 @@ test('a message with an attached PDF sends only recognised results to the reply 
   assert.equal(turns[0].locale, 'en');
   assert.deepEqual(withoutAbout(turns[0].labResults), [hemoglobin, vitaminC]);
   assert.doesNotMatch(JSON.stringify(turns), /Synthetic Person|10000000146|hasta|kimlik/i);
+});
+
+test('PDF uploads leave the process temporary directory empty after success and rejection', async (t) => {
+  const scratch = await mkdtemp(join(tmpdir(), 'healthora-pdf-test-'));
+  const originalTmp = process.env.TMPDIR;
+  process.env.TMPDIR = scratch;
+  t.after(async () => {
+    if (originalTmp === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = originalTmp;
+    await rm(scratch, { recursive: true });
+  });
+  const { send } = await startChat(t, {
+    readPdf: realReader,
+    generateReply: async () => 'Synthetic reply.',
+  });
+  for (const [pdf, status] of [
+    [tablePdf(), 201],
+    [Buffer.from('%PDF-1.4\n corrupt'), 422],
+    [syntheticPdf({ bytes: maxPdfBytes + 1 }), 413],
+  ]) {
+    const response = await send(messageForm(pdf));
+    assert.equal(response.status, status);
+    await response.json();
+    assert.deepEqual(await readdir(scratch), []);
+  }
 });
 
 test('authentication and ownership precede parsing, and a disabled reader answers 503', async (t) => {
