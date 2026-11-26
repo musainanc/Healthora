@@ -26,7 +26,7 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm test
       - run: npm run build
@@ -43,7 +43,7 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: backend/package-lock.json
-      - run: npm ci --prefix backend
+      - run: npm ci --ignore-scripts --prefix backend
       - run: npm test --prefix backend
 
   e2e:
