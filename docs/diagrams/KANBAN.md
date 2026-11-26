@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| — | — | — | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25, G29, G28, G31, G30, G32, G33, T09 | T03 | See the dependency queue |
+| T10 | — | — | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25, G29, G28, G31, G30, G32, G33, T09, T03 | — | See the dependency queue |
 
 ## Done
 
@@ -57,16 +57,17 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | G32 | [Issue #63](https://github.com/musainanc/Healthora/issues/63). The project owner confirmed that frontend end-to-end user testing was completed outside the standard task workflow. Order 41. Prerequisites: `G29`, `G30`. |
 | G33 | [Issue #64](https://github.com/musainanc/Healthora/issues/64) closed as completed on 2026-11-25. Order 42. Prerequisite: `G30`. |
 | T09 | @EgeTimor. [Issue #60](https://github.com/musainanc/Healthora/issues/60) closed as completed after [PR #112](https://github.com/musainanc/Healthora/pull/112) merged into `main` at `bd005da` on 2026-11-26. Order 38. Prerequisites: `G28`, `G29`, `T04`, `T05`. All 13 applicable [PR checks](https://github.com/musainanc/Healthora/pull/112/checks) passed at `fc34195`. [Security CI](https://github.com/musainanc/Healthora/actions/runs/45779263311) passed three dedicated security tests, the PDF residue check, 40 PostgreSQL tests, both dependency audits, and Gitleaks. The passive staging scan and course assessment remain team follow-ups recorded in the [security report](../testing/SECURITY_REPORT.md). |
+| T03 | Order 5. Prerequisite: T02. Accepted as Done on the board by project-owner decision on 2026-11-26, based on the [team decision](https://github.com/musainanc/Healthora/issues/27#issuecomment-7077207545) to manually review frontend-checks and backend-checks before merging. [Issue #27](https://github.com/musainanc/Healthora/issues/27) is closed as Not planned. GitHub reports that branch rules require a plan upgrade or a public repository. The setup guide is archived in [PR #81](https://github.com/musainanc/Healthora/pull/81). |
 
 ## Not planned
 
-| Order | Task | Title | Prerequisites | Source line | Owner and issue | Disposition |
-| --- | --- | --- | --- | --- | --- | --- |
-| 5 | T03 | Pull request kalite kapısını zorunlu kıl ve branch koruması kur (Yeni: CI Enforcement) | `T02` | 160 | @EgeTimor · [#27](https://github.com/musainanc/Healthora/issues/27) | **Not planned**. The team chose to keep the current GitHub plan for the private repository and review `frontend-checks` and `backend-checks` manually before merging. The setup guide is retained in [closed PR #81](https://github.com/musainanc/Healthora/pull/81). |
+No tasks are marked Not planned on this board.
 
 ## Ready
 
-No tasks are ready.
+| Order | Task | Title | Prerequisites | Source line | Issue |
+| --- | --- | --- | --- | --- | --- |
+| 43 | T10 | Production öncesi zorunlu test ve kalite kapısını tamamla (Yeni: Release Quality Gate) | `T03`, `T04`, `T05`, `T06`, `T07`, `T08`, `T09`, `G31`, `G32`, `G33` | 1120 | [#65](https://github.com/musainanc/Healthora/issues/65) |
 
 ## In Progress and In Review
 
@@ -79,7 +80,6 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line |
 | --- | --- | --- | --- | --- |
-| 43 | T10 | Production öncesi zorunlu test ve kalite kapısını tamamla (Yeni: Release Quality Gate) | `T03`, `T04`, `T05`, `T06`, `T07`, `T08`, `T09`, `G31`, `G32`, `G33` | 1120 |
 | 44 | G34 | Railway üretim dağıtımını tamamla (U7) | `G06`, `G29`, `G30`, `G31`, `G32`, `T10` | 1144 |
 | 45 | G35 | Railway üzerinde gerçek uçtan uca testleri tamamla | `G33`, `G34` | 1170 |
 | 46 | G36 | Son teslim ve yayın kontrolünü tamamla | `G31`, `G32`, `G33`, `G35` | 1195 |
@@ -93,7 +93,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 ## Dependency and status updates
 
-- T03 was closed as Not planned. Reviewers check the existing CI results before each merge. The team must confirm how [T10 / #65](https://github.com/musainanc/Healthora/issues/65) will satisfy its release criteria before the gate can be accepted.
+- The project owner accepted manual CI review for T03 as the prerequisite for starting [T10 / #65](https://github.com/musainanc/Healthora/issues/65). Record the release checks and how they are enforced before accepting the production gate.
 - A slash marks a deliverable inside G05. Record verification of that deliverable on the board or linked issue. It can unlock its dependent task while the rest of G05 is open. G18 may reuse the G15 adapter if available. Coordinate who owns the adapter.
 - T10 gates G34, as required by the release section of the source. T03 can start after T02. As the later SonarQube, integration and E2E checks become available, record their required-check enforcement before T10 is approved.
 - The source task headings and dependency clauses govern the G/T implementation tasks. The older H/U names can vary across documents. Use the G/T IDs and the explicit Scrum cross-references for tracking.
