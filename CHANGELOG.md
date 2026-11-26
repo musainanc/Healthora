@@ -1,0 +1,47 @@
+# Healthora changelog
+
+This is a retrospective of selected pull requests merged into `main` before Healthora's first tagged release. The `0.x.y` milestone numbers were assigned when compiling this changelog on 2026-11-26. They identify milestones in this document only. Dates are GitHub merge dates in UTC. The commit identifiers point to the revisions integrated into `main`. GitHub listed no project tags or Releases at the time of the review.
+
+## Unreleased
+
+### 0.4.1 — Release controls and security verification (2026-11-26)
+
+| Change | Pull request | Merge commit |
+| --- | --- | --- |
+| Documented the release gate, including verification against the same commit SHA, Railway approval, smoke checks, and rollback. | [#113](https://github.com/musainanc/Healthora/pull/113) | `6cc61da` |
+| Added defensive security checks and patched dependencies. | [#112](https://github.com/musainanc/Healthora/pull/112) | `bd005da` |
+
+### 0.4.0 — Integrated application and AI safety (2026-11-25)
+
+| Change | Pull request | Merge commit |
+| --- | --- | --- |
+| Integrated the frontend screens into one account-backed application. | [#110](https://github.com/musainanc/Healthora/pull/110) | `049112e` |
+| Added per-account AI quotas, validated chat responses, and kept PDF measurements out of the displayed and stored assistant reply. | [#109](https://github.com/musainanc/Healthora/pull/109) | `cbe2462` |
+
+### 0.3.0 — PDF attachments in chat (2026-11-24)
+
+| Change | Pull request | Merge commit |
+| --- | --- | --- |
+| Added lab PDFs as chat attachments, with in-memory processing and interpretation limited to the ranges printed in the report. | [#105](https://github.com/musainanc/Healthora/pull/105) | `c3be1a2` |
+
+### 0.2.0 — Gemini chat and the 21-day meal plan (2026-11-22 to 2026-11-23)
+
+| Date (UTC) | Change | Pull request | Merge commit |
+| --- | --- | --- | --- |
+| 2026-11-23 | Added validated 21-day meal plan previews for user review. | [#91](https://github.com/musainanc/Healthora/pull/91) | `49f5ec2` |
+| 2026-11-22 | Connected Gemini to account-scoped chat and resolved citations from approved nutrition sources. | [#86](https://github.com/musainanc/Healthora/pull/86) | `b608449` |
+| 2026-11-22 | Added the repeating 21-day calendar and plan history. | [#89](https://github.com/musainanc/Healthora/pull/89) | `afb688e` |
+| 2026-11-22 | Added explicit save and activation for 21-day meal plans. | [#88](https://github.com/musainanc/Healthora/pull/88) | `9a5cae6` |
+
+### 0.1.0 — Account onboarding, CI, and staging (2026-11-21)
+
+| Change | Pull request | Merge commit |
+| --- | --- | --- |
+| Connected Firebase sign-in to profile onboarding. | [#79](https://github.com/musainanc/Healthora/pull/79) | `7797f7a` |
+| Added automated project checks in GitHub Actions. | [#78](https://github.com/musainanc/Healthora/pull/78) | `45ec225` |
+| Documented the Railway staging setup and added backend liveness and database readiness smoke checks. | [#77](https://github.com/musainanc/Healthora/pull/77) | `259c869` |
+| Added authenticated profile and weight history APIs. | [#75](https://github.com/musainanc/Healthora/pull/75) | `6fd0c49` |
+
+## Proposed first tagged release — v1.0.0
+
+Use a `vMAJOR.MINOR.PATCH` tag for the approved release commit. Use MAJOR for incompatible changes, MINOR for backward-compatible features, and PATCH for fixes. Record the tag, full commit SHA, and release notes together. The first tag and production approval are pending. [Versioning policy](.AGENTS/CONTRIBUTING.md#documentation-and-delivery) · [Release checklist](docs/testing/RELEASE_CHECKLIST.md) · [Production deployment issue](https://github.com/musainanc/Healthora/issues/66)

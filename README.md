@@ -1,36 +1,81 @@
 # Healthora
 
-Healthora is a health and wellness web application being developed by **Group 5 for CMPE 331: Software Engineering Concepts**. It brings together personal health metrics, weight goals and progress, meal and nutrition tracking, diet planning, blood-value tracking, and a contextual AI assistant. Its insights are educational and do not replace professional medical advice.
+Healthora is a health and wellness web application built by **Group 5 for CMPE 331: Software Engineering Concepts**. It provides educational wellness guidance. Consult a qualified health professional for medical advice.
 
-**Current stage:** requirements and analysis. This repository contains project documentation, models and test specifications; a standalone interactive design mockup is available under docs/analysis/UI mockup. Frontend implementation is also ongoing on `feat/Homepage-ui`; this checkout does not contain a complete integrated application. The data models are drafts, with remaining gaps documented in the analysis report.
+## What Healthora does
 
-## Run the frontend locally
+- Create an account, sign in, and complete a health profile in English or Turkish.
+- View BMI, BMR, and energy estimates. Set a weight goal and record weight measurements to track progress.
+- Generate or revise a 21-day meal plan, review the preview, then explicitly save and activate it.
+- Browse the repeating plan calendar and check in to record whether you followed today's plan. Calendar dates and adherence use the `Europe/Istanbul` time zone.
+- Chat with the wellness assistant and revisit conversation history. Attach a text-based lab PDF for an educational explanation that uses the lab's printed ranges. The backend processes the file in memory and discards it after the request.
 
-1. Run `npm.cmd install`.
-2. Copy `.env.example` to `.env.local` and fill in the Firebase web app configuration from Firebase Console > Project settings > General > Your apps. Ask the project owner for the existing project's configuration if needed.
-3. Run `npm.cmd run dev` and open the URL printed in the terminal.
+## Architecture
 
-Restart the development server after changing `.env.local`. Login and registration require Firebase Authentication with the Email/Password provider enabled. Without configuration, the app displays setup instructions.
+| Layer | Implementation |
+| --- | --- |
+| Frontend | React and Vite, with an English and Turkish interface |
+| API and identity | Express serves `/api/v1`, verifies Firebase ID tokens, and enforces record ownership |
+| Persistence | PostgreSQL on Supabase with a nine-table application schema and versioned SQL migrations |
+| AI | Server-side Gemini gateway with response validation and citations from an approved nutrition source catalog when configured |
 
-## Call the backend from the frontend
+The browser uses Firebase for sign-in and the Express API for application data. [API contract](docs/backend/API_CONTRACT.md) · [Data model](docs/backend/DATA_MODEL.md) · [AI contract](docs/backend/AI_CONTRACT.md) · [Architecture decisions](docs/backend/DECISIONS.md)
 
-Set `VITE_API_BASE_URL` in `.env.local` to the backend origin or its full `/api/v1` URL. Development defaults to `http://127.0.0.1:3000/api/v1`. Use an HTTPS URL for a remote backend. The value is part of the frontend configuration and should contain only the backend address.
+## Run locally
 
-Import `apiClient` from `src/services/apiClient.js` and call `apiClient.request("/users/me")` from a feature that uses a protected endpoint. The client obtains the signed-in user's Firebase token and makes one refresh attempt on HTTP 401. For a public endpoint such as `"/health"`, pass `{ requiresAuth: false }`. Handle failures using the client error's `status`, `code` and `retryable` fields. Use the code to select translated messages when needed. [API conventions](docs/backend/API_CONTRACT.md)
+Use Node.js 22.13 or newer, npm, and a development Firebase project and database. Use synthetic accounts and data for development. In Windows PowerShell, use `npm.cmd` if script execution blocks `npm`.
 
-Feature components can use `useApiRequest()` from `src/hooks/useApiRequest.js` for `idle`, `loading`, `success` and `error` states. Call `execute(path, options)` to start a request. The hook offers explicit retry for transient read failures within the same session. Feature code handles write retries according to each endpoint's idempotency rules.
+1. Install dependencies from the repository root.
 
-## English and Turkish interface
+   ```sh
+   npm ci
+   npm ci --prefix backend
+   ```
 
-Use the **Türkçe / English** selector on the login, registration, setup or Dashboard screen. The app first uses a saved `healthora.language` preference, then the first supported browser language, and otherwise Turkish. Only this language preference is persisted by the localization layer; blocked browser storage does not prevent using the app. Switching language keeps the current session and form values.
+2. Create `backend/.env` from [the backend template](backend/.env.example). Set `PORT=3000`, the development database connection, `FIREBASE_PROJECT_ID`, and `CORS_ALLOWED_ORIGINS=http://localhost:5173`. Follow the backend guide for database preparation, TLS, and optional Gemini configuration. Keep database credentials and `GEMINI_API_KEY` in the backend environment. [Backend setup and migrations](backend/README.md)
+3. Create `.env.local` in the repository root. Enable the **Email/Password** sign-in provider in the development Firebase project and use that same project's web app settings for these values.
 
-Translations live in `src/services/translations.tr.js` and `src/services/translations.en.js`; initialization and locale selection are in `src/services/i18n.js`. For a new screen, add the same meaningful key to both resources, then use `const { t } = useTranslation()` and `t("section.key")` in the component. Use interpolation for dynamic sentences. Store translation keys for errors and statuses, not already translated strings. Format displayed numbers/dates with `getLocale(i18n.resolvedLanguage)` while retaining raw numbers, ISO data dates, physical units and the existing time zone.
+   ```dotenv
+   VITE_FIREBASE_API_KEY=
+   VITE_FIREBASE_AUTH_DOMAIN=
+   VITE_FIREBASE_PROJECT_ID=
+   VITE_FIREBASE_STORAGE_BUCKET=
+   VITE_FIREBASE_MESSAGING_SENDER_ID=
+   VITE_FIREBASE_APP_ID=
+   VITE_API_BASE_URL=http://127.0.0.1:3000
+   ```
 
-Run `npm run test:i18n`, `npm run lint` and `npm run build` to check the translation resources and implementation. Localization covers the existing React app, including placeholders and accessible labels; independent mockups under `docs/analysis/UI mockup` and project documents are outside this change. The future assistant should receive the selected `tr`/`en` response language through its agreed integration contract; no assistant or backend endpoint is implemented here.
+4. Run the backend and frontend in separate terminals from the repository root.
 
-## Planned technology
+   ```sh
+   npm run dev --prefix backend
+   ```
 
-React frontend, Node.js/Express REST API, PostgreSQL and Firebase Authentication, with an LLM service and retrieval-augmented generation (RAG) for personalized wellness assistance.
+   ```sh
+   npm run dev
+   ```
+
+   Open the URL Vite prints, normally `http://localhost:5173`. If the frontend origin changes, update `CORS_ALLOWED_ORIGINS` to match. The public `GET /api/v1/health` endpoint checks API liveness. `GET /api/v1/ready` also checks the database connection.
+
+## Tests and CI
+
+Run these commands from the repository root.
+
+| Scope | Command |
+| --- | --- |
+| Frontend tests | `npm test` |
+| Frontend lint and build | `npm run lint` and `npm run build` |
+| Backend tests | `npm test --prefix backend` |
+| SQL integration | `npm run test:integration --prefix backend` after [isolated database setup](docs/testing/TEST_DATABASE.md) |
+| Browser end-to-end | `npm run test:e2e` after [Playwright and test database setup](docs/testing/E2E.md) |
+
+GitHub Actions runs application, PostgreSQL, browser, and quality checks. Routine tests use synthetic fixtures and stubbed AI responses. [Test plan](docs/testing/TEST_PLAN.md) · [GitHub Actions workflows](.github/workflows)
+
+## Staging, releases, and contributions
+
+Railway staging runs separate frontend and backend services. The staging guide covers service setup and smoke checks. Production releases follow the release checklist, which ties approval and verification to the same commit SHA. [Railway staging guide](docs/backend/G06_RAILWAY_PREVIEW.md) · [Release checklist](docs/testing/RELEASE_CHECKLIST.md)
+
+Use the changelog to trace milestones back to merged PRs. The contribution guide defines semantic version tags for approved releases. The AI coding guidelines describe how to record AI contributions, human review, and verification evidence. [Changelog](CHANGELOG.md) · [Contribution guide](.AGENTS/CONTRIBUTING.md) · [AI coding guidelines](docs/AI_CODING_GUIDELINES.md)
 
 ## Documentation
 
