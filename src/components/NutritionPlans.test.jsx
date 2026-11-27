@@ -35,8 +35,11 @@ const button = (name) => screen.getByRole("button", { name });
 const box = (name) => screen.getByRole("checkbox", { name });
 const buttonClick = (name) => fireEvent.click(button(name));
 const approve = () => fireEvent.click(box(/approve saving/i));
-const requestChange = (value) =>
-  fireEvent.change(screen.getByRole("textbox", { name: "What should change?" }), { target: { value } });
+const nameField = () => screen.getByRole("textbox", { name: "Plan name" });
+function createPlan(title = "New plan") {
+  fireEvent.change(nameField(), { target: { value: title } });
+  buttonClick("Create plan");
+}
 
 beforeEach(async () => {
   await i18n.changeLanguage("en");
@@ -49,7 +52,7 @@ afterEach(() => {
 
 test("generation shows progress, handles timeouts and invalid responses, and renders a reviewed preview", async () => {
   const pending = Promise.withResolvers();
-  const proposal = preview();
+  const proposal = preview("Generated title");
   proposal.plan.days[0].calorieTargetKcal = 1900;
   proposal.sourceReferences = [
     { title: "Reference", url: "https://example.test/nutrition" },
@@ -64,141 +67,92 @@ test("generation shows progress, handles timeouts and invalid responses, and ren
   render(<NutritionPlans />);
 
   await screen.findByText("You have no saved plans yet.");
-  fireEvent.change(screen.getByRole("combobox", { name: "Dietary preference for this preview" }), {
-    target: { value: "vegetarian" },
-  });
-  buttonClick("Generate a plan");
+  expect(screen.queryByRole("combobox")).toBeNull();
+  createPlan();
   expect(screen.getByText("Preparing your preview…")).toBeTruthy();
-  expect(button("Generate a plan").disabled).toBe(true);
+  expect(button("Create plan").disabled).toBe(true);
   await act(async () => pending.reject(failure("AI_TIMEOUT", 504)));
   const alert = screen.getByRole("alert");
   expect(alert.textContent).toContain("timed out");
   expect(document.activeElement).toBe(alert);
-  buttonClick("Generate a plan");
+  buttonClick("Create plan");
   expect((await screen.findByRole("alert")).textContent).toContain("could not be prepared");
-  buttonClick("Generate a plan");
+  buttonClick("Create plan");
 
+  // The user's name replaces the generated title.
   const heading = await screen.findByRole("heading", { name: "New plan" });
   expect(document.activeElement).toBe(heading);
-  const firstDay = within(screen.getByRole("heading", { name: "Day 1", exact: true }).closest("section"));
-  expect(firstDay.getByText("1,900 kcal")).toBeTruthy();
-  expect(firstDay.getByText("Serve warm")).toBeTruthy();
-  expect(firstDay.getByText("Portion · One bowl")).toBeTruthy();
-  expect(firstDay.getByText("0 g")).toBeTruthy();
-  expect(firstDay.queryByText("Carbohydrates")).toBeNull();
+  expect(screen.queryByText("Generated title")).toBeNull();
+  expect(screen.getByText("Draft")).toBeTruthy();
+  expect(button("Week 1").getAttribute("aria-pressed")).toBe("true");
+  expect(button(/^Day 1/).getAttribute("aria-pressed")).toBe("true");
+  const day = within(screen.getByRole("region", { name: "Day 1" }));
+  expect(day.getByText("1,900 kcal")).toBeTruthy();
+  expect(day.getByText("Serve warm")).toBeTruthy();
+  expect(day.getByText("Portion · One bowl")).toBeTruthy();
+  expect(day.getByText("0 g")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Reference" }).href).toBe("https://example.test/nutrition");
   expect(screen.queryByRole("link", { name: /Unsafe|Malformed/ })).toBeNull();
+  expect(screen.queryByRole("textbox", { name: "What should change?" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Ask the AI Assistant" }).getAttribute("href")).toBe("#assistant");
   expect(button("Save Plan").disabled).toBe(true);
   expect(request.mock.calls.slice(1).map(([path, { body }]) => [path, body])).toEqual(
-    Array.from({ length: 3 }, () => [paths.proposal, { locale: "en", dietaryPreference: "vegetarian" }]),
+    Array.from({ length: 3 }, () => [paths.proposal, { locale: "en" }]),
   );
 });
 
-test("a failed history page retries its cursor and archived details can be revised by plan ID", async () => {
-  const revised = preview("Revised archive");
+test("a plan needs a name and is saved under the name the user entered", async () => {
+  const proposal = preview("Generated title");
+  const request = vi.spyOn(apiClient, "request")
+    .mockResolvedValueOnce(page())
+    .mockResolvedValueOnce(proposal)
+    .mockResolvedValueOnce({ plan: { ...saved, title: "Winter plan" } })
+    .mockResolvedValueOnce(page([{ ...saved, title: "Winter plan" }]));
+  render(<NutritionPlans />);
+  await screen.findByText("You have no saved plans yet.");
+
+  createPlan("   ");
+  expect(screen.getByRole("alert").textContent).toBe("Enter a name for your plan.");
+  expect(nameField().getAttribute("aria-invalid")).toBe("true");
+  expect(document.activeElement).toBe(nameField());
+  expect(request).toHaveBeenCalledTimes(1);
+
+  createPlan("  Winter plan  ");
+  await screen.findByRole("heading", { name: "Winter plan" });
+  approve();
+  await act(async () => buttonClick("Save Plan"));
+  await screen.findByText("Plan saved. You can now activate it.");
+  expect(request.mock.calls[2][1].body.plan).toEqual({ ...proposal.plan, title: "Winter plan" });
+});
+
+test("a failed history page retries its cursor and an archived plan opens without activation", async () => {
   const request = vi.spyOn(apiClient, "request")
     .mockResolvedValueOnce(page([saved], "31"))
     .mockResolvedValueOnce({ plans: null })
     .mockResolvedValueOnce(page([archived]))
-    .mockResolvedValueOnce({ plan: { ...preview(archived.title).plan, ...archived } })
-    .mockResolvedValueOnce(revised);
+    .mockResolvedValueOnce({ plan: { ...preview(archived.title).plan, ...archived } });
   render(<NutritionPlans />);
 
   fireEvent.click(await screen.findByRole("button", { name: "Load older plans" }));
   expect((await screen.findByRole("alert")).textContent).toContain("could not be loaded");
-  expect(button("Saved plan · Saved")).toBeTruthy();
-  buttonClick("Reload plans");
-  fireEvent.click(await screen.findByRole("button", { name: "Previous plan · Archived" }));
+  expect(button("Open Saved plan")).toBeTruthy();
+  buttonClick("Try again");
+  fireEvent.click(await screen.findByRole("button", { name: "Open Previous plan" }));
   await screen.findByRole("heading", { name: "Previous plan" });
+  expect(screen.getByText("Archived")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Activate Plan" })).toBeNull();
-
-  fireEvent.click(screen.getByText("Choose days or meals (optional)"));
-  const day1 = within(screen.getByRole("group", { name: "Day 1", exact: true }));
-  const day2 = within(screen.getByRole("group", { name: "Day 2", exact: true }));
-  fireEvent.click(day1.getByRole("checkbox", { name: "Pear" }));
-  fireEvent.click(day1.getByRole("checkbox", { name: "Whole day" }));
-  expect(day1.getByRole("checkbox", { name: "Pear" }).checked).toBe(false);
-  expect(day1.getByRole("checkbox", { name: "Pear" }).disabled).toBe(true);
-  const secondPear = day2.getByRole("checkbox", { name: "Pear" });
-  fireEvent.click(secondPear);
-  fireEvent.click(secondPear);
-  expect(secondPear.checked).toBe(false);
-  fireEvent.click(day2.getByRole("checkbox", { name: "Oat bowl" }));
-  requestChange("  Replace breakfast and try a new first day.  ");
-  buttonClick("Request changes");
-
-  await screen.findByRole("heading", { name: "Revised archive" });
-  expect(button("Save Plan").disabled).toBe(true);
   expect(request.mock.calls.map(([path]) => path)).toEqual([
-    paths.history, "/plans?beforeId=31", "/plans?beforeId=31", "/plans/30", paths.proposal,
+    paths.history, "/plans?beforeId=31", "/plans?beforeId=31", "/plans/30",
   ]);
-  expect(request.mock.lastCall[1].body).toEqual({
-    locale: "en", planId: "30", changeRequest: "Replace breakfast and try a new first day.",
-    dayNumbers: [1], mealTargets: [{ dayNumber: 2, position: 1 }],
-  });
-});
 
-test("revising a draft enforces the text limit and discards the previous approval", async () => {
-  const original = preview();
-  const request = vi.spyOn(apiClient, "request")
-    .mockResolvedValueOnce(page())
-    .mockResolvedValueOnce(original)
-    .mockResolvedValueOnce(preview("Revised preview"));
-  render(<NutritionPlans />);
-
-  buttonClick("Generate a plan");
-  await screen.findByRole("heading", { name: "New plan" });
-  approve();
-  requestChange("🥕".repeat(1001));
-  buttonClick("Request changes");
-  expect(screen.getByRole("alert").textContent).toContain("1 to 1,000 characters");
-  expect(request).toHaveBeenCalledTimes(2);
-  requestChange("🥕".repeat(1000));
-  buttonClick("Request changes");
-  await screen.findByRole("heading", { name: "Revised preview" });
-  expect(button("Save Plan").disabled).toBe(true);
-  expect(box(/approve saving/i).checked).toBe(false);
-  expect(request.mock.lastCall[1].body).toEqual({
-    locale: "en", changeRequest: "🥕".repeat(1000), currentPreview: original,
-  });
-});
-
-test("changes the revision action when a targeted preview edit would change its dietary preference", async () => {
-  const original = { ...preview(), dietaryPreference: "vegetarian" };
-  const request = vi.spyOn(apiClient, "request")
-    .mockResolvedValueOnce(page())
-    .mockResolvedValueOnce(original)
-    .mockResolvedValueOnce(original)
-    .mockResolvedValueOnce({ ...preview("Vegan preview"), dietaryPreference: "vegan" });
-  render(<NutritionPlans />);
-  const preference = screen.getByRole("combobox", { name: "Dietary preference for this preview" });
-  const select = (value) => fireEvent.change(preference, { target: { value } });
-
-  select("vegetarian");
-  buttonClick("Generate a plan");
-  await screen.findByRole("heading", { name: "New plan" });
-  fireEvent.click(screen.getByText("Choose days or meals (optional)"));
-  fireEvent.click(within(screen.getByRole("group", { name: "Day 1", exact: true })).getByRole("checkbox", { name: "Whole day" }));
-  requestChange("Change this day");
-  buttonClick("Request changes");
-  await screen.findByText("Choose days or meals (optional)");
-  expect(request.mock.lastCall[1].body).toEqual({
-    locale: "en", changeRequest: "Change this day", currentPreview: original, dayNumbers: [1],
-  });
-
-  fireEvent.click(screen.getByText("Choose days or meals (optional)"));
-  fireEvent.click(within(screen.getByRole("group", { name: "Day 1", exact: true })).getByRole("checkbox", { name: "Whole day" }));
-  requestChange("Use my new preference");
-  select("vegan");
-  const action = button("Update entire plan");
-  expect(document.getElementById(action.getAttribute("aria-describedby")).textContent)
-    .toContain("updating the entire plan");
-  expect(request).toHaveBeenCalledTimes(3);
-  fireEvent.click(action);
-  await screen.findByRole("heading", { name: "Vegan preview" });
-  expect(request.mock.lastCall[1].body).toEqual({
-    locale: "en", changeRequest: "Use my new preference", currentPreview: original, dietaryPreference: "vegan",
-  });
+  // The day picker moves between weeks and days without new requests.
+  buttonClick("Week 3");
+  expect(button(/^Day 15/).getAttribute("aria-pressed")).toBe("true");
+  buttonClick("Next day");
+  expect(screen.getByRole("heading", { name: "Day 16" })).toBeTruthy();
+  buttonClick("Plans");
+  expect(await screen.findByRole("button", { name: "Open Previous plan" })).toBeTruthy();
+  expect(request).toHaveBeenCalledTimes(4);
 });
 
 test("a failed save keeps the approval and request ID while activation remains a separate action", async () => {
@@ -219,7 +173,7 @@ test("a failed save keeps the approval and request ID while activation remains a
   render(<NutritionPlans onPlanActivated={onPlanActivated} />);
 
   await screen.findByText("You have no saved plans yet.");
-  buttonClick("Generate a plan");
+  createPlan();
   await screen.findByRole("heading", { name: "New plan" });
   expect(button("Save Plan").disabled).toBe(true);
   approve();
@@ -253,8 +207,11 @@ test("a failed save keeps the approval and request ID while activation remains a
   fireEvent.click(activate);
   await screen.findByText("Plan activated. View your meals in the calendar.");
   expect(screen.getByRole("link", { name: "Calendar" }).getAttribute("href")).toBe("#calendar");
-  expect(await screen.findByRole("button", { name: "Saved plan · Active" })).toBeTruthy();
+  expect(screen.getByText("Active")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Activate Plan" })).toBeNull();
+  buttonClick("Plans");
+  expect(await screen.findByRole("heading", { name: "Saved plan" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "View plan" })).toBeTruthy();
   expect(onPlanActivated).toHaveBeenCalledTimes(1);
 });
 
@@ -268,11 +225,11 @@ test.each([["PLAN_NOT_SAVED", 409], ["NOT_FOUND", 404]])(
       .mockResolvedValueOnce(page([archived]));
     render(<NutritionPlans />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Saved plan · Saved" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open Saved plan" }));
     await screen.findByRole("heading", { name: "Saved plan" });
     buttonClick("Activate Plan");
     expect((await screen.findByRole("alert")).textContent).toContain("no longer available for activation");
-    expect(await screen.findByRole("button", { name: "Previous plan · Archived" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Open Previous plan" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Activate Plan" })).toBeNull();
     expect(request.mock.lastCall[0]).toBe(paths.history);
   },
@@ -311,7 +268,7 @@ test("activation after a same-day check-in explains that the plan starts tomorro
     .mockResolvedValueOnce({ plan: { ...saved, status: "active", activeFrom: tomorrow } })
     .mockResolvedValue(page([{ ...saved, status: "active" }]));
   render(<NutritionPlans />);
-  fireEvent.click(await screen.findByRole("button", { name: "Saved plan · Saved" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Open Saved plan" }));
   fireEvent.click(await screen.findByRole("button", { name: "Activate Plan" }));
   expect(await screen.findByText(/it starts tomorrow/)).toBeTruthy();
   expect(request).toHaveBeenCalledWith(paths.activate, expect.objectContaining({ method: "POST" }));
@@ -325,14 +282,39 @@ test("a saved plan can be deleted after confirmation", async () => {
     .mockResolvedValueOnce(page([archived]));
   const onPlanActivated = vi.fn();
   render(<NutritionPlans onPlanActivated={onPlanActivated} />);
-  const remove = await screen.findByRole("button", { name: "Delete Saved plan" });
+  const actions = await screen.findByRole("button", { name: "More actions for Saved plan" });
+  expect(screen.queryByRole("button", { name: "Delete Saved plan" })).toBeNull();
+  fireEvent.click(actions);
+  expect(actions.getAttribute("aria-expanded")).toBe("true");
+  const remove = screen.getByRole("button", { name: "Delete Saved plan" });
   fireEvent.click(remove);
+  // A cancelled confirmation leaves the menu open without deleting anything.
   expect(request).toHaveBeenCalledTimes(1);
-  fireEvent.click(remove);
+  fireEvent.click(screen.getByRole("button", { name: "Delete Saved plan" }));
   expect(await screen.findByText("Plan deleted.")).toBeTruthy();
   expect(request).toHaveBeenCalledWith("/plans/31", expect.objectContaining({ method: "DELETE" }));
   expect(confirm.mock.calls[1][0]).toContain("check-in history is also deleted");
-  await screen.findByRole("button", { name: "Delete Previous plan" });
-  expect(screen.queryByRole("button", { name: "Delete Saved plan" })).toBeNull();
+  await screen.findByRole("button", { name: "More actions for Previous plan" });
+  expect(screen.queryByRole("button", { name: "More actions for Saved plan" })).toBeNull();
+  expect(onPlanActivated).toHaveBeenCalledTimes(1);
+});
+
+test("a saved plan can be activated from the list, which then shows it as the active plan", async () => {
+  const active = { ...saved, status: "active" };
+  const onPlanActivated = vi.fn();
+  const request = vi.spyOn(apiClient, "request")
+    .mockResolvedValueOnce(page([saved, archived]))
+    .mockResolvedValueOnce({ plan: { ...active, activeFrom: "2000-01-01" } })
+    .mockResolvedValueOnce(page([active, archived]));
+  render(<NutritionPlans onPlanActivated={onPlanActivated} today={{ planId: "31", dayNumber: 4 }} />);
+  expect(await screen.findByRole("heading", { name: "No active plan yet" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "More actions for Previous plan" }));
+  expect(screen.queryByRole("button", { name: "Activate Plan" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "More actions for Saved plan" }));
+  await act(async () => buttonClick("Activate Plan"));
+  expect(request).toHaveBeenCalledWith(paths.activate, expect.objectContaining({ method: "POST" }));
+  expect(await screen.findByText("Plan activated. View your meals in the calendar.")).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Saved plan" })).toBeTruthy();
+  expect(screen.getByRole("progressbar", { name: "Day 4 of the 21-day plan" }).getAttribute("aria-valuenow")).toBe("4");
   expect(onPlanActivated).toHaveBeenCalledTimes(1);
 });

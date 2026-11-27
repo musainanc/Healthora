@@ -47,7 +47,7 @@ test("dashboard URLs show the matching view and expose one current menu item", a
   }
 });
 
-test("goal fields show the saved account values and the server goal type", async () => {
+test("the goal view shows the saved weight, target and server goal type", async () => {
   const vite = await createServer({
     server: { middlewareMode: true, ws: false, watch: null },
     appType: "custom",
@@ -58,32 +58,31 @@ test("goal fields show the saved account values and the server goal type", async
     const { default: i18n } = await vite.ssrLoadModule("/src/services/i18n.js");
     await i18n.changeLanguage("tr");
     globalThis.window = { location: { hash: "#weight-goal" } };
-    const accountEdits = { disabled: false, goalUnavailable: false, historyFailed: false };
+    const accountEdits = { disabled: false, goalUnavailable: false, historyFailed: false, saveProfile() {} };
     const profile = { userId: "1", birthDate: "2000-01-01", heightCm: 181, activityLevel: "sedentary", weightKg: 80 };
     const savedData = { profile, goal: { goalType: "weight_loss", targetWeightKg: 75 }, measurements: [] };
-    for (const [data, current, target, height, selected] of [
-      [savedData, "80", "75", "181", "lose"],
-      [{ ...savedData, goal: null }, "80", "", "181", null],
-      [{ ...savedData, goal: { goalType: "maintenance", targetWeightKg: null } }, "80", "", "181", "maintain"],
-      [{ ...savedData, profile: { ...profile, weightKg: null } }, "", "75", "181", "lose"],
+    for (const [data, badge, current, target] of [
+      [savedData, "Hedef: Kilo ver", "80", "75 kg"],
+      [{ ...savedData, goal: null }, "Hedef belirle", "80", "—"],
+      [{ ...savedData, goal: { goalType: "maintenance", targetWeightKg: null } }, "Hedef: Kilomu koru", "80", "—"],
+      [{ ...savedData, profile: { ...profile, weightKg: null } }, "Hedef: Kilo ver", null, "75 kg"],
     ]) {
       const html = renderToStaticMarkup(createElement(Dashboard, { data, accountEdits }));
-      assert.match(html, /<legend[^>]*>Lütfen hedefinizi seçin<\/legend>/);
-      const radios = Array.from(html.matchAll(/<input[^>]*name="weight-goal-type"[^>]*>/g), ([input]) => input);
-      assert.equal(radios.length, 3);
-      const checked = radios.filter((input) => input.includes('checked=""'));
-      assert.deepEqual(checked.map((input) => input.match(/value="([^"]+)"/)[1]), selected ? [selected] : []);
-      for (const [id, value] of [["heightCm", height], ["current-weight-kg", current], ["target-weight-kg", target]]) {
-        const input = html.match(new RegExp(`<input[^>]*id="${id}"[^>]*>`))?.[0];
-        assert.ok(input?.includes(`value="${value}"`), id);
-        assert.equal(input.toLowerCase().includes('readonly=""'), id === "current-weight-kg", id);
-      }
+      assert.match(html, /<h1 id="weight-goal-title">Hedefim<\/h1>/);
+      assert.ok(html.includes(badge), badge);
+      const currentValue = html.match(/<p class="weight-current-value hl-num">(.*?)<\/p>/)?.[1];
+      assert.equal(currentValue, current === null ? "—" : `${current}<small> kg</small>`);
+      assert.match(html, new RegExp(`<span class="weight-target-value hl-num">${target}</span>`));
+      const input = html.match(/<input[^>]*id="measurement-kg"[^>]*>/)?.[0];
+      assert.ok(input, "measurement input");
+      assert.ok(!input.toLowerCase().includes("readonly"));
       assert.ok(!html.includes('id="goal-strategy"'));
       assert.ok(!html.includes('id="height-cm"'));
+      assert.ok(!html.includes("profile-exclusions"));
     }
 
     const signedOutHtml = renderToStaticMarkup(createElement(Dashboard, { data: savedData }));
-    assert.ok(!signedOutHtml.includes('name="weight-goal-type"'));
+    assert.ok(!signedOutHtml.includes('id="measurement-kg"'));
   } finally {
     delete globalThis.window;
     await vite.close();

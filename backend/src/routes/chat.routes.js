@@ -5,7 +5,7 @@ import { ApiError, notFound } from '../middleware/errors.js';
 import { readPdfUpload } from '../middleware/pdf-upload.js';
 import { requireJson } from '../middleware/require-json.js';
 import {
-  createConversation, deleteConversation, listConversations, listMessages, ownsConversation,
+  createConversation, deleteConversation, listConversations, listMessages, ownsConversation, renameConversation,
 } from '../repositories/chat.repository.js';
 import { sendChatTurn } from '../services/chat.service.js';
 import { readConversation, readConversationId, readHistoryQuery, readTurn } from '../validation/chat.js';
@@ -31,6 +31,13 @@ export function createChatRoutes(verifyIdToken, parseJson, generateReply, readPd
   routes.get('/ai/conversations', owned, async (req, res) => {
     const conversations = await listConversations(req.app.locals.pool, req.appUser.id);
     res.json({ conversations });
+  });
+  routes.patch('/ai/conversations/:id', write, async (req, res, next) => {
+    const id = readConversationId(req.params.id);
+    const title = readConversation(req.body);
+    const conversation = await renameConversation(req.app.locals.pool, req.appUser.id, id, title);
+    if (!conversation) return notFound(req, res, next);
+    res.json({ conversation });
   });
   routes.delete('/ai/conversations/:id', owned, async (req, res, next) => {
     const id = readConversationId(req.params.id);

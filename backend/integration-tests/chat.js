@@ -339,6 +339,29 @@ test('conversations, messages and deletion are scoped to the verified owner', as
   assert.equal(rowCount, 0);
 });
 
+test('conversation renames are scoped to the owner and keep the activity order', async (t) => {
+  const chat = await chatFixture(t, async ({ content }) => `Reply to ${content}`);
+  const first = await chat.create({ title: 'First' });
+  const second = await chat.create();
+  const rename = (id, body, caller) => chat.request(`${chat.conversations}/${id}`, { method: 'PATCH', body, caller });
+  const absent = await chat.history('9223372036854775807');
+
+  const renamed = await rename(first.id, { title: '  Lab questions  ' });
+  assert.equal(renamed.status, 200, JSON.stringify(renamed.body));
+  assert.deepEqual(renamed.body.conversation, { ...first, title: 'Lab questions' });
+  assert.deepEqual(await rename(first.id, { title: 'Taken over' }, 'bob'), absent);
+  assert.deepEqual(await rename('9223372036854775807', { title: 'Missing' }), absent);
+  assert.equal((await rename(first.id, { title: '   ' })).status, 422);
+  assert.equal((await rename(first.id, { title: 'x'.repeat(121) })).status, 422);
+  const cleared = await rename(second.id, { title: null });
+  assert.equal(cleared.body.conversation.title, null);
+
+  const list = await chat.request(chat.conversations);
+  assert.deepEqual(list.body.conversations.map(({ id, title }) => [id, title]), [[second.id, null], [first.id, 'Lab questions']]);
+  const { rows } = await chat.pool.query('SELECT title FROM public.ai_conversations WHERE id = $1', [first.id]);
+  assert.equal(rows[0].title, 'Lab questions');
+});
+
 test('concurrent distinct and duplicate turns retain unique ordered positions and paginate', async (t) => {
   const generated = [];
   const chat = await chatFixture(t, async ({ content }) => {

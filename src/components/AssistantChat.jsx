@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { chatApi } from "../services/chatApi.js";
 import { normalizeLanguage } from "../services/i18n.js";
 import { preparePdf } from "../services/pdfUpload.js";
+import DashboardIcon from "./DashboardIcon";
 import "./assistantChat.css";
 
 const maxMessageLength = 4000;
@@ -49,23 +50,39 @@ function MessageSources({ references }) {
 
 function PlanChangeAction({ changeRequest, onOpen }) {
   const { t } = useTranslation();
-  if (!changeRequest || !onOpen) return null;
+  const titleId = useId();
+  const [dismissed, setDismissed] = useState(false);
+  if (!changeRequest || !onOpen || dismissed) return null;
   return (
-    <div className="assistant-plan-change">
-      <p className="dashboard-muted">{t("chat.planChangeHint")}</p>
-      <button type="button" onClick={() => onOpen(changeRequest)}>{t("chat.planChangeOpen")}</button>
-    </div>
+    <article className="assistant-proposal" aria-labelledby={titleId}>
+      <div className="assistant-proposal-body">
+        <div className="assistant-proposal-heading">
+          <span className="assistant-proposal-icon" aria-hidden="true"><DashboardIcon name="refresh" /></span>
+          <h4 id={titleId}>{t("chat.proposalTitle")}</h4>
+        </div>
+        <p className="assistant-proposal-request">{changeRequest}</p>
+      </div>
+      <div className="assistant-proposal-footer">
+        <p><DashboardIcon name="shield" />{t("chat.planChangeHint")}</p>
+        <span className="assistant-proposal-actions">
+          <button type="button" className="hl-btn hl-btn-ghost" onClick={() => setDismissed(true)}>{t("chat.proposalDismiss")}</button>
+          <button type="button" className="hl-btn hl-btn-primary" onClick={() => onOpen(changeRequest)}>
+            {t("chat.planChangeOpen")} <DashboardIcon name="arrow" />
+          </button>
+        </span>
+      </div>
+    </article>
   );
 }
 
 function ReplyStatus({ status, retry, sending, code }) {
   const { t } = useTranslation();
-  if (status === "pending") return <p role="status">{t("chat.pending")}</p>;
+  if (status === "pending") return <p role="status" className="assistant-pending"><span aria-hidden="true" />{t("chat.pending")}</p>;
   if (status !== "failed") return null;
   return (
     <>
-      <p role="alert">{t(replyErrors[code] ?? "chat.failed")}</p>
-      {retry && <button type="button" disabled={sending} onClick={retry}>{t("chat.retryMessage")}</button>}
+      <p role="alert" className="assistant-error">{t(replyErrors[code] ?? "chat.failed")}</p>
+      {retry && <button type="button" className="hl-btn hl-btn-secondary assistant-retry" disabled={sending} onClick={retry}>{t("chat.retryMessage")}</button>}
     </>
   );
 }
@@ -117,38 +134,11 @@ async function recoverTurn(id, requestId, messages, signal, recheck) {
   }
 }
 
-function PdfAttachment({ attachment, error, disabled, onFile, onRemove }) {
-  const { t } = useTranslation();
-  const inputId = useId();
-  const hintId = useId();
-  return (
-    <div className="assistant-pdf">
-      {attachment ? (
-        <p className="assistant-pdf-chip">
-          <span>{t("chat.pdfAttached", { name: attachment.name })}</span>
-          <button type="button" onClick={onRemove} disabled={disabled}>{t("chat.pdfRemove")}</button>
-        </p>
-      ) : (
-        <>
-          <label htmlFor={inputId}>{t("chat.pdfChoose")}</label>
-          <input id={inputId} type="file" accept=".pdf,application/pdf" aria-describedby={hintId} disabled={disabled}
-            onChange={(event) => {
-              const files = [...(event.target.files ?? [])];
-              event.target.value = "";
-              if (files.length) onFile(files);
-            }} />
-          <p id={hintId} className="dashboard-muted">{t("chat.pdfHint")}</p>
-        </>
-      )}
-      {attachment && <p className="dashboard-muted">{t("chat.pdfAsk")}</p>}
-      {error && <p role="alert" className="status-alert error">{t(replyErrors[error] ?? "chat.pdfNotPdf")}</p>}
-    </div>
-  );
-}
-
 function ChatThread({ id, visible, onActivity, onPlanChangeRequest }) {
   const { t, i18n } = useTranslation();
   const composerId = useId();
+  const pdfInputId = pdfInputFor(id);
+  const pdfHintId = useId();
   const [messages, setMessages] = useState(null);
   const [historyError, setHistoryError] = useState(false);
   const [historyAttempt, setHistoryAttempt] = useState(0);
@@ -283,7 +273,7 @@ function ChatThread({ id, visible, onActivity, onPlanChangeRequest }) {
     return (
       <div className="status-alert error">
         <p role="alert">{t("chat.historyError")}</p>
-        <button type="button" onClick={() => {
+        <button type="button" className="hl-btn hl-btn-secondary" onClick={() => {
           setMessages(null);
           setHistoryError(false);
           setHistoryAttempt((attempt) => attempt + 1);
@@ -293,73 +283,230 @@ function ChatThread({ id, visible, onActivity, onPlanChangeRequest }) {
       </div>
     );
   }
-  if (!messages) return <p role="status">{t("chat.loadMessages")}</p>;
+  if (!messages) return <p role="status" className="hl-status assistant-loading">{t("chat.loadMessages")}</p>;
 
-  const pdfNote = (requestId) => pdfTurns.has(requestId) && <p className="assistant-upload-note">{t("chat.pdfUploaded")}</p>;
+  const pdfNote = (requestId) => pdfTurns.has(requestId) && (
+    <p className="assistant-upload-note"><DashboardIcon name="paperclip" />{t("chat.pdfUploaded")}</p>
+  );
 
   const turnsByRequest = new Map(messages.filter(({ role, requestId }) => role === "user" && requestId)
     .map((message) => [message.requestId, message]));
   const attemptsByRequest = new Map(attempts.map((attempt) => [attempt.body.requestId, attempt]));
   const repliesByRequest = new Set(messages.filter(({ role }) => role === "assistant").map(({ requestId }) => requestId));
   const unsavedAttempts = attempts.filter(({ body }) => !repliesByRequest.has(body.requestId));
+  const suggestions = ["chat.suggestionDinner", "chat.suggestionVegetarian", "chat.suggestionLabs"];
 
   return (
-    <>
-      {!messages.length && !unsavedAttempts.length && <p className="dashboard-muted">{t("chat.noMessages")}</p>}
-      <ol className="assistant-messages" aria-live="polite">
-        {messages.map((message) => {
-          const original = turnsByRequest.get(message.requestId);
-          const pendingRetry = message.role === "assistant" && attemptsByRequest.get(message.requestId)?.status === "pending";
-          const status = pendingRetry ? "pending" : message.status;
-          const retry = original && (() => send(withPdf({ content: original.content, requestId: original.requestId, locale })));
-          return (
-            <li key={message.id} className={"assistant-message " + message.role}>
-              <strong>{t(message.role === "user" ? "chat.you" : "chat.title")}</strong>
-              {status === "completed" && <p>{message.content}</p>}
-              {message.role === "user" && pdfNote(message.requestId)}
-              <ReplyStatus status={status} retry={retry} sending={sending} />
-              <MessageSources references={message.sourceReferences} />
-              {status === "completed" && (
-                <PlanChangeAction changeRequest={planChanges[message.id]} onOpen={onPlanChangeRequest} />
-              )}
-            </li>
-          );
-        })}
-        {unsavedAttempts.flatMap(({ body, status, retryable, code }) => {
-          const userMessage = !turnsByRequest.has(body.requestId) && (
-            <li key={body.requestId + ":user"} className="assistant-message user">
-              <strong>{t("chat.you")}</strong><p>{body.content}</p>{pdfNote(body.requestId)}
-            </li>
-          );
-          const reply = (
-            <li key={body.requestId + ":assistant"} className="assistant-message assistant">
-              <strong>{t("chat.title")}</strong>
-              <ReplyStatus status={status} retry={retryable && (() => send(body))} sending={sending} code={code} />
-            </li>
-          );
-          return [userMessage, reply];
-        })}
-      </ol>
-      <form className={"assistant-composer" + (dragging ? " dragging" : "")} onSubmit={submit}
-        onDragOver={(event) => {
-          event.preventDefault();
-          if (!sending) setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(event) => {
-          event.preventDefault();
-          setDragging(false);
-          const files = [...(event.dataTransfer?.files ?? [])];
-          if (!sending && files.length) void attach(files);
-        }}>
-        <label htmlFor={composerId}>{t("chat.message")}</label>
-        <textarea id={composerId} rows={3} value={draft} maxLength={maxMessageLength}
-          onChange={(event) => setDraft(event.target.value)} onKeyDown={sendOnEnter} />
-        <PdfAttachment attachment={attachment} error={attachmentError} disabled={sending}
-          onFile={(files) => void attach(files)} onRemove={() => setAttachment(null)} />
-        <button className="auth-submit" type="submit" disabled={sending || !content}>{t("chat.send")}</button>
+    <div className="assistant-thread-body">
+      <div className="assistant-scroll">
+        {!messages.length && !unsavedAttempts.length && (
+          <div className="assistant-empty">
+            <span className="assistant-avatar assistant-avatar-lg" aria-hidden="true"><DashboardIcon name="leaf" /></span>
+            <p>{t("chat.noMessages")}</p>
+          </div>
+        )}
+        <ol className="assistant-messages" aria-live="polite">
+          {messages.map((message) => {
+            const original = turnsByRequest.get(message.requestId);
+            const pendingRetry = message.role === "assistant" && attemptsByRequest.get(message.requestId)?.status === "pending";
+            const status = pendingRetry ? "pending" : message.status;
+            const retry = original && (() => send(withPdf({ content: original.content, requestId: original.requestId, locale })));
+            return (
+              <li key={message.id} className={"assistant-message " + message.role}>
+                {message.role === "assistant" && (
+                  <span className="assistant-avatar" aria-hidden="true"><DashboardIcon name="leaf" /></span>
+                )}
+                <div className="assistant-message-content">
+                  <strong className="hl-sr-only">{t(message.role === "user" ? "chat.you" : "chat.title")}</strong>
+                  {status === "completed" && <p className="assistant-bubble">{message.content}</p>}
+                  {message.role === "user" && pdfNote(message.requestId)}
+                  <ReplyStatus status={status} retry={retry} sending={sending} />
+                  <MessageSources references={message.sourceReferences} />
+                  {status === "completed" && (
+                    <PlanChangeAction changeRequest={planChanges[message.id]} onOpen={onPlanChangeRequest} />
+                  )}
+                </div>
+              </li>
+            );
+          })}
+          {unsavedAttempts.flatMap(({ body, status, retryable, code }) => {
+            const userMessage = !turnsByRequest.has(body.requestId) && (
+              <li key={body.requestId + ":user"} className="assistant-message user">
+                <div className="assistant-message-content">
+                  <strong className="hl-sr-only">{t("chat.you")}</strong>
+                  <p className="assistant-bubble">{body.content}</p>{pdfNote(body.requestId)}
+                </div>
+              </li>
+            );
+            const reply = (
+              <li key={body.requestId + ":assistant"} className="assistant-message assistant">
+                <span className="assistant-avatar" aria-hidden="true"><DashboardIcon name="leaf" /></span>
+                <div className="assistant-message-content">
+                  <strong className="hl-sr-only">{t("chat.title")}</strong>
+                  <ReplyStatus status={status} retry={retryable && (() => send(body))} sending={sending} code={code} />
+                </div>
+              </li>
+            );
+            return [userMessage, reply];
+          })}
+        </ol>
+      </div>
+      <div className="assistant-compose-area">
+        {!messages.length && !unsavedAttempts.length && (
+          <ul className="assistant-suggestions" aria-label={t("chat.suggestions")}>
+            {suggestions.map((key) => (
+              <li key={key}>
+                <button type="button" disabled={sending} onClick={() => {
+                  setDraft(t(key));
+                  document.getElementById(composerId)?.focus();
+                }}>{t(key)}</button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form className={"assistant-composer" + (dragging ? " dragging" : "")} onSubmit={submit}
+          onDragOver={(event) => {
+            event.preventDefault();
+            if (!sending) setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragging(false);
+            const files = [...(event.dataTransfer?.files ?? [])];
+            if (!sending && files.length) void attach(files);
+          }}>
+          {attachment && (
+            <div className="assistant-attachment">
+              <span className="assistant-attachment-badge" aria-hidden="true">{t("chat.pdfFile")}</span>
+              <span className="assistant-attachment-name">{t("chat.pdfAttached", { name: attachment.name })}</span>
+              <button type="button" className="hl-icon-btn hl-icon-btn-quiet" onClick={() => setAttachment(null)}
+                disabled={sending} aria-label={t("chat.pdfRemove")}>
+                <DashboardIcon name="x" />
+              </button>
+            </div>
+          )}
+          <label htmlFor={composerId} className="hl-sr-only">{t("chat.message")}</label>
+          <textarea id={composerId} rows={2} value={draft} maxLength={maxMessageLength} placeholder={t("chat.placeholder")}
+            onChange={(event) => setDraft(event.target.value)} onKeyDown={sendOnEnter} />
+          <div className="assistant-composer-bar">
+            <span className="assistant-composer-tools">
+              <label htmlFor={pdfInputId} className="hl-btn hl-btn-secondary assistant-attach" aria-disabled={sending || undefined}>
+                <DashboardIcon name="paperclip" />{t("chat.pdfChoose")}
+              </label>
+              <input id={pdfInputId} type="file" className="hl-sr-only" accept=".pdf,application/pdf"
+                aria-describedby={pdfHintId} disabled={sending}
+                onChange={(event) => {
+                  const files = [...(event.target.files ?? [])];
+                  event.target.value = "";
+                  if (files.length) void attach(files);
+                }} />
+              <span id={pdfHintId} className="hl-sr-only">{t("chat.pdfHint")}</span>
+            </span>
+            <span className="assistant-composer-send">
+              <span className="assistant-enter-hint">{t("chat.enterHint")}</span>
+              <button className="assistant-send" type="submit" disabled={sending || !content} aria-label={t("chat.send")}>
+                <DashboardIcon name="arrow-up" />
+              </button>
+            </span>
+          </div>
+        </form>
+        {attachment && <p className="assistant-compose-note">{t("chat.pdfAsk")}</p>}
+        {attachmentError && (
+          <p role="alert" className="status-alert error">{t(replyErrors[attachmentError] ?? "chat.pdfNotPdf")}</p>
+        )}
+        <p className="assistant-disclaimer">{t("chat.disclaimer")}</p>
+      </div>
+    </div>
+  );
+}
+
+function pdfInputFor(id) {
+  return `assistant-pdf-${id}`;
+}
+
+function ConversationItem({ conversation, selected, busy, onSelect }) {
+  const { t } = useTranslation();
+  const title = conversation.title ?? t("chat.untitled");
+  return (
+    <li>
+      <button type="button" className="assistant-conversation" aria-pressed={selected} disabled={busy}
+        onClick={() => onSelect(conversation.id)}>
+        <DashboardIcon name="message" />
+        <span>{title}</span>
+      </button>
+    </li>
+  );
+}
+
+function RenameForm({ conversation, busy, onSave, onCancel }) {
+  const { t } = useTranslation();
+  const inputId = useId();
+  const [value, setValue] = useState(conversation.title ?? "");
+  const [invalid, setInvalid] = useState(false);
+  const input = useRef(null);
+
+  useEffect(() => {
+    input.current?.focus();
+    input.current?.select();
+  }, []);
+
+  return (
+    <li>
+      <form className="assistant-rename" onSubmit={(event) => {
+        event.preventDefault();
+        const title = value.trim();
+        if (title.length > 120) {
+          setInvalid(true);
+          return;
+        }
+        onSave(title || null);
+      }} onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          onCancel();
+        }
+      }}>
+        <label htmlFor={inputId} className="hl-sr-only">{t("chat.renameLabel")}</label>
+        <input ref={input} id={inputId} value={value} maxLength={120} disabled={busy} aria-invalid={invalid}
+          onChange={(event) => {
+            setValue(event.target.value);
+            setInvalid(false);
+          }} />
+        <button type="submit" className="assistant-rename-save" disabled={busy} aria-label={t("chat.renameSave")}>
+          <DashboardIcon name="check" />
+        </button>
+        <button type="button" className="assistant-rename-cancel" disabled={busy} aria-label={t("chat.renameCancel")}
+          onClick={onCancel}>
+          <DashboardIcon name="x" />
+        </button>
       </form>
-    </>
+      {invalid && <p className="error-message" role="alert">{t("chat.renameEmpty")}</p>}
+    </li>
+  );
+}
+
+function PdfFeatureCard({ selectedId, busy, onStart }) {
+  const { t } = useTranslation();
+  return (
+    <section className="assistant-pdf-card" aria-labelledby="assistant-pdf-title">
+      <svg className="assistant-pdf-rings" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="90" /><circle cx="100" cy="100" r="60" /><circle cx="100" cy="100" r="30" className="filled" />
+      </svg>
+      <span className="assistant-pdf-icon" aria-hidden="true"><DashboardIcon name="file" /></span>
+      <h2 id="assistant-pdf-title">{t("chat.pdfCardTitle")}</h2>
+      <p>{t("chat.pdfCardText")}</p>
+      {selectedId ? (
+        <label htmlFor={pdfInputFor(selectedId)} className="assistant-pdf-button">
+          <DashboardIcon name="upload" />{t("chat.pdfCardButton")}
+        </label>
+      ) : (
+        <button type="button" className="assistant-pdf-button" disabled={busy} onClick={onStart}>
+          <DashboardIcon name="plus" />{t("chat.pdfCardStart")}
+        </button>
+      )}
+      <p className="assistant-pdf-meta"><DashboardIcon name="shield" />{t("chat.pdfCardMeta")}</p>
+    </section>
   );
 }
 
@@ -368,7 +515,7 @@ export default function AssistantChat({ visible, onPlanChangeRequest }) {
   const [conversations, setConversations] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
   const [openedIds, setOpenedIds] = useState([]);
-  const [title, setTitle] = useState("");
+  const [renamingId, setRenamingId] = useState(null);
   const [error, setError] = useState(null);
   const [listAttempt, setListAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -376,6 +523,7 @@ export default function AssistantChat({ visible, onPlanChangeRequest }) {
 
   function select(id) {
     setSelectedId(id);
+    setRenamingId(null);
     if (id !== null) setOpenedIds((opened) => opened.includes(id) ? opened : [...opened, id]);
   }
 
@@ -400,7 +548,7 @@ export default function AssistantChat({ visible, onPlanChangeRequest }) {
     });
   }
 
-  async function changeConversations(action) {
+  async function changeConversations(action, title) {
     if (mutation.current) return;
     if (action === "delete" && !window.confirm(t("chat.confirmDelete"))) return;
     const controller = new AbortController();
@@ -409,11 +557,16 @@ export default function AssistantChat({ visible, onPlanChangeRequest }) {
     setError(null);
     try {
       if (action === "create") {
-        const { conversation } = await chatApi.create(title.trim() || null, controller.signal);
+        const { conversation } = await chatApi.create(null, controller.signal);
         if (controller.signal.aborted) return;
         setConversations((items) => [conversation, ...items]);
-        setTitle("");
         select(conversation.id);
+      } else if (action === "rename") {
+        const { conversation } = await chatApi.rename(renamingId, title, controller.signal);
+        if (controller.signal.aborted) return;
+        if (conversation?.id !== renamingId) throw new Error("Unexpected conversation response");
+        setConversations((items) => items.map((item) => item.id === conversation.id ? { ...item, title: conversation.title } : item));
+        setRenamingId(null);
       } else {
         await chatApi.remove(selectedId, controller.signal);
         if (controller.signal.aborted) return;
@@ -423,7 +576,7 @@ export default function AssistantChat({ visible, onPlanChangeRequest }) {
         select(remaining[0]?.id ?? null);
       }
     } catch {
-      if (!controller.signal.aborted) setError(action === "create" ? "createError" : "deleteError");
+      if (!controller.signal.aborted) setError(`${action}Error`);
     } finally {
       mutation.current = null;
       if (!controller.signal.aborted) setBusy(false);
@@ -433,47 +586,65 @@ export default function AssistantChat({ visible, onPlanChangeRequest }) {
   const selected = conversations?.find(({ id }) => id === selectedId);
 
   return (
-    <section id="assistant" aria-labelledby="assistant-title" className="dashboard-card assistant-chat">
-      <h2 id="assistant-title">{t("chat.title")}</h2>
-      {error && <p role="alert" className="status-alert error">{t("chat." + error)}</p>}
-      {!conversations && !error && <p role="status">{t("chat.loadConversations")}</p>}
+    <section id="assistant" aria-labelledby="assistant-title" className="assistant-view">
+      <h1 id="assistant-title" className="hl-sr-only">{t("chat.title")}</h1>
+      {error && <p role="alert" className="status-alert error">{t(`chat.${error}`)}</p>}
+      {!conversations && !error && <p role="status" className="hl-status">{t("chat.loadConversations")}</p>}
       {error === "listError" && (
-        <button type="button" onClick={() => { setError(null); setListAttempt((attempt) => attempt + 1); }}>
+        <button type="button" className="hl-btn hl-btn-secondary" onClick={() => { setError(null); setListAttempt((attempt) => attempt + 1); }}>
           {t("chat.retryLoad")}
         </button>
       )}
       {conversations && (
         <div className="assistant-layout">
-          <aside aria-label={t("chat.conversations")}>
-            <form className="assistant-create" onSubmit={(event) => {
-              event.preventDefault();
-              void changeConversations("create");
-            }}>
-              <label htmlFor="assistant-conversation-title">{t("chat.conversationTitle")}</label>
-              <input id="assistant-conversation-title" value={title} maxLength={120} disabled={busy}
-                onChange={(event) => setTitle(event.target.value)} />
-              <button type="submit" disabled={busy}>{t("chat.new")}</button>
-            </form>
-            <ul className="assistant-conversations">
-              {conversations.map(({ id, title }) => (
-                <li key={id}>
-                  <button type="button" aria-pressed={id === selectedId} disabled={busy}
-                    onClick={() => select(id)}>{title ?? t("chat.untitled")}</button>
-                </li>
-              ))}
-            </ul>
+          <aside className="assistant-sidebar" aria-label={t("chat.conversations")}>
+            <button type="button" className="hl-btn hl-btn-primary hl-btn-lg assistant-new" disabled={busy}
+              onClick={() => void changeConversations("create")}>
+              <DashboardIcon name="plus" />{t("chat.new")}
+            </button>
+            {conversations.length > 0 && (
+              <nav className="assistant-history" aria-labelledby="assistant-history-title">
+                <h2 id="assistant-history-title">{t("chat.recent")}</h2>
+                <ul className="assistant-conversations">
+                  {conversations.map((conversation) => conversation.id === renamingId ? (
+                    <RenameForm key={conversation.id} conversation={conversation} busy={busy}
+                      onSave={(title) => void changeConversations("rename", title)} onCancel={() => setRenamingId(null)} />
+                  ) : (
+                    <ConversationItem key={conversation.id} conversation={conversation} busy={busy}
+                      selected={conversation.id === selectedId} onSelect={select} />
+                  ))}
+                </ul>
+              </nav>
+            )}
+            <PdfFeatureCard selectedId={selectedId} busy={busy} onStart={() => void changeConversations("create")} />
           </aside>
           <div className="assistant-thread">
             {selected ? (
-              <>
-                <div className="assistant-thread-heading">
-                  <h3>{selected.title ?? t("chat.untitled")}</h3>
-                  <button type="button" disabled={busy} onClick={() => changeConversations("delete")}>{t("chat.delete")}</button>
+              <header className="assistant-thread-heading">
+                <span className="assistant-thread-icon" aria-hidden="true"><DashboardIcon name="sparkles" /></span>
+                <div className="assistant-thread-title">
+                  <h2>{selected.title ?? t("chat.untitled")}</h2>
+                  <p>{t("chat.subtitle")}</p>
                 </div>
-              </>
-            ) : <p className="dashboard-muted">{t("chat.noConversations")}</p>}
+                <span className="assistant-thread-actions">
+                  <button type="button" className="hl-icon-btn" disabled={busy} aria-label={t("chat.rename")}
+                    onClick={() => setRenamingId(selected.id)}>
+                    <DashboardIcon name="pencil" />
+                  </button>
+                  <button type="button" className="hl-icon-btn" disabled={busy} aria-label={t("chat.delete")}
+                    onClick={() => changeConversations("delete")}>
+                    <DashboardIcon name="trash" />
+                  </button>
+                </span>
+              </header>
+            ) : (
+              <div className="assistant-no-conversation">
+                <span className="assistant-avatar assistant-avatar-lg" aria-hidden="true"><DashboardIcon name="sparkles" /></span>
+                <p>{t("chat.noConversations")}</p>
+              </div>
+            )}
             {openedIds.map((id) => (
-              <div key={id} hidden={id !== selectedId}>
+              <div key={id} className="assistant-thread-pane" hidden={id !== selectedId}>
                 <ChatThread id={id} visible={visible && id === selectedId} onActivity={promote}
                   onPlanChangeRequest={onPlanChangeRequest} />
               </div>

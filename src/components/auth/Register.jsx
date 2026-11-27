@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import LanguageSwitcher from "../LanguageSwitcher";
 import { getAuthErrorKey } from "../../services/authMessages";
+import AuthLayout from "./AuthLayout";
 import PasswordInput from "./PasswordInput";
-import "./auth.css";
 import { registerWithEmail, saveDisplayName } from "../../services/firebase";
 
 export default function Register({ user, onSwitchToLogin, onAuthSuccess, onLogout }) {
@@ -92,11 +91,9 @@ export default function Register({ user, onSwitchToLogin, onAuthSuccess, onLogou
   };
 
   return (
-    <div className="auth-page-container">
-      <main className="auth-card">
-        <div className="auth-language-toolbar"><LanguageSwitcher /></div>
+    <AuthLayout step={1}>
         <div className="auth-header">
-          <div className="brand-badge">Healthora</div>
+          <p className="auth-step-counter">{t("steps.counter", { current: 1, total: 3 })}</p>
           <h1 className="auth-title">{t(user ? "auth.displayNameTitle" : "auth.registerTitle")}</h1>
           <p className="auth-subtitle">
             {t(user ? "auth.displayNameSubtitle" : "auth.registerSubtitle")}
@@ -196,23 +193,22 @@ export default function Register({ user, onSwitchToLogin, onAuthSuccess, onLogou
             </>
           )}
 
-          <button type="submit" className="auth-submit-btn" disabled={isLoading}>
+          <button type="submit" className="hl-btn hl-btn-primary hl-btn-lg hl-btn-block" disabled={isLoading}>
             {t(isLoading ? "auth.saving" : user ? "auth.saveDisplayName" : "auth.register")}
           </button>
         </form>
 
-        <div className="auth-footer">
-          {!user && t("auth.haveAccount")}
+        <p className="auth-footer">
+          {!user && <>{t("auth.haveAccount")}{" "}</>}
           <button
             type="button"
-            className="switch-btn"
+            className="hl-link-btn"
             onClick={user ? handleLogout : onSwitchToLogin}
             disabled={isLoading}
           >
             {t(user ? "common.logout" : "auth.loginLink")}
           </button>
-        </div>
-      </main>
-    </div>
+        </p>
+    </AuthLayout>
   );
 }

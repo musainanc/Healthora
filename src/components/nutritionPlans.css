@@ -1,154 +1,736 @@
-.nutrition-plans,
-.nutrition-plan-review,
-.nutrition-plan-history {
-  display: grid;
-  gap: 1rem;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.nutrition-plan-controls,
-.nutrition-plan-revision,
-.nutrition-plan-approval,
-.nutrition-plan-history-heading {
+.plans-view {
   display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 0.75rem;
+  flex-direction: column;
+  gap: 22px;
 }
 
-.nutrition-plan-controls,
-.nutrition-plan-review,
-.nutrition-plan-history {
-  padding: clamp(0.9rem, 4vw, 1.5rem);
-}
-
-.nutrition-plan-field {
-  display: grid;
-  flex: 1 1 16rem;
-  min-width: 0;
-  gap: 0.35rem;
-}
-
-.nutrition-plan-field textarea {
-  resize: vertical;
-}
-
-.nutrition-plan-targets {
-  flex: 1 1 100%;
-  min-width: 0;
-}
-
-.nutrition-plan-targets > p {
-  padding: 0 0.9rem 0.75rem;
-}
-
-.nutrition-plan-targets fieldset {
-  margin: 0;
-  min-width: 0;
-}
-
-.nutrition-plan-targets label {
-  display: flex;
-  align-items: start;
-  gap: 0.5rem;
-}
-
-.nutrition-plan-approval {
+.plans-progress {
+  display: inline-flex;
   align-items: center;
+  gap: 10px;
+  font-weight: 600;
 }
 
-.nutrition-plan-history-heading {
+.plans-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--hl-mint-200);
+  border-top-color: var(--hl-green-600);
+  border-radius: 50%;
+  animation: hl-spin 0.9s linear infinite;
+}
+
+.plans-top {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.plans-active {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 28px;
+  border-radius: var(--hl-radius-lg);
+  background: var(--hl-green-700);
+  color: #ffffff;
+}
+
+.plans-active h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.plans-active-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--hl-mint-100);
+  color: var(--hl-green-700);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.plans-active-badge span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hl-green-500);
+}
+
+.plans-active-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hl-mint-100);
+}
+
+.plans-active-progress [role="progressbar"] {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(209, 250, 229, 0.2);
+}
+
+.plans-active-progress [role="progressbar"] span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--hl-mint-100);
+}
+
+.plans-active-open {
+  align-self: flex-start;
+  background: #ffffff;
+  color: var(--hl-green-700);
+}
+
+.plans-active-open:hover:not(:disabled) {
+  background: var(--hl-mint-50);
+}
+
+.plans-active-empty {
+  border: 1px dashed var(--hl-line-strong);
+  background: var(--hl-surface);
+  color: var(--hl-ink);
+}
+
+.plans-active-empty h2 {
+  font-size: 18px;
+}
+
+.plans-active-empty p {
+  margin: -8px 0 0;
+  font-size: 14px;
+  color: var(--hl-muted);
+}
+
+.plans-create {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px;
+}
+
+.plans-create-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.plans-create-heading h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.plans-create-heading p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--hl-muted);
+}
+
+.plans-create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plans-create-form .hl-btn {
+  margin-top: 6px;
+}
+
+.plans-create-hint,
+.plans-assistant-hint {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--hl-muted);
+}
+
+.plans-create-hint .hl-icon,
+.plans-assistant-hint .hl-icon {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  color: var(--hl-green-600);
+}
+
+.plans-create-hint a,
+.plans-assistant-hint a {
+  font-weight: 700;
+}
+
+.plans-assistant-hint {
+  font-size: 13px;
+  color: var(--hl-slate-600);
+}
+
+.plans-list {
+  overflow: hidden;
+}
+
+.plans-list-header {
+  display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px;
 }
 
-.nutrition-plan-approval label {
+.plans-list-header h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.plans-list-note {
+  margin: 0;
+  padding: 0 24px 24px;
+  color: var(--hl-muted);
+}
+
+.plans-list-error {
+  margin: 0 24px 24px;
+}
+
+.plans-table-scroll {
+  overflow-x: auto;
+}
+
+.plans-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.plans-table th {
+  padding: 10px 24px;
+  border-top: 1px solid var(--hl-line-soft);
+  border-bottom: 1px solid var(--hl-line-soft);
+  background: var(--hl-bg);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--hl-muted);
+  text-align: left;
+}
+
+.plans-table td {
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--hl-line-soft);
+  vertical-align: middle;
+}
+
+.plans-table tbody tr:hover {
+  background: var(--hl-bg);
+}
+
+.plans-table-name {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 12px;
+  min-width: 200px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.plans-table-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--hl-line-soft);
+  color: var(--hl-slate-600);
+}
+
+.plans-table-icon .hl-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.plans-table-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.plans-open {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.plan-actions {
+  position: relative;
+}
+
+.plan-actions-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid var(--hl-line);
+  border-radius: 14px;
+  background: var(--hl-surface);
+  box-shadow: var(--hl-shadow-pop);
+}
+
+.plan-actions-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--hl-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
   cursor: pointer;
-  min-height: 44px;
 }
 
-.nutrition-plans button,
-.nutrition-plan-week summary {
-  min-height: 44px;
+.plan-actions-menu button:hover:not(:disabled) {
+  background: var(--hl-bg);
 }
 
-.nutrition-plans button:disabled {
-  opacity: 0.65;
-  cursor: default;
+.plan-actions-menu .hl-icon {
+  width: 16px;
+  height: 16px;
 }
 
-.nutrition-plans :is(h3, h4, p, ul, dl, dd) {
+.plan-actions-menu .plan-actions-danger {
+  color: var(--hl-rose);
+}
+
+.plans-list-more {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+}
+
+/* Plan detail */
+.plans-back {
+  align-self: flex-start;
+}
+
+.plans-detail-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.plans-detail-title {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.plans-detail-title h2 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.plans-detail-title h2:focus {
+  outline: none;
+}
+
+.plans-detail-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
   margin: 0;
 }
 
-.nutrition-plan-week,
-.nutrition-plan-day {
-  border: 1px solid var(--dashboard-border);
-  border-radius: 0.75rem;
+.plans-detail-stats div {
+  padding: 10px 16px;
+  border: 1px solid var(--hl-line);
+  border-radius: 14px;
+  background: var(--hl-surface);
 }
 
-.nutrition-plan-week summary {
-  align-content: center;
-  padding: 0.65rem 0.9rem;
-  font-weight: 650;
+.plans-detail-stats dt {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--hl-muted);
+}
+
+.plans-detail-stats dd {
+  margin: 2px 0 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.plan-days {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.plan-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+}
+
+.plan-weeks {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--hl-line-soft);
+}
+
+.plan-weeks button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--hl-slate-600);
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.nutrition-plan-days {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: 0.75rem;
-  padding: 0 0.75rem 0.75rem;
+.plan-weeks button[aria-pressed="true"] {
+  background: var(--hl-surface);
+  color: var(--hl-green-700);
+  font-weight: 800;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
-.nutrition-plan-day {
+.plan-day-chips {
   display: grid;
-  align-content: start;
-  gap: 0.6rem;
-  padding: 0.75rem;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
 }
 
-.nutrition-plan-values {
+.plan-day-chips button {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 0.9rem;
-}
-
-.nutrition-plan-values dt,
-.nutrition-plan-meals > li > p {
-  font-size: 0.875rem;
-}
-
-.nutrition-plan-values dd {
-  font-weight: 650;
-}
-
-.nutrition-plan-meals,
-.nutrition-plan-history ul {
-  display: grid;
-  gap: 0.6rem;
-  padding: 0;
-  list-style: none;
-}
-
-.nutrition-plan-meals > li {
-  border-top: 1px solid var(--dashboard-border);
-  padding-top: 0.5rem;
-}
-
-.nutrition-plan-history button {
-  text-align: start;
-  white-space: normal;
-  max-width: 100%;
-}
-
-.nutrition-plan-history-item {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 6px;
+  border: 1px solid var(--hl-line);
+  border-radius: 14px;
+  background: var(--hl-surface);
+  color: var(--hl-ink);
+  cursor: pointer;
+}
+
+.plan-day-chips button:hover {
+  border-color: var(--hl-green-500);
+}
+
+.plan-day-chips strong {
+  font-size: 13px;
+}
+
+.plan-day-chips span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--hl-muted);
+}
+
+.plan-day-chips button[aria-pressed="true"] {
+  border-color: var(--hl-green-700);
+  background: var(--hl-green-700);
+  color: #ffffff;
+}
+
+.plan-day-chips button[aria-pressed="true"] span {
+  color: var(--hl-mint-100);
+}
+
+.plan-day {
+  overflow: hidden;
+}
+
+.plan-day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 24px;
+}
+
+.plan-day-header h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.plan-day-nav {
+  display: flex;
+  gap: 6px;
+}
+
+.plan-day-nav .hl-icon-btn {
+  width: 36px;
+  height: 36px;
+}
+
+.plan-table-scroll {
+  overflow-x: auto;
+}
+
+.plan-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.plan-table thead th {
+  padding: 10px 12px;
+  background: var(--hl-bg);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--hl-muted);
+  text-align: left;
+}
+
+.plan-table th:first-child,
+.plan-table td:first-child {
+  padding-left: 24px;
+}
+
+.plan-table th:last-child,
+.plan-table td:last-child {
+  padding-right: 24px;
+}
+
+.plan-table td {
+  padding: 14px 12px;
+  border-top: 1px solid var(--hl-line-soft);
+  vertical-align: top;
+}
+
+.plan-table .plan-number {
+  width: 92px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.plan-table td.plan-number {
+  color: var(--hl-slate-700);
+}
+
+.plan-table tbody td.plan-number:nth-child(3) {
+  font-weight: 800;
+  color: var(--hl-ink);
+}
+
+.plan-meal-type {
+  width: 130px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--hl-green-600);
+}
+
+.plan-dish {
+  display: block;
+  font-weight: 700;
+}
+
+.plan-dish-detail {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--hl-muted);
+}
+
+.plan-table tfoot th,
+.plan-table tfoot td {
+  padding: 14px 12px;
+  border-top: 1px solid var(--hl-line);
+  background: var(--hl-mint-50);
+  font-weight: 800;
+  color: var(--hl-green-700);
+  text-align: left;
+}
+
+.plan-table tfoot td.plan-number {
+  text-align: right;
+}
+
+.plan-empty {
+  margin: 0;
+  padding: 0 24px 24px;
+  color: var(--hl-muted);
+}
+
+.plans-sources h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.plans-sources ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.plans-save-bar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 16px 16px 22px;
+  border-radius: 18px;
+  background: var(--hl-ink);
+  color: #ffffff;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+}
+
+.plans-save-bar h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.plans-save-bar p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--hl-line-strong);
+}
+
+.plans-save-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.plans-approve {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.plans-approve input {
+  position: absolute;
+  opacity: 0;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.plans-approve-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--hl-faint);
+  border-radius: 7px;
+  color: transparent;
+}
+
+.plans-approve-box .hl-icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 3;
+}
+
+.plans-approve input:checked + .plans-approve-box {
+  border-color: var(--hl-green-500);
+  background: var(--hl-green-500);
+  color: #ffffff;
+}
+
+.plans-approve input:focus-visible + .plans-approve-box {
+  outline: 3px solid var(--hl-mint-300);
+  outline-offset: 2px;
+}
+
+.plans-discard {
+  border-color: var(--hl-slate-700);
+  background: transparent;
+  color: var(--hl-line);
+}
+
+.plans-discard:hover:not(:disabled) {
+  border-color: var(--hl-faint);
+  color: #ffffff;
+}
+
+.plans-save {
+  background: var(--hl-mint-100);
+  color: var(--hl-green-700);
+  font-weight: 800;
+}
+
+.plans-save:hover:not(:disabled) {
+  background: #ffffff;
+}
+
+.plans-activate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+}
+
+.plans-activate p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--hl-slate-600);
+}
+
+@media (max-width: 900px) {
+  .plans-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .plan-day-chips {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .plans-detail-title h2 {
+    font-size: 24px;
+  }
+
+  .plans-save-bar {
+    bottom: 8px;
+  }
 }

@@ -25,7 +25,7 @@ async function openAssistant(page, account) {
     sessionStorage.setItem("healthora.e2e.active", "true");
   }, { uid, email: account.email, displayName: account.displayName });
   await page.reload();
-  await page.getByRole("link", { name: "AI Assistant" }).click();
+  await page.getByRole("link", { name: "AI Assistant", exact: true }).click();
   await page.getByRole("button", { name: "New conversation" }).click();
   await expect(page.getByText("Ask your first question.")).toBeVisible();
   return headers;
