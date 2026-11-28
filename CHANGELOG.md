@@ -4,6 +4,12 @@ This is a retrospective of selected pull requests merged into `main` before Heal
 
 ## Unreleased
 
+### 0.9.0 — Redesigned application (2026-11-28)
+
+| Change | Pull request | Merge commit |
+| --- | --- | --- |
+| Redesigned every screen around the existing palette and five dashboard tabs, moved account actions into an account menu, and added conversation renaming. | [#116](https://github.com/musainanc/Healthora/pull/116) | `c960957` |
+
 ### 0.4.1 — Release controls and security verification (2026-11-26)
 
 | Change | Pull request | Merge commit |
