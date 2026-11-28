@@ -76,6 +76,12 @@ export function readPlan(value) {
   return { title, days };
 }
 
+// Renaming changes only the title. Meals, dates and check-ins stay as they are.
+export function readPlanRename(body) {
+  const input = object(body, ['title'], 'body');
+  return text(input.title, 200, 'title');
+}
+
 export function readPlanId(id) {
   if (!/^[1-9][0-9]{0,18}$/.test(id) || BigInt(id) > 9223372036854775807n) invalid('id');
   return id;

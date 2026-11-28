@@ -3,14 +3,17 @@ import { createAiRateLimit, enforceAiRateLimit } from '../middleware/ai-rate-lim
 import { authenticateFirebase, requireAppUser } from '../middleware/auth.js';
 import { ApiError, notFound } from '../middleware/errors.js';
 import { requireJson } from '../middleware/require-json.js';
-import { activatePlan, deletePlan, findOwnedPlan, listOwnedPlans, savePlan } from '../repositories/plans.repository.js';
+import {
+  activatePlan, deletePlan, findOwnedPlan, listOwnedPlans, renamePlan, savePlan,
+} from '../repositories/plans.repository.js';
 import { findProfile } from '../repositories/profile-weights.repository.js';
 import { proposePlan } from '../services/plan-proposal.service.js';
-import { readPlanId, readPlanSave, readProposalRequest } from '../validation/plans.js';
+import { readPlanId, readPlanRename, readPlanSave, readProposalRequest } from '../validation/plans.js';
 
 // Allow full meal descriptions and UTF-8 text while bounding the save request.
 const parsePlanJson = json({ limit: 2 * 1024 * 1024, strict: false });
 const parseProposalJson = json({ limit: 2 * 1024 * 1024 + 32 * 1024, strict: false });
+const parseRenameJson = json({ limit: 4 * 1024, strict: false });
 
 export function createPlanRoutes(verifyIdToken, planProposals) {
   const routes = Router();
@@ -51,6 +54,13 @@ export function createPlanRoutes(verifyIdToken, planProposals) {
     const result = await savePlan(req.app.locals.pool, req.appUser.id, readPlanSave(req.body));
     if (!result) return notFound(req, res, next);
     res.status(result.created ? 201 : 200).json({ plan: result.plan });
+  });
+
+  routes.patch('/plans/:id', owned, requireJson, parseRenameJson, async (req, res, next) => {
+    const id = readPlanId(req.params.id);
+    const plan = await renamePlan(req.app.locals.pool, req.appUser.id, id, readPlanRename(req.body));
+    if (!plan) return notFound(req, res, next);
+    res.json({ plan });
   });
 
   routes.delete('/plans/:id', owned, async (req, res, next) => {

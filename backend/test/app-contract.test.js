@@ -12,7 +12,7 @@ const protectedRoutes = [
   ['GET', '/profile'], ['PUT', '/profile'], ['PUT', '/profile/goal'],
   ['GET', '/metrics'], ['GET', '/progress'],
   ['GET', '/weights'], ['POST', '/weights'], ['PATCH', '/weights/1'], ['DELETE', '/weights/1'],
-  ['GET', '/plans'], ['POST', '/plans'], ['GET', '/plans/1'], ['DELETE', '/plans/1'],
+  ['GET', '/plans'], ['POST', '/plans'], ['GET', '/plans/1'], ['PATCH', '/plans/1'], ['DELETE', '/plans/1'],
   ['POST', '/plans/1/activate'], ['POST', '/ai/plan-proposals'],
   ['GET', '/calendar'], ['GET', '/check-ins'], ['PUT', '/check-ins/today'], ['GET', '/dashboard'],
   ['GET', '/ai/conversations'], ['POST', '/ai/conversations'], ['PATCH', '/ai/conversations/1'],
@@ -22,7 +22,7 @@ const protectedRoutes = [
 ];
 const jsonWrites = [
   ['PUT', '/profile'], ['PUT', '/profile/goal'], ['POST', '/weights'], ['PATCH', '/weights/1'],
-  ['POST', '/plans'], ['POST', '/ai/plan-proposals'], ['PUT', '/check-ins/today'],
+  ['POST', '/plans'], ['PATCH', '/plans/1'], ['POST', '/ai/plan-proposals'], ['PUT', '/check-ins/today'],
   ['POST', '/ai/conversations'], ['PATCH', '/ai/conversations/1'], ['POST', '/ai/conversations/1/messages'],
 ];
 

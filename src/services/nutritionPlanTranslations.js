@@ -85,6 +85,23 @@ const labels = {
     en: "Plan activated. Because you already checked in today, it starts tomorrow (Istanbul time).",
     tr: "Program etkinleştirildi. Bugün uyum kaydı oluşturduğun için yarından itibaren (İstanbul saati) uygulanacak.",
   },
+  rename: { en: "Rename", tr: "Adını değiştir" },
+  renamePlan: { en: "Rename {{title}}", tr: "{{title}} programının adını değiştir" },
+  renameTitle: { en: "Rename plan", tr: "Programın adını değiştir" },
+  renameHint: {
+    en: "Only the name changes. Your meals and check-in history stay the same.",
+    tr: "Yalnızca ad değişir. Öğünlerin ve uyum kayıtların aynı kalır.",
+  },
+  renameSave: { en: "Save", tr: "Kaydet" },
+  renameCancel: { en: "Cancel", tr: "Vazgeç" },
+  renameClose: { en: "Close", tr: "Kapat" },
+  renaming: { en: "Saving the new name…", tr: "Yeni ad kaydediliyor…" },
+  renamedMessage: { en: "Plan name updated.", tr: "Programın adı güncellendi." },
+  renameError: { en: "The plan name could not be changed. Try again.", tr: "Programın adı değiştirilemedi. Tekrar dene." },
+  renameUnavailable: {
+    en: "This plan cannot be renamed until the server update is finished.",
+    tr: "Sunucu güncellemesi tamamlanana kadar bu programın adı değiştirilemiyor.",
+  },
   delete: { en: "Delete", tr: "Sil" },
   deletePlan: { en: "Delete {{title}}", tr: "{{title}} programını sil" },
   confirmDelete: {

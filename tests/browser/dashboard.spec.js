@@ -167,3 +167,32 @@ test("the loading mark keeps its leaf centered inside the ring", async ({ page }
   expect(Math.abs(ringY - leafY)).toBeLessThan(1.5);
   expect(leaf.width).toBeLessThan(ring.width / 2);
 });
+
+for (const width of [1280, 360]) {
+  test(`at ${width} px the plan menu is fully visible and renames a plan`, async ({ page }) => {
+    await signInCalendarFixture(page);
+    await page.setViewportSize({ width, height: 700 });
+    let title = "Winter plan";
+    const renames = [];
+    await page.route("**/api/v1/plans", (route) => route.fulfill({
+      json: { plans: [{ id: "5", title, status: "saved", createdAt: "2026-11-20T10:00:00Z" }], nextBeforeId: null },
+    }));
+    await page.route("**/api/v1/plans/5", async (route) => {
+      renames.push(route.request().postDataJSON());
+      title = renames.at(-1).title;
+      await route.fulfill({ json: { plan: { id: "5", title, status: "saved" } } });
+    });
+    await page.goto("/tests/browser/dashboard.html?savedGoal#nutrition-plans");
+    await page.getByRole("button", { name: "More actions for Winter plan" }).click();
+    for (const name of ["Activate Plan", "Rename Winter plan", "Delete Winter plan"]) {
+      await expect(page.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
+    }
+    await page.getByRole("button", { name: "Rename Winter plan" }).click();
+    const dialog = page.getByRole("dialog", { name: "Rename plan" });
+    await dialog.getByRole("textbox", { name: "Plan name" }).fill("Spring plan");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Plan name updated.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open Spring plan" })).toBeVisible();
+    expect(renames).toEqual([{ title: "Spring plan" }]);
+  });
+}

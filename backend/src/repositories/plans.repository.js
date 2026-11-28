@@ -62,6 +62,23 @@ function nextCalendarDate(date) {
   return next.toISOString().slice(0, 10);
 }
 
+// The title is the only field a user edits on a saved plan, so no plan transaction is needed.
+export async function renamePlan(pool, userId, planId, title) {
+  try {
+    const { rows } = await pool.query(
+      `UPDATE public.nutrition_plans SET title = $3 WHERE user_id = $1 AND id = $2 RETURNING ${planColumns}`,
+      [userId, planId, title],
+    );
+    return rows[0] ?? null;
+  } catch (error) {
+    // Before migration 002, the published-plan guard also protected titles.
+    if (error?.code === '23514') {
+      throw new ApiError(409, 'PLAN_RENAME_UNAVAILABLE', 'This plan cannot be renamed yet.');
+    }
+    throw error;
+  }
+}
+
 // Deleting a plan also deletes the check-ins recorded for it, which the client confirms first.
 export function deletePlan(pool, userId, planId) {
   return withPlanTransaction(pool, userId, async (client) => {
