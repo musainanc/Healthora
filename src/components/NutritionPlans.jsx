@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { apiClient } from "../services/apiClient";
 import { formatDashboardNumber } from "../services/dashboardGoals";
@@ -6,6 +6,7 @@ import { getLocale, normalizeLanguage } from "../services/i18n";
 import DashboardIcon from "./DashboardIcon";
 import { planAverages } from "../services/nutritionTotals";
 import NutritionPlanDetails from "./NutritionPlanDetails";
+import PlanRenameDialog from "./PlanRenameDialog";
 import { getCalendarToday } from "./calendarDates";
 import "./nutritionPlans.css";
 
@@ -14,9 +15,11 @@ const errorLabels = {
   AI_TIMEOUT: "timeout",
   AI_UNAVAILABLE: "unavailableAi",
   AI_RATE_LIMITED: "rateLimited",
+  PLAN_RENAME_UNAVAILABLE: "renameUnavailable",
 };
 const progressLabels = {
   proposal: "generating", save: "saving", activate: "activating", detail: "opening", delete: "deleting",
+  rename: "renaming",
 };
 const statusChips = { active: "hl-chip-green", saved: "hl-chip-gray", archived: "hl-chip-gray", draft: "hl-chip-amber" };
 const maxTitleLength = 200;
@@ -45,10 +48,37 @@ function StatusChip({ status }) {
   return <span className={`hl-chip ${statusChips[status] ?? "hl-chip-gray"}`}>{t(`nutritionPlans.${status}`)}</span>;
 }
 
-function PlanActions({ plan, open, onToggle, onActivate, onDelete, disabled }) {
+function PlanActions({ plan, open, onToggle, onActivate, onRename, onDelete, disabled }) {
   const { t } = useTranslation();
   const menuId = useId();
   const root = useRef(null);
+  const trigger = useRef(null);
+  const menu = useRef(null);
+  const [position, setPosition] = useState(null);
+
+  // The list scrolls sideways on narrow screens, which would clip a menu inside it. The open menu
+  // is placed against the viewport instead, opens upward when the space below is too small and
+  // follows its button while the page scrolls.
+  useLayoutEffect(() => {
+    if (!open) return;
+    function place() {
+      const button = trigger.current.getBoundingClientRect();
+      const height = menu.current.offsetHeight;
+      const reserved = Number.parseFloat(getComputedStyle(menu.current).getPropertyValue("--hl-tab-bar-space")) || 0;
+      const fitsBelow = button.bottom + 4 + height <= window.innerHeight - reserved;
+      setPosition({
+        top: fitsBelow ? button.bottom + 4 : Math.max(8, button.top - 4 - height),
+        right: Math.max(8, document.documentElement.clientWidth - button.right),
+      });
+    }
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -65,17 +95,22 @@ function PlanActions({ plan, open, onToggle, onActivate, onDelete, disabled }) {
 
   return (
     <span className="plan-actions" ref={root}>
-      <button type="button" className="hl-icon-btn hl-icon-btn-quiet" aria-expanded={open} aria-controls={menuId}
+      <button ref={trigger} type="button" className="hl-icon-btn hl-icon-btn-quiet" aria-expanded={open} aria-controls={menuId}
         aria-label={t("nutritionPlans.moreActions", { title: plan.title })} disabled={disabled}
         onClick={() => onToggle(!open)}>
         <DashboardIcon name="more-vertical" />
       </button>
-      <span id={menuId} className="plan-actions-menu" hidden={!open}>
+      <span ref={menu} id={menuId} className="plan-actions-menu" hidden={!open}
+        style={open && position ? { position: "fixed", top: position.top, right: position.right } : undefined}>
         {plan.status === "saved" && (
           <button type="button" onClick={() => onActivate(plan)} disabled={disabled}>
             <DashboardIcon name="check" />{t("nutritionPlans.activate")}
           </button>
         )}
+        <button type="button" onClick={() => onRename(plan)} disabled={disabled}
+          aria-label={t("nutritionPlans.renamePlan", { title: plan.title })}>
+          <DashboardIcon name="pencil" />{t("nutritionPlans.rename")}
+        </button>
         <button type="button" className="plan-actions-danger" onClick={() => onDelete(plan)} disabled={disabled}
           aria-label={t("nutritionPlans.deletePlan", { title: plan.title })}>
           <DashboardIcon name="trash" />{t("nutritionPlans.delete")}
@@ -99,6 +134,8 @@ export default function NutritionPlans({ onPlanActivated, planChangeRequest, tod
   const [menuFor, setMenuFor] = useState(null);
   const [action, setAction] = useState("");
   const [message, setMessage] = useState(null);
+  const [renaming, setRenaming] = useState(null);
+  const [renameError, setRenameError] = useState(null);
   const running = useRef(null);
   const heading = useRef(null);
   const feedback = useRef(null);
@@ -253,6 +290,54 @@ export default function NutritionPlans({ onPlanActivated, planChangeRequest, tod
     });
   }
 
+  function startRename(target) {
+    setMenuFor(null);
+    setRenameError(null);
+    setRenaming(target);
+  }
+
+  // A preview is renamed locally and keeps the name when it is saved. A stored plan changes only
+  // its title on the server; meals, dates and check-ins are untouched.
+  function renamePlan(title) {
+    const target = renaming;
+    if (!target || running.current) return;
+    if (target.draft) {
+      setView((current) => current?.draftId === target.draftId
+        ? { ...current, plan: { ...current.plan, title }, preview: { ...current.preview, plan: { ...current.preview.plan, title } } }
+        : current);
+      setRenaming(null);
+      setMessage({ key: "renamedMessage" });
+      return;
+    }
+    const controller = new AbortController();
+    running.current = controller;
+    setAction("rename");
+    setMessage(null);
+    setRenameError(null);
+    apiClient.request(`/plans/${encodeURIComponent(target.id)}`, { method: "PATCH", body: { title }, signal: controller.signal })
+      .then((response) => {
+        if (controller.signal.aborted) return;
+        const plan = response?.plan;
+        if (plan?.id !== target.id || typeof plan.title !== "string") throw new Error("Invalid plan rename response.");
+        setList((previous) => ({
+          ...previous,
+          plans: previous.plans.map((entry) => entry.id === plan.id ? { ...entry, title: plan.title } : entry),
+        }));
+        setView((current) => current?.plan.id === plan.id ? { ...current, plan: { ...current.plan, title: plan.title } } : current);
+        setRenaming(null);
+        setMessage({ key: "renamedMessage" });
+        // The overview and calendar show the active plan's name.
+        if (plan.status === "active") onPlanActivated?.();
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setRenameError(requestError(error, "renameError"));
+      })
+      .finally(() => {
+        running.current = null;
+        if (!controller.signal.aborted) setAction("");
+      });
+  }
+
   function removePlan({ id, title }) {
     if (running.current || !window.confirm(tx("confirmDelete", { title }))) return;
     void run("delete", async (signal) => {
@@ -270,6 +355,11 @@ export default function NutritionPlans({ onPlanActivated, planChangeRequest, tod
     URL.canParse(url) && new URL(url).protocol === "https:");
   const averages = view && planAverages(view.plan.days);
   const viewStatus = view?.draftId ? "draft" : view?.plan.status;
+
+  const renameDialog = renaming && (
+    <PlanRenameDialog key={renaming.id ?? renaming.draftId} title={renaming.title} saving={action === "rename"}
+      errorKey={renameError} onSave={renamePlan} onClose={() => setRenaming(null)} />
+  );
 
   const feedbackMessages = (
     <>
@@ -295,7 +385,16 @@ export default function NutritionPlans({ onPlanActivated, planChangeRequest, tod
         <div className="plans-detail-heading">
           <div className="plans-detail-title">
             <StatusChip status={viewStatus} />
-            <h2 tabIndex={-1} ref={heading} id="nutrition-plan-review-title">{view.plan.title}</h2>
+            <div className="plans-detail-name">
+              <h2 tabIndex={-1} ref={heading} id="nutrition-plan-review-title">{view.plan.title}</h2>
+              <button type="button" className="hl-icon-btn hl-icon-btn-quiet" disabled={busy}
+                aria-label={tx("renamePlan", { title: view.plan.title })}
+                onClick={() => startRename(view.draftId
+                  ? { draft: true, draftId: view.draftId, title: view.plan.title }
+                  : { id: view.plan.id, title: view.plan.title })}>
+                <DashboardIcon name="pencil" />
+              </button>
+            </div>
           </div>
           <dl className="plans-detail-stats hl-num">
             <div><dt>{tx("duration")}</dt><dd>{tx("days")}</dd></div>
@@ -350,6 +449,7 @@ export default function NutritionPlans({ onPlanActivated, planChangeRequest, tod
             </button>
           </section>
         )}
+        {renameDialog}
       </section>
     );
   }
@@ -470,7 +570,8 @@ export default function NutritionPlans({ onPlanActivated, planChangeRequest, tod
                         </button>
                         <PlanActions plan={plan} open={menuFor === plan.id} disabled={busy}
                           onToggle={(open) => setMenuFor(open ? plan.id : null)}
-                          onActivate={activate} onDelete={removePlan} />
+                          onActivate={activate} onRename={(plan) => startRename({ id: plan.id, title: plan.title })}
+                          onDelete={removePlan} />
                       </span>
                     </td>
                   </tr>
@@ -488,6 +589,7 @@ export default function NutritionPlans({ onPlanActivated, planChangeRequest, tod
           </div>
         )}
       </section>
+      {renameDialog}
     </section>
   );
 }

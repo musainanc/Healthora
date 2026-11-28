@@ -1,78 +1,74 @@
 import { withLabDisclaimer } from './chat-reply.service.js';
-import { chatRefusalText, readPlanChangeRequest } from './gemini-chat.service.js';
+import { readPlanChangeRequest } from './gemini-chat.service.js';
 import { pdfAnalyteCatalog } from './pdf-analytes.js';
 
 const text = {
   en: {
-    intro: 'Recognised tests in the report',
-    status: { low: 'below the lab range', high: 'above the lab range',
-      in_range: 'within the lab range', unknown: 'range status unavailable' },
-    advice: 'A qualified healthcare professional can explain your lab findings.',
-    foods: 'Food options, if they suit your dietary needs',
-    review: 'You can review a small plan adjustment before saving it.',
-    shortenRequest: 'To open a preview, shorten your plan change request and send it again.',
+    intro: 'I read your lab report. Here are some food ideas that can support your eating habits',
+    general: 'For balanced eating, build each meal around vegetables, a protein source such as legumes, eggs, fish or chicken, and whole grains, and keep sugary drinks and fried foods occasional.',
     handoff: 'If compatible with the request, dietary restrictions, and allergies, consider these foods',
   },
   tr: {
-    intro: 'Raporda okunan testler',
-    status: { low: 'laboratuvar aralığının altında', high: 'laboratuvar aralığının üstünde',
-      in_range: 'laboratuvar aralığında', unknown: 'aralık durumu belirsiz' },
-    advice: 'Tahlil sonuçlarını yetkili bir sağlık uzmanı açıklayabilir.',
-    foods: 'Beslenme ihtiyaçlarına uygunsa yiyecek seçenekleri',
-    review: 'Küçük bir plan değişikliğini kaydetmeden önce inceleyebilirsin.',
-    shortenRequest: 'Önizleme açmak için plan değişikliği isteğini kısaltıp yeniden gönder.',
+    intro: 'Tahlil raporunu okudum. Beslenmeni destekleyebilecek bazı yiyecek önerileri',
+    general: 'Dengeli beslenmek için her öğünü sebze, baklagil, yumurta, balık veya tavuk gibi bir protein kaynağı ve tam tahıllar etrafında kur; şekerli içecekleri ve kızartmaları ara sıraya bırak.',
     handoff: 'Talebe, beslenme kısıtlarına ve alerjilere uygunsa bu yiyecekleri değerlendir',
   },
 };
 
-// Ordinary foods only. The recognised test and its qualitative status select from this catalog.
+// Ordinary foods only. A recognised low vitamin or mineral selects from this catalog.
 const foodOptions = new Map([
-  ['vitamin-c', { en: 'oranges or peppers', tr: 'portakal veya biber' }],
-  ['vitamin-d', { en: 'salmon or egg yolks', tr: 'somon veya yumurta sarısı' }],
-  ['vitamin-b12', { en: 'fish or eggs', tr: 'balık veya yumurta' }],
-  ['folate', { en: 'spinach or beans', tr: 'ıspanak veya fasulye' }],
-  ['iron', { en: 'lentils or beans', tr: 'mercimek veya fasulye' }],
-  ['ferritin', { en: 'lentils or beans', tr: 'mercimek veya fasulye' }],
-  ['magnesium', { en: 'beans or leafy greens', tr: 'fasulye veya yeşil yapraklı sebzeler' }],
-  ['calcium', { en: 'yogurt or milk', tr: 'yoğurt veya süt' }],
-  ['zinc', { en: 'beef or beans', tr: 'dana eti veya fasulye' }],
+  ['vitamin-c', { en: 'oranges, peppers or kiwi', tr: 'portakal, biber veya kivi' }],
+  ['vitamin-d', { en: 'salmon, sardines or egg yolks', tr: 'somon, sardalya veya yumurta sarısı' }],
+  ['vitamin-b12', { en: 'fish, eggs or yogurt', tr: 'balık, yumurta veya yoğurt' }],
+  ['folate', { en: 'spinach, lentils or beans', tr: 'ıspanak, mercimek veya fasulye' }],
+  ['iron', { en: 'lentils, chickpeas or red meat with a squeeze of lemon', tr: 'limonla birlikte mercimek, nohut veya kırmızı et' }],
+  ['ferritin', { en: 'lentils, chickpeas or red meat with a squeeze of lemon', tr: 'limonla birlikte mercimek, nohut veya kırmızı et' }],
+  ['magnesium', { en: 'beans, leafy greens or almonds', tr: 'fasulye, yeşil yapraklı sebzeler veya badem' }],
+  ['calcium', { en: 'yogurt, milk or white cheese', tr: 'yoğurt, süt veya beyaz peynir' }],
+  ['zinc', { en: 'beef, chickpeas or pumpkin seeds', tr: 'dana eti, nohut veya kabak çekirdeği' }],
 ]);
 
-export function renderLabChatOutput(reply, labResults, locale, userMessage) {
+// Lab values stay out of stored replies. Small whole numbers are skipped because they are common
+// in portions ("2 eggs") and rarely identify a result.
+function echoesLabValue(content, labResults) {
+  const values = new Set(labResults.flatMap(({ value, referenceLow, referenceHigh }) => [value, referenceLow, referenceHigh])
+    .filter((value) => typeof value === 'number' && Number.isFinite(value) && !(Number.isInteger(value) && value < 10)));
+  if (!values.size) return false;
+  const numbers = content.match(/\d+(?:[.,]\d+)?/g) ?? [];
+  return numbers.some((number) => values.has(Number(number.replace(',', '.'))));
+}
+
+function foodsFor(labResults, language) {
+  const foods = new Set();
+  for (const { id, status } of labResults) {
+    const test = pdfAnalyteCatalog.get(id);
+    const options = test?.nutrient && status === 'low' ? foodOptions.get(id) : undefined;
+    if (options) foods.add(options[language]);
+  }
+  return [...foods];
+}
+
+// A server-owned reply used when the model declines or repeats a lab value. It suggests foods
+// and never lists the tests or their statuses.
+function fallbackContent(foods, labels) {
+  return foods.length ? `${labels.intro}: ${foods.join('; ')}.\n\n${labels.general}` : labels.general;
+}
+
+export function renderLabChatOutput(reply, labResults, locale) {
   const language = locale === 'en' ? 'en' : 'tr';
   const labels = text[language];
-  let content = labels.advice;
+  const foods = foodsFor(labResults, language);
+  const content = typeof reply.content === 'string' ? reply.content.trim() : '';
+  const usable = reply.declined !== true && content && !echoesLabValue(content, labResults);
   let planChangeRequest;
-  if (reply.declined === true) {
-    content = chatRefusalText(language);
-  } else {
-    const statuses = new Map();
-    const foods = new Set();
-    for (const { id, status } of labResults) {
-      const test = pdfAnalyteCatalog.get(id);
-      if (!test) continue;
-      const statusLabel = Object.hasOwn(labels.status, status) ? labels.status[status] : labels.status.unknown;
-      statuses.set(id, `${test.name}: ${statusLabel}.`);
-      const options = test.nutrient && status === 'low' ? foodOptions.get(id) : undefined;
-      if (options) foods.add(options[language]);
-    }
-    if (statuses.size) content = `${labels.intro}:\n\n${[...statuses.values()].join('\n')}\n\n${labels.advice}`;
-    if (foods.size) {
-      const choices = [...foods].join('; ');
-      content += `\n\n${labels.foods}: ${choices}.`;
-    }
-    if (readPlanChangeRequest(reply.planChangeRequest)) {
-      const request = readPlanChangeRequest(userMessage);
-      if (request) {
-        const withOptions = `${request}\n\n${labels.handoff}: ${[...foods].join('; ')}.`;
-        planChangeRequest = (foods.size && readPlanChangeRequest(withOptions)) || request;
-      }
-      content += `\n\n${planChangeRequest ? labels.review : labels.shortenRequest}`;
-    }
+  const request = usable ? readPlanChangeRequest(reply.planChangeRequest) : undefined;
+  if (request && !echoesLabValue(request, labResults)) {
+    const withOptions = foods.length ? readPlanChangeRequest(`${request}\n\n${labels.handoff}: ${foods.join('; ')}.`) : undefined;
+    planChangeRequest = withOptions ?? request;
   }
-  // Provider prose, source metadata and raw result fields never cross this persistence boundary.
   return {
-    content: withLabDisclaimer(content, language), sourceReferences: [],
+    content: withLabDisclaimer(usable ? content : fallbackContent(foods, labels), language),
+    sourceReferences: usable && Array.isArray(reply.sourceReferences) ? reply.sourceReferences : [],
     ...(planChangeRequest && { planChangeRequest }),
   };
 }

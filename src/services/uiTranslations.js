@@ -12,7 +12,7 @@ const shell = {
 
 const brand = {
   tagline: { en: "Healthy habits, every day.", tr: "Sağlıklı alışkanlıklar, her gün." },
-  featurePlan: { en: "A personal 21-day nutrition plan", tr: "Sana özel 21 günlük beslenme programı" },
+  featurePlan: { en: "A personal nutrition plan that keeps repeating", tr: "Sana özel, döngüsel beslenme programı" },
   featureAssistant: { en: "An AI assistant that adjusts your plan in chat", tr: "Programını sohbetle değiştiren AI asistan" },
   featurePdf: { en: "Nutrition tips from your blood test PDF", tr: "Kan tahlili PDF'inden beslenme önerileri" },
   disclaimer: {
@@ -72,7 +72,7 @@ const overview = {
   calorieHint: { en: "Based on your saved goal", tr: "Kayıtlı hedefine göre" },
   calorieMissing: { en: "Set a goal to see your target", tr: "Hedefini görmek için bir hedef belirle" },
   todayMeals: { en: "Today's meals", tr: "Bugünün öğünleri" },
-  planDay: { en: "{{title}} · Day {{day}} of 21", tr: "{{title}} · Gün {{day}} / 21" },
+  planDay: { en: "{{title}} · Cycle day {{day}}", tr: "{{title}} · Döngünün {{day}}. günü" },
   viewCalendar: { en: "View in calendar", tr: "Takvimde gör" },
   openPlans: { en: "Go to nutrition plans", tr: "Beslenme programlarına git" },
 };
@@ -140,7 +140,7 @@ const adherence = {
   rate: { en: "Followed on {{followed}} of {{answered}} answered days.", tr: "Cevapladığın {{answered}} günden {{followed}} gün planına uydun." },
   noAnswers: { en: "Answer today's check-in to start tracking.", tr: "Takibe başlamak için bugünkü check-in'i cevapla." },
   streak: { en: "Streak", tr: "Seri" },
-  remaining: { en: "Remaining", tr: "Kalan" },
+  remaining: { en: "Next cycle in", tr: "Yeni döngüye" },
   week: { en: "Week {{number}}", tr: "{{number}}. hafta" },
   dayStatus: { en: "Day {{day}}, {{date}}: {{status}}", tr: "{{day}}. gün, {{date}}: {{status}}" },
   followed: { en: "Followed", tr: "Uydum" },

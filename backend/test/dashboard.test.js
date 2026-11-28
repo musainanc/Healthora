@@ -91,7 +91,7 @@ test('dashboard reads the authenticated owner and commits one successful snapsho
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await response.json(), {
     profile, onboardingComplete: true, latestWeight,
-    metrics: { currentWeightKg: 80, bmi: 24.69, bmrKcalPerDay: 1800, maintenanceKcalPerDay: 2160, targetKcalPerDay: 1910 },
+    metrics: { currentWeightKg: 80, bmi: 24.69, bmrKcalPerDay: 1800, maintenanceKcalPerDay: 2160, targetKcalPerDay: 1728 },
     goal: {
       goalType: 'weight_loss', targetWeightKg: 75, goalStartWeightKg: 83, goalStartedAt: profile.goalStartedAt,
       weightChangeKg: -3, remainingWeightKg: 5, goalReached: false,

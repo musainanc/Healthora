@@ -1,5 +1,6 @@
 /* Dashboard shell: header, navigation, account menu and shared view parts */
 .dashboard-page {
+  --hl-tab-bar-space: 0px;
   min-height: 100vh;
   background: var(--hl-bg);
   color: var(--hl-ink);
@@ -111,6 +112,11 @@
   background: var(--hl-green-700);
   color: #ffffff;
   box-shadow: 0 1px 2px rgba(6, 95, 70, 0.25);
+}
+
+/* Icons label the tabs only on phones, where the menu becomes a bottom tab bar. */
+.dashboard-nav .dashboard-nav-icon {
+  display: none;
 }
 
 /* Account menu */
@@ -1073,12 +1079,23 @@ button.account-item:disabled {
     justify-content: space-between;
   }
 
+  /* Five equal columns keep every tab visible without sideways scrolling. */
   .dashboard-nav {
     order: 3;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     width: 100%;
-    overflow-x: auto;
-    flex-wrap: nowrap;
+    box-sizing: border-box;
     border-radius: 16px;
+  }
+
+  .dashboard-nav a {
+    justify-content: center;
+    padding: 6px 8px;
+    border-radius: 12px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
   }
 
   .overview-stats {
@@ -1091,12 +1108,64 @@ button.account-item:disabled {
 }
 
 @media (max-width: 640px) {
+  .dashboard-page {
+    --hl-tab-bar-space: 68px;
+  }
+
+  /* A backdrop filter would make the header the containing block of the fixed tab bar. */
+  .dashboard-header {
+    background: rgba(255, 255, 255, 0.98);
+    backdrop-filter: none;
+  }
+
   .dashboard-header-inner {
+    min-height: 60px;
     padding: 10px 16px;
   }
 
+  /* Phones get a bottom tab bar: every view stays one tap away and nothing scrolls sideways.
+     Its height is fixed on purpose. Safe-area padding changes while Android Chrome scrolls its
+     toolbar away, which made the bar grow and shrink. */
+  .dashboard-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    gap: 2px;
+    padding: 6px;
+    border: 0;
+    border-top: 1px solid var(--hl-line);
+    border-radius: 0;
+    background: var(--hl-surface);
+    box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.06);
+  }
+
+  .dashboard-nav a {
+    flex-direction: column;
+    gap: 3px;
+    min-height: 54px;
+    padding: 5px 2px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-nav a[aria-current="page"] {
+    background: var(--hl-mint-100);
+    color: var(--hl-green-700);
+    box-shadow: none;
+  }
+
+  .dashboard-nav .dashboard-nav-icon {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+
   .dashboard-main {
-    padding: 24px 16px 48px;
+    padding: 24px 16px calc(var(--hl-tab-bar-space) + 24px);
   }
 
   .account-name {

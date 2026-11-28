@@ -24,7 +24,8 @@ export function citedSources(excerptIds, excerpts) {
   return sources;
 }
 
-export function createChatReply({ generate, retrieve, loadContext, deadlineMs = 40_000, now = () => performance.now() }) {
+// The deadline leaves room for the reasoning the chat model does before it answers.
+export function createChatReply({ generate, retrieve, loadContext, deadlineMs = 60_000, now = () => performance.now() }) {
   return async (turn) => {
     const topics = nutritionTopics(turn.content);
     const { history, wellnessContext } = await loadContext(turn, topics);

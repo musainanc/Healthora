@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 
@@ -44,4 +45,14 @@ test("the production bundle contains the integrated screens and no test, develop
     const file = files.find(({ text }) => text.includes(marker));
     assert.equal(file, undefined, `${label} (${marker}) found in ${file?.fileName}`);
   }
+});
+
+test("the page links the Healthora leaf icons and no longer the cached Vite favicon path", async () => {
+  const html = (await productionBundle()).find(({ fileName }) => fileName === "index.html").text;
+  for (const icon of ["/healthora-icon.svg", "/favicon-32.png", "/icon-192.png", "/apple-touch-icon.png"]) {
+    assert.ok(html.includes(`href="${icon}"`), icon);
+    assert.ok(existsSync(fileURLToPath(new URL(`../public${icon}`, import.meta.url))), `public${icon}`);
+  }
+  assert.ok(!html.includes("/favicon.svg"));
+  assert.ok(!html.includes("viewport-fit=cover"));
 });

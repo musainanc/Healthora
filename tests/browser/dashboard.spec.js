@@ -123,3 +123,76 @@ test("the monthly calendar shows backend cycle days and preserves missing nutrit
   await expect(page.getByRole("heading", { name: "February 2026" })).toBeVisible();
   await expect(summary).toContainText("Program day 1");
 });
+
+test("on a phone every menu item fits in a bottom tab bar without sideways scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/tests/browser/dashboard.html?savedGoal");
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  const links = nav.getByRole("link");
+  await expect(links).toHaveCount(5);
+  for (const link of await links.all()) {
+    await expect(link).toBeInViewport({ ratio: 1 });
+    const box = await link.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+  }
+  const bar = await nav.boundingBox();
+  expect(Math.round(bar.y + bar.height)).toBe(740);
+  // A fixed height: safe-area padding made the bar grow while Android Chrome scrolled.
+  expect(bar.height).toBeLessThanOrEqual(72);
+  expect(await nav.evaluate((element) => getComputedStyle(element).paddingBottom)).toBe("6px");
+  expect(await nav.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+
+  // The bar stays in place while the page scrolls, and the last content is not hidden behind it.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const scrolled = await nav.boundingBox();
+  expect(Math.round(scrolled.y + scrolled.height)).toBe(740);
+  expect(scrolled.height).toBe(bar.height);
+  const footer = await page.locator(".dashboard-footer").boundingBox();
+  expect(footer.y + footer.height).toBeLessThanOrEqual(bar.y);
+
+  await nav.getByRole("link", { name: "AI Assistant", exact: true }).click();
+  await expect(nav.getByRole("link", { name: "AI Assistant", exact: true })).toHaveAttribute("aria-current", "page");
+});
+
+test("the loading mark keeps its leaf centered inside the ring", async ({ page }) => {
+  await page.goto("/tests/browser/dashboard.html?status=loading");
+  const ring = await page.locator(".loading-mark").boundingBox();
+  const leaf = await page.locator(".loading-leaf .hl-icon").boundingBox();
+  const center = (box) => [box.x + box.width / 2, box.y + box.height / 2];
+  const [ringX, ringY] = center(ring);
+  const [leafX, leafY] = center(leaf);
+  expect(Math.abs(ringX - leafX)).toBeLessThan(1.5);
+  expect(Math.abs(ringY - leafY)).toBeLessThan(1.5);
+  expect(leaf.width).toBeLessThan(ring.width / 2);
+});
+
+for (const width of [1280, 360]) {
+  test(`at ${width} px the plan menu is fully visible and renames a plan`, async ({ page }) => {
+    await signInCalendarFixture(page);
+    await page.setViewportSize({ width, height: 700 });
+    let title = "Winter plan";
+    const renames = [];
+    await page.route("**/api/v1/plans", (route) => route.fulfill({
+      json: { plans: [{ id: "5", title, status: "saved", createdAt: "2026-11-20T10:00:00Z" }], nextBeforeId: null },
+    }));
+    await page.route("**/api/v1/plans/5", async (route) => {
+      renames.push(route.request().postDataJSON());
+      title = renames.at(-1).title;
+      await route.fulfill({ json: { plan: { id: "5", title, status: "saved" } } });
+    });
+    await page.goto("/tests/browser/dashboard.html?savedGoal#nutrition-plans");
+    await page.getByRole("button", { name: "More actions for Winter plan" }).click();
+    for (const name of ["Activate Plan", "Rename Winter plan", "Delete Winter plan"]) {
+      await expect(page.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
+    }
+    await page.getByRole("button", { name: "Rename Winter plan" }).click();
+    const dialog = page.getByRole("dialog", { name: "Rename plan" });
+    await dialog.getByRole("textbox", { name: "Plan name" }).fill("Spring plan");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Plan name updated.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open Spring plan" })).toBeVisible();
+    expect(renames).toEqual([{ title: "Spring plan" }]);
+  });
+}

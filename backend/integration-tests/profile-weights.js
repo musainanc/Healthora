@@ -198,12 +198,12 @@ test('H4 saves goal metadata, recomputes owned metrics and leaves the published 
   const before = await planSnapshot();
   assert.equal(before.length, 21);
   assert.deepEqual(await request(alice, `/metrics?userId=${bobId}`), {
-    currentWeightKg: 80, bmi: 24.69, bmrKcalPerDay: 1805, maintenanceKcalPerDay: 2166, targetKcalPerDay: 1916,
+    currentWeightKg: 80, bmi: 24.69, bmrKcalPerDay: 1805, maintenanceKcalPerDay: 2166, targetKcalPerDay: 1733,
   });
 
   const newest = await addWeight(alice, 81, '2026-01-02T08:00:00Z');
   assert.deepEqual(await request(alice, '/metrics'), {
-    currentWeightKg: 81, bmi: 25, bmrKcalPerDay: 1815, maintenanceKcalPerDay: 2178, targetKcalPerDay: 1928,
+    currentWeightKg: 81, bmi: 25, bmrKcalPerDay: 1815, maintenanceKcalPerDay: 2178, targetKcalPerDay: 1742,
   });
   const goal = { goalType: 'weight_gain', targetWeightKg: 84 };
   const changed = await setGoal(alice, goal, `?userId=${bobId}`);

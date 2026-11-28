@@ -41,17 +41,19 @@ BMI is `weightKg / (heightCm / 100)²`. For adults (18 and older), estimate BMR 
 | `very_active` | 1.725 |
 | `extremely_active` | 1.9 |
 
-Treat a raw BMR of zero or less as unavailable. Return `null` for BMR, maintenance and goal energy in this case, and still calculate BMI when its inputs are valid. Estimate maintenance energy as raw BMR × activity multiplier. Apply the v1 goal adjustment to that estimate: −250 kcal/day for `weight_loss`, +250 for `weight_gain`, and zero for `maintenance`. These are product defaults for educational estimates. Treat a loss target at or above current weight, a gain target at or below current weight, and an estimate below raw BMR as unavailable. A missing target weight does not prevent a goal estimate because it does not determine the adjustment. A missing or unsupported activity level or goal type leaves the dependent estimate unavailable.
+Treat a raw BMR of zero or less as unavailable. Return `null` for BMR, maintenance and goal energy in this case, and still calculate BMI when its inputs are valid. Estimate maintenance energy as raw BMR × activity multiplier. Apply the v2 goal adjustment (owner decision, 2026-11-28) to that estimate. For `weight_loss`, subtract 20% of maintenance, at most 750 kcal/day, and never go below 1500 kcal/day for `male` or 1200 kcal/day for `female`, capping that floor at maintenance. For `weight_gain`, add 10% of maintenance, at least 250 and at most 500 kcal/day. `maintenance` adds zero. A proportional change suits both small sedentary and large active adults better than the v1 fixed ±250 kcal/day, and the floors follow common guidance for unsupervised weight loss. These are product defaults for educational estimates. Treat a loss target at or above current weight and a gain target at or below current weight as unavailable. A missing target weight does not prevent a goal estimate because it does not determine the adjustment. A missing or unsupported activity level or goal type leaves the dependent estimate unavailable.
 
 Calculate using unrounded intermediates. Return BMI to two decimal places and round energy to the nearest whole kcal/day. Use JSON `null` for each unavailable metric independently.
 
 | Inputs (unless changed, 80 kg, 180 cm, 25 years, male, sedentary) | BMI | BMR | Maintenance | Goal estimate |
 | --- | ---: | ---: | ---: | ---: |
-| Loss, target 75 kg | 24.69 | 1805 | 2166 | 1916 |
+| Loss, target 75 kg | 24.69 | 1805 | 2166 | 1733 |
 | Gain, target 85 kg | 24.69 | 1805 | 2166 | 2416 |
 | Maintenance, moderately active | 24.69 | 1805 | 2798 | 2798 |
 | Female, lightly active, maintenance | 24.69 | 1639 | 2254 | 2254 |
 | Loss, target 85 kg | 24.69 | 1805 | 2166 | null |
+| Loss, 120 kg, 190 cm, very active | 33.24 | 2268 | 3911 | 3161 |
+| Loss, 50 kg, 155 cm, 45 years, female | 20.81 | 1083 | 1299 | 1200 |
 | Missing birth date, maintenance | 24.69 | null | null | null |
 | Unsupported activity, maintenance | 24.69 | 1805 | null | null |
 | Missing goal | 24.69 | 1805 | 2166 | null |
@@ -70,6 +72,14 @@ The project owner (@musainanc) decided the following for G27. In this specific c
 - Every such reply ends with "I'm not a doctor. Please consult a qualified healthcare professional regarding your lab results." or its Turkish equivalent, enforced by the server.
 
 Rationale (owner): the ranges come from the user's own lab report, the assistant states it is not a doctor, and the plan changes are small, harmless food additions.
+
+### G27 revision (owner decision, 2026-11-28)
+
+Listing each test with its in-range or out-of-range status gave users nothing they could not read in their own report, and the assistant often declined to suggest foods. The project owner replaced the reply rules above as follows. Value handling, the server-derived status, the reviewed plan hand-off and the disclaimer stay unchanged.
+
+- The assistant does not list the tests, say which are within or outside the range, or count them. It never repeats values, units or ranges.
+- A food question based on lab results is always in scope. The assistant gives practical food and eating-pattern suggestions that fit the statuses: foods rich in a low vitamin or mineral, and general patterns (more fibre, less saturated fat, fewer added sugars and similar) for other out-of-range tests with a well-known dietary link. It still gives no diagnosis, condition names, interpretation, supplements or doses.
+- Express stores the assistant's own answer. If it repeats a lab value, or the provider declines, Express substitutes server-owned food suggestions instead of a status list or a refusal.
 
 ## Open module dependencies
 

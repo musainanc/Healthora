@@ -280,7 +280,8 @@
   position: absolute;
   top: calc(100% + 4px);
   right: 0;
-  z-index: 10;
+  /* Above the sticky header and the phone tab bar, below dialogs. */
+  z-index: 35;
   display: flex;
   flex-direction: column;
   min-width: 190px;
@@ -355,6 +356,30 @@
 
 .plans-detail-title h2:focus {
   outline: none;
+}
+
+/* The pencil sits next to the plan name and opens the rename dialog. */
+.plans-detail-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.plans-detail-name h2 {
+  overflow-wrap: anywhere;
+}
+
+.plans-detail-name .hl-icon-btn {
+  color: var(--hl-muted);
+}
+
+.plans-detail-name .hl-icon-btn:hover:not(:disabled) {
+  color: var(--hl-green-700);
+}
+
+.plan-rename-dialog {
+  max-width: 480px;
 }
 
 .plans-detail-stats {
@@ -731,6 +756,6 @@
   }
 
   .plans-save-bar {
-    bottom: 8px;
+    bottom: calc(var(--hl-tab-bar-space, 0px) + 8px);
   }
 }

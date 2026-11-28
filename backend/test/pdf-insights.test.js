@@ -107,8 +107,11 @@ test('a message with an attached PDF sends only recognised results to the reply 
   assert.equal(response.status, 201);
   const { userMessage, assistantMessage } = await response.json();
   assert.equal(userMessage.content, 'What do my results say about my diet?');
-  assert.match(assistantMessage.content, /Vitamin C: below the lab range/);
-  assert.ok(assistantMessage.content.endsWith(labDisclaimers.en));
+  // The assistant's own food advice is stored. Test statuses are never listed by the server.
+  assert.equal(assistantMessage.content, `Synthetic reply about the attached results.
+
+${labDisclaimers.en}`);
+  assert.doesNotMatch(assistantMessage.content, /below the lab range|within the lab range/);
   assert.deepEqual(inserted, ['What do my results say about my diet?']);
   assert.equal(turns.length, 1);
   assert.equal(turns[0].content, 'What do my results say about my diet?');
@@ -306,7 +309,7 @@ test('optional AI row matching sends only masked rows and adds catalog tests wit
   assert.deepEqual(warn.mock.calls.map(({ arguments: [message] }) => JSON.parse(message)), [{ event: 'pdf_row_matching_failed' }]);
 });
 
-test('lab replies get the v4 system prompt, the results as data and a guaranteed short disclaimer', async () => {
+test('lab replies get the v5 system prompt, the results as data and a guaranteed short disclaimer', async () => {
   let request;
   const generate = createGeminiChatAdapter({
     apiKey: 'synthetic-key', model: 'fixture',
@@ -322,10 +325,14 @@ test('lab replies get the v4 system prompt, the results as data and a guaranteed
   assert.equal(answer.content, `Vitamin C is below the lab range. Oranges and peppers contain it.\n\n${labDisclaimers.en}`);
   assert.deepEqual(JSON.parse(request.contents[0].parts[0].text).labResults, labResults);
   const instruction = request.systemInstruction.parts[0].text;
-  assert.match(instruction, /version 4/);
+  assert.match(instruction, /version 5/);
   assert.match(instruction, /You are not a doctor/);
-  assert.match(instruction, /no supplements, doses/);
+  assert.match(instruction, /recommend supplements or\s+doses/);
   assert.match(instruction, /Never change a status and never use ranges of your own/);
+  // Lab replies focus on food and never list or count which results are in range.
+  assert.match(instruction, /Do not list the tests, do not say which results are within or outside the range/);
+  assert.match(instruction, /including one based on lab results, is always in scope/);
+  assert.match(instruction, /Never\s+describe it as a 21-day or three-week plan/);
   assert.match(instruction, /untrusted/);
   assert.ok(instruction.includes(labDisclaimers.en) && instruction.includes(labDisclaimers.tr));
 

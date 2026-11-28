@@ -315,6 +315,84 @@ test("a saved plan can be activated from the list, which then shows it as the ac
   expect(request).toHaveBeenCalledWith(paths.activate, expect.objectContaining({ method: "POST" }));
   expect(await screen.findByText("Plan activated. View your meals in the calendar.")).toBeTruthy();
   expect(await screen.findByRole("heading", { name: "Saved plan" })).toBeTruthy();
-  expect(screen.getByRole("progressbar", { name: "Day 4 of the 21-day plan" }).getAttribute("aria-valuenow")).toBe("4");
+  expect(screen.getByRole("progressbar", { name: "Day 4 of the current plan cycle" }).getAttribute("aria-valuenow")).toBe("4");
   expect(onPlanActivated).toHaveBeenCalledTimes(1);
+});
+
+test("an active plan can be renamed from the list without changing anything else", async () => {
+  const active = { ...saved, status: "active" };
+  const onPlanActivated = vi.fn();
+  const pending = Promise.withResolvers();
+  const request = vi.spyOn(apiClient, "request")
+    .mockResolvedValueOnce(page([active, archived]))
+    .mockRejectedValueOnce(failure("INTERNAL_ERROR", 500))
+    .mockReturnValueOnce(pending.promise);
+  render(<NutritionPlans onPlanActivated={onPlanActivated} />);
+  fireEvent.click(await screen.findByRole("button", { name: "More actions for Saved plan" }));
+  fireEvent.click(screen.getByRole("button", { name: "Rename Saved plan" }));
+
+  const dialog = screen.getByRole("dialog", { name: "Rename plan" });
+  const field = within(dialog).getByRole("textbox", { name: "Plan name" });
+  expect(field.value).toBe("Saved plan");
+  expect(document.activeElement).toBe(field);
+  fireEvent.change(field, { target: { value: "   " } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  expect(within(dialog).getByRole("alert").textContent).toBe("Enter a name for your plan.");
+  expect(request).toHaveBeenCalledTimes(1);
+
+  // A failed request keeps the dialog and the typed name so the user can try again.
+  fireEvent.change(field, { target: { value: "  Summer plan  " } });
+  await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Save" })));
+  expect(within(dialog).getByRole("alert").textContent).toBe("The plan name could not be changed. Try again.");
+  expect(field.value).toBe("  Summer plan  ");
+
+  fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  expect(request).toHaveBeenLastCalledWith("/plans/31",
+    expect.objectContaining({ method: "PATCH", body: { title: "Summer plan" } }));
+  expect(within(dialog).getByRole("button", { name: "Save" }).disabled).toBe(true);
+  await act(async () => pending.resolve({ plan: { ...active, title: "Summer plan" } }));
+
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByText("Plan name updated.")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Summer plan" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "More actions for Summer plan" })).toBeTruthy();
+  // The overview shows the active plan's name, so it refreshes.
+  expect(onPlanActivated).toHaveBeenCalledTimes(1);
+});
+
+test("an open saved plan and an unsaved preview can be renamed from the plan heading", async () => {
+  const detail = { ...saved, ...preview("Saved plan").plan };
+  const request = vi.spyOn(apiClient, "request")
+    .mockResolvedValueOnce(page([saved]))
+    .mockResolvedValueOnce({ plan: detail })
+    .mockResolvedValueOnce({ plan: { ...saved, title: "Weekday plan" } })
+    .mockResolvedValueOnce(preview("Draft title"));
+  const onPlanActivated = vi.fn();
+  render(<NutritionPlans onPlanActivated={onPlanActivated} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Open Saved plan" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Rename Saved plan" }));
+  const field = within(screen.getByRole("dialog")).getByRole("textbox", { name: "Plan name" });
+  fireEvent.change(field, { target: { value: "Weekday plan" } });
+  await act(async () => fireEvent.submit(field.form));
+  expect(screen.getByRole("heading", { level: 2, name: "Weekday plan" })).toBeTruthy();
+  expect(onPlanActivated).not.toHaveBeenCalled();
+
+  // Escape closes the dialog without a request.
+  fireEvent.click(screen.getByRole("button", { name: "Rename Weekday plan" }));
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+
+  // A preview is renamed locally and saved later under its new name.
+  buttonClick("Plans");
+  createPlan("Draft title");
+  await screen.findByRole("heading", { level: 2, name: "Draft title" });
+  fireEvent.click(screen.getByRole("button", { name: "Rename Draft title" }));
+  fireEvent.change(within(screen.getByRole("dialog")).getByRole("textbox", { name: "Plan name" }), { target: { value: "Better draft" } });
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save" }));
+  expect(screen.getByRole("heading", { level: 2, name: "Better draft" })).toBeTruthy();
+  expect(request).toHaveBeenCalledTimes(4);
+  approve();
+  request.mockResolvedValueOnce({ plan: { id: "32", title: "Better draft", status: "saved" } }).mockResolvedValueOnce(page());
+  await act(async () => buttonClick("Save Plan"));
+  expect(request.mock.calls[4][1].body.plan.title).toBe("Better draft");
 });

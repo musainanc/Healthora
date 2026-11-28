@@ -32,7 +32,9 @@ test("dashboard URLs show the matching view and expose one current menu item", a
       for (const [href, label] of views) {
         const active = href === activeHref;
         const current = active ? ' aria-current="page"' : "";
-        assert.ok(html.includes(`<a href="${href}"${current}>${label}</a>`), `${hash}: ${label} link`);
+        // Each tab has a decorative icon, shown on phones, and its visible label.
+        const link = new RegExp(`<a href="${href}"${current}><svg class="hl-icon dashboard-icon dashboard-nav-icon"[^>]*aria-hidden="true"[^>]*>.*?</svg><span>${label}</span></a>`);
+        assert.match(html, link, `${hash}: ${label} link`);
         const hidden = active ? "" : ' hidden=""';
         assert.ok(html.includes(`data-dashboard-view="${href.slice(1)}"${hidden}>`), `${hash}: ${label} visibility`);
       }

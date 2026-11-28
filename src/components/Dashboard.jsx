@@ -15,11 +15,11 @@ import { claimViewEntry } from "../services/viewSession";
 import "./dashboard.css";
 
 const dashboardLinks = [
-  { id: "dashboard-main", labelKey: "dashboard.overview" },
-  { id: "calendar", labelKey: "calendar.navigation" },
-  { id: "nutrition-plans", labelKey: "nutritionPlans.title" },
-  { id: "weight-goal", labelKey: "dashboard.myGoal" },
-  { id: "assistant", labelKey: "chat.title" },
+  { id: "dashboard-main", labelKey: "dashboard.overview", icon: "activity" },
+  { id: "calendar", labelKey: "calendar.navigation", icon: "calendar" },
+  { id: "nutrition-plans", labelKey: "nutritionPlans.title", icon: "meals" },
+  { id: "weight-goal", labelKey: "dashboard.myGoal", icon: "target" },
+  { id: "assistant", labelKey: "chat.title", icon: "assistant" },
 ];
 
 function DashboardHeader({ userName, activeView, accountMenu }) {
@@ -32,8 +32,11 @@ function DashboardHeader({ userName, activeView, accountMenu }) {
           <span className="dashboard-brand-name" aria-hidden="true">Healthora</span>
         </a>
         <nav className="dashboard-nav" aria-label={t("dashboard.navigation")}>
-          {dashboardLinks.map(({ id, labelKey }) => (
-            <a key={id} href={`#${id}`} aria-current={activeView === id ? "page" : undefined}>{t(labelKey)}</a>
+          {dashboardLinks.map(({ id, labelKey, icon }) => (
+            <a key={id} href={`#${id}`} aria-current={activeView === id ? "page" : undefined}>
+              <DashboardIcon name={icon} className="dashboard-nav-icon" />
+              <span>{t(labelKey)}</span>
+            </a>
           ))}
         </nav>
         <AccountMenu userName={userName} {...accountMenu} />
@@ -224,7 +227,6 @@ function DashboardSession({ user, viewSession, onLogout, data, status = "ready",
         </div>
         <footer className="dashboard-footer">
           <span><DashboardIcon name="leaf" />{t("dashboard.footer")}</span>
-          <p>{t("dashboard.disclaimer")}</p>
         </footer>
       </main>
       {editingProfile && canEditProfile && (
