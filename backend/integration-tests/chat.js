@@ -9,6 +9,7 @@ import { createChatContextLoader } from '../src/services/chat-context.service.js
 import { createChatReply } from '../src/services/chat-reply.service.js';
 import { createGeminiChatAdapter, labDisclaimers } from '../src/services/gemini-chat.service.js';
 import { createNutritionRetriever } from '../src/services/nutrition-retrieval.service.js';
+import { calculateNutritionTargets } from '../src/services/nutrition-targets.service.js';
 import { localTestConnectionString } from './local-database.js';
 
 async function chatFixture(t, generateReply, { buildReply } = {}) {
@@ -209,7 +210,11 @@ test('G15 uses caller-owned context and persists citations across replay and his
     weightKg: 80, heightCm: 180, goalType: 'maintenance',
     sexForCalculation: 'female', activityLevel: 'sedentary', bmrKcalPerDay: metrics.body.bmrKcalPerDay,
     maintenanceKcalPerDay: metrics.body.maintenanceKcalPerDay, targetKcalPerDay: metrics.body.targetKcalPerDay,
+    // The caller's own stored profile and weight determine the macronutrient targets.
+    nutritionTargets: calculateNutritionTargets(
+      { goalType: 'maintenance', activityLevel: 'sedentary', heightCm: 180 }, 80, metrics.body.targetKcalPerDay),
   });
+  assert.equal(energyContext.nutritionTargets.proteinG.target, 96);
   assert.deepEqual(approvedExcerpts, [{ id: 'source-1', text: 'Synthetic guidance.' }]);
   assert.doesNotMatch(JSON.stringify(upstreamCalls[0]), /example\.invalid|2000-02-29|"userId"|"conversationId"/);
 

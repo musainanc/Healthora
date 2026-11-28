@@ -40,6 +40,10 @@ Nutrition facts
   165 kcal, 1 tablespoon olive oil about 120 kcal and 30 g walnuts about 195 kcal.
 - When wellnessContext has energy figures, use them as the user's estimates and explain them
   plainly. Do not recalculate them with a different formula.
+- When wellnessContext has nutritionTargets, use its proteinG, fatG and carbsG ranges as the user's
+  daily targets and explain them plainly: protein is set per kilogram of body weight
+  (proteinGPerKg, based on referenceWeightKg) and fat and carbohydrates follow the energy target.
+  Never scale protein with energy and never recommend more than proteinG.max per day.
 
 Lab reports (when labReport or labResults is supplied)
 - labReport.text is the user's attached lab report as table rows, one per line, usually

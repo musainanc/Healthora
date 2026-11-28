@@ -27,13 +27,22 @@ function fixture(weightKg) {
 test('chat supplies only the derived G12 metrics relevant to the caller question', async () => {
   const { ask, calls } = fixture(80);
   assert.deepEqual(await ask('What is my BMI?'), { weightKg: 80, heightCm: 180, bmi: 24.69 });
-  assert.deepEqual(await ask('What are my calorie needs?'), {
+  const energyContext = {
     weightKg: 80, heightCm: 180, ageYears: 25, sexForCalculation: 'male', activityLevel: 'sedentary',
     goalType: 'weight_loss', targetWeightKg: 75, bmrKcalPerDay: 1805,
     maintenanceKcalPerDay: 2166, targetKcalPerDay: 1733,
-  });
+    nutritionTargets: {
+      goalType: 'weight_loss', referenceWeightKg: 80, proteinGPerKg: { min: 1.2, target: 1.4, max: 1.6 },
+      energyKcal: { min: 1646, target: 1733, max: 1820 }, proteinG: { min: 96, target: 112, max: 128 },
+      fatG: { min: 48, target: 58, max: 67 }, carbsG: { min: 154, target: 191, max: 229 },
+    },
+  };
+  assert.deepEqual(await ask('What are my calorie needs?'), energyContext);
+  // A personal protein question gets the same targets as meal plans.
+  assert.deepEqual(await ask('Günde ne kadar protein almalıyım?'), energyContext);
+  assert.deepEqual(await ask('Proteinin faydaları neler?'), {});
   assert.deepEqual(await ask('What is BMI?'), {});
-  assert.deepEqual(calls, [['1', '2', 3], ['1'], ['1', '2', 3], ['1'], ['1', '2', 3]]);
+  assert.deepEqual(calls, [['1', '2', 3], ['1'], ['1', '2', 3], ['1'], ['1', '2', 3], ['1'], ['1', '2', 3], ['1', '2', 3]]);
 });
 
 test('chat omits G12 metrics that are unavailable', async () => {

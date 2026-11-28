@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { calculateNutritionTargets } from '../src/services/nutrition-targets.service.js';
 import { readChunk, reconcileMealEnergy } from '../src/services/plan-proposal.service.js';
 
 const meal = (overrides) => ({
@@ -40,6 +41,30 @@ test('a new day far from the daily energy target is rejected so another attempt 
   // Without a target, or for days that only change single meals, the total is not checked.
   assert.equal(readChunk(result(1000), [1, 2], false, 'en').byNumber.size, 2);
   assert.equal(readChunk(result(1000), [1, 2], false, 'en', { ...options, fullDays: [2] }).byNumber.size, 2);
+});
+
+test('a new day far outside the protein or fat targets is rejected so another attempt runs', () => {
+  const nutritionTargets = calculateNutritionTargets(
+    { goalType: 'weight_gain', activityLevel: 'sedentary', heightCm: 180, targetWeightKg: 80 }, 75, 2800);
+  // Four meals of 700 kcal each with the given protein and fat per meal; carbohydrates fill the rest.
+  const dayWith = (dayNumber, proteinPerMeal, fatPerMeal) => ({
+    dayNumber,
+    meals: ['breakfast', 'lunch', 'dinner', 'snack'].map((mealType) => ({
+      mealType, title: `${mealType} ${dayNumber}`, portionDescription: '100 g', caloriesKcal: 700,
+      proteinG: proteinPerMeal, fatG: fatPerMeal, carbsG: (700 - 4 * proteinPerMeal - 9 * fatPerMeal) / 4,
+    })),
+  });
+  const read = (...days) => readChunk({ plan: { title: 'Plan', days }, excerptIds: [] }, days.map(({ dayNumber }) => dayNumber),
+    false, 'en', { targetKcal: 2800, nutritionTargets });
+  assert.equal(read(dayWith(1, 30, 23)).byNumber.size, 1);
+  // 180 g of protein for a 75 kg user (2.4 g/kg) is rejected.
+  assert.throws(() => read(dayWith(1, 30, 23), dayWith(2, 45, 23)), { code: 'AI_UPSTREAM_ERROR' });
+  // So is a day far below the protein range, or with half of its energy from fat.
+  assert.throws(() => read(dayWith(1, 20, 23)), { code: 'AI_UPSTREAM_ERROR' });
+  assert.throws(() => read(dayWith(1, 30, 39)), { code: 'AI_UPSTREAM_ERROR' });
+  // Days that only change single meals keep their totals unchecked.
+  assert.equal(readChunk({ plan: { title: 'Plan', days: [dayWith(1, 45, 23)] }, excerptIds: [] }, [1], false, 'en',
+    { targetKcal: 2800, nutritionTargets, fullDays: [] }).byNumber.size, 1);
 });
 
 test('the fallback plan title never mentions a number of days', () => {
