@@ -29,7 +29,9 @@
   height: 112px;
 }
 
-.loading-mark svg {
+/* Only the ring fills the mark. The leaf icon is also an svg, so a descendant selector would
+   pull it out of its centered disc and pin it to the top-left corner. */
+.loading-mark > svg {
   position: absolute;
   inset: 0;
   width: 100%;

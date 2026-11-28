@@ -152,8 +152,7 @@ export default {
     "refreshError": "Dashboard cards could not be refreshed. Showing the last loaded data.",
     "sessionExpired": "Your session could not be verified. Please sign in again.",
     "profileIncomplete": "Your health profile is incomplete.",
-    "footer": "Healthora · Healthy habits, every day.",
-    "disclaimer": "This dashboard is for information only and does not provide medical diagnoses."
+    "footer": "Healthora · Healthy habits, every day."
   },
   "summary": {
     "todayMeals": "Today’s meals",

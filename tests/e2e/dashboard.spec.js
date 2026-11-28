@@ -69,7 +69,7 @@ test("dashboard renders the owned API snapshot and refreshes it after check-in a
   });
   await page.getByRole("link", { name: "Overview", exact: true }).click();
   const meals = page.getByRole("region", { name: "Today’s meals" });
-  await expect(meals).toContainText(plan.title + " · Day 1 of 21");
+  await expect(meals).toContainText(plan.title + " · Cycle day 1");
   await expect(page.getByRole("article", { name: "Current weight" })).toContainText("83.25 kg");
   await expect(page.getByRole("article").filter({ hasText: "Body mass index" })).toContainText("25.7");
   for (const value of ["Synthetic oat bowl", "1 bowl", "1,850 kcal", "105 g", "450 kcal", "18 g"]) {
@@ -87,7 +87,7 @@ test("dashboard renders the owned API snapshot and refreshes it after check-in a
   await page.getByRole("button", { name: "Yes, I did" }).click();
   expect((await afterCheckIn).ok()).toBeTruthy();
   await expect(page.getByRole("button", { name: "Yes, I did" })).toHaveAttribute("aria-pressed", "true");
-  const cycle = page.getByRole("region", { name: "Current 21-day cycle" });
+  const cycle = page.getByRole("region", { name: "Current plan cycle" });
   await expect(cycle.getByRole("listitem")).toHaveCount(21);
   await expect(cycle.getByRole("listitem").first()).toHaveAttribute("data-status", "yes");
   await expect(cycle.getByRole("listitem").last()).toHaveAttribute("data-status", "upcoming");

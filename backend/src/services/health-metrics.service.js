@@ -12,7 +12,16 @@ const activityMultipliers = new Map([
   ['very_active', 1725],
   ['extremely_active', 1900],
 ]);
-const goalAdjustments = new Map([['weight_loss', -250], ['weight_gain', 250], ['maintenance', 0]]);
+const goalTypes = new Set(['weight_loss', 'weight_gain', 'maintenance']);
+// Goal energy scales with maintenance energy instead of a fixed offset, so a small sedentary
+// adult and a large active adult both get a moderate, sustainable change.
+const lossShare = 0.2;
+const maxLossKcal = 750;
+const gainShare = 0.1;
+const minGainKcal = 250;
+const maxGainKcal = 500;
+// Common clinical guidance keeps unsupervised weight-loss intake at or above these amounts.
+const minimumIntakeKcal = new Map([['male', 1500], ['female', 1200]]);
 
 function toHundredths(value) {
   if (!Number.isFinite(value) || value <= 0 || value > 999.99) return null;
@@ -35,17 +44,22 @@ function estimateBmr(profile, weight, height, today) {
   return units > 0 ? units : null;
 }
 
-function estimateTarget({ goalType, targetWeightKg }, weight, bmr, maintenance) {
-  const adjustment = goalAdjustments.get(goalType);
-  if (maintenance === null || adjustment === undefined) return null;
-  if (targetWeightKg != null && adjustment !== 0) {
+function estimateTarget({ goalType, targetWeightKg, sexForCalculation }, weight, maintenanceKcal) {
+  if (maintenanceKcal === null || !goalTypes.has(goalType)) return null;
+  if (targetWeightKg != null && goalType !== 'maintenance') {
     const target = toHundredths(targetWeightKg);
     if (target === null) return null;
     if (goalType === 'weight_loss' && target >= weight) return null;
     if (goalType === 'weight_gain' && target <= weight) return null;
   }
-  const units = maintenance + adjustment * energyUnitsPerKcal;
-  return units >= bmr * 1000 ? units : null;
+  if (goalType === 'weight_gain') {
+    return maintenanceKcal + Math.min(Math.max(maintenanceKcal * gainShare, minGainKcal), maxGainKcal);
+  }
+  if (goalType === 'maintenance') return maintenanceKcal;
+  const deficitTarget = maintenanceKcal - Math.min(maintenanceKcal * lossShare, maxLossKcal);
+  // The floor never rises above maintenance, so a loss goal never asks for a surplus.
+  const floor = Math.min(minimumIntakeKcal.get(sexForCalculation), maintenanceKcal);
+  return Math.max(deficitTarget, floor);
 }
 
 export function calculateHealthMetrics(profile, currentWeightKg, now = new Date()) {
@@ -61,11 +75,12 @@ export function calculateHealthMetricsOnDate(profile, currentWeightKg, today) {
   const bmr = estimateBmr(inputs, weight, height, today);
   const multiplier = activityMultipliers.get(inputs.activityLevel);
   const maintenance = bmr === null || multiplier === undefined ? null : bmr * multiplier;
-  const target = estimateTarget(inputs, weight, bmr, maintenance);
+  const maintenanceKcal = maintenance === null ? null : maintenance / energyUnitsPerKcal;
+  const target = estimateTarget(inputs, weight, maintenanceKcal);
   return {
     bmi,
     bmrKcalPerDay: bmr === null ? null : Math.round(bmr / bmrUnitsPerKcal),
-    maintenanceKcalPerDay: maintenance === null ? null : Math.round(maintenance / energyUnitsPerKcal),
-    targetKcalPerDay: target === null ? null : Math.round(target / energyUnitsPerKcal),
+    maintenanceKcalPerDay: maintenanceKcal === null ? null : Math.round(maintenanceKcal),
+    targetKcalPerDay: target === null ? null : Math.round(target),
   };
 }

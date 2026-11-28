@@ -17,7 +17,7 @@ function adherenceStatus(day) {
   return day.followedPlan ? "yes" : "no";
 }
 
-// The current 21-day cycle as three weeks of day markers, with the share of answered days followed.
+// The current plan cycle as three weeks of day markers, with the share of answered days followed.
 export default function AdherenceTracker({ today, history = [], activePlan, streakCount = 0 }) {
   const { t, i18n } = useTranslation();
   const locale = getLocale(i18n.resolvedLanguage);
@@ -40,7 +40,8 @@ export default function AdherenceTracker({ today, history = [], activePlan, stre
   const answered = cycle.filter(({ status }) => status === "yes" || status === "no");
   const followed = answered.filter(({ status }) => status === "yes").length;
   const rate = answered.length ? Math.round((100 * followed) / answered.length) : null;
-  const remaining = hasCycle ? 21 - today.dayNumber : null;
+  // The plan repeats, so the count runs to the day the cycle starts over at its first day.
+  const remaining = hasCycle ? 22 - today.dayNumber : null;
 
   return (
     <section className="hl-card adherence-card" aria-labelledby="adherence-tracker-title">

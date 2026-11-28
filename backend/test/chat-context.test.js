@@ -29,7 +29,7 @@ test('chat supplies only the derived G12 metrics relevant to the caller question
   assert.deepEqual(await ask('What are my calorie needs?'), {
     weightKg: 80, heightCm: 180, ageYears: 25, sexForCalculation: 'male', activityLevel: 'sedentary',
     goalType: 'weight_loss', targetWeightKg: 75, bmrKcalPerDay: 1805,
-    maintenanceKcalPerDay: 2166, targetKcalPerDay: 1916,
+    maintenanceKcalPerDay: 2166, targetKcalPerDay: 1733,
   });
   assert.deepEqual(await ask('What is BMI?'), {});
   assert.deepEqual(calls, [['1', '2', 3], ['1'], ['1', '2', 3], ['1'], ['1', '2', 3]]);
@@ -45,9 +45,9 @@ test('chat omits G12 metrics that are unavailable', async () => {
 
 test('chat recognizes personal Turkish calorie questions and keeps general calorie questions unpersonalized', async () => {
   const { ask, calls } = fixture(80);
-  assert.equal((await ask('Günde kaç kalori almalıyım?')).targetKcalPerDay, 1916);
-  assert.equal((await ask('Günde kaç kalori tüketmeliyim?')).targetKcalPerDay, 1916);
-  assert.equal((await ask('Günlük kalori ihtiyacım ne kadar?')).targetKcalPerDay, 1916);
+  assert.equal((await ask('Günde kaç kalori almalıyım?')).targetKcalPerDay, 1733);
+  assert.equal((await ask('Günde kaç kalori tüketmeliyim?')).targetKcalPerDay, 1733);
+  assert.equal((await ask('Günlük kalori ihtiyacım ne kadar?')).targetKcalPerDay, 1733);
   assert.deepEqual(await ask('Bir yetişkin günde kaç kalori almalı?'), {});
   assert.deepEqual(await ask('Günde kaç kalori almalıyız?'), {});
   assert.deepEqual(calls, [

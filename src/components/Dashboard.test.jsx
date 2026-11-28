@@ -58,7 +58,7 @@ test("a populated profile can have no weight or active plan, and a supplied zero
   expect(screen.queryByText("No weight measurement yet.")).toBeNull();
 });
 
-test("adherence shows the current 21-day cycle and keeps previous-cycle answers out of it", () => {
+test("adherence shows the current plan cycle and keeps previous-cycle answers out of it", () => {
   const history = [
     { date: "2026-12-26", planId: null, dayNumber: null, followedPlan: null },
     { date: "2026-12-27", planId: "1", dayNumber: 16, followedPlan: null },
@@ -72,7 +72,7 @@ test("adherence shows the current 21-day cycle and keeps previous-cycle answers 
   render(<AdherenceTracker today={today} history={history} activePlan={{ id: "2" }} streakCount={2} />);
 
   expect(screen.queryByRole("region", { name: "Last 7 days" })).toBeNull();
-  const cycle = screen.getByRole("region", { name: "Current 21-day cycle" });
+  const cycle = screen.getByRole("region", { name: "Current plan cycle" });
   const days = within(cycle).getAllByRole("listitem");
   expect(days).toHaveLength(21);
   expect(days[0].getAttribute("aria-current")).toBe("date");
@@ -82,7 +82,9 @@ test("adherence shows the current 21-day cycle and keeps previous-cycle answers 
   expect(days.filter((day) => day.dataset.status === "yes")).toHaveLength(0);
   expect(screen.getByText("Answer today's check-in to start tracking.")).toBeTruthy();
   expect(screen.getByText("2 days")).toBeTruthy();
-  expect(screen.getByText("20 days")).toBeTruthy();
+  // The plan repeats: on day 1 the cycle starts over again in 21 days.
+  expect(screen.getByText("Next cycle in")).toBeTruthy();
+  expect(screen.getByText("21 days")).toBeTruthy();
 });
 
 test("the cycle keeps earlier answers, ends when the replacement takes effect and reports the share followed", () => {
@@ -95,7 +97,7 @@ test("the cycle keeps earlier answers, ends when the replacement takes effect an
   render(<AdherenceTracker today={{ ...history.at(-1), meals: [] }} activePlan={{ id: "3", activeFrom: "2027-01-01" }}
     history={history} streakCount={1} />);
 
-  const cycle = within(screen.getByRole("region", { name: "Current 21-day cycle" })).getAllByRole("listitem");
+  const cycle = within(screen.getByRole("region", { name: "Current plan cycle" })).getAllByRole("listitem");
   expect(cycle.slice(0, 7).map((day) => day.dataset.status)).toEqual(["no", "unanswered", "unanswered", "unanswered", "unanswered", "yes", "noPlan"]);
   expect(cycle[5].getAttribute("aria-current")).toBe("date");
   expect(screen.getByText("50%")).toBeTruthy();

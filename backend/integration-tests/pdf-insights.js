@@ -67,9 +67,9 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   assert.equal(response.status, 201);
   const { userMessage, assistantMessage } = response.body;
   assert.equal(userMessage.content, 'Suggest foods for my results.');
-  assert.match(assistantMessage.content, /Vitamin C: below the lab range/);
-  assert.match(assistantMessage.content, /oranges or peppers/);
-  assert.ok(assistantMessage.content.endsWith(labDisclaimers.en));
+  // The assistant's food advice is stored as written. The server never adds a list of test statuses.
+  assert.equal(assistantMessage.content, `Synthetic food ideas for Vitamin C.\n\n${labDisclaimers.en}`);
+  assert.doesNotMatch(assistantMessage.content, /lab range/);
   assert.deepEqual(turns[0].labResults.map(({ id: test, status }) => ({ test, status })),
     [{ test: 'hemoglobin', status: 'in_range' }, { test: 'vitamin-c', status: 'low' }]);
 
@@ -95,50 +95,54 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   assert.equal((await send(deletedId, { requestId: 'deleted-turn' })).status, 404);
   beforeReply = undefined;
 
+  // A reply or plan instruction that repeats a value from the report is replaced by server-owned
+  // food suggestions, without a plan hand-off.
   overrideReply = {
-    content: 'The lower reference limit for hemoglobin was a dozen.',
-    sourceReferences: [], planChangeRequest: 'Include the lower limit of a dozen in the plan.',
+    content: 'Your vitamin C was 0,2 and the lower limit is 0.4.',
+    sourceReferences: [], planChangeRequest: 'Use the 13.5 hemoglobin result in the plan.',
   };
   const echoed = await send(id, { requestId: 'echoed-data' });
   assert.equal(echoed.status, 201);
-  assert.doesNotMatch(JSON.stringify(echoed.body), /a dozen/i);
+  assert.doesNotMatch(JSON.stringify(echoed.body), /0,2|0\.4|13\.5|lab range/);
+  assert.match(echoed.body.assistantMessage.content, /^I read your lab report\. Here are some food ideas/);
+  assert.match(echoed.body.assistantMessage.content, /oranges, peppers or kiwi/);
   assert.ok(echoed.body.assistantMessage.content.endsWith(labDisclaimers.en));
-  assert.match(echoed.body.planRevision.changeRequest, /oranges or peppers/);
+  assert.equal(echoed.body.planRevision, undefined);
 
   overrideReply = {
-    content: 'C vitamini laboratuvar aralığının altında.',
-    sourceReferences: [], planChangeRequest: 'Plana sıfır virgül iki miligram bilgisini ekle.',
+    content: 'Öğle yemeğine biber ve kivi ekleyebilirsin.',
+    sourceReferences: [], planChangeRequest: 'Ara öğünlere kivi ekle.',
   };
-  const handoff = await send(id, { requestId: 'echoed-handoff', locale: 'tr' });
+  const handoff = await send(id, { requestId: 'food-handoff', locale: 'tr' });
   assert.equal(handoff.status, 201);
-  assert.ok(handoff.body.assistantMessage.content.endsWith(labDisclaimers.tr));
-  assert.match(handoff.body.planRevision.changeRequest, /portakal veya biber/);
-  assert.doesNotMatch(JSON.stringify(handoff.body), /miligram/i);
+  assert.equal(handoff.body.assistantMessage.content, `Öğle yemeğine biber ve kivi ekleyebilirsin.\n\n${labDisclaimers.tr}`);
+  assert.match(handoff.body.planRevision.changeRequest, /^Ara öğünlere kivi ekle\./);
+  assert.match(handoff.body.planRevision.changeRequest, /portakal, biber veya kivi/);
+
+  // The assistant's plan instruction carries over. Catalog foods are added only for a low nutrient.
   const preference = 'Make my plan vegetarian.';
+  overrideReply = { content: 'Synthetic vegetarian ideas.', sourceReferences: [], planChangeRequest: preference };
   const previewConversation = await create(bob);
   const previews = [];
   for (const [requestId, vitaminC] of [['low-preference', '0,2'], ['in-range-preference', '0,8']]) {
     const result = await send(previewConversation, { caller: bob, requestId, content: preference, pdf: report(vitaminC) });
     assert.equal(result.status, 201);
-    assert.doesNotMatch(JSON.stringify(result.body), /miligram/i);
     previews.push(result.body.planRevision?.changeRequest);
   }
   assert.ok(previews.every((preview) => preview?.startsWith(preference)), JSON.stringify(previews));
+  assert.match(previews[0], /oranges, peppers or kiwi/);
+  assert.equal(previews[1], preference);
 
-  const longPreference = `${'Öğünlerimi hafta sonu hazırlıyorum. '.repeat(32)}Planımı vejetaryen yap.`;
-  const longTurn = await send(previewConversation, {
-    caller: bob, requestId: 'long-preference', content: longPreference, locale: 'tr',
-  });
+  overrideReply = { content: 'Synthetic reply.', sourceReferences: [], planChangeRequest: 'x'.repeat(1001) };
+  const longTurn = await send(previewConversation, { caller: bob, requestId: 'long-preference', locale: 'tr' });
   assert.equal(longTurn.status, 201);
-  assert.equal(longTurn.body.userMessage.content, longPreference);
   assert.equal(longTurn.body.planRevision, undefined);
-  assert.match(longTurn.body.assistantMessage.content, /plan değişikliği isteğini kısaltıp yeniden gönder/);
   assert.ok(longTurn.body.assistantMessage.content.endsWith(labDisclaimers.tr));
-  assert.doesNotMatch(longTurn.body.assistantMessage.content, /miligram|0,2|0,4 - 2,0/);
+  overrideReply = undefined;
 
   const history = await request(`/ai/conversations/${id}/messages`);
   const storedText = history.body.messages.map(({ content }) => content).join('\n');
-  assert.doesNotMatch([storedText, ...logs].join('\n'), /a dozen|miligram|Synthetic instruction canary/i);
+  assert.doesNotMatch([storedText, ...logs].join('\n'), /0,2|13\.5|Synthetic instruction canary/i);
 
   assert.doesNotMatch(JSON.stringify({ logs, rows }), /Synthetic Patient Secret|Synthetic instruction canary|private-fixture|%PDF-|13,5|0,4 - 2,0/);
   assert.doesNotMatch(JSON.stringify(turns), /Synthetic Patient Secret|Synthetic instruction canary|hasta/i);

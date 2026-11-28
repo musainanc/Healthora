@@ -731,6 +731,6 @@
   }
 
   .plans-save-bar {
-    bottom: 8px;
+    bottom: calc(var(--hl-tab-bar-space, 0px) + 8px);
   }
 }

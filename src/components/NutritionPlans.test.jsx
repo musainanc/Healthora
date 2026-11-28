@@ -315,6 +315,6 @@ test("a saved plan can be activated from the list, which then shows it as the ac
   expect(request).toHaveBeenCalledWith(paths.activate, expect.objectContaining({ method: "POST" }));
   expect(await screen.findByText("Plan activated. View your meals in the calendar.")).toBeTruthy();
   expect(await screen.findByRole("heading", { name: "Saved plan" })).toBeTruthy();
-  expect(screen.getByRole("progressbar", { name: "Day 4 of the 21-day plan" }).getAttribute("aria-valuenow")).toBe("4");
+  expect(screen.getByRole("progressbar", { name: "Day 4 of the current plan cycle" }).getAttribute("aria-valuenow")).toBe("4");
   expect(onPlanActivated).toHaveBeenCalledTimes(1);
 });

@@ -152,8 +152,7 @@ export default {
     "refreshError": "Panel kartları yenilenemedi. Son yüklenen veriler gösteriliyor.",
     "sessionExpired": "Oturumun doğrulanamadı. Lütfen tekrar giriş yap.",
     "profileIncomplete": "Sağlık profilin eksik.",
-    "footer": "Healthora · Sağlıklı alışkanlıklar, her gün.",
-    "disclaimer": "Bu panel bilgilendirme amaçlıdır; tıbbi teşhis değildir."
+    "footer": "Healthora · Sağlıklı alışkanlıklar, her gün."
   },
   "summary": {
     "todayMeals": "Bugünün öğünleri",
