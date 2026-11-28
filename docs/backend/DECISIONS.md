@@ -90,6 +90,43 @@ The server-owned food options were too short for the recognised tests and could 
 - Before Express offers food options in a fallback reply or a plan hand-off, it removes foods that conflict with the caller's stored vegetarian or vegan preference, with a vegetarian or vegan request in the message or plan instruction, with a stored allergy, or with an excluded food. An allergy to one tree nut or fish removes the whole group. A nutrient left without options is omitted. The plan hand-off keeps the food groups that fit the plan request limit, in order.
 - Lab turns give the assistant the caller's dietary preferences, restrictions and allergies.
 
+### G27 interpretation revision (owner decision, 2026-11-28)
+
+The food-only reply could not explain a report: the prompt forbade quoting values or naming what a result pattern means, and Express replaced every reply that quoted a value with fixed food suggestions. The project owner overruled those limits so that the assistant gives a short interpretation followed by nutrition advice. It replaces the reply rules of the G27 decision and of the G27 revision above.
+
+**Stays the same:**
+- The PDF is never stored.
+- The server-derived status still comes from the lab's printed range.
+- Plan changes still go through the reviewed preview.
+- The assistant never prescribes or doses medication.
+
+**Changes:**
+- **Report rows:** the worker returns the report rows with personal rows removed and long digit runs redacted, plus the tested person's sex and age when printed. They go to Gemini for that reply only and are not stored or logged. A lab table outside the catalog is read as well.
+- **Interpretation:** the assistant summarises the report by system, quoting abnormal and borderline values with their units. It says what each pattern commonly points to and may name the condition, such as diabetes, anemia or reduced kidney function, without presenting it as a confirmed diagnosis. For tests printed without a range, such as eGFR, fasting glucose and HbA1c, it uses widely accepted adult reference values supplied in the instruction.
+- **Nutrition advice:** follows the summary and accounts for interacting findings. The assistant names the relevant specialty when follow-up is needed. A lab report is never declined.
+- **Stored reply:** Express keeps the model's interpretation, values included. The server-owned food suggestions are used only when the provider declines or returns no text. A plan instruction that repeats a lab value is still dropped.
+- **Notice:** the "I'm not a doctor" notice is no longer part of the model instruction, so it cannot push the model toward refusing. Express still appends it to every lab-turn reply.
+- **Follow-up turns:** after the latest lab reply leaves the 12-message history window, Express sends it as `earlierLabSummary`. The read is scoped by `user_id` and conversation and identified by the server notice, so no schema change is needed.
+
+Rationale (owner): users attach a report to understand it, and the earlier limits produced vague or fabricated-sounding answers. The interpretation is educational, ends with the notice, and points to the relevant specialist.
+
+## Nutrition targets (owner decision, 2026-11-28)
+
+Plan instruction version 2 set protein as 15–25% of energy, so protein grew with the energy target. A 75 kg user aiming for 80 kg received about 180 g/day, or 2.4 g/kg. The project owner asked for targets that follow common guidance for each goal. `calculateNutritionTargets` now sets energy, protein, fat and carbohydrate ranges, used by meal plans and chat. The exact table is in the [AI contract](AI_CONTRACT.md#nutrition-targets).
+
+- **Protein by goal:** set per kilogram of body weight, never as a share of energy.
+  - Weight loss: 1.2–1.6 g/kg, target 1.4. A deficit preserves lean mass better at this intake.
+  - Maintenance: 1.0–1.4 g/kg, or 1.2–1.6 g/kg when moderately active or more.
+  - Weight gain: 1.4–1.8 g/kg, target 1.6. The benefit for muscle gain levels off near 1.6 g/kg (Morton et al., 2018, *Br J Sports Med*; ISSN position stand on protein and exercise, 2017).
+  - Very and extremely active users get 0.2 g/kg more when losing or gaining.
+  - The RDA of 0.8 g/kg stays below every band.
+- **Reference weight:** above a BMI of 25, protein uses the weight at BMI 25, so targets for people with obesity stay realistic.
+- **Fat:** 25–35% of energy (target 30%), within the IOM acceptable range of 20–35%.
+- **Carbohydrates:** the remaining energy, at least 130 g/day (the RDA) and at most 65%. Protein stays at or below 35% of energy. On low energy targets, fat and then protein move toward their minimums to keep 130 g of carbohydrates.
+- **Validation:** Express rejects a generated full day whose protein falls below 85% of the minimum or above 115% of the maximum, or whose fat supplies under 20% or over 40% of its energy, so another attempt runs.
+
+These are educational defaults, like the H4 energy rules. The H4 metrics responses are unchanged.
+
 ## Open module dependencies
 
 | Module | Pending decision |

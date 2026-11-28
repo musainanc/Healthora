@@ -205,7 +205,7 @@ G15 uses the U4 send and history endpoints. The backend reserves a turn and rele
 
 #### Chat messages with an attached lab PDF
 
-`POST /api/v1/ai/conversations/:id/messages` also accepts `multipart/form-data`. The message has the same `content`, `requestId` and `locale` text fields as the JSON form, plus one `file` part typed `application/pdf`, up to 5 MiB and 10 pages. A PDF is never answered on its own: it is read only when the user sends a message with it. Authentication and ownership are checked before the upload is parsed. The recognised lab results, as defined in the [AI contract](AI_CONTRACT.md#transient-pdf-v2), go only to this turn's reply. The response, the stored turn, request-ID replays and retries follow the JSON form. The file and the results are not stored. A retry that must regenerate the reply sends the PDF again.
+`POST /api/v1/ai/conversations/:id/messages` also accepts `multipart/form-data`. The message has the same `content`, `requestId` and `locale` text fields as the JSON form, plus one `file` part typed `application/pdf`, up to 5 MiB and 10 pages. A PDF is never answered on its own: it is read only when the user sends a message with it. Authentication and ownership are checked before the upload is parsed. The recognised lab results and the report rows without personal rows, as defined in the [AI contract](AI_CONTRACT.md#transient-pdf-v2), go only to this turn's reply. The response, the stored turn, request-ID replays and retries follow the JSON form. The file, the report rows and the parsed results are not stored. The assistant's reply, which interprets the report and quotes its values, is stored like any other reply, and later turns of the conversation see the latest one as `earlierLabSummary` once it leaves the history window. A retry that must regenerate the reply sends the PDF again.
 
 The G26 endpoints `POST /api/v1/ai/conversations/:id/pdf-insights` and `POST /api/v1/conversations/:id/pdf-insights` are removed. The chat client may show a temporary "PDF attached" note beside the user's message. The note is not stored.
 
@@ -218,7 +218,7 @@ The G26 endpoints `POST /api/v1/ai/conversations/:id/pdf-insights` and `POST /ap
 | `422 VALIDATION_FAILED` | Invalid `content`, `requestId` or `locale`. |
 | `422 PDF_ENCRYPTED` | Password-protected or encrypted PDF. |
 | `422 PDF_PAGE_LIMIT` | More than 10 pages. |
-| `422 PDF_NO_SUPPORTED_TESTS` | No supported test with a numeric result, including image-only PDFs. |
+| `422 PDF_NO_SUPPORTED_TESTS` | No supported test with a numeric result and no readable lab table, including image-only PDFs. |
 | `422 PDF_UNREADABLE` | Malformed PDF. |
 | `503 CHAT_UNAVAILABLE` | Chat replies are not configured. |
 | `503 PDF_INSIGHTS_UNAVAILABLE` | PDF analysis is disabled on this server. Checked after ownership. |
