@@ -143,7 +143,8 @@ test("a plan needs a name and an unsaved draft can be discarded", async ({ page,
 
   await createPlan(page, "Discarded synthetic plan");
   expect(proposals).toEqual([{ locale: "en" }]);
-  await page.getByRole("button", { name: "Discard" }).click();
+  // Exact match: the preview's "Rename Discarded synthetic plan" button also contains "Discard".
+  await page.getByRole("button", { name: "Discard", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Nutrition Plans" })).toBeVisible();
   await expect(page.getByText("You have no saved plans yet.")).toBeVisible();
   expect((await (await page.request.get("/api/v1/plans", { headers })).json()).plans).toEqual([]);
