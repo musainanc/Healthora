@@ -105,7 +105,7 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   assert.equal(echoed.status, 201);
   assert.doesNotMatch(JSON.stringify(echoed.body), /0,2|0\.4|13\.5|lab range/);
   assert.match(echoed.body.assistantMessage.content, /^I read your lab report\. Here are some food ideas/);
-  assert.match(echoed.body.assistantMessage.content, /oranges, peppers or kiwi/);
+  assert.match(echoed.body.assistantMessage.content, /red peppers, kiwi, oranges, strawberries, or broccoli/);
   assert.ok(echoed.body.assistantMessage.content.endsWith(labDisclaimers.en));
   assert.equal(echoed.body.planRevision, undefined);
 
@@ -117,7 +117,7 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
   assert.equal(handoff.status, 201);
   assert.equal(handoff.body.assistantMessage.content, `Öğle yemeğine biber ve kivi ekleyebilirsin.\n\n${labDisclaimers.tr}`);
   assert.match(handoff.body.planRevision.changeRequest, /^Ara öğünlere kivi ekle\./);
-  assert.match(handoff.body.planRevision.changeRequest, /portakal, biber veya kivi/);
+  assert.match(handoff.body.planRevision.changeRequest, /kırmızı kapya biber, kivi, portakal, çilek veya brokoli/);
 
   // The assistant's plan instruction carries over. Catalog foods are added only for a low nutrient.
   const preference = 'Make my plan vegetarian.';
@@ -130,7 +130,7 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
     previews.push(result.body.planRevision?.changeRequest);
   }
   assert.ok(previews.every((preview) => preview?.startsWith(preference)), JSON.stringify(previews));
-  assert.match(previews[0], /oranges, peppers or kiwi/);
+  assert.match(previews[0], /red peppers, kiwi, oranges, strawberries, or broccoli/);
   assert.equal(previews[1], preference);
 
   overrideReply = { content: 'Synthetic reply.', sourceReferences: [], planChangeRequest: 'x'.repeat(1001) };
@@ -186,4 +186,59 @@ test('G28 stops excess owned PDF uploads before reading or creating a turn', asy
   const { messages } = await history.json();
   assert.equal(messages.length, aiRequestLimits.pdf * 2);
   assert.ok(messages.every(({ requestId }) => requestId !== 'excess'));
+});
+
+test('G27 server food options fit only the caller\'s own stored diet and allergies', async (t) => {
+  let reply;
+  const { base, alice, bob } = await accountFixture(t, 'g27-diet', undefined, {
+    readPdf: (pdf, locale) => readLabResults(pdf, locale),
+    generateReply: async () => reply,
+  });
+  async function request(path, { caller, method = 'GET', body } = {}) {
+    const headers = { Authorization: `Bearer ${caller}` };
+    if (typeof body === 'string') headers['Content-Type'] = 'application/json';
+    const response = await fetch(base + path, { method, headers, body, signal: AbortSignal.timeout(5000) });
+    return { status: response.status, body: await response.json() };
+  }
+  // Synthetic report: vitamin D and vitamin E below the invented lab ranges.
+  const pdf = syntheticPdf({ pageItems: [tableItems([
+    ['Test Adı', 'Sonuç', 'Birim', 'Referans'],
+    ['D Vitamini', '9', 'ng/mL', '30 - 100'],
+    ['E vitamini', '2', 'mg/L', '5 - 20'],
+  ])] });
+  async function send(caller, requestId, content = 'Add a snack to my plan.') {
+    const conversation = await request('/ai/conversations', { caller, method: 'POST', body: '{}' });
+    assert.equal(conversation.status, 201);
+    const body = new FormData();
+    body.set('content', content);
+    body.set('requestId', requestId);
+    body.set('locale', 'en');
+    body.set('file', new Blob([pdf], { type: 'application/pdf' }), 'private-fixture.pdf');
+    const result = await request(`/ai/conversations/${conversation.body.conversation.id}/messages`, { caller, method: 'POST', body });
+    assert.equal(result.status, 201);
+    return result.body;
+  }
+  for (const caller of [alice, bob]) {
+    assert.equal((await request('/auth/bootstrap', { caller, method: 'POST' })).status, 200);
+  }
+  const saved = await request('/profile', {
+    caller: bob, method: 'PUT',
+    body: JSON.stringify({ birthDate: '2000-02-29', heightCm: 172, activityLevel: 'moderately_active',
+      dietaryPreferences: { preferences: ['vegan'], allergies: ['Fındık'] } }),
+  });
+  assert.equal(saved.status, 200);
+
+  reply = { content: 'Synthetic snack ideas.', sourceReferences: [], planChangeRequest: 'Add a daily snack.' };
+  assert.equal((await send(bob, 'vegan-diet')).planRevision.changeRequest, 'Add a daily snack.\n\nIf compatible with ' +
+    'the request, dietary restrictions, and allergies, consider these foods: sunflower seeds, spinach, or avocado.');
+  // Bob's diet never shapes another account's options.
+  assert.match((await send(alice, 'no-diet')).planRevision.changeRequest,
+    /: salmon, sardines, mackerel, anchovies, or egg yolks; sunflower seeds, hazelnuts, almonds, spinach, or avocado\.$/);
+
+  // A reply that repeats a range bound is replaced by server-owned suggestions for the same diet.
+  reply = { content: 'The lower limit is 30.', sourceReferences: [], planChangeRequest: '' };
+  const fallback = (await send(bob, 'vegan-fallback', 'What should I eat?')).assistantMessage.content;
+  assert.match(fallback, /: sunflower seeds, spinach, or avocado\.\n\nFor balanced eating, build each meal around vegetables, a protein source such as lentils/);
+  assert.doesNotMatch(fallback, /salmon|egg|fish|hazelnut|30/);
+  assert.ok(fallback.endsWith(labDisclaimers.en));
 });

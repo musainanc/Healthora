@@ -45,14 +45,14 @@ const app = createApp({
     }),
   },
   generateReply: async ({ content, conversationId, requestId, labResults, locale }) => {
-    // Only the paid model call is stubbed. It answers from the recognised lab results.
+    // Only the paid model call is stubbed. Like chat prompt v6 it suggests foods for low nutrients
+    // without listing tests, and turns a plan request into a plan instruction without lab values.
     if (labResults) {
       const low = labResults.filter(({ nutrient, status }) => nutrient && status === "low").map(({ test }) => test);
-      const read = labResults.map(({ test }) => test).join(", ");
       return {
-        content: withLabDisclaimer(`Synthetic lab reply. Read: ${read}. Low nutrients: ${low.join(", ") || "none"}.`, locale),
+        content: withLabDisclaimer(`Synthetic food ideas for ${low.join(", ") || "balanced eating"}.`, locale),
         sourceReferences: [],
-        ...(/plan/i.test(content) && { planChangeRequest: "Add oranges as a daily snack." }),
+        ...(/plan/i.test(content) && { planChangeRequest: content }),
       };
     }
     if (content === "Synthetic plan change scenario") {

@@ -1,5 +1,6 @@
 import { ApiError } from '../middleware/errors.js';
 import { finishTurn, ownsConversation, reserveTurn } from '../repositories/chat.repository.js';
+import { findDietaryPreferences } from '../repositories/profile-weights.repository.js';
 import { readPlanChangeRequest } from './gemini-chat.service.js';
 import { renderLabChatOutput } from './lab-chat-output.js';
 
@@ -19,22 +20,28 @@ export async function sendChatTurn(pool, userId, id, input, generateReply, { lab
   let reply;
   let failure;
   try {
-    const generated = await generateReply({
-      userId,
-      conversationId: id,
-      requestId: input.requestId,
-      content: input.content,
-      sequenceNumber: userMessage.sequenceNumber,
-      locale: input.locale,
-      ...(labResults?.length && { labResults }),
-    });
+    // Lab turns read the caller's dietary preferences so that server-owned food options fit them.
+    const [generated, dietaryPreferences] = await Promise.all([
+      generateReply({
+        userId,
+        conversationId: id,
+        requestId: input.requestId,
+        content: input.content,
+        sequenceNumber: userMessage.sequenceNumber,
+        locale: input.locale,
+        ...(labResults?.length && { labResults }),
+      }),
+      labResults?.length ? findDietaryPreferences(pool, userId) : null,
+    ]);
     reply = typeof generated === 'string' ? { content: generated, sourceReferences: [] } : generated;
     const content = reply?.content;
     if (typeof content !== 'string' || !content.isWellFormed() || content.includes('\0') || !content.trim() ||
         !Array.isArray(reply.sourceReferences)) {
       throw new Error('Invalid reply');
     }
-    if (labResults?.length) reply = renderLabChatOutput(reply, labResults, input.locale);
+    if (labResults?.length) {
+      reply = renderLabChatOutput(reply, labResults, input.locale, { dietaryPreferences, message: input.content });
+    }
   } catch (error) {
     const timedOut = error?.name === 'TimeoutError' || (error instanceof ApiError && error.status === 504);
     if (timedOut) failure = new ApiError(504, 'AI_TIMEOUT', 'The assistant did not respond in time.');

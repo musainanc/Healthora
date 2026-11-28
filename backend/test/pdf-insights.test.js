@@ -246,7 +246,7 @@ test('lab results keep only catalog fields and sanitised numbers, with a status 
   assert.deepEqual(results.map(({ id, status, unit, nutrient }) => ({ id, status, unit, nutrient })), [
     { id: 'ferritin', status: 'low', unit: 'ng/ml', nutrient: true },
     { id: 'crp', status: 'unknown', unit: 'mg/l', nutrient: false },
-    { id: 'potassium', status: 'high', unit: null, nutrient: false },
+    { id: 'potassium', status: 'high', unit: null, nutrient: true },
   ]);
   assert.match(results[0].about, /Ferritin/);
   assert.ok(results.every((result) => !('note' in result)));
@@ -309,7 +309,7 @@ test('optional AI row matching sends only masked rows and adds catalog tests wit
   assert.deepEqual(warn.mock.calls.map(({ arguments: [message] }) => JSON.parse(message)), [{ event: 'pdf_row_matching_failed' }]);
 });
 
-test('lab replies get the v5 system prompt, the results as data and a guaranteed short disclaimer', async () => {
+test('lab replies get the v6 system prompt, the results as data and a guaranteed short disclaimer', async () => {
   let request;
   const generate = createGeminiChatAdapter({
     apiKey: 'synthetic-key', model: 'fixture',
@@ -325,7 +325,8 @@ test('lab replies get the v5 system prompt, the results as data and a guaranteed
   assert.equal(answer.content, `Vitamin C is below the lab range. Oranges and peppers contain it.\n\n${labDisclaimers.en}`);
   assert.deepEqual(JSON.parse(request.contents[0].parts[0].text).labResults, labResults);
   const instruction = request.systemInstruction.parts[0].text;
-  assert.match(instruction, /version 5/);
+  assert.match(instruction, /version 6/);
+  assert.match(instruction, /nutrient true, such as iron/);
   assert.match(instruction, /You are not a doctor/);
   assert.match(instruction, /recommend supplements or\s+doses/);
   assert.match(instruction, /Never change a status and never use ranges of your own/);

@@ -23,14 +23,14 @@ test('lab output keeps the assistant food advice and never lists test statuses',
   const reply = renderLabChatOutput(advice, labs, 'en');
   assert.equal(reply.content, `${advice.content}\n\n${labDisclaimers.en}`);
   assert.match(reply.planChangeRequest, /^Add a kiwi snack on most days\./);
-  assert.match(reply.planChangeRequest, /oranges, peppers or kiwi/);
-  assert.doesNotMatch(JSON.stringify(reply), /lab range|echoed fixture|unknown-fixture|fish, eggs/);
+  assert.match(reply.planChangeRequest, /red peppers, kiwi, oranges, strawberries, or broccoli/);
+  assert.doesNotMatch(JSON.stringify(reply), /lab range|echoed fixture|unknown-fixture|fish, red meat/);
 
   // A reply that repeats a lab value is replaced by server-owned food suggestions.
   const echoed = renderLabChatOutput({ ...advice, content: 'Your HbA1c of 12.4 is high.',
     planChangeRequest: 'Account for the 950 result.' }, labs, 'en');
   assert.match(echoed.content, /^I read your lab report\. Here are some food ideas/);
-  assert.match(echoed.content, /oranges, peppers or kiwi/);
+  assert.match(echoed.content, /red peppers, kiwi, oranges, strawberries, or broccoli/);
   assert.doesNotMatch(JSON.stringify(echoed), /12\.4|950|lab range/);
   assert.equal(echoed.planChangeRequest, undefined);
   assert.ok(echoed.content.endsWith(labDisclaimers.en));
@@ -38,7 +38,7 @@ test('lab output keeps the assistant food advice and never lists test statuses',
 
   // A decline still gives food suggestions instead of refusing.
   const declined = renderLabChatOutput({ ...advice, declined: true }, labs, 'tr');
-  assert.match(declined.content, /portakal, biber veya kivi/);
+  assert.match(declined.content, /kırmızı kapya biber, kivi, portakal, çilek veya brokoli/);
   assert.ok(declined.content.endsWith(labDisclaimers.tr));
   assert.equal(declined.planChangeRequest, undefined);
 
