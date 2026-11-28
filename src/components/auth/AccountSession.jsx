@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { checkProfileResponse, profileUpdate } from "../../services/accountProfile.js";
 import { apiClient } from "../../services/apiClient.js";
 import { auth } from "../../services/firebase.js";
 import AccountDashboard from "../AccountDashboard";
-import LanguageSwitcher from "../LanguageSwitcher";
+import LoadingScreen from "../LoadingScreen";
+import AuthLayout from "./AuthLayout";
 import ProfileOnboarding from "./ProfileOnboarding";
 
 function hasRequiredProfile({ profile, onboardingComplete }) {
@@ -20,6 +21,8 @@ export default function AccountSession({ user, viewSession, onLogout }) {
   const [attempt, setAttempt] = useState(0);
   const [logoutError, setLogoutError] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  // A weight saved before a failed profile write is not posted again on retry.
+  const savedWeight = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -48,8 +51,15 @@ export default function AccountSession({ user, viewSession, onLogout }) {
     return () => controller.abort();
   }, [attempt, user]);
 
-  const saveProfile = async (fields, signal, changes) => {
+  const saveProfile = async (fields, signal, changes, { weightKg = null } = {}) => {
     if (auth.currentUser !== user) throw new Error("Session changed");
+    if (weightKg !== null && savedWeight.current !== weightKg) {
+      // The weight is saved first so the goal records it as the starting weight.
+      const { weight } = await apiClient.request("/weights", { method: "POST", body: { weightKg }, signal });
+      if (signal.aborted || auth.currentUser !== user) return;
+      if (weight?.userId !== account.userId || weight.weightKg !== weightKg) throw new Error("Unexpected weight response");
+      savedWeight.current = weightKg;
+    }
     const fresh = await apiClient.request("/profile", { signal });
     if (signal.aborted || auth.currentUser !== user) return;
     checkProfileResponse(fresh, account.userId);
@@ -82,30 +92,42 @@ export default function AccountSession({ user, viewSession, onLogout }) {
     return <AccountDashboard user={user} userId={account.userId} viewSession={viewSession} onLogout={onLogout} />;
   }
 
+  const logoutControls = (
+    <>
+      {logoutError && <p role="alert" className="status-alert error">{t("auth.logoutFailed")}</p>}
+      <p>
+        {t("shell.loadingStuck")}{" "}
+        <button type="button" className="hl-link-btn" onClick={logout} disabled={loggingOut}>
+          {t(loggingOut ? "common.loggingOut" : "common.logout")}
+        </button>
+      </p>
+    </>
+  );
+
+  if (!account && !loadFailed) {
+    return <LoadingScreen message={t("onboarding.loading")}>{logoutControls}</LoadingScreen>;
+  }
+
   return (
-    <div className="auth-page-container">
-      <main className="auth-card">
-        <div className="auth-language-toolbar"><LanguageSwitcher /></div>
-        {account ? (
-          <ProfileOnboarding profile={account.response.profile} onSave={saveProfile} disabled={loggingOut} />
-        ) : loadFailed ? (
-          <>
-            <p role="alert" className="status-alert error">{t("onboarding.loadError")}</p>
-            <button type="button" className="auth-secondary-btn" disabled={loggingOut} onClick={() => {
-              setLoadFailed(false);
-              setAttempt((previous) => previous + 1);
-            }}>{t("onboarding.retry")}</button>
-          </>
-        ) : (
-          <p role="status">{t("onboarding.loading")}</p>
-        )}
-        <div className="auth-footer">
-          {logoutError && <p role="alert" className="status-alert error">{t("auth.logoutFailed")}</p>}
-          <button type="button" className="switch-btn" onClick={logout} disabled={loggingOut}>
-            {t(loggingOut ? "common.loggingOut" : "common.logout")}
-          </button>
+    <AuthLayout step={account ? 2 : undefined}>
+      {account ? (
+        <ProfileOnboarding profile={account.response.profile} currentWeightKg={account.response.currentWeightKg ?? null}
+          onSave={saveProfile} disabled={loggingOut} />
+      ) : (
+        <div className="auth-recovery">
+          <p role="alert" className="status-alert error">{t("onboarding.loadError")}</p>
+          <button type="button" className="hl-btn hl-btn-primary" disabled={loggingOut} onClick={() => {
+            setLoadFailed(false);
+            setAttempt((previous) => previous + 1);
+          }}>{t("onboarding.retry")}</button>
         </div>
-      </main>
-    </div>
+      )}
+      <div className="auth-footer">
+        {logoutError && <p role="alert" className="status-alert error">{t("auth.logoutFailed")}</p>}
+        <button type="button" className="hl-link-btn" onClick={logout} disabled={loggingOut}>
+          {t(loggingOut ? "common.loggingOut" : "common.logout")}
+        </button>
+      </div>
+    </AuthLayout>
   );
 }

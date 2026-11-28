@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import LanguageSwitcher from "./components/LanguageSwitcher";
+import LoadingScreen from "./components/LoadingScreen";
 import AccountSession from "./components/auth/AccountSession";
+import AuthLayout from "./components/auth/AuthLayout";
 import Login from "./components/auth/Login";
 import Register from "./components/auth/Register";
 import Welcome from "./components/auth/Welcome";
@@ -36,14 +37,7 @@ export default function App() {
   };
 
   if (auth && session === undefined) {
-    return (
-      <div className="auth-page-container">
-        <main className="auth-card">
-          <div className="auth-language-toolbar"><LanguageSwitcher /></div>
-          <p role="status">{t("auth.checkingSession")}</p>
-        </main>
-      </div>
-    );
+    return <LoadingScreen message={t("auth.checkingSession")} />;
   }
 
   if (session?.displayName) {
@@ -61,22 +55,22 @@ export default function App() {
 
   if (!auth) {
     return (
-      <div className="auth-page-container">
-        <main className="auth-card">
-          <div className="auth-language-toolbar"><LanguageSwitcher /></div>
-          <div className="brand-badge">Healthora</div>
+      <AuthLayout>
+        <div className="auth-header">
           <h1 className="auth-title">{t("setup.title")}</h1>
+        </div>
+        <div className="auth-setup">
           <p><Trans i18nKey="setup.instructions" components={{ example: <code />, local: <code /> }} /></p>
           {missingFirebaseConfig.length > 0 && (
-            <p role="alert">{t("setup.missing", { fields: missingFirebaseConfig.join(", ") })}</p>
+            <p role="alert" className="status-alert error">{t("setup.missing", { fields: missingFirebaseConfig.join(", ") })}</p>
           )}
-          {firebaseSetupError && <p role="alert">{t("setup.invalid")}</p>}
+          {firebaseSetupError && <p role="alert" className="status-alert error">{t("setup.invalid")}</p>}
           <p><Trans i18nKey="setup.restart" components={{ command: <code /> }} /></p>
-          <button type="button" className="switch-btn" onClick={() => setActiveScreen("welcome")}>
+          <button type="button" className="hl-btn hl-btn-secondary" onClick={() => setActiveScreen("welcome")}>
             {t("common.backHome")}
           </button>
-        </main>
-      </div>
+        </div>
+      </AuthLayout>
     );
   }
 

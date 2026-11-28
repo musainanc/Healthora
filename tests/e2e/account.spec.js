@@ -2,6 +2,7 @@ import { expect } from "@playwright/test";
 import { adminPool } from "./support/database.js";
 import { test } from "./support/fixtures.js";
 import { fixtureToken, fixtureUid } from "./support/identity.js";
+import { completeOnboarding, logOut, openProfileDialog } from "./support/onboarding.js";
 
 function apiResponse(page, method, path) {
   return page.waitForResponse((response) => {
@@ -51,11 +52,10 @@ test("a synthetic account completes onboarding and reloads its saved profile", a
     profile: null, onboardingComplete: false, currentWeightKg: null,
   });
 
-  await page.getByLabel("Date of birth").fill("2000-02-29");
-  await page.getByLabel("Height (cm)", { exact: true }).fill("172.55");
-  await page.getByLabel("Activity level").selectOption("moderately_active");
+  const weight = apiResponse(page, "POST", "/weights");
   const saved = apiResponse(page, "PUT", "/profile");
-  await page.getByRole("button", { name: "Save profile" }).click();
+  await completeOnboarding(page);
+  expect((await weight).status()).toBe(201);
   expect((await saved).status()).toBe(200);
   await expect(dashboard).toBeVisible();
 
@@ -65,19 +65,26 @@ test("a synthetic account completes onboarding and reloads its saved profile", a
   expect(reloadedResponse.status()).toBe(200);
   expect(await reloadedResponse.json()).toMatchObject({
     onboardingComplete: true,
-    profile: { userId, birthDate: "2000-02-29", heightCm: 172.55, activityLevel: "moderately_active" },
+    profile: {
+      userId, birthDate: "2000-02-29", heightCm: 172.55, activityLevel: "moderately_active",
+      sexForCalculation: "female", goalType: "maintenance", targetWeightKg: null, goalStartWeightKg: 64,
+    },
+    currentWeightKg: 64,
   });
   await expect(dashboard).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
   await expect(onboarding).toHaveCount(0);
-  await page.getByRole("link", { name: "My Goal" }).click();
-  await expect(page.getByRole("textbox", { name: "Height (cm)" })).toHaveValue("172.55");
+  const dialog = await openProfileDialog(page);
+  await expect(dialog.getByLabel("Height (cm)")).toHaveValue("172.55");
+  await expect(dialog.getByLabel("Current weight (kg)")).toHaveValue("64");
+  await expect(dialog.getByRole("radio", { name: /Maintain weight/ })).toBeChecked();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
 
-  await page.getByRole("button", { name: "Log Out", exact: true }).click();
+  await logOut(page);
   await expect(page.getByRole("heading", { name: "Welcome Back" })).toBeVisible();
   await fillCredentials(page, account);
   await page.getByRole("button", { name: "Log In", exact: true }).click();
-  await expect(page.getByRole("link", { name: "My Goal" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "My Goal", exact: true })).toBeVisible();
   await expect(onboarding).toHaveCount(0);
 });
 
@@ -120,11 +127,8 @@ async function registerCalendarAccount(page, account) {
   await fillCredentials(page, account);
   await page.getByLabel("Confirm Password").fill(account.password);
   await page.getByRole("button", { name: "Sign Up", exact: true }).click();
-  await page.getByLabel("Date of birth").fill("2000-02-29");
-  await page.getByLabel("Height (cm)", { exact: true }).fill("172.55");
-  await page.getByLabel("Activity level").selectOption("moderately_active");
-  await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByRole("link", { name: "Calendar" })).toBeVisible();
+  await completeOnboarding(page);
+  await expect(page.getByRole("link", { name: "Calendar", exact: true })).toBeVisible();
 
 }
 

@@ -1,218 +1,220 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getLocale } from "../services/i18n";
+import { apiGoalTypes, formatDashboardNumber, goalOptions, parseApiMeasurement } from "../services/dashboardGoals";
+import AdherenceTracker from "./AdherenceTracker";
+import DailyCheckIn from "./DailyCheckIn";
 import DashboardIcon from "./DashboardIcon";
-import ProfileOnboarding from "./auth/ProfileOnboarding";
 import WeightHistory from "./WeightHistory";
-import WeightTrend from "./WeightTrend";
-import {
-  apiGoalTypes,
-  formatDashboardNumber,
-  goalOptions,
-  parseApiMeasurement,
-} from "../services/dashboardGoals";
+
+function localDateTime(date) {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
+function goalProgress(goal, currentWeightKg) {
+  const start = goal?.goalStartWeightKg;
+  const target = goal?.targetWeightKg;
+  if (!["weight_loss", "weight_gain"].includes(goal?.goalType) || !Number.isFinite(start) ||
+      !Number.isFinite(target) || !Number.isFinite(currentWeightKg) || start === target) return null;
+  if (goal.goalReached) return 100;
+  const done = (start - currentWeightKg) / (start - target);
+  return Math.round(100 * Math.min(1, Math.max(0, done)));
+}
+
+function MeasurementForm({ profile, accountEdits, measurements, editing, onDone, feedback, onFeedback }) {
+  const { t, i18n } = useTranslation();
+  const locale = getLocale(i18n.resolvedLanguage);
+  const [weightInput, setWeightInput] = useState(editing ? String(editing.weightKg) : "");
+  const [dateInput, setDateInput] = useState(editing ? localDateTime(new Date(editing.measuredAt)) : "");
+  const [showTime, setShowTime] = useState(Boolean(editing));
+  const disabled = accountEdits.disabled || measurements === null;
+
+  async function submit(event) {
+    event.preventDefault();
+    if (disabled) return;
+    const weightKg = parseApiMeasurement(weightInput);
+    if (!Number.isFinite(weightKg)) {
+      onFeedback({ error: "invalidWeight" });
+      return;
+    }
+    const originalDateInput = editing ? localDateTime(new Date(editing.measuredAt)) : "";
+    let measuredAt;
+    if (dateInput !== originalDateInput) {
+      const date = new Date(dateInput);
+      if (!Number.isFinite(date.getTime()) || date.getTime() > Date.now() || localDateTime(date) !== dateInput) {
+        onFeedback({ error: "invalidDate" });
+        return;
+      }
+      measuredAt = date.toISOString();
+    }
+    onFeedback(null);
+    try {
+      await accountEdits.saveWeight({ id: editing?.id, weightKg, measuredAt });
+      onFeedback({ status: editing ? "weightUpdated" : "weightAdded" });
+      setWeightInput("");
+      setDateInput("");
+      setShowTime(false);
+      onDone();
+    } catch {
+      onFeedback({ error: "weightError" });
+    }
+  }
+
+  return (
+    <form className="measurement-form" onSubmit={submit} noValidate>
+      <fieldset className="hl-fieldset" disabled={disabled} onChange={() => onFeedback(null)}>
+        <legend className="measurement-legend">{t(editing ? "goalView.editMeasurement" : "goalView.addMeasurement")}</legend>
+        <div className="measurement-row">
+          <div className="form-group measurement-weight">
+            <label className="hl-sr-only" htmlFor="measurement-kg">{t("accountEdits.measurement")}</label>
+            <div className="hl-unit-input">
+              <input id="measurement-kg" className="form-input" inputMode="decimal" required value={weightInput}
+                placeholder={Number.isFinite(profile.weightKg) ? formatDashboardNumber(profile.weightKg, 2, locale) : ""}
+                aria-invalid={feedback?.error === "invalidWeight"} aria-describedby="measurement-hint"
+                onChange={(event) => setWeightInput(event.target.value)} />
+              <span aria-hidden="true">kg</span>
+            </div>
+          </div>
+          {!showTime && (
+            <button type="button" className="hl-btn hl-btn-secondary measurement-time-toggle"
+              aria-label={t("goalView.changeTime")} onClick={() => setShowTime(true)}>
+              <DashboardIcon name="calendar" />{t("goalView.now")}
+            </button>
+          )}
+          <button type="submit" className="hl-btn hl-btn-primary">
+            {t(editing ? "accountEdits.saveWeightEdit" : "goalView.save")}
+          </button>
+          {editing && (
+            <button type="button" className="hl-btn hl-btn-ghost" onClick={() => {
+              onFeedback(null);
+              onDone();
+            }}>{t("accountEdits.cancel")}</button>
+          )}
+        </div>
+        {showTime && (
+          <div className="form-group measurement-time">
+            <label className="form-label" htmlFor="measurement-date">{t("accountEdits.measurementDate")}</label>
+            <input id="measurement-date" className="form-input" type="datetime-local" value={dateInput}
+              required={Boolean(editing)} aria-invalid={feedback?.error === "invalidDate"}
+              onChange={(event) => setDateInput(event.target.value)} />
+          </div>
+        )}
+        <p id="measurement-hint" className="form-hint">{t("goalView.measurementHint")}</p>
+      </fieldset>
+    </form>
+  );
+}
 
 export default function WeightGoal({
   profile, goal, savedTargetCaloriesKcal, accountEdits, measurements, showWeightTrend,
+  today, adherence, activePlan, onCheckInSaved, onEditProfile,
 }) {
   const { t, i18n } = useTranslation();
-  const formatNumber = (value, digits = 0) => formatDashboardNumber(value, digits, getLocale(i18n.resolvedLanguage));
-  const [draftGoalType, setGoalType] = useState(null);
-  const [draftTargetWeightKg, setTargetWeightKgInput] = useState(null);
-  const [error, setError] = useState(null);
-  const [status, setStatus] = useState("");
-  const goalDisabled = accountEdits.disabled || accountEdits.goalUnavailable;
-  const savedGoalType = goalOptions.find(({ value }) => apiGoalTypes[value] === goal?.goalType)?.value;
-  const savedTargetWeightKg = goal?.targetWeightKg;
-  const weightKgInput = String(profile.weightKg ?? "");
-  const goalType = draftGoalType ?? savedGoalType ?? "";
-  const targetWeightKgInput = draftTargetWeightKg ?? String(savedTargetWeightKg ?? "");
-  const goalInvalid = error?.field === "goal";
-  const targetWeightInvalid = error?.field === "target";
-  const hasMaintenance = Number.isFinite(profile.maintenanceCaloriesKcal) && profile.maintenanceCaloriesKcal > 0;
-  const selectedGoal = goalOptions.find((option) => option.value === goalType);
-  const matchesSavedGoal = selectedGoal && goalType === savedGoalType && (draftTargetWeightKg === null
-    || (draftTargetWeightKg.trim() ? parseApiMeasurement(draftTargetWeightKg) : null) === savedTargetWeightKg);
-  const targetCaloriesKcal = matchesSavedGoal && Number.isFinite(savedTargetCaloriesKcal)
-    ? savedTargetCaloriesKcal
-    : null;
-
-  const clearFeedback = () => {
-    setError(null);
-    setStatus("");
-  };
-
-  const handleGoalChange = (value) => {
-    setGoalType(value);
-    clearFeedback();
-  };
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setStatus("");
-    if (!selectedGoal) {
-      setError({ field: "goal", messageKey: "validation.goalType" });
-      return;
-    }
-
-    if (goalDisabled) return;
-    const targetWeightKg = targetWeightKgInput.trim() ? parseApiMeasurement(targetWeightKgInput) : null;
-    let messageKey;
-    if (Number.isNaN(targetWeightKg)) messageKey = "accountEdits.invalidWeight";
-    if (targetWeightKg !== null && Number.isFinite(profile.weightKg)) {
-      if (goalType === "lose" && targetWeightKg >= profile.weightKg) messageKey = "validation.loseWeight";
-      if (goalType === "gain" && targetWeightKg <= profile.weightKg) messageKey = "validation.gainWeight";
-    }
-    if (messageKey) {
-      setError({ field: "target", messageKey });
-      return;
-    }
-    setError(null);
-    try {
-      await accountEdits.saveGoal({ goalType: apiGoalTypes[goalType], targetWeightKg });
-      setGoalType(null);
-      setTargetWeightKgInput(null);
-      setStatus("accountEdits.goalSaved");
-    } catch {
-      setError({ messageKey: "accountEdits.goalError" });
-    }
-  };
+  const locale = getLocale(i18n.resolvedLanguage);
+  const format = (value, digits = 0) => formatDashboardNumber(value, digits, locale);
+  const [editing, setEditing] = useState(null);
+  const [feedback, setFeedback] = useState(null);
+  const goalOption = goalOptions.find(({ value }) => apiGoalTypes[value] === goal?.goalType);
+  const currentWeightKg = profile.weightKg;
+  const targetWeightKg = goal?.targetWeightKg;
+  const progress = goalProgress(goal, currentWeightKg);
+  const latest = measurements?.at(-1);
+  const maintenance = profile.maintenanceCaloriesKcal;
+  const target = savedTargetCaloriesKcal;
+  const difference = Number.isFinite(target) && Number.isFinite(maintenance) ? target - maintenance : null;
+  const lastMeasured = latest && new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" })
+    .format(new Date(latest.measuredAt));
+  const deletedEditing = feedback?.deletedId && feedback.deletedId === editing?.id;
+  const activeEdit = deletedEditing ? null : editing;
 
   return (
-    <section id="weight-goal" aria-labelledby="weight-goal-title" className="dashboard-card weight-goal-section">
-      <div className="dashboard-section-heading">
+    <section id="weight-goal" aria-labelledby="weight-goal-title" className="goal-view">
+      <div className="view-heading">
         <div>
-          <div className="dashboard-eyebrow">{t("goals.eyebrow")}</div>
-          <h2 id="weight-goal-title">{t("goals.title")}</h2>
-          <p className="dashboard-muted">
-            {t("goals.subtitle")}
-          </p>
+          <h1 id="weight-goal-title">{t("goalView.title")}</h1>
+          <p>{t("goalView.subtitle")}</p>
         </div>
-        <span className="dashboard-icon-tile"><DashboardIcon name="target" /></span>
+        <button type="button" className="goal-badge" onClick={onEditProfile} disabled={!onEditProfile || accountEdits.disabled}>
+          <DashboardIcon name={goalOption?.icon ?? "target"} />
+          {goalOption ? t("goalView.goalBadge", { goal: t(goalOption.labelKey) }) : t("goalView.setGoal")}
+          <DashboardIcon name="pencil" className="goal-badge-edit" />
+        </button>
       </div>
-      <div className="account-edit-section">
-        <h3>{t("accountEdits.profileTitle")}</h3>
-        <ProfileOnboarding profile={profile} onSave={accountEdits.saveProfile} disabled={accountEdits.disabled} editing />
-      </div>
-      <form onSubmit={handleSubmit} noValidate className="weight-goal-layout">
-        <div className="weight-goal-fields">
-          <fieldset className="goal-options" disabled={goalDisabled}
-            aria-describedby={goalInvalid ? "weight-goal-error" : undefined}>
-            <legend className="form-label">{t("goals.chooseGoal")}</legend>
-            <div className="goal-options-grid">
-              {goalOptions.map((option) => (
-                <label
-                  key={option.value}
-                  className={`goal-option ${goalType === option.value ? "is-selected" : ""}`}
-                >
-                  <input
-                    type="radio"
-                    name="weight-goal-type"
-                    value={option.value}
-                    checked={goalType === option.value}
-                    required
-                    aria-invalid={goalInvalid}
-                    onChange={() => handleGoalChange(option.value)}
-                  />
-                  <span className="goal-option-body">
-                    <DashboardIcon name={option.icon} />
-                    <strong>{t(option.labelKey)}</strong>
-                    <small>{t(option.descriptionKey)}</small>
-                    <span className="goal-option-check"><DashboardIcon name="check" /></span>
-                  </span>
-                </label>
-              ))}
+
+      <div className="goal-grid">
+        <section className="hl-card weight-card" aria-labelledby="weight-card-title">
+          <div className="weight-card-top">
+            <div className="weight-current">
+              <h2 id="weight-card-title">{t("goals.currentWeight")}</h2>
+              <p className="weight-current-value hl-num">
+                {Number.isFinite(currentWeightKg) ? <>{format(currentWeightKg, 2)}<small> kg</small></> : "—"}
+              </p>
+              <p className="hl-muted weight-current-note">
+                {lastMeasured ? t("goalView.lastMeasured", { date: lastMeasured }) : t("summary.noWeight")}
+              </p>
             </div>
-            {goalInvalid && <p id="weight-goal-error" className="error-message" role="alert">{t(error.messageKey)}</p>}
-          </fieldset>
-          <div className="goal-input-grid">
-            <div className="form-group">
-              <label className="form-label" htmlFor="current-weight-kg">
-                {t("goals.currentWeight")} <span className="dashboard-sr-only">(kg)</span>
-              </label>
-              <div className="goal-input-wrapper">
-                <input
-                  id="current-weight-kg"
-                  className="form-input"
-                  type="text"
-                  inputMode="decimal"
-                  placeholder={t("goals.currentPlaceholder")}
-                  value={weightKgInput}
-                  readOnly
-                />
-                <span aria-hidden="true">kg</span>
-              </div>
-            </div>
-            <div className="form-group">
-              <label className="form-label" htmlFor="target-weight-kg">
-                {t("goals.targetWeight")} <span className="dashboard-sr-only">(kg)</span>
-              </label>
-              <div className="goal-input-wrapper">
-                <input
-                  id="target-weight-kg"
-                  className={`form-input ${targetWeightInvalid ? "has-error" : ""}`}
-                  type="text"
-                  inputMode="decimal"
-                  placeholder={t("goals.targetPlaceholder")}
-                  value={targetWeightKgInput}
-                  disabled={goalDisabled}
-                  onChange={(event) => {
-                    setTargetWeightKgInput(event.target.value);
-                    clearFeedback();
-                  }}
-                  aria-invalid={targetWeightInvalid}
-                  aria-describedby={targetWeightInvalid ? "weight-goal-error target-weight-hint" : "target-weight-hint"}
-                />
-                <span aria-hidden="true">kg</span>
-              </div>
-              <span id="target-weight-hint" className="dashboard-muted goal-field-hint">
-                {t("accountEdits.targetOptional")}
+            <div className="weight-target">
+              <span className="weight-target-label">{t("goals.targetWeight")}</span>
+              <span className="weight-target-value hl-num">
+                {Number.isFinite(targetWeightKg) ? `${format(targetWeightKg, 2)} kg` : "—"}
               </span>
+              {Number.isFinite(goal?.remainingWeightKg) && (
+                <span className="hl-muted">
+                  {goal.goalReached ? t("goalView.reached") : t("goalView.remaining", { value: format(goal.remainingWeightKg, 2) })}
+                </span>
+              )}
             </div>
           </div>
-          {error && !goalInvalid && <p id="weight-goal-error" className="error-message" role="alert">{t(error.messageKey)}</p>}
-          <div className="goal-save-row">
-            <button type="submit" className="auth-submit-btn goal-save-button" disabled={goalDisabled}>
-              {t("accountEdits.saveGoal")} <DashboardIcon name="arrow" />
-            </button>
-          </div>
-          {status && (
-            <p className="goal-save-status" role="status">
-              <DashboardIcon name="check" />{t(status)}
-            </p>
+          {progress !== null && (
+            <div className="goal-progress">
+              <div className="goal-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}
+                aria-label={t("goalView.progressLabel", { percent: progress })}>
+                <span style={{ width: `${progress}%` }} />
+              </div>
+              <div className="goal-progress-labels hl-num">
+                <span>{t("goalView.start", { value: format(goal.goalStartWeightKg, 2) })}</span>
+                <span className="goal-progress-percent">{t("goalView.progress", { percent: progress })}</span>
+                <span>{t("goalView.target", { value: format(targetWeightKg, 2) })}</span>
+              </div>
+            </div>
           )}
+          <MeasurementForm key={activeEdit?.id ?? "new"} profile={profile} accountEdits={accountEdits}
+            measurements={measurements} editing={activeEdit} onDone={() => setEditing(null)}
+            feedback={feedback} onFeedback={setFeedback} />
+          {feedback?.error && <p className="status-alert error" role="alert">{t(`accountEdits.${feedback.error}`)}</p>}
+          {feedback?.status && (
+            <p className="status-alert success" role="status"><DashboardIcon name="check" />{t(`accountEdits.${feedback.status}`)}</p>
+          )}
+        </section>
+
+        <div className="goal-side">
+          <DailyCheckIn today={today} status={adherence?.todayStatus} onSaved={onCheckInSaved} />
+          <section className="hl-card energy-card" aria-labelledby="energy-title">
+            <h2 id="energy-title">{t("goalView.energy")}</h2>
+            <p className="energy-value hl-num">
+              {Number.isFinite(target) ? <>{format(target)}<small> {t("goalView.targetKcal")}</small></> : "—"}
+            </p>
+            <dl className="energy-facts hl-num">
+              <div><dt>{t("goalView.maintenance")}</dt><dd>{Number.isFinite(maintenance) ? `${format(maintenance)} kcal` : "—"}</dd></div>
+              <div><dt>{t("goalView.difference")}</dt><dd>{Number.isFinite(difference)
+                ? `${difference > 0 ? "+" : difference < 0 ? "−" : ""}${format(Math.abs(difference))} kcal` : "—"}</dd></div>
+            </dl>
+            <p className="energy-note"><DashboardIcon name="info" />{t("goalView.energyNote")}</p>
+          </section>
         </div>
-        <aside className="goal-preview" aria-label={t("goals.preview")}>
-          <span className="goal-preview-badge">
-            <DashboardIcon name="leaf" />
-            {t("goals.preview")}
-          </span>
-          <h3>{t("goals.previewTitle")}</h3>
-          <p className="dashboard-muted">{t("metrics.calorieTarget")}</p>
-          <p className="goal-preview-calories">
-            <output htmlFor="target-weight-kg" aria-live="polite">
-              {formatNumber(targetCaloriesKcal)}
-            </output>
-            {targetCaloriesKcal !== null && <span>{t("common.kcalPerDay")}</span>}
-          </p>
-          <dl className="goal-preview-breakdown">
-            <div>
-              <dt>{t("goals.maintenance")}</dt>
-              <dd>{hasMaintenance ? `${formatNumber(profile.maintenanceCaloriesKcal)} kcal` : t("common.unavailable")}</dd>
-            </div>
-            <div><dt>{t("goals.selectedGoal")}</dt><dd>{selectedGoal ? t(selectedGoal.labelKey) : "—"}</dd></div>
-          </dl>
-          <p id="goal-preview-note" className="goal-preview-note">
-            <DashboardIcon name="info" />
-            {t("goals.disclaimer")}
-          </p>
-        </aside>
-      </form>
-      {showWeightTrend && (
-        <WeightTrend measurements={measurements} currentWeightKg={profile.weightKg} goal={goal}
-          historyFailed={accountEdits.historyFailed} />
-      )}
-      <WeightHistory measurements={measurements} accountEdits={accountEdits} />
+      </div>
+
+      <AdherenceTracker today={today} history={adherence?.history} activePlan={activePlan}
+        streakCount={adherence?.streakCount ?? 0} />
+
+      <WeightHistory measurements={measurements} goal={goal} accountEdits={accountEdits} showTrend={showWeightTrend}
+        editingId={activeEdit?.id} onEdit={(measurement) => {
+          setFeedback(null);
+          setEditing(measurement);
+          requestAnimationFrame(() => document.getElementById("measurement-kg")?.focus());
+        }}
+        onFeedback={setFeedback} />
     </section>
   );
 }

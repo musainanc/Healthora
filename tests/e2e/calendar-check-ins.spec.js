@@ -3,7 +3,7 @@ import { adminPool } from "./support/database.js";
 import { test } from "./support/fixtures.js";
 import { fixtureToken, fixtureUid } from "./support/identity.js";
 
-test("calendar shows only confirmed answers, supports changes and restores history", async ({ page, account }) => {
+test("My Goal saves today's answer, the calendar shows only confirmed answers and history is restored", async ({ page, account }) => {
   const uid = fixtureUid(account.email);
   const headers = { Authorization: "Bearer " + fixtureToken(uid) };
   const bootstrap = await page.request.post("/api/v1/auth/bootstrap", { headers, data: {} });
@@ -49,14 +49,12 @@ test("calendar shows only confirmed answers, supports changes and restores histo
       sessionStorage.setItem("healthora.e2e.active", "true");
     }, { uid, email: account.email, displayName: account.displayName });
     await page.reload();
-    await page.getByRole("link", { name: "Calendar" }).click();
-    const summary = page.getByRole("region", { name: "Daily summary" });
-    const todayCell = page.locator('[aria-current="date"]');
-    const controls = page.getByRole("group", { name: "Daily check-in" });
-    const yes = controls.getByRole("button", { name: "Yes", exact: true });
-    const no = controls.getByRole("button", { name: "No", exact: true });
-    await expect(summary.getByText("Unanswered", { exact: true })).toBeVisible();
-    await expect(todayCell).toHaveAccessibleName(/Unanswered$/);
+    await page.getByRole("link", { name: "My Goal", exact: true }).click();
+    const card = page.getByRole("region", { name: "Did you follow your plan today?" });
+    const yes = card.getByRole("button", { name: "Yes, I did" });
+    const no = card.getByRole("button", { name: "No, I didn't" });
+    await expect(card.locator(".checkin-status")).toHaveText("Daily check-in: Unanswered");
+    await expect(card).toContainText("Day 2");
 
     const gate = Promise.withResolvers();
     await page.route("**/api/v1/check-ins/today", async (route) => {
@@ -65,37 +63,35 @@ test("calendar shows only confirmed answers, supports changes and restores histo
     }, { times: 1 });
     try {
       await yes.click();
-      await expect(summary.getByText("Saving check-in…")).toBeVisible();
+      await expect(card.getByText("Saving check-in…")).toBeVisible();
       await expect(yes).toBeDisabled();
       await expect(no).toBeDisabled();
-      await expect(todayCell).toHaveAccessibleName(/Unanswered$/);
       const query = "/api/v1/check-ins?from=" + dates.today + "&to=" + dates.today;
       const beforeSave = await page.request.get(query, { headers });
       expect(await beforeSave.json()).toMatchObject({ checkIns: [{ followedPlan: null }] });
-      await page.route("**/api/v1/calendar?*", (route) => route.abort("failed"), { times: 1 });
     } finally {
       gate.resolve();
     }
     await expect(yes).toHaveAttribute("aria-pressed", "true");
-    await expect(todayCell).toHaveAccessibleName(/Yes$/);
-    await expect(summary.getByText("The meal plan could not be refreshed.")).toBeVisible();
-    await expect(yes).toHaveAttribute("aria-pressed", "true");
-    await summary.getByRole("button", { name: "Try again" }).click();
-    await expect(yes).toHaveAttribute("aria-pressed", "true");
+    await expect(card.locator(".checkin-status")).toHaveText("Daily check-in: Yes");
 
     await page.route("**/api/v1/check-ins/today", (route) => route.abort("failed"), { times: 1 });
     await no.click();
-    await expect(summary.getByRole("alert")).toHaveText("The check-in could not be saved.");
+    await expect(card.getByRole("alert")).toHaveText("The check-in could not be saved.");
     await expect(yes).toHaveAttribute("aria-pressed", "true");
-    await expect(todayCell).toHaveAccessibleName(/Yes$/);
 
     await no.click();
     await expect(no).toHaveAttribute("aria-pressed", "true");
-    await expect(summary.getByRole("alert")).toHaveCount(0);
-    await expect(todayCell).toHaveAccessibleName(/No$/);
+    await expect(card.getByRole("alert")).toHaveCount(0);
     await page.reload();
     await expect(no).toHaveAttribute("aria-pressed", "true");
+
+    await page.getByRole("link", { name: "Calendar", exact: true }).click();
+    const summary = page.getByRole("region", { name: "Daily summary" });
+    const todayCell = page.locator('.calendar-day[aria-current="date"]');
     await expect(todayCell).toHaveAccessibleName(/No$/);
+    await expect(summary.getByRole("link", { name: "Daily check-in: No" })).toHaveAttribute("href", "#weight-goal");
+    await expect(page.getByRole("button", { name: "Yes", exact: true })).toHaveCount(0);
 
     if (dates.yesterday.slice(0, 7) !== dates.today.slice(0, 7)) {
       await page.getByRole("button", { name: "Previous month" }).click();
@@ -104,8 +100,8 @@ test("calendar shows only confirmed answers, supports changes and restores histo
       .format(new Date(dates.yesterday + "T00:00:00Z"));
     const previousDay = page.getByRole("button", { name: `${previousDate}, Program day 1, No`, exact: true });
     await previousDay.click();
-    await expect(summary.getByText("No", { exact: true })).toBeVisible();
-    await expect(controls).toHaveCount(0);
+    await expect(summary.getByText("Daily check-in: No", { exact: true })).toBeVisible();
+    await expect(summary.getByRole("link", { name: /Daily check-in/ })).toHaveCount(0);
   } finally {
     try {
       await admin.query("DELETE FROM public.plan_check_ins WHERE user_id = $1", [userId]);

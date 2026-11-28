@@ -11,18 +11,43 @@ test("a new user sees empty dashboard and calendar states", async ({ page }) => 
   await signInCalendarFixture(page);
   await page.route("**/api/v1/calendar?*", (route) => route.fulfill({ json: { days: [] } }));
   await page.goto("/tests/browser/dashboard.html");
-  await expect(page.getByText("Your health profile is incomplete.")).toBeVisible();
-  await expect(page.getByText("No weight measurement yet.")).toBeVisible();
-  await expect(page.getByText("No active nutrition plan.")).toBeVisible();
-  await expect(page.getByText(/water intake|calories remaining|72 kg|sample data/i)).toHaveCount(0);
+  const overview = page.locator('[data-dashboard-view="dashboard-main"]');
+  await expect(overview.getByText("Your health profile is incomplete.")).toBeVisible();
+  await expect(overview.getByText("No weight measurement yet.")).toBeVisible();
+  await expect(overview.getByText("No active nutrition plan.")).toBeVisible();
+  await expect(page.getByText(/water intake|calories remaining|72 kg|sample data|Planned calories/i)).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Calendar" }).click();
+  await page.getByRole("link", { name: "Calendar", exact: true }).click();
   await expect(page.getByText("No records for this day.")).toBeVisible();
   await expect(page.locator(".dashboard-calendar-record-dot")).toHaveCount(0);
+  await expect(page.getByText(/underlined/i)).toHaveCount(0);
 
-  await page.getByRole("link", { name: "My Goal" }).click();
-  await expect(page.getByLabel("Current weight (kg)")).toHaveValue("");
-  await expect(page.getByRole("textbox", { name: "Height (cm)" })).toHaveValue("");
+  await page.getByRole("link", { name: "My Goal", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Measurement (kg)" })).toHaveValue("");
+  await expect(page.getByRole("region", { name: "Current weight" }).locator(".weight-current-value")).toHaveText("—");
+});
+
+test("menu links open each view at the top and the account menu holds language and sign-out", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto("/tests/browser/dashboard.html?savedGoal#weight-goal");
+  await page.evaluate(() => window.scrollTo(0, 600));
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.getByRole("link", { name: "Calendar", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Calendar", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  const header = page.locator(".dashboard-header");
+  await expect(header.getByRole("combobox")).toHaveCount(0);
+  await expect(header.getByRole("button", { name: "Log Out" })).toHaveCount(0);
+
+  const menu = page.getByRole("button", { name: "Open the account menu for Test User" });
+  await menu.click();
+  await expect(page.getByRole("button", { name: "Log Out" })).toBeVisible();
+  await page.getByRole("button", { name: "Türkçe" }).click();
+  await expect(page.getByRole("link", { name: "Takvim" })).toHaveAttribute("aria-current", "page");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Çıkış Yap" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Test User için hesap menüsünü aç" })).toBeFocused();
+  await page.evaluate(() => localStorage.removeItem("healthora.language"));
 });
 
 test("loading and error messages are accessible without presenting empty data as a successful result", async ({ page }) => {
@@ -35,18 +60,16 @@ test("loading and error messages are accessible without presenting empty data as
   await expect(page.getByText("No weight measurement yet.")).toHaveCount(0);
 });
 
-test("the goal preview uses the saved calorie target until the form changes", async ({ page }) => {
+test("the saved calorie target appears on the overview and with its maintenance difference in My Goal", async ({ page }) => {
   await page.goto("/tests/browser/dashboard.html?savedGoal");
-  const calorieCard = page.getByRole("article").filter({
-    has: page.getByRole("heading", { name: "Daily calorie target" }),
-  });
-  await expect(calorieCard).toContainText("2,050");
+  await expect(page.getByRole("article", { name: "Daily calorie target" })).toContainText("2,050 kcal");
 
-  await page.getByRole("link", { name: "My Goal" }).click();
-  const preview = page.getByRole("complementary", { name: "Goal preview" }).getByRole("status");
-  await expect(preview).toHaveText("2,050");
-  await page.getByLabel("Target weight (kg)").fill("74");
-  await expect(preview).toHaveText("—");
+  await page.getByRole("link", { name: "My Goal", exact: true }).click();
+  const energy = page.getByRole("region", { name: "Daily energy" });
+  await expect(energy).toContainText("2,050");
+  await expect(energy).toContainText("2,300 kcal");
+  await expect(energy).toContainText("−250 kcal");
+  await expect(page.getByRole("button", { name: /Goal: Lose weight/ })).toBeVisible();
 });
 
 test("the monthly calendar shows backend cycle days and preserves missing nutrition values", async ({ page }) => {
@@ -78,7 +101,8 @@ test("the monthly calendar shows backend cycle days and preserves missing nutrit
   await expect(summary).toContainText("1,800 kcal");
   await expect(summary).toContainText("0 g");
   await expect(summary.getByText("0 kcal", { exact: true })).toHaveCount(0);
-  await expect(summary.getByText("Planned protein", { exact: true })).toHaveCount(1);
+  await expect(summary.getByText("Calories", { exact: true })).toHaveCount(1);
+  await expect(summary.getByText(/Planned/)).toHaveCount(0);
 
   const day22 = page.getByRole("button", { name: /February 22, 2026/ });
   await day22.focus();

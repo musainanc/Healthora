@@ -32,6 +32,16 @@ export async function ownsConversation(pool, userId, id) {
   return rowCount === 1;
 }
 
+// Renaming keeps updated_at, so the conversation list order still reflects message activity.
+export async function renameConversation(pool, userId, id, title) {
+  const { rows } = await pool.query(
+    `UPDATE public.ai_conversations SET title = $3 WHERE user_id = $1 AND id = $2
+     RETURNING ${conversationColumns}`,
+    [userId, id, title],
+  );
+  return rows[0];
+}
+
 export async function deleteConversation(pool, userId, id) {
   const { rows } = await pool.query(
     'DELETE FROM public.ai_conversations WHERE user_id = $1 AND id = $2 RETURNING id::text AS id',
