@@ -41,7 +41,7 @@ function available(values) {
 }
 
 export function createChatContextLoader(pool, now = () => new Date()) {
-  return async ({ userId, conversationId, sequenceNumber, content }, topics) => {
+  return async ({ userId, conversationId, sequenceNumber, content, labResults }, topics) => {
     const instant = now();
     const localDate = istanbulCalendarDate(instant);
     const query = normalizeNutritionText(content);
@@ -52,7 +52,8 @@ export function createChatContextLoader(pool, now = () => new Date()) {
     const bmiRelevant = personal && /\b(bmi|vki|vucut kitle indeksi)\b/.test(query);
     const metricsRelevant = energyRelevant || bmiRelevant || (personal && topics.includes('body-metrics'));
     const goalRelevant = energyRelevant || (personal && /\b(goal|target|hedef\w*)\b/.test(query));
-    const dietRelevant = planRelevant || (personal && topics.includes('dietary-preferences'));
+    // Food advice from lab results must fit the user's diet and allergies.
+    const dietRelevant = planRelevant || Boolean(labResults?.length) || (personal && topics.includes('dietary-preferences'));
     const [history, profileResult, planRows] = await Promise.all([
       listReplyHistory(pool, userId, conversationId, sequenceNumber),
       metricsRelevant || goalRelevant || dietRelevant ? findProfile(pool, userId) : null,

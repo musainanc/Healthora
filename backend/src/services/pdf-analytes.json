@@ -128,7 +128,7 @@
   {
     "id": "potassium",
     "name": "Potassium",
-    "nutrient": false,
+    "nutrient": true,
     "labels": [
       "potassium",
       "potasyum"
@@ -618,7 +618,7 @@
   {
     "id": "phosphorus",
     "name": "Phosphorus",
-    "nutrient": false,
+    "nutrient": true,
     "labels": [
       "phosphorus",
       "phosphate",
@@ -653,5 +653,78 @@
     ],
     "en": "Zinc is a mineral that supports the immune system and wound healing.",
     "tr": "Çinko, bağışıklık sistemini ve yara iyileşmesini destekleyen bir mineraldir."
+  },
+  {
+    "id": "vitamin-a",
+    "name": "Vitamin A",
+    "nutrient": true,
+    "labels": [
+      "vitamin a",
+      "a vitamini",
+      "retinol",
+      "vitamin a (retinol)"
+    ],
+    "en": "Vitamin A supports vision, the skin and the immune system.",
+    "tr": "A vitamini görmeyi, cildi ve bağışıklık sistemini destekler."
+  },
+  {
+    "id": "vitamin-e",
+    "name": "Vitamin E",
+    "nutrient": true,
+    "labels": [
+      "vitamin e",
+      "e vitamini",
+      "tokoferol",
+      "tocopherol",
+      "alfa tokoferol",
+      "alpha tocopherol",
+      "vitamin e (tokoferol)",
+      "vitamin e (tocopherol)"
+    ],
+    "en": "Vitamin E is an antioxidant that helps protect cells.",
+    "tr": "E vitamini, hücreleri korumaya yardımcı olan bir antioksidandır."
+  },
+  {
+    "id": "vitamin-b1",
+    "name": "Vitamin B1",
+    "nutrient": true,
+    "labels": [
+      "vitamin b1",
+      "b1 vitamini",
+      "tiamin",
+      "thiamine",
+      "thiamin",
+      "vitamin b1 (tiamin)",
+      "vitamin b1 (thiamine)",
+      "vitamin b1 (thiamin)"
+    ],
+    "en": "Vitamin B1 (thiamine) helps the body turn food into energy.",
+    "tr": "B1 vitamini (tiamin), vücudun besinlerden enerji elde etmesine yardımcı olur."
+  },
+  {
+    "id": "vitamin-b6",
+    "name": "Vitamin B6",
+    "nutrient": true,
+    "labels": [
+      "vitamin b6",
+      "b6 vitamini",
+      "piridoksin",
+      "pyridoxine",
+      "vitamin b6 (piridoksin)",
+      "vitamin b6 (pyridoxine)"
+    ],
+    "en": "Vitamin B6 helps the body use protein and supports the nervous system.",
+    "tr": "B6 vitamini, proteinlerin kullanılmasına ve sinir sisteminin çalışmasına yardımcı olur."
+  },
+  {
+    "id": "selenium",
+    "name": "Selenium",
+    "nutrient": true,
+    "labels": [
+      "selenium",
+      "selenyum"
+    ],
+    "en": "Selenium is a mineral that supports the thyroid and helps protect cells.",
+    "tr": "Selenyum, tiroidi destekleyen ve hücreleri korumaya yardımcı olan bir mineraldir."
   }
 ]

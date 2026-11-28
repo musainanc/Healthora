@@ -81,6 +81,15 @@ Listing each test with its in-range or out-of-range status gave users nothing th
 - A food question based on lab results is always in scope. The assistant gives practical food and eating-pattern suggestions that fit the statuses: foods rich in a low vitamin or mineral, and general patterns (more fibre, less saturated fat, fewer added sugars and similar) for other out-of-range tests with a well-known dietary link. It still gives no diagnosis, condition names, interpretation, supplements or doses.
 - Express stores the assistant's own answer. If it repeats a lab value, or the provider declines, Express substitutes server-owned food suggestions instead of a status list or a refusal.
 
+### G27 food options revision (owner decision, 2026-11-28)
+
+The server-owned food options were too short for the recognised tests and could conflict with the user's diet, for example fish for a vegan plan request. The project owner extended and filtered them as follows. Value handling, the statuses, the reviewed plan hand-off and the disclaimer stay unchanged.
+
+- Food suggestions also cover low vitamin A, vitamin B1, vitamin B6, vitamin E, potassium, phosphorus and selenium, and the report reader recognises vitamin A, B1, B6 and E and selenium. Low sodium or chloride gets no food advice because salt advice can do harm. It is handled like other out-of-range tests.
+- Express lists up to five ordinary whole foods for each low nutrient, with the richest everyday sources first, based on the NIH Office of Dietary Supplements fact sheets. It never lists supplements, doses or fortified products.
+- Before Express offers food options in a fallback reply or a plan hand-off, it removes foods that conflict with the caller's stored vegetarian or vegan preference, with a vegetarian or vegan request in the message or plan instruction, with a stored allergy, or with an excluded food. An allergy to one tree nut or fish removes the whole group. A nutrient left without options is omitted. The plan hand-off keeps the food groups that fit the plan request limit, in order.
+- Lab turns give the assistant the caller's dietary preferences, restrictions and allergies.
+
 ## Open module dependencies
 
 | Module | Pending decision |
