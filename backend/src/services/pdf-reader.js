@@ -1,6 +1,6 @@
-// Layout-independent lab report reader. It runs inside the PDF worker and returns only
-// catalog IDs (plus masked rows when optional AI row matching is enabled). Values, units,
-// ranges and PDF text never leave the worker.
+// Layout-independent lab report reader. It runs inside the PDF worker and returns the
+// recognised catalog tests with their values, plus the report rows (personal rows removed) so
+// the chat model can read the whole report.
 
 // Matching form: NFKC, Turkish-aware case folding, accents removed, micro and power signs unified.
 export function normalizeText(value) {
@@ -206,6 +206,52 @@ export function maskUnrecognisedRows(rows, recognised) {
   return [...masked];
 }
 
+export const maxReportTextLength = 12_000;
+const sexWords = new Map([['erkek', 'male'], ['male', 'male'], ['kadin', 'female'], ['female', 'female']]);
+const sexPattern = /(?:cinsiyet(?:i)?|sex|gender)\s*:?\s*(erkek|kadin|male|female)(?![\p{L}])/u;
+const birthPattern = /(?:dogum tarihi|birth date|date of birth|dob)\s*:?\s*(\d{1,2})[./-](\d{1,2})[./-](\d{4})/u;
+
+// The sex and approximate age of the person tested. The report may belong to someone other than
+// the signed-in user, for example a parent, and these change how results are read.
+export function readReportSubject(rows, today = new Date()) {
+  const subject = {};
+  for (const row of rows) {
+    const sex = sexPattern.exec(row)?.[1];
+    if (sex && !subject.sex) subject.sex = sexWords.get(sex);
+    const birth = birthPattern.exec(row);
+    if (birth && subject.ageYears === undefined) {
+      const [day, month, year] = [Number(birth[1]), Number(birth[2]), Number(birth[3])];
+      let age = today.getFullYear() - year;
+      if (today.getMonth() + 1 < month || (today.getMonth() + 1 === month && today.getDate() < day)) age -= 1;
+      if (age >= 0 && age <= 120) subject.ageYears = age;
+    }
+  }
+  return subject;
+}
+
+// The report as table rows for the chat model. Rows with personal details (names, identity
+// numbers, birth dates, contacts) are dropped and long digit runs are redacted.
+export function buildReportText(pages) {
+  const rows = pages.flatMap((items) => buildPositionedRows(items));
+  const kept = [];
+  let length = 0;
+  for (const row of rows) {
+    const normalized = normalizeText(row);
+    if (!normalized || personalData.test(normalized) || /@/u.test(row)) continue;
+    const text = row.replace(/\d[\d ]{8,}\d/gu, '[redacted]').trim();
+    if (length + text.length + 1 > maxReportTextLength) break;
+    kept.push(text);
+    length += text.length + 1;
+  }
+  return { text: kept.join('\n'), subject: readReportSubject(rows.map(normalizeText)) };
+}
+
+// A report with at least two "name result ... low - high" rows reads as a lab table even when
+// none of its tests is in the catalog.
+export function looksLikeLabTable(text) {
+  return text.split('\n').filter((row) => /\p{L}{2,}.*?\d[\d.,]*\s.*?\d[\d.,]*\s*[-–]\s*\d/u.test(row)).length >= 2;
+}
+
 export function readLabReport(pages, matchLabels, { collectRows = false } = {}) {
   // Insert an empty row at each page boundary so the next-row fallback cannot cross it.
   const positioned = pages.flatMap((items) => [...buildPositionedRows(items).map(normalizeText), '']);
@@ -218,5 +264,10 @@ export function readLabReport(pages, matchLabels, { collectRows = false } = {}) 
     const measurement = fromRows.measurements.get(id) ?? fromLines.measurements.get(id);
     return { id, ...measurement, status: rangeStatus(measurement) };
   });
-  return collectRows ? { results, maskedRows: maskUnrecognisedRows(positioned, fromRows.recognised) } : { results };
+  const report = buildReportText(pages);
+  return {
+    results,
+    ...(report.text && { reportText: report.text, subject: report.subject }),
+    ...(collectRows && { maskedRows: maskUnrecognisedRows(positioned, fromRows.recognised) }),
+  };
 }

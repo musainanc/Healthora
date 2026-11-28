@@ -1,6 +1,6 @@
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { matchPdfAnalyteLabels } from './pdf-analytes.js';
-import { readLabReport } from './pdf-reader.js';
+import { looksLikeLabTable, readLabReport } from './pdf-reader.js';
 
 const maxPages = 10;
 
@@ -30,9 +30,12 @@ export async function extractLabReport(data, { collectRows = false } = {}) {
       const page = await document.getPage(pageNumber);
       pages.push((await page.getTextContent()).items);
     }
-    const { results, maskedRows } = readLabReport(pages, matchPdfAnalyteLabels, { collectRows });
-    if (maskedRows?.length) return results.length ? { results, maskedRows } : { reason: 'layout', maskedRows };
-    return results.length ? { results } : { reason: 'layout' };
+    const { results, maskedRows, reportText, subject } = readLabReport(pages, matchPdfAnalyteLabels, { collectRows });
+    // The report rows go to the chat model, so a lab table outside the catalog can still be read.
+    const report = reportText && (results.length || looksLikeLabTable(reportText)) ? { reportText, subject } : {};
+    const found = results.length || report.reportText;
+    if (maskedRows?.length) return found ? { results, maskedRows, ...report } : { reason: 'layout', maskedRows };
+    return found ? { results, ...report } : { reason: 'layout' };
   } catch {
     return { reason: 'unreadable' };
   } finally {

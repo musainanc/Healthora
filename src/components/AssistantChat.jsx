@@ -35,6 +35,28 @@ function mergeMessages(previous, updates) {
   return [...messages.values()].sort((left, right) => left.sequenceNumber - right.sequenceNumber);
 }
 
+const inlineEmphasis = /\*\*([^*\n]+)\*\*|\*([^*\n]+)\*/g;
+const bulletLine = /^[ \t]*[*-][ \t]+/;
+
+// Assistant replies may use **bold**, *italic* and "* " bullets. They become React elements,
+// never HTML, and the bubble keeps its line breaks.
+function renderReplyText(text) {
+  if (!/\*|^[ \t]*-[ \t]/m.test(text)) return text;
+  return text.split("\n").flatMap((rawLine, lineIndex) => {
+    const line = rawLine.replace(bulletLine, "• ");
+    const nodes = lineIndex ? ["\n"] : [];
+    let last = 0;
+    for (const match of line.matchAll(inlineEmphasis)) {
+      if (match.index > last) nodes.push(line.slice(last, match.index));
+      const key = `${lineIndex}:${match.index}`;
+      nodes.push(match[1] ? <strong key={key}>{match[1]}</strong> : <em key={key}>{match[2]}</em>);
+      last = match.index + match[0].length;
+    }
+    if (last < line.length) nodes.push(line.slice(last));
+    return nodes;
+  });
+}
+
 function MessageSources({ references }) {
   const { t } = useTranslation();
   const sources = references?.filter(({ url }) => URL.canParse(url) && new URL(url).protocol === "https:");
@@ -318,7 +340,11 @@ function ChatThread({ id, visible, onActivity, onPlanChangeRequest }) {
                 )}
                 <div className="assistant-message-content">
                   <strong className="hl-sr-only">{t(message.role === "user" ? "chat.you" : "chat.title")}</strong>
-                  {status === "completed" && <p className="assistant-bubble">{message.content}</p>}
+                  {status === "completed" && (
+                    <p className="assistant-bubble">
+                      {message.role === "assistant" ? renderReplyText(message.content) : message.content}
+                    </p>
+                  )}
                   {message.role === "user" && pdfNote(message.requestId)}
                   <ReplyStatus status={status} retry={retry} sending={sending} />
                   <MessageSources references={message.sourceReferences} />

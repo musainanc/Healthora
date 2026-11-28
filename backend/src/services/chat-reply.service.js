@@ -49,11 +49,13 @@ export function createChatReply({ generate, retrieve, loadContext, deadlineMs = 
         const excerpts = topics.length ? await retrieve(topics, signal) : [];
         checkDeadline();
         const locale = turn.locale ?? 'tr';
-        const labResults = turn.labResults?.length ? turn.labResults : undefined;
+        const labReport = turn.labReport?.text ? turn.labReport : undefined;
+        const labResults = turn.labResults?.length || labReport ? turn.labResults ?? [] : undefined;
         const { content, excerptIds, planChangeRequest, declined } = await generate({
           message: turn.content, locale, history, wellnessContext, signal,
           approvedExcerpts: excerpts.map(({ id, text }) => ({ id, text })),
           ...(labResults && { labResults }),
+          ...(labReport && { labReport }),
         });
         checkDeadline();
         const reply = {

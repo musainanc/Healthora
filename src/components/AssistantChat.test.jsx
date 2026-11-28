@@ -140,6 +140,26 @@ test("stored chat text is displayed literally when it contains HTML markup", asy
   expect(container.querySelector("[data-fixture]")).toBeNull();
 });
 
+test("assistant replies show bold, italic and bullet Markdown without rendering HTML", async () => {
+  const reply = "**Lab summary:**\n* **Blood sugar:** Glucose is high.\n*Follow-up matters.* <b data-fixture>x</b>";
+  apiClient.request
+    .mockResolvedValueOnce({ conversations: [conversation] })
+    .mockResolvedValueOnce(page([
+      { ...question, content: "**not markdown** for the user" },
+      { ...answer, content: reply },
+    ]));
+  const { container } = render(<AssistantChat visible />);
+  const summary = await screen.findByText("Lab summary:");
+  expect(summary.tagName).toBe("STRONG");
+  expect(screen.getByText("Blood sugar:").tagName).toBe("STRONG");
+  expect(screen.getByText("Follow-up matters.").tagName).toBe("EM");
+  const bubble = summary.closest(".assistant-bubble");
+  expect(bubble.textContent).toBe("Lab summary:\n• Blood sugar: Glucose is high.\nFollow-up matters. <b data-fixture>x</b>");
+  expect(container.querySelector("[data-fixture]")).toBeNull();
+  // User messages stay literal.
+  expect(screen.getByText("**not markdown** for the user")).toBeTruthy();
+});
+
 test("a transport failure preserves the request ID when the user retries", async () => {
   const pending = Promise.withResolvers();
   apiClient.request

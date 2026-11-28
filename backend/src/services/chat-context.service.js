@@ -53,7 +53,7 @@ export function createChatContextLoader(pool, now = () => new Date()) {
     const metricsRelevant = energyRelevant || bmiRelevant || (personal && topics.includes('body-metrics'));
     const goalRelevant = energyRelevant || (personal && /\b(goal|target|hedef\w*)\b/.test(query));
     // Food advice from lab results must fit the user's diet and allergies.
-    const dietRelevant = planRelevant || Boolean(labResults?.length) || (personal && topics.includes('dietary-preferences'));
+    const dietRelevant = planRelevant || Array.isArray(labResults) || (personal && topics.includes('dietary-preferences'));
     const [history, profileResult, planRows] = await Promise.all([
       listReplyHistory(pool, userId, conversationId, sequenceNumber),
       metricsRelevant || goalRelevant || dietRelevant ? findProfile(pool, userId) : null,

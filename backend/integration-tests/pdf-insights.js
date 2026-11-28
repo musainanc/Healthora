@@ -101,12 +101,10 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
     content: 'Your vitamin C was 0,2 and the lower limit is 0.4.',
     sourceReferences: [], planChangeRequest: 'Use the 13.5 hemoglobin result in the plan.',
   };
+  // The interpretation, values included, is the stored reply. The plan hand-off drops values.
   const echoed = await send(id, { requestId: 'echoed-data' });
   assert.equal(echoed.status, 201);
-  assert.doesNotMatch(JSON.stringify(echoed.body), /0,2|0\.4|13\.5|lab range/);
-  assert.match(echoed.body.assistantMessage.content, /^I read your lab report\. Here are some food ideas/);
-  assert.match(echoed.body.assistantMessage.content, /red peppers, kiwi, oranges, strawberries, or broccoli/);
-  assert.ok(echoed.body.assistantMessage.content.endsWith(labDisclaimers.en));
+  assert.equal(echoed.body.assistantMessage.content, `${overrideReply.content}\n\n${labDisclaimers.en}`);
   assert.equal(echoed.body.planRevision, undefined);
 
   overrideReply = {
@@ -142,7 +140,8 @@ test('G27 a PDF attached to an owned chat message reaches only that reply and is
 
   const history = await request(`/ai/conversations/${id}/messages`);
   const storedText = history.body.messages.map(({ content }) => content).join('\n');
-  assert.doesNotMatch([storedText, ...logs].join('\n'), /0,2|13\.5|Synthetic instruction canary/i);
+  assert.doesNotMatch(logs.join('\n'), /0,2|13\.5|Synthetic instruction canary/i);
+  assert.doesNotMatch(storedText, /Synthetic instruction canary|Synthetic Patient Secret/i);
 
   assert.doesNotMatch(JSON.stringify({ logs, rows }), /Synthetic Patient Secret|Synthetic instruction canary|private-fixture|%PDF-|13,5|0,4 - 2,0/);
   assert.doesNotMatch(JSON.stringify(turns), /Synthetic Patient Secret|Synthetic instruction canary|hasta/i);
@@ -235,8 +234,8 @@ test('G27 server food options fit only the caller\'s own stored diet and allergi
   assert.match((await send(alice, 'no-diet')).planRevision.changeRequest,
     /: salmon, sardines, mackerel, anchovies, or egg yolks; sunflower seeds, hazelnuts, almonds, spinach, or avocado\.$/);
 
-  // A reply that repeats a range bound is replaced by server-owned suggestions for the same diet.
-  reply = { content: 'The lower limit is 30.', sourceReferences: [], planChangeRequest: '' };
+  // A declined reply is replaced by server-owned suggestions for the same diet.
+  reply = { content: 'Synthetic decline.', sourceReferences: [], planChangeRequest: '', declined: true };
   const fallback = (await send(bob, 'vegan-fallback', 'What should I eat?')).assistantMessage.content;
   assert.match(fallback, /: sunflower seeds, spinach, or avocado\.\n\nFor balanced eating, build each meal around vegetables, a protein source such as lentils/);
   assert.doesNotMatch(fallback, /salmon|egg|fish|hazelnut|30/);

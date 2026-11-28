@@ -1,5 +1,5 @@
 import { createGeminiPdfRowMatcher } from '../services/gemini-pdf.service.js';
-import { readLabResults } from '../services/pdf-insights.service.js';
+import { readLabReportForChat } from '../services/pdf-insights.service.js';
 import { readGeminiSettings } from './gemini.js';
 
 function disabled(reason) {
@@ -21,7 +21,7 @@ export function configurePdfInsights(env = process.env) {
     matchRows = createGeminiPdfRowMatcher({ apiKey, models, hedgeMs: 6000 });
     console.info(JSON.stringify({ event: 'pdf_ai_row_matching_enabled' }));
   }
-  const readPdf = (pdf, locale) => readLabResults(pdf, locale, { matchRows });
+  const readPdf = (pdf, locale) => readLabReportForChat(pdf, locale, { matchRows });
   readPdf.rowMatching = Boolean(matchRows);
   return readPdf;
 }
