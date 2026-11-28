@@ -138,12 +138,17 @@ test("on a phone every menu item fits in a bottom tab bar without sideways scrol
   }
   const bar = await nav.boundingBox();
   expect(Math.round(bar.y + bar.height)).toBe(740);
+  // A fixed height: safe-area padding made the bar grow while Android Chrome scrolled.
+  expect(bar.height).toBeLessThanOrEqual(72);
+  expect(await nav.evaluate((element) => getComputedStyle(element).paddingBottom)).toBe("6px");
   expect(await nav.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 
   // The bar stays in place while the page scrolls, and the last content is not hidden behind it.
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  expect(Math.round((await nav.boundingBox()).y + bar.height)).toBe(740);
+  const scrolled = await nav.boundingBox();
+  expect(Math.round(scrolled.y + scrolled.height)).toBe(740);
+  expect(scrolled.height).toBe(bar.height);
   const footer = await page.locator(".dashboard-footer").boundingBox();
   expect(footer.y + footer.height).toBeLessThanOrEqual(bar.y);
 

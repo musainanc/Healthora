@@ -1109,7 +1109,7 @@ button.account-item:disabled {
 
 @media (max-width: 640px) {
   .dashboard-page {
-    --hl-tab-bar-space: calc(68px + env(safe-area-inset-bottom, 0px));
+    --hl-tab-bar-space: 68px;
   }
 
   /* A backdrop filter would make the header the containing block of the fixed tab bar. */
@@ -1123,7 +1123,9 @@ button.account-item:disabled {
     padding: 10px 16px;
   }
 
-  /* Phones get a bottom tab bar: every view stays one tap away and nothing scrolls sideways. */
+  /* Phones get a bottom tab bar: every view stays one tap away and nothing scrolls sideways.
+     Its height is fixed on purpose. Safe-area padding changes while Android Chrome scrolls its
+     toolbar away, which made the bar grow and shrink. */
   .dashboard-nav {
     position: fixed;
     right: 0;
@@ -1131,11 +1133,11 @@ button.account-item:disabled {
     left: 0;
     z-index: 30;
     gap: 2px;
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    padding: 6px;
     border: 0;
     border-top: 1px solid var(--hl-line);
     border-radius: 0;
-    background: rgba(255, 255, 255, 0.98);
+    background: var(--hl-surface);
     box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.06);
   }
 
