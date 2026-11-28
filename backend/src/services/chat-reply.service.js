@@ -28,7 +28,7 @@ export function citedSources(excerptIds, excerpts) {
 export function createChatReply({ generate, retrieve, loadContext, deadlineMs = 60_000, now = () => performance.now() }) {
   return async (turn) => {
     const topics = nutritionTopics(turn.content);
-    const { history, wellnessContext } = await loadContext(turn, topics);
+    const { history, wellnessContext, labSummary } = await loadContext(turn, topics);
     const controller = new AbortController();
     const timeoutError = new ApiError(504, 'AI_TIMEOUT', 'The assistant did not respond in time.');
     const expiresAt = now() + deadlineMs;
@@ -56,6 +56,7 @@ export function createChatReply({ generate, retrieve, loadContext, deadlineMs = 
           approvedExcerpts: excerpts.map(({ id, text }) => ({ id, text })),
           ...(labResults && { labResults }),
           ...(labReport && { labReport }),
+          ...(!labResults && typeof labSummary === 'string' && labSummary && { earlierLabSummary: labSummary }),
         });
         checkDeadline();
         const reply = {

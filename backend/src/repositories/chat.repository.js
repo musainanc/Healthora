@@ -71,16 +71,34 @@ export async function listMessages(pool, userId, id, { afterSequence, limit }) {
   };
 }
 
+export const replyHistoryLimit = 12;
+
 export async function listReplyHistory(pool, userId, id, beforeSequence) {
   const { rows } = await pool.query(
     `SELECT m.role, m.content
      FROM public.ai_conversations AS c
      JOIN public.ai_messages AS m ON m.conversation_id = c.id
      WHERE c.user_id = $1 AND c.id = $2 AND m.sequence_number < $3 AND m.status = 'completed'
-     ORDER BY m.sequence_number DESC LIMIT 12`,
+     ORDER BY m.sequence_number DESC LIMIT ${replyHistoryLimit}`,
     [userId, id, beforeSequence],
   );
   return rows.reverse();
+}
+
+// The caller's latest completed lab reply in this conversation before the given turn. Lab replies
+// are the ones that end with one of the server notices in `markers`.
+export async function findLatestLabReply(pool, userId, id, beforeSequence, markers) {
+  const { rows } = await pool.query(
+    `SELECT m.content
+     FROM public.ai_conversations AS c
+     JOIN public.ai_messages AS m ON m.conversation_id = c.id
+     WHERE c.user_id = $1 AND c.id = $2 AND m.sequence_number < $3 AND m.status = 'completed'
+       AND m.role = 'assistant'
+       AND (right(m.content, char_length($4::text)) = $4 OR right(m.content, char_length($5::text)) = $5)
+     ORDER BY m.sequence_number DESC LIMIT 1`,
+    [userId, id, beforeSequence, ...markers],
+  );
+  return rows[0]?.content;
 }
 
 export async function listActivePlanMeals(pool, userId, dayNumber, localDate) {

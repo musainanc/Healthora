@@ -369,6 +369,18 @@ test('lab replies get the v7 interpretation prompt, the report rows as data and 
   const plain = await reply({ content: 'Hello', locale: 'en' });
   assert.equal(JSON.parse(request.contents[0].parts[0].text).labResults, undefined);
   assert.equal(JSON.parse(request.contents[0].parts[0].text).labReport, undefined);
+  assert.equal(JSON.parse(request.contents[0].parts[0].text).earlierLabSummary, undefined);
+
+  // The pinned interpretation of an earlier report reaches a follow-up turn.
+  assert.match(instruction, /earlierLabSummary/);
+  const followUp = createChatReply({
+    generate, retrieve: () => [],
+    loadContext: async () => ({ history: [], wellnessContext: {}, labSummary: '**Lab summary:**\n* Synthetic finding.' }),
+  });
+  const answered = await followUp({ content: 'What about breakfast?', locale: 'en' });
+  assert.equal(JSON.parse(request.contents[0].parts[0].text).earlierLabSummary, '**Lab summary:**\n* Synthetic finding.');
+  // A follow-up is not a new lab turn, so the notice is not appended again.
+  assert.doesNotMatch(answered.content, /not a doctor/);
   assert.doesNotMatch(plain.content, /not a doctor/);
   assert.equal(withLabDisclaimer(`Done.\n\n${labDisclaimers.tr}`, 'tr'), `Done.\n\n${labDisclaimers.tr}`);
 });

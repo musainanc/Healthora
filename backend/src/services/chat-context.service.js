@@ -1,6 +1,7 @@
 import { istanbulCalendarDate } from '../calendar-date.js';
-import { listActivePlanMeals, listReplyHistory } from '../repositories/chat.repository.js';
+import { findLatestLabReply, listActivePlanMeals, listReplyHistory, replyHistoryLimit } from '../repositories/chat.repository.js';
 import { findProfile } from '../repositories/profile-weights.repository.js';
+import { labDisclaimers } from './gemini-chat.service.js';
 import { calculateHealthMetrics } from './health-metrics.service.js';
 import { normalizeNutritionText } from './nutrition-retrieval.service.js';
 
@@ -9,6 +10,21 @@ const activityLevels = new Set(['sedentary', 'lightly_active', 'moderately_activ
 const goals = new Set(['weight_loss', 'weight_gain', 'maintenance']);
 const mealTypes = new Set(['breakfast', 'lunch', 'dinner', 'snack']);
 const personalEnergyIntent = /\b(almaliyim|tuketmeliyim|yemeliyim|icmeliyim|yakmaliyim|(?:kalori|enerji) ihtiyacim)\b/;
+
+const labMarkers = [labDisclaimers.en, labDisclaimers.tr];
+const labMarker = (content) => labMarkers.find((marker) => content.endsWith(marker));
+
+// Keeps the conversation's latest lab interpretation available after it leaves the history
+// window. A window that is not full already holds the whole conversation, a window that holds a
+// lab reply already holds the latest one, and a turn with a new report replaces it.
+async function readEarlierLabSummary(pool, { userId, conversationId, sequenceNumber, labResults }, history) {
+  if (Array.isArray(labResults) || history.length < replyHistoryLimit) return undefined;
+  if (history.some(({ role, content }) => role === 'assistant' && labMarker(content))) return undefined;
+  const content = await findLatestLabReply(pool, userId, conversationId, sequenceNumber, labMarkers);
+  const marker = typeof content === 'string' && labMarker(content);
+  const summary = marker ? content.slice(0, -marker.length).trim() : '';
+  return summary || undefined;
+}
 
 function requestedPlanDay(query) {
   const match = query.match(/\bday\s+(\d{1,2})\b|\b(\d{1,2})(?:\.\s*|\s+)gun\w*\b/);
@@ -110,6 +126,7 @@ export function createChatContextLoader(pool, now = () => new Date()) {
       }
       if (!activePlan.meals.length) delete wellnessContext.activePlan;
     }
-    return { history, wellnessContext };
+    const labSummary = await readEarlierLabSummary(pool, { userId, conversationId, sequenceNumber, labResults }, history);
+    return { history, wellnessContext, ...(labSummary && { labSummary }) };
   };
 }

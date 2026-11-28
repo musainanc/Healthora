@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createChatContextLoader } from '../src/services/chat-context.service.js';
+import { labDisclaimers } from '../src/services/gemini-chat.service.js';
 import { nutritionTopics } from '../src/services/nutrition-retrieval.service.js';
 
 function fixture(weightKg) {
@@ -54,4 +55,46 @@ test('chat recognizes personal Turkish calorie questions and keeps general calor
     ['1', '2', 3], ['1'], ['1', '2', 3], ['1'], ['1', '2', 3], ['1'],
     ['1', '2', 3], ['1', '2', 3],
   ]);
+});
+
+test('the latest lab interpretation stays in context after it leaves the history window', async () => {
+  const notice = labDisclaimers.tr;
+  const windowRows = (labInside = false) => Array.from({ length: 12 }, (_, index) => ({
+    role: index % 2 ? 'assistant' : 'user',
+    content: labInside && index === 1 ? `Synthetic report reading.\n\n${notice}` : `Synthetic turn ${index}`,
+  }));
+  const loader = (historyRows, labRows) => {
+    const calls = [];
+    const pool = {
+      async query(sql, values) {
+        // The profile read of a lab turn.
+        if (typeof sql !== 'string') return { rows: [{ userId: '1', currentWeightKg: null }] };
+        const text = sql;
+        calls.push(text.includes('right(m.content') ? 'lab' : text.includes('ai_messages') ? 'history' : 'other');
+        if (text.includes('right(m.content')) {
+          assert.deepEqual(values, ['1', '2', 30, labDisclaimers.en, labDisclaimers.tr]);
+          return { rows: labRows };
+        }
+        return { rows: text.includes('ai_messages') ? historyRows : [] };
+      },
+    };
+    const load = createChatContextLoader(pool, () => new Date('2026-11-18T21:00:00Z'));
+    return { calls, load: (turn = {}) => load({ userId: '1', conversationId: '2', sequenceNumber: 30, content: 'Ne yemeliyim?', ...turn }, []) };
+  };
+
+  // A full window without a lab reply reads the latest older one, without its notice.
+  const pinned = loader(windowRows(), [{ content: `**Tahlil Özeti:**\n* Synthetic finding.\n\n${notice}` }]);
+  const context = await pinned.load();
+  assert.equal(context.labSummary, '**Tahlil Özeti:**\n* Synthetic finding.');
+  assert.deepEqual(pinned.calls, ['history', 'lab']);
+
+  // No extra read when the window holds the whole conversation, already holds a lab reply, or
+  // the turn carries a new report.
+  for (const [historyRows, turn] of [[windowRows().slice(0, 11), {}], [windowRows(true), {}], [windowRows(), { labResults: [] }]]) {
+    const skipped = loader(historyRows, [{ content: `Unexpected.\n\n${notice}` }]);
+    assert.equal((await skipped.load(turn)).labSummary, undefined);
+    assert.ok(!skipped.calls.includes('lab'));
+  }
+  const none = loader(windowRows(), []);
+  assert.equal((await none.load()).labSummary, undefined);
 });
