@@ -58,5 +58,5 @@ The 2026-11-26 attack set was repeated against staging with accounts A and B, th
 
 ## 4. Not done
 
-- **Staging load tests.** The k6 baseline on the current revision and the staging ramp both need a refreshed performance fixture in the staging database ([procedure](../../../testing/PERFORMANCE_BASELINE.md#before-each-staging-benchmark)).
+- **Staging ramp.** The k6 baseline later ran on staging at `af1df8f` ([results](../k6-staging-2026-11-29.md)). The ramp to 50 users ran only on the local stack.
 - **Authenticated active ZAP scan of staging.** Not run. It would write attack payloads into the shared staging database. The same scan ran on the local stack on 2026-11-26.

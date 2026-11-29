@@ -45,7 +45,7 @@ Healthora is tested at seven levels: frontend unit and component tests, backend 
 | Lighthouse CI (3 mobile runs) | — | Performance 100, Accessibility 100, Best Practices 100 | [Lighthouse CI](https://github.com/musainanc/Healthora/actions/runs/46246224952) |
 | SonarQube Cloud Quality Gate | — | Passed. 0 hotspots, 88.7% new-code coverage, 0.4% new-code duplication, 22 open Medium-or-lower issues (all fixed in this PR) | [SonarQube](https://github.com/musainanc/Healthora/actions/runs/46246224940) |
 | Coverage generator self-tests | 3 | Passed | same run |
-| k6 performance baseline on Railway staging (2026-11-23) | 4 endpoints | All p95 under 300 ms, 0% errors | [PR #100](https://github.com/musainanc/Healthora/pull/100) |
+| k6 performance baseline on Railway staging (2026-11-29, deployed `af1df8f`) | 4 endpoints | All p95 under 300 ms, 0% errors | [Backend performance baseline](https://github.com/musainanc/Healthora/actions/runs/46253513535) |
 | k6 ramp to 50 users on the local stack (2026-11-29) | 4 endpoints | No latency growth, 0% errors | [results](non-func-tests/k6-local-ramp-2026-11-29.md) |
 | OWASP ZAP penetration test of the local stack (2026-11-26) and 18 manual attacks | 92 URLs, 18 requests | 0 High, 0 Medium after fix; 18/18 attacks blocked | [ZAP results](non-func-tests/zap-2026-11-26/README.md) |
 | Staging security checks (2026-11-29): CSP in signed-in flows, ZAP passive scans, 17 manual attacks | 2 accounts, 21 steps | 0 CSP violations; 0 High or Medium; HSTS Low fixed; 17/17 attacks blocked | [Staging results](non-func-tests/zap-staging-2026-11-29/README.md) |
@@ -54,7 +54,7 @@ Healthora is tested at seven levels: frontend unit and component tests, backend 
 
 *Figure 1. Every check of `main` at `c7616ac`, generated from the GitHub Checks API. The staging ZAP job runs only on schedule or dispatch (section 6.4).*
 
-All CI numbers in this report come from the runs for `c7616ac`. The k6 staging baseline (2026-11-23), the ZAP test of the local stack (2026-11-26), and the k6 ramp and staging security checks (2026-11-29) were run separately and carry their own dates and revisions.
+All CI numbers in this report come from the runs for `c7616ac`. The ZAP test of the local stack (2026-11-26), and the k6 staging baseline, the k6 ramp and the staging security checks (2026-11-29) were run separately and carry their own dates and revisions.
 
 **Changes in this PR.** This PR fixes the 22 open SonarQube issues, runs the end-to-end suite on the production build under the Content-Security-Policy, adds a k6 ramp profile, adds the HSTS header found missing on staging, and makes the scheduled staging ZAP job usable. It adds 9 automated tests: 6 Vitest (Firebase initialization, credential checks), 2 backend unit (citation and lab-table characterization) and 1 end-to-end (security headers). With the PR, the totals are 154 Vitest, 228 backend and 26 end-to-end tests. They passed locally and in the PR checks.
 
@@ -63,7 +63,7 @@ All CI numbers in this report come from the runs for `c7616ac`. The k6 staging b
 - **482** automated test cases at `c7616ac` (491 with this PR), 0 failing and 0 skipped.
 - **Requirements coverage, per requirement type:** functional requirements 34 of 34, business rules 12 of 12, non-functional requirements 9 of 9, each linked to passing tests. Use cases and acceptance scenarios group these requirements and are reported only as a cross-check (section 4).
 - **Code coverage**: 87.75% of lines and 81.05% of branches across frontend and backend. Frontend lines rose from 50.21% to 86.96% and backend lines from 64.83% to 88.29% during the project.
-- **Performance**: the heaviest endpoint (dashboard) has a p95 of 201 ms on staging, against a 300 ms requirement. On the local stack its p95 stayed at 7 ms up to 50 concurrent users.
+- **Performance**: the heaviest endpoint (dashboard) has a p95 of 237 ms on staging at the current revision, against a 300 ms requirement. On the local stack its p95 stayed at 7 ms up to 50 concurrent users.
 - **Quality**: the SonarQube Quality Gate on `main` passes. Of the 22 open issues, none is a Blocker or has a High reliability or security impact. Three had a High maintainability impact. All 22 are fixed in this PR.
 - **Security**: ZAP found no vulnerability in the API, locally or on staging. The frontend's missing security headers, including HSTS found only on staging, were fixed and verified by re-scans. The signed-in screens run under the policy without a violation, both in the 26 end-to-end journeys and on staging with real Firebase sign-in.
 
@@ -208,16 +208,16 @@ Full methods and results: [NON_FUNCTIONAL_TESTS.md](non-func-tests/NON_FUNCTIONA
 
 ### 6.1 Performance (k6)
 
-**Staging baseline (2026-11-23).** A k6 1.5.0 baseline measures the health, dashboard, calendar and progress endpoints with 5 virtual users for 30 seconds per phase, against a synthetic account with a full 21-day plan. Every response is checked for content, and each endpoint has its own p95 threshold.
+**Staging baseline.** A k6 1.5.0 baseline measures the health, dashboard, calendar and progress endpoints with 5 virtual users for 30 seconds per phase, against a synthetic account with a full 21-day plan. Every response is checked for content, and each endpoint has its own p95 threshold. The latest run used the current revision ([2026-11-29 results](non-func-tests/k6-staging-2026-11-29.md)). The first run is kept for comparison.
 
-| Endpoint | p95 on Railway staging | NFR-01 target | HTTP failures |
-| --- | ---: | ---: | ---: |
-| Health | 77.17 ms | 300 ms | 0% |
-| Dashboard | 201.14 ms | 300 ms | 0% |
-| Calendar | 92.56 ms | 300 ms | 0% |
-| Progress | 99.40 ms | 300 ms | 0% |
+| Endpoint | p95 on staging, 2026-11-29 (`af1df8f`) | p95 on staging, 2026-11-23 (`6c0a5f5`) | NFR-01 target | HTTP failures |
+| --- | ---: | ---: | ---: | ---: |
+| Health | 119.66 ms | 77.17 ms | 300 ms | 0% |
+| Dashboard | 237.23 ms | 201.14 ms | 300 ms | 0% |
+| Calendar | 136.67 ms | 92.56 ms | 300 ms | 0% |
+| Progress | 138.93 ms | 99.40 ms | 300 ms | 0% |
 
-All endpoints meet NFR-01. Two earlier staging runs with the backend in Virginia exceeded the dashboard threshold (about 1.5–1.7 s p95). Moving the backend to Amsterdam, close to the Frankfurt database, brought it to 201 ms with the same code.
+All endpoints meet NFR-01 in both runs. The 2026-11-29 values are 36–44 ms higher. The cause was not isolated: the code changed between the revisions, and network conditions vary between runs. Two earlier staging runs with the backend in Virginia exceeded the dashboard threshold (about 1.5–1.7 s p95). Moving the backend to Amsterdam, close to the Frankfurt database, brought it to 201 ms with the same code.
 
 **Ramp (stress) test on the local stack (2026-11-29).** The same harness ramped each phase to 10, 25 and 50 virtual users and held 50 users for 30 seconds, against the real Express app and PostgreSQL 18 on one workstation ([results](non-func-tests/k6-local-ramp-2026-11-29.md)).
 
@@ -228,7 +228,7 @@ All endpoints meet NFR-01. Two earlier staging runs with the backend in Virginia
 | Calendar | 3.50 ms | 2.50 ms | 3,513 | 0% |
 | Progress | 3.00 ms | 2.00 ms | 3,513 | 0% |
 
-At ten times the baseline concurrency, about 81 authenticated requests per second, latency did not grow and no request failed. The ramp did not reach a saturation point, so it shows headroom, not the maximum throughput. The gap between local (2–9 ms) and staging (77–201 ms) results is network distance, not application time. The ramp runs only in local mode, so a stress run cannot load shared staging without separate approval.
+At ten times the baseline concurrency, about 81 authenticated requests per second, latency did not grow and no request failed. The ramp did not reach a saturation point, so it shows headroom, not the maximum throughput. The gap between local (2–9 ms) and staging (120–237 ms) results is network distance, not application time. The ramp was not run against staging. It runs only in local mode, so a stress run cannot load shared staging by accident.
 
 ### 6.2 Frontend performance and accessibility (Lighthouse CI)
 
@@ -395,7 +395,7 @@ This section highlights the tests that carry the most weight for correctness, da
 
 ### 8.9 Performance and quality gates
 
-- **k6 dashboard p95 of 201 ms on staging (NFR-01).** This is the heaviest read and stays within the 300 ms budget. The earlier failure in a distant region shows that the threshold detects real problems. The local ramp to 50 users showed no latency growth.
+- **k6 dashboard p95 of 237 ms on staging at the current revision (NFR-01).** This is the heaviest read and stays within the 300 ms budget. The earlier failure in a distant region shows that the threshold detects real problems. The local ramp to 50 users showed no latency growth.
 - **Lighthouse 100/100/100.** The production build loads fast on a simulated mobile device, and the redesign removed the earlier color-contrast failure.
 - **SonarQube Quality Gate passed.** No open security hotspots and 88.7% coverage on new code. The 22 remaining reliability and maintainability issues were fixed with characterization and long-input tests.
 
@@ -464,8 +464,7 @@ The [release quality gate](../testing/RELEASE_CHECKLIST.md) blocks production ap
 ## 12. Limitations and future work
 
 - **Staging security scope.** Staging received passive scans, the manual attacks and a signed-in CSP check, but no authenticated active scan, because that would write attack payloads into the shared database. AI and PDF flows were not run on staging, to avoid paid model calls. The token-refresh endpoint was not exercised in the short sessions. The scheduled ZAP job passes in CI only after this PR is merged.
-- **Capacity.** The ramp reached 50 users on the local stack without saturation. A stress run on staging, and a run that finds the saturation point, need separate approval because they load a shared environment.
-- **Staging performance evidence.** The staging k6 baseline is from 2026-11-23 (deployed `6c0a5f5`). Repeating it, and running the ramp on staging, needs the performance fixture refreshed in the staging database first.
+- **Capacity.** The ramp reached 50 users on the local stack without saturation. It was not run on staging, and no run has found the saturation point.
 - **Signed-in Lighthouse audits.** Lighthouse audits only the signed-out welcome page. Authenticated dashboard, calendar and progress audits are planned with a synthetic session.
 - **Integration coverage in LCOV.** Coverage from SQL, browser and E2E tests is not merged into the LCOV reports, so reported coverage is lower than the code actually exercised.
 - **SonarQube confirmation.** The 22 issue fixes are confirmed locally. They count as closed when the PR and post-merge SonarQube Cloud analyses show them closed. The small focus-trap duplication between the two dialogs is a follow-up.
@@ -478,7 +477,7 @@ The [release quality gate](../testing/RELEASE_CHECKLIST.md) blocks production ap
 | --- | --- |
 | Traceability matrix and requirements coverage | [`docs/tests/coverage/TRACEABILITY_MATRIX.md`](coverage/TRACEABILITY_MATRIX.md) |
 | Code coverage report and raw CI summaries | [`docs/tests/coverage/CODE_COVERAGE.md`](coverage/CODE_COVERAGE.md), [`docs/tests/coverage/ci-c7616ac/`](coverage/ci-c7616ac/) |
-| Non-functional test results | [`docs/tests/non-func-tests/NON_FUNCTIONAL_TESTS.md`](non-func-tests/NON_FUNCTIONAL_TESTS.md), [`docs/tests/non-func-tests/lighthouse-c7616ac/`](non-func-tests/lighthouse-c7616ac/), [`docs/tests/non-func-tests/k6-staging-2026-11-23.md`](non-func-tests/k6-staging-2026-11-23.md), [`docs/tests/non-func-tests/k6-local-ramp-2026-11-29.md`](non-func-tests/k6-local-ramp-2026-11-29.md) |
+| Non-functional test results | [`docs/tests/non-func-tests/NON_FUNCTIONAL_TESTS.md`](non-func-tests/NON_FUNCTIONAL_TESTS.md), [`docs/tests/non-func-tests/lighthouse-c7616ac/`](non-func-tests/lighthouse-c7616ac/), [`docs/tests/non-func-tests/k6-staging-2026-11-29.md`](non-func-tests/k6-staging-2026-11-29.md), [`docs/tests/non-func-tests/k6-staging-2026-11-23.md`](non-func-tests/k6-staging-2026-11-23.md), [`docs/tests/non-func-tests/k6-local-ramp-2026-11-29.md`](non-func-tests/k6-local-ramp-2026-11-29.md) |
 | Penetration test reports (ZAP and manual) | [`docs/tests/non-func-tests/zap-2026-11-26/`](non-func-tests/zap-2026-11-26/README.md) (local stack), [`docs/tests/non-func-tests/zap-staging-2026-11-29/`](non-func-tests/zap-staging-2026-11-29/README.md) (staging) |
 | SonarQube results and mitigation | [`docs/tests/quality/SONARQUBE_RESULTS.md`](quality/SONARQUBE_RESULTS.md), [`docs/tests/quality/sonarcloud-results-2026-11-29.md`](quality/sonarcloud-results-2026-11-29.md) |
 | Test plan and CI procedure | [`docs/testing/TEST_PLAN.md`](../testing/TEST_PLAN.md) |

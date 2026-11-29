@@ -4,7 +4,7 @@ This document covers the performance, accessibility, security, penetration and A
 
 | Area | Tool | Requirement | Where it runs | Result |
 | --- | --- | --- | --- | --- |
-| Backend API performance | Grafana k6 1.5.0 | NFR-01 / NFT-01 | Railway staging (baseline) and local loopback (baseline and ramp to 50 users) | Staging p95 77–201 ms; local ramp p95 ≤ 7 ms at 50 users; 0% failures |
+| Backend API performance | Grafana k6 1.5.0 | NFR-01 / NFT-01 | Railway staging (baseline) and local loopback (baseline and ramp to 50 users) | Staging p95 120–237 ms at the current revision; local ramp p95 ≤ 7 ms at 50 users; 0% failures |
 | Frontend performance and accessibility | Lighthouse CI 0.16.1 (Lighthouse 13.6.0) | NFR-05, FR-31 | Every PR to `main` and every push to `main` | Performance 100, Accessibility 100, Best Practices 100 |
 | Dependency vulnerabilities | `npm audit --audit-level=high` | NFR-08 | Every PR and push | 0 high or critical |
 | Secret leakage | Gitleaks v8.29.0 | NFR-08 | Every PR and push | No leaks found |
@@ -25,7 +25,9 @@ CI results refer to `main` at [`c7616ac`](https://github.com/musainanc/Healthora
 
 The harness is covered by its own tests ([`config.test.js`](../../../tests/performance/config.test.js), [`k6.test.mjs`](../../../tests/performance/k6.test.mjs)). Staging runs can only target the canonical Railway staging origin. Local runs can only target an explicit IPv4 loopback origin. A failing health check stops the run before any authenticated request is sent. The [`Backend performance baseline`](../../../.github/workflows/performance.yml) workflow runs the same harness against staging on manual dispatch for a verified deployed revision. Procedure: [PERFORMANCE_BASELINE.md](../../testing/PERFORMANCE_BASELINE.md).
 
-**Results on Railway staging (2026-11-23, deployed commit `6c0a5f5`, Amsterdam region, Supabase pooler in Frankfurt).** Dated result file: [k6-staging-2026-11-23.md](k6-staging-2026-11-23.md).
+**Results on Railway staging at the current revision (2026-11-29, deployed commit `af1df8f`).** All four endpoints met their thresholds and NFR-01 with 0% failures: health 119.66 ms, dashboard 237.23 ms, calendar 136.67 ms and progress 138.93 ms p95 ([workflow run](https://github.com/musainanc/Healthora/actions/runs/46253513535), [results](k6-staging-2026-11-29.md)).
+
+**First results on Railway staging (2026-11-23, deployed commit `6c0a5f5`, Amsterdam region, Supabase pooler in Frankfurt).** Dated result file: [k6-staging-2026-11-23.md](k6-staging-2026-11-23.md).
 
 | Endpoint | Requests | Requests/s | p95 | CI ceiling | NFR-01 target | HTTP failures | Failed checks |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -179,7 +181,7 @@ Staging was offline in the morning of 2026-11-29 and came back with the `test_wo
 | Manual attacks on staging | **Done.** 17 of 17 behaved securely with real Firebase tokens. PEN-17 (AI quota) was not run, to avoid paid model calls. The raw output is in the repository | [manual-checks.txt](zap-staging-2026-11-29/manual-checks.txt) |
 | Earlier manual staging assessment reported in [issue #76](https://github.com/musainanc/Healthora/issues/76) | Superseded by the recorded run above. Its own raw results were never added | — |
 | Authenticated active ZAP scan of staging | Not run, by decision. It would write attack payloads into the shared staging database. The active scan ran on the local stack with the same code; on staging, the passive scan covers the deployed configuration and the manual attacks cover the real Firebase authentication path. See the [report, section 6.4](../SOFTWARE_TESTING_REPORT.md#64-penetration-testing) | [Local scan](zap-2026-11-26/README.md) |
-| k6 on staging at the current revision (baseline and ramp) | **Open.** The performance fixture in the staging database must be refreshed first | [Procedure](../../testing/PERFORMANCE_BASELINE.md#before-each-staging-benchmark) |
+| k6 on staging at the current revision | **Baseline done** at `af1df8f`: all p95 under 300 ms, 0% failures. The ramp was not run on staging; it ran on the local stack | [k6-staging-2026-11-29.md](k6-staging-2026-11-29.md) |
 
 ## 5. AI resilience and safety
 
