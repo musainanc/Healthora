@@ -4,6 +4,12 @@ This is a retrospective of selected pull requests merged into `main` before Heal
 
 ## Unreleased
 
+### 0.10.1 — Public staging address and application fixes
+
+- The team designated `https://healthora.up.railway.app` as the public demo URL. The application is hosted in Railway staging.
+- Includes the lab-report interpretation and body-weight-based meal macros from [#121](https://github.com/musainanc/Healthora/pull/121) and the SonarQube fixes from [#122](https://github.com/musainanc/Healthora/pull/122).
+- The release tag and deployed revision are pending release approval.
+
 ### 0.10.0 — Mobile navigation, repeating plans, AI quality and plan renaming (2026-11-28)
 
 | Change | Pull request | Merge commit |

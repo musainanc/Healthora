@@ -2,6 +2,8 @@
 
 Use the `staging` environment with two services sourced from `musainanc/Healthora`. The initial setup tracks `main`. Apply the settings to staging only.
 
+The public demo frontend is `https://healthora.up.railway.app`. For this hostname, set `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=healthora.up.railway.app` on the frontend and `CORS_ALLOWED_ORIGINS=https://healthora.up.railway.app` on the backend. Add `healthora.up.railway.app` to the staging Firebase project's authorized domains for sign-in. See [G34](https://github.com/musainanc/Healthora/issues/66) for the team decision and [G35](https://github.com/musainanc/Healthora/issues/67) for live validation.
+
 | Setting | Frontend `healthora-staging` | Backend `healthora-backend-staging` |
 | --- | --- | --- |
 | Root Directory | Repository root (leave blank) | Repository root (leave blank) |
