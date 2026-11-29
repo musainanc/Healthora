@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getAuthErrorKey } from "../../services/authMessages";
+import { isEmailFormat } from "../../services/credentialFormat";
 import AuthLayout from "./AuthLayout";
 import PasswordInput from "./PasswordInput";
 import {
@@ -17,7 +18,7 @@ function getEmailError(email) {
     return "validation.emailRequired";
   }
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+  if (!isEmailFormat(trimmedEmail)) {
     return "validation.emailInvalid";
   }
 

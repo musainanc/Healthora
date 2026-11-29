@@ -154,14 +154,18 @@ const inlineSourcePatterns = [
 
 const citationGroup = /\(([^()\r\n]{1,200})\)/gu;
 const authorsAndYear = /^(.+),[ \t]*(?:19|20)\d{2}[a-z]?$/u;
-const authorSeparator = /,[ \t]*(?:(?:and|ve)[ \t]+|&[ \t]*)?|[ \t]*&[ \t]*|[ \t]+(?:and|ve)[ \t]+/u;
+// The author list is split after spaces and tabs are collapsed to one space, so the
+// separator has no overlapping repetition and runs in linear time on model output.
+const authorSeparator = /,(?: ?(?:and|ve) | ?& ?)?| ?& ?| (?:and|ve) /u;
+const etAlSuffix = ' et al.';
 const surname = /^\p{Lu}[\p{L}\p{M}.'’-]*$/u;
 
 function isAuthorYearReference(reference) {
   const authors = authorsAndYear.exec(reference.trim())?.[1];
   if (!authors) return false;
-  const names = authors.trim().replace(/[ \t]+et al\.$/u, '').split(authorSeparator);
-  return names.every((name) => surname.test(name.trim()));
+  let list = authors.replace(/[ \t]+/gu, ' ').trim();
+  if (list.endsWith(etAlSuffix)) list = list.slice(0, -etAlSuffix.length);
+  return list.split(authorSeparator).every((name) => surname.test(name.trim()));
 }
 
 function hasInlineSource(content) {

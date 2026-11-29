@@ -233,3 +233,24 @@ test('a lab table outside the catalog is still read for chat, while plain text i
   assert.equal(looksLikeLabTable('Panel A 7,25 U/L 1,0 - 5,0'), false);
   assert.equal(looksLikeLabTable('Panel A 7,25 U/L 1,0 - 5,0\nPanel B 3 mg 1 - 5'), true);
 });
+
+test('lab table and subject detection keep their row rules and stay linear on long rows', () => {
+  const table = (row) => looksLikeLabTable(`${row}\n${row}`);
+  for (const row of ['Panel 7,25 U/L 1,0 - 5,0', 'Panel 7 1–5', 'Panel 7\t1-\t5', 'Panel B12 300 200 -900']) {
+    assert.equal(table(row), true, row);
+  }
+  // No result before the range, no name before the result, no digit after the dash, or one letter only.
+  for (const row of ['Panel 1,0 - 5,0', '7 Pa 1 - 5', 'Panel 7 1 - x', 'P 7 1 - 5', 'Panel 7U 1 - 5', '']) {
+    assert.equal(table(row), false, row);
+  }
+  // The reader receives normalized, lower-case rows.
+  assert.deepEqual(readReportSubject(['gender  :  male', 'date of birth\t:\t02.03.1980'], new Date(2026, 2, 1)),
+    { sex: 'male', ageYears: 45 });
+  assert.deepEqual(readReportSubject(['sex: males']), {});
+
+  const longRow = `ab ${'1'.repeat(40_000)} ${'2,'.repeat(40_000)} ${' '.repeat(40_000)}x`;
+  const started = performance.now();
+  assert.equal(looksLikeLabTable(`${longRow}\n${longRow}`), false);
+  assert.deepEqual(readReportSubject([`sex${' '.repeat(40_000)}:${' '.repeat(40_000)}x`]), {});
+  assert.ok(performance.now() - started < 1000);
+});
