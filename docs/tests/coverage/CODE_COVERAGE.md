@@ -30,7 +30,7 @@ SonarQube Cloud imports all three LCOV files. The workflow checks that `revision
 | Combined | **87.75%** (6441/7340) | 85.31% (6784/7952) | 81.05% (2942/3630) | 79.81% (680/852) |
 | SonarQube new code on `main` | **88.7%** | | | |
 
-The values come from 148 Vitest tests, 21 frontend `node:test` tests and 226 backend unit tests. The 43 PostgreSQL integration tests, the 25 end-to-end tests and the 13 browser tests run in separate jobs and are not part of these numbers. The tests added by this PR (credential checks, citation and lab-table characterization tests) are measured by the PR's own `coverage` job.
+The values come from 148 Vitest tests, 21 frontend `node:test` tests and 226 backend unit tests. The 43 PostgreSQL integration tests, the 25 end-to-end tests and the 13 browser tests run in separate jobs and are not part of these numbers. The tests added later (credential checks, citation and lab-table characterization tests in PR #122) are measured by those PRs' own `coverage` jobs.
 
 ## What the numbers mean and why they differ
 

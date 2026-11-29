@@ -13,7 +13,7 @@ This document covers the performance, accessibility, security, penetration and A
 | Ownership and AI quotas against real SQL | PostgreSQL 18 integration suite | NFR-02, FR-29 | Every PR and push | 43/43 passed |
 | Penetration testing | OWASP ZAP 2.17.0 (passive and authenticated active), 18 manual attacks, automated attack-class suites | NFR-02, NFR-03 | Local Docker stack, CI and Railway staging ([4.4](#44-staging-scan-and-csp-confirmation-status)) | 0 High or Medium; staging HSTS Low fixed; 18/18 local and 17/17 staging manual attacks blocked |
 | AI resilience and safety | `node:test`, SQL, Playwright | NFR-04, NFR-09 | Every PR and push | All passed |
-| Static analysis (SAST) | SonarQube Cloud | NFR-06 | Every PR and push | Quality Gate passed. See [quality results](../quality/SONARQUBE_RESULTS.md) |
+| Static analysis (SAST) | SonarQube Cloud | NFR-06 | Every PR and push | Quality Gate passed, 0 issues on `main` after PR #122. See [quality results](../quality/SONARQUBE_RESULTS.md) |
 
 CI results refer to `main` at [`c7616ac`](https://github.com/musainanc/Healthora/commit/c7616acb0e199a5dad44892a40819d8e882ef14c) (2026-11-29): [Security checks](https://github.com/musainanc/Healthora/actions/runs/46246224939), [Lighthouse CI](https://github.com/musainanc/Healthora/actions/runs/46246224952), [Backend SQL integration](https://github.com/musainanc/Healthora/actions/runs/46246224941). The k6 staging baseline and the ZAP scan carry their own dates and revisions.
 
@@ -202,7 +202,7 @@ All AI tests use deterministic stubs. Routine CI makes no paid model calls.
 | Severity | Rule | Examples from this project |
 | --- | --- | --- |
 | Critical or high (security, data ownership, transaction integrity) | Blocks merge and release. Fixed in an issue-linked PR with a regression test, then the same tool is re-run on the fix | npm high advisories fixed in #112; SonarQube security findings fixed in #114 |
-| Medium | Fixed in the next task touching the area, or accepted with a written rationale and owner | The 22 SonarQube reliability findings at `c7616ac`, fixed in this PR; `i18next` moderate advisory, accepted |
+| Medium | Fixed in the next task touching the area, or accepted with a written rationale and owner | The 22 SonarQube reliability findings at `c7616ac`, fixed in PR #122; `i18next` moderate advisory, accepted |
 | Low or informational | Recorded and handled during routine cleanup, or accepted with a rationale | Lighthouse color-contrast audit (fixed by the redesign); ZAP Cross-Origin-Embedder-Policy (accepted) |
 
 The ZAP header findings in section 4.2 show the full cycle: found by the scanner, fixed in configuration, verified by a second scan, with the remaining Low item accepted in writing.

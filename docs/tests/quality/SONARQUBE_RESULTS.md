@@ -16,23 +16,29 @@ Healthora's source code is analyzed by **SonarQube Cloud** on every pull request
 
 ## 2. Current result
 
-**`main` at [`c7616ac`](https://github.com/musainanc/Healthora/commit/c7616acb0e199a5dad44892a40819d8e882ef14c) (2026-11-29): Quality Gate passed** ([workflow run](https://github.com/musainanc/Healthora/actions/runs/46246224940), [check run](https://github.com/musainanc/Healthora/runs/141295167186))
+**`main` at [`86d77e6`](https://github.com/musainanc/Healthora/commit/86d77e6010e90c1c29992fa48e15630c49432148) (2026-11-29), after [PR #122](https://github.com/musainanc/Healthora/pull/122): Quality Gate passed with 0 issues** ([check run](https://github.com/musainanc/Healthora/runs/141326582057))
 
 | Measure | Value | Gate condition |
 | --- | ---: | --- |
 | Security hotspots to review | 0 | passed |
-| Coverage on new code | 88.7% | ≥ 80%, passed |
+| Coverage on new code | 88.8% | ≥ 80%, passed |
 | Duplication on new code | 0.4% | ≤ 3%, passed |
 | Accepted issues | 0 | |
-| Open issues | 22 | Do not fail the gate. All 22 are listed in [section 4.1](#41-open-issues-at-c7616ac-and-their-fixes) and fixed by this PR |
+| Open issues | **0** | |
 
-![SonarQube Cloud result for main at c7616ac](../figures/fig-07-sonarqube-results.png)
+![SonarQube Cloud dashboard for main after PR #122](../figures/fig-07-sonarcloud-dashboard.png)
 
-*Figure 7. SonarQube Cloud result for `main` at `c7616ac` and its 22 open issues by rule and impact. The SonarQube Cloud project is private, so the figure is generated from the check run and the issue list instead of a dashboard screenshot.*
+*Figure 7. SonarQube Cloud project health dashboard for `main` after PR #122 (overall code): Quality Gate passed, 0 issues, 2.6% duplication, 86.0% coverage, security rating A, 0 security issues.*
+
+Before the fix, `main` at [`c7616ac`](https://github.com/musainanc/Healthora/commit/c7616acb0e199a5dad44892a40819d8e882ef14c) also passed the gate ([check run](https://github.com/musainanc/Healthora/runs/141295167186)), with 88.7% coverage and 0.4% duplication on new code, and reported 22 issues. They are listed in [section 4.1](#41-issues-found-at-c7616ac-and-resolved-in-pr-122). PR #122 resolved all of them, and none remains open; its own analysis reported 0 new issues, 96.2% coverage and 0.0% duplication on new code.
+
+![SonarQube issues resolved by PR #122](../figures/fig-07b-sonarqube-issues-resolved.png)
+
+*Figure 7b. The 22 issues reported at `c7616ac`, by rule and impact before the fix. All are resolved; 0 remain open on `main`.*
 
 ### 2.1 Duplication
 
-The Sonar way Quality Gate limits duplication **on new code** to 3%. The 3.9% shown on the dashboard at `b3811d9` was the overall-code value, which the gate does not evaluate. The new-code values stayed below the limit: 0.6% at `b3811d9`, 0.4% at `c7616ac` and 0.0% for PR #121.
+The Sonar way Quality Gate limits duplication **on new code** to 3%. The new-code values stayed below the limit: 0.6% at `b3811d9`, 0.4% at `c7616ac` and at `86d77e6`, and 0.0% for PRs #121 and #122. The 3.9% shown on the dashboard at `b3811d9` was the overall-code value, which the gate does not evaluate. After PR #122 the overall-code duplication is **2.6%** (Figure 7), also below 3%.
 
 To check where duplication remains in the current code, the production sources (`src`, `backend/src`, `tools/coverage` and `.github/workflows`, without tests) were scanned locally with jscpd 4 on 2026-11-29 with lower thresholds than SonarQube's (5 lines or 50 tokens). It found 7 clones covering 64 of 17,525 lines (**0.37%**). The largest are three 8–12 line blocks shared by `PlanRenameDialog.jsx` and `ProfileEditDialog.jsx` (focus trap and Escape handling). With SonarQube-like thresholds (10 lines and 100 tokens), jscpd found none. Extracting a shared dialog hook is recorded as a follow-up. The overall duplication on the dashboard is confirmed by the post-merge analysis.
 
@@ -48,19 +54,20 @@ SonarQube analyzed 119 pushes to `main` between 2026-11-22 and 2026-11-26. The g
 | `246cb69` | 2026-11-25 | passed | passed | C | Failed (1 condition) |
 | [`6cc61da`](https://github.com/musainanc/Healthora/runs/139905498995) | 2026-11-26 | passed | passed | C | Failed (1 condition) |
 | [`b3811d9`](https://github.com/musainanc/Healthora/runs/140091795404) | 2026-11-26 | 87.5% | 0.6% | **A** | **Passed** |
-| [`c7616ac`](https://github.com/musainanc/Healthora/runs/141295167186) | 2026-11-29 | 88.7% | 0.4% | A (0 hotspots) | **Passed** |
+| [`c7616ac`](https://github.com/musainanc/Healthora/runs/141295167186) | 2026-11-29 | 88.7% | 0.4% | A (0 hotspots) | **Passed**; 22 issues reported, all resolved by PR #122 |
+| [`86d77e6`](https://github.com/musainanc/Healthora/runs/141326582057) | 2026-11-29 | 88.8% | 0.4% | A (0 hotspots) | **Passed, 0 issues** |
 
 PR analyses evaluate only the code each PR changes, and the feature PRs passed their own gates (for example [#112](https://github.com/musainanc/Healthora/pull/112#issuecomment-7163433538) with zero new issues). The `main` gate also counts findings that entered the new-code period earlier, such as CI workflow files. This is why `main` stayed red while individual PRs were green. Coverage on new code rose from 44.2% to 87.5% as feature PRs added tests. Duplication fell below the 3% limit within a day. The security rating rose to A after the fixes in section 4.
 
 ## 4. Issues found and how they were handled
 
-### 4.1 Open issues at `c7616ac` and their fixes
+### 4.1 Issues found at `c7616ac` and resolved in PR #122
 
-SonarQube Cloud reported 22 open issues on `main` at `c7616ac`: the 19 issues on the project issue list and 3 more introduced by PR #121 in `pdf-reader.js`. The SonarQube Cloud project is private, so the three PR #121 issues were located with a local scan using `eslint-plugin-sonarjs` (rule S5852, the same rule as #1–3). That scan reported the other 19 at the same lines.
+SonarQube Cloud reported 22 issues on `main` at `c7616ac`, before PR #122: 19 earlier issues and 3 introduced by PR #121 in `pdf-reader.js`. All 22 were checked against the SonarQube Cloud issue list, including their lines and impacts. A local scan with `eslint-plugin-sonarjs` reported the same 22 and was used to confirm the fixes before pushing.
 
-**Severity.** No issue is a Blocker, and none has a High reliability or security impact. Three issues (#17–19) have a High **maintainability** impact. They were the first ones fixed in this PR (section 4.3). All other issues are fixed in this PR as well.
+**Severity.** No issue is a Blocker, and none has a High reliability or security impact. Three issues (#17–19) have a High **maintainability** impact. They were fixed first (section 4.3). [PR #122](https://github.com/musainanc/Healthora/pull/122) fixed all 22.
 
-| # | File and line at `c7616ac` | Rule | Software quality impact | Fix in this PR |
+| # | File and line at `c7616ac` | Rule | Software quality impact | Resolved in PR #122 by |
 | ---: | --- | --- | --- | --- |
 | 1 | `backend/src/services/gemini-chat.service.js` L157 | Super-linear regular expression (author separator) | Reliability: Medium | Spaces and tabs are collapsed first, so the separator has no overlapping repetition |
 | 2 | `backend/src/services/gemini-chat.service.js` L163 | Super-linear regular expression (`et al.` suffix) | Reliability: Medium | Plain `endsWith` check |
@@ -85,8 +92,7 @@ SonarQube Cloud reported 22 open issues on `main` at `c7616ac`: the 19 issues on
 - The regular-expression fixes keep their results. Characterization tests pin them and pass on both the old and the new code: the citation forms in `g28-safety.test.js` and the e-mail and password cases in `credentialFormat.test.js`. A differential run of 200,000 random rows also gave identical lab-table and subject results for the old and new `pdf-reader` code.
 - The new long-row test in `pdf-reader.test.js` passes in under a second on the new code. It did not finish within 300 seconds on the old patterns, which shows that the backtracking was real.
 - Lint, the frontend suites (154 Vitest and 21 `node:test` tests), 228 backend unit tests, the security suite and 26 end-to-end tests passed locally after the change.
-- The local `sonarjs` scan reports none of the 22 issues after the change.
-- An issue counts as closed only when SonarQube Cloud confirms it. This PR's analysis and the post-merge `main` analysis must show it closed.
+- The SonarQube Cloud analysis of PR #122 reported 0 new issues, and the post-merge analysis of `main` at `86d77e6` reports 0 open issues.
 
 
 ### 4.2 Security issues fixed in PR #114 (Medium severity, former security hotspots)
@@ -107,7 +113,7 @@ These six issues produced the C security rating and were the last blocking condi
 | 7–9 | Exporting a mutable `let` binding | `src/services/firebase.js` L25–27 (`app`, `auth`, `firebaseSetupError`) | **Maintainability: High**, Reliability: Medium. Any module could observe a reassigned binding, so the Firebase client could change after import | Firebase initialization moved into an `initializeFirebase()` function. Its result is destructured into `const` exports. A new test file ([`firebase.test.js`](../../../src/services/firebase.test.js)) covers the complete-config, missing-config and initialization-error paths. It passed before and after the refactor |
 | 10–13 | Prefer `Number.NaN` over `NaN` | `src/services/dashboardGoals.js` L11, L14, L19; `backend/src/validation/profile-weights.js` L108 | Reliability: Medium, Maintainability: Low. The global `NaN` can be shadowed and is less explicit | Replaced with `Number.NaN`. The value is identical. The existing weight-parsing and measured-time validation tests cover these lines |
 
-These seven were fixed first in this PR, after `b3811d9`, with lint, the frontend, backend and browser suites and the production build passing locally. They are issues #10–13 and #17–19 in [section 4.1](#41-open-issues-at-c7616ac-and-their-fixes), which also lists the fixes for the other fifteen.
+These seven were fixed first on the `test_work` branch, after `b3811d9`, and merged to `main` with PR #122, with lint, the frontend, backend and browser suites and the production build passing locally. They are issues #10–13 and #17–19 in [section 4.1](#41-issues-found-at-c7616ac-and-resolved-in-pr-122), which also lists the fixes for the other fifteen.
 
 ### 4.4 Earlier findings
 

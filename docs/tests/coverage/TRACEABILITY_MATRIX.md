@@ -2,7 +2,7 @@
 
 This matrix links every Revision 2 requirement in the [Requirement Specification Report](../../diagrams/requirement_specification_report.md) to the automated tests that verify it. Requirement IDs (FR, NFR), acceptance scenarios (FT, NFT), user stories (US) and use cases (UC) follow that report. Acceptance scenarios are defined in [Test Specifications](../../diagrams/test_specifications.md).
 
-Evidence revision: `main` at [`c7616ac`](https://github.com/musainanc/Healthora/commit/c7616acb0e199a5dad44892a40819d8e882ef14c) (2026-11-29). All suites listed below passed on that revision in GitHub Actions: [Healthora CI](https://github.com/musainanc/Healthora/actions/runs/46246224970), [Backend SQL integration](https://github.com/musainanc/Healthora/actions/runs/46246224941), [Dashboard browser checks](https://github.com/musainanc/Healthora/actions/runs/46246224937), [Security checks](https://github.com/musainanc/Healthora/actions/runs/46246224939), [SonarQube](https://github.com/musainanc/Healthora/actions/runs/46246224940) and [Lighthouse CI](https://github.com/musainanc/Healthora/actions/runs/46246224952). Tests added by this PR are marked in the [module index](#test-module-index) and ran in the PR checks.
+Evidence revision: `main` at [`c7616ac`](https://github.com/musainanc/Healthora/commit/c7616acb0e199a5dad44892a40819d8e882ef14c) (2026-11-29). All suites listed below passed on that revision in GitHub Actions: [Healthora CI](https://github.com/musainanc/Healthora/actions/runs/46246224970), [Backend SQL integration](https://github.com/musainanc/Healthora/actions/runs/46246224941), [Dashboard browser checks](https://github.com/musainanc/Healthora/actions/runs/46246224937), [Security checks](https://github.com/musainanc/Healthora/actions/runs/46246224939), [SonarQube](https://github.com/musainanc/Healthora/actions/runs/46246224940) and [Lighthouse CI](https://github.com/musainanc/Healthora/actions/runs/46246224952). Tests added after `c7616ac`, in PR #122 and this PR, are marked in the [module index](#test-module-index) and ran in those PRs' checks.
 
 ## Test levels
 
@@ -182,8 +182,8 @@ Every test module in the repository and the requirements it verifies. "Definitio
 | [`src/services/accountProfile.test.js`](../../../src/services/accountProfile.test.js) | 3 | FR-04 | Passed |
 | [`src/services/apiClient.test.js`](../../../src/services/apiClient.test.js) | 17 | FR-03, NFR-03, NFR-08 | Passed |
 | [`src/services/authMessages.test.js`](../../../src/services/authMessages.test.js) | 2 | FR-02 | Passed |
-| [`src/services/credentialFormat.test.js`](../../../src/services/credentialFormat.test.js) | 3 | FR-01, FR-02 | Passed (added in this PR) |
-| [`src/services/firebase.test.js`](../../../src/services/firebase.test.js) | 3 | FR-01 | Passed (added with the SonarQube follow-up) |
+| [`src/services/credentialFormat.test.js`](../../../src/services/credentialFormat.test.js) | 3 | FR-01, FR-02 | Passed (added in PR #122) |
+| [`src/services/firebase.test.js`](../../../src/services/firebase.test.js) | 3 | FR-01 | Passed (added in PR #122) |
 | [`src/services/viewSession.test.js`](../../../src/services/viewSession.test.js) | 5 | FR-02, FR-31 | Passed |
 | [`tests/calendar.test.js`](../../../tests/calendar.test.js) | 5 | FR-13, FR-16, BR-05 | Passed |
 | [`tests/dashboardGoals.test.js`](../../../tests/dashboardGoals.test.js) | 3 | FR-06, FR-11, BR-01 | Passed |
@@ -253,7 +253,7 @@ Every test module in the repository and the requirements it verifies. "Definitio
 | [`tests/e2e/navigation.spec.js`](../../../tests/e2e/navigation.spec.js) | 6 | FR-02, FR-31, NFR-05 | Passed |
 | [`tests/e2e/nutrition-plans.spec.js`](../../../tests/e2e/nutrition-plans.spec.js) | 2 | FR-14, FR-15, FR-17 | Passed |
 | [`tests/e2e/pdf-upload.spec.js`](../../../tests/e2e/pdf-upload.spec.js) | 3 | FR-19, FR-22 | Passed |
-| [`tests/e2e/security-headers.spec.js`](../../../tests/e2e/security-headers.spec.js) | 2 | FR-34, NFR-08 (production security headers) | Passed (added in this PR) |
+| [`tests/e2e/security-headers.spec.js`](../../../tests/e2e/security-headers.spec.js) | 1 | FR-34, NFR-08 (production security headers) | Passed (added in this PR) |
 
 ### Performance and tooling
 
@@ -263,4 +263,4 @@ Every test module in the repository and the requirements it verifies. "Definitio
 | [`tests/performance/k6.test.mjs`](../../../tests/performance/k6.test.mjs) | 1 | NFR-01 | Passed |
 | [`tools/coverage/report.test.mjs`](../../../tools/coverage/report.test.mjs) | 3 | FR-33 | Passed |
 
-This branch has 71 test modules with 381 test definitions in source: the 68 modules on `main` at `c7616ac` and three added by this PR (`src/services/firebase.test.js`, `src/services/credentialFormat.test.js` and `tests/e2e/security-headers.spec.js`). Shared helpers without tests, such as `backend/integration-tests/account-fixture.js`, are not counted. The requirement-ID validator `tests/validate_requirements.py` checks documents, not code, and is listed in the [test plan](../../testing/TEST_PLAN.md).
+This branch has 71 test modules with 380 test definitions in source: the 68 modules on `main` at `c7616ac` and three added later: `src/services/firebase.test.js` and `src/services/credentialFormat.test.js` in PR #122, and `tests/e2e/security-headers.spec.js` in this PR. Shared helpers without tests, such as `backend/integration-tests/account-fixture.js`, are not counted. The requirement-ID validator `tests/validate_requirements.py` checks documents, not code, and is listed in the [test plan](../../testing/TEST_PLAN.md).

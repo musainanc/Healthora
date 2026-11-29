@@ -1,6 +1,6 @@
 # Report figures
 
-Images embedded in the [Software Testing Report](../SOFTWARE_TESTING_REPORT.md). The SonarQube Cloud project and the GitHub repository are private, so dashboard screenshots cannot be shared outside the team. Figures 1 and 7 are therefore generated from the GitHub Checks API data of the same commit instead of being screenshots. All figures were regenerated on 2026-11-29 for `main` at `c7616ac`.
+Images embedded in the [Software Testing Report](../SOFTWARE_TESTING_REPORT.md). The SonarQube Cloud project and the GitHub repository are private, so dashboard screenshots cannot be shared outside the team. Figures 1 and 7b are therefore generated from the GitHub Checks API data of the same commit. Figure 7 is a dashboard screenshot taken by a team member with access. All figures were regenerated on 2026-11-29: Figures 1–4 for `main` at `c7616ac`, Figures 7 and 7b after PR #122.
 
 | File name | Figure | Content | Source | Report section |
 | --- | --- | --- | --- | --- |
@@ -11,7 +11,8 @@ Images embedded in the [Software Testing Report](../SOFTWARE_TESTING_REPORT.md).
 | `fig-04b-lighthouse-welcome-page.png` | Figure 4b | Performance gauge and Lighthouse's final screenshot of the audited (redesigned) welcome page | Same report | 6.2 Lighthouse |
 | `fig-05a-zap-frontend-before.png` | Figure 5a | "Summary of Alerts" of the frontend scan before the fix (Medium 2) | [`frontend-before-fix.html`](../non-func-tests/zap-2026-11-26/frontend-before-fix.html) | 6.4 Penetration testing |
 | `fig-05b-zap-frontend-after.png` | Figure 5b | "Summary of Alerts" of the frontend scan after the fix (Medium 0) | [`frontend-after-fix.html`](../non-func-tests/zap-2026-11-26/frontend-after-fix.html) | 6.4 Penetration testing |
-| `fig-07-sonarqube-results.png` | Figure 7 | Quality Gate result and measures of `main` at `c7616ac`, and its 22 open issues by rule and impact | The `SonarCloud Code Analysis` check run and the issue list in [sonarcloud-results-2026-11-29.md](../quality/sonarcloud-results-2026-11-29.md) | 7. SonarQube |
+| `fig-07-sonarcloud-dashboard.png` | Figure 7 | SonarQube Cloud project health dashboard for `main` after PR #122 (overall code): Quality Gate passed, 0 issues, 2.6% duplication, 86.0% coverage, security rating A | Screenshot of [SonarCloud → Healthora → main](https://sonarcloud.io/dashboard?id=musainanc_Healthora&branch=main), taken by a team member with access | 7. SonarQube |
+| `fig-07b-sonarqube-issues-resolved.png` | Figure 7b | The 22 issues reported at `c7616ac`, by rule and impact before the fix, all resolved by PR #122 (0 open) | The `SonarCloud Code Analysis` check run and the issue list in [sonarcloud-results-2026-11-29.md](../quality/sonarcloud-results-2026-11-29.md), rendered with Playwright | 7. SonarQube |
 
 Tips for adding screenshots:
 

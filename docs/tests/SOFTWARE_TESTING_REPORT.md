@@ -43,7 +43,7 @@ Healthora is tested at seven levels: frontend unit and component tests, backend 
 | Dependency audit (frontend, backend) | — | 0 high or critical | same run |
 | Secret scan (Gitleaks, full history) | 387 commits | No leaks found | same run |
 | Lighthouse CI (3 mobile runs) | — | Performance 100, Accessibility 100, Best Practices 100 | [Lighthouse CI](https://github.com/musainanc/Healthora/actions/runs/46246224952) |
-| SonarQube Cloud Quality Gate | — | Passed. 0 hotspots, 88.7% new-code coverage, 0.4% new-code duplication, 22 open Medium-or-lower issues (all fixed in this PR) | [SonarQube](https://github.com/musainanc/Healthora/actions/runs/46246224940) |
+| SonarQube Cloud Quality Gate | — | Passed with **0 issues** on `main` at `86d77e6`, after [PR #122](https://github.com/musainanc/Healthora/pull/122) resolved the 22 Medium-or-lower issues reported at `c7616ac`. Overall code: 0 security issues, rating A, 86.0% coverage, 2.6% duplication | [SonarQube at `c7616ac`](https://github.com/musainanc/Healthora/actions/runs/46246224940), [check at `86d77e6`](https://github.com/musainanc/Healthora/runs/141326582057) |
 | Coverage generator self-tests | 3 | Passed | same run |
 | k6 performance baseline on Railway staging (2026-11-29, deployed `af1df8f`) | 4 endpoints | All p95 under 300 ms, 0% errors | [Backend performance baseline](https://github.com/musainanc/Healthora/actions/runs/46253513535) |
 | k6 ramp to 50 users on the local stack (2026-11-29) | 4 endpoints | No latency growth, 0% errors | [results](non-func-tests/k6-local-ramp-2026-11-29.md) |
@@ -56,15 +56,20 @@ Healthora is tested at seven levels: frontend unit and component tests, backend 
 
 All CI numbers in this report come from the runs for `c7616ac`. The ZAP test of the local stack (2026-11-26), and the k6 staging baseline, the k6 ramp and the staging security checks (2026-11-29) were run separately and carry their own dates and revisions.
 
-**Changes in this PR.** This PR fixes the 22 open SonarQube issues, runs the end-to-end suite on the production build under the Content-Security-Policy, adds a k6 ramp profile, adds the HSTS header found missing on staging, and makes the scheduled staging ZAP job usable. It adds 9 automated tests: 6 Vitest (Firebase initialization, credential checks), 2 backend unit (citation and lab-table characterization) and 1 end-to-end (security headers). With the PR, the totals are 154 Vitest, 228 backend and 26 end-to-end tests. They passed locally and in the PR checks.
+**Changes after `c7616ac`.**
+
+- [PR #122](https://github.com/musainanc/Healthora/pull/122) resolved the 22 SonarQube issues reported on `main` at `c7616ac` and added 8 tests: 6 Vitest (Firebase initialization, credential checks) and 2 backend unit tests (citation and lab-table characterization). `main` at `86d77e6` reports 0 SonarQube issues.
+- This PR runs the end-to-end suite on the production build under the Content-Security-Policy and adds 1 end-to-end test for the security headers. It also adds a k6 ramp profile, adds the HSTS header found missing on staging, and makes the scheduled staging ZAP job usable.
+
+With both changes, the totals are 154 Vitest, 228 backend and 26 end-to-end tests. They passed locally and in the PR checks.
 
 **Key figures.**
 
-- **482** automated test cases at `c7616ac` (491 with this PR), 0 failing and 0 skipped.
+- **482** automated test cases at `c7616ac` (491 with #122 and this PR), 0 failing and 0 skipped.
 - **Requirements coverage, per requirement type:** functional requirements 34 of 34, business rules 12 of 12, non-functional requirements 9 of 9, each linked to passing tests. Use cases and acceptance scenarios group these requirements and are reported only as a cross-check (section 4).
 - **Code coverage**: 87.75% of lines and 81.05% of branches across frontend and backend. Frontend lines rose from 50.21% to 86.96% and backend lines from 64.83% to 88.29% during the project.
 - **Performance**: the heaviest endpoint (dashboard) has a p95 of 237 ms on staging at the current revision, against a 300 ms requirement. On the local stack its p95 stayed at 7 ms up to 50 concurrent users.
-- **Quality**: the SonarQube Quality Gate on `main` passes. Of the 22 open issues, none is a Blocker or has a High reliability or security impact. Three had a High maintainability impact. All 22 are fixed in this PR.
+- **Quality**: the SonarQube Quality Gate on `main` passes with **0 open issues** at `86d77e6`. The 22 issues reported at `c7616ac` were all resolved by [PR #122](https://github.com/musainanc/Healthora/pull/122). None of them was a Blocker or had a High reliability or security impact; three had a High maintainability impact. Overall duplication is 2.6%, below the 3% limit.
 - **Security**: ZAP found no vulnerability in the API, locally or on staging. The frontend's missing security headers, including HSTS found only on staging, were fixed and verified by re-scans. The signed-in screens run under the policy without a violation, both in the 26 end-to-end journeys and on staging with real Firebase sign-in.
 
 ![Figure 2. Requirements covered by passing tests](figures/fig-02-requirements-coverage.png)
@@ -181,7 +186,7 @@ Several tests carry their requirement or task ID in the title. Examples are the 
 
 As a cross-check, all nine use cases (through FT-01 to FT-09) and all four non-functional acceptance scenarios (NFT-01 to NFT-04) have passing executable evidence.
 
-29 of the 34 functional requirements are verified at two or more test levels. The matrix also has the reverse view: a [test module index](coverage/TRACEABILITY_MATRIX.md#test-module-index) that lists all 71 test modules of this branch (68 on `main` at `c7616ac` and 3 added by this PR) with the requirements each one verifies and its result.
+29 of the 34 functional requirements are verified at two or more test levels. The matrix also has the reverse view: a [test module index](coverage/TRACEABILITY_MATRIX.md#test-module-index) that lists all 71 test modules of this branch (68 on `main` at `c7616ac`, 2 added in PR #122 and 1 in this PR) with the requirements each one verifies and its result.
 
 A requirement counts as covered when at least one passing automated test asserts its behavior. FR-34, NFR-08 and NFR-09 also rely on a documented procedure or review: the release backup and rollback steps for FR-34 and NFR-08, and a staging AI review for NFR-09.
 
@@ -302,11 +307,15 @@ Together they cover the application logic, the deployed configuration and the re
 
 SonarQube Cloud analyzes `src`, `backend/src`, the coverage tooling and the GitHub workflows on PRs and on every push to `main`. The Quality Gate (Sonar way) evaluates new code. It fails the `sonarqube` check if coverage on new code is below 80%, duplication on new code is above 3% or the security rating is below A. Full results and mitigation: [SONARQUBE_RESULTS.md](quality/SONARQUBE_RESULTS.md). Raw gate results: [sonarcloud-results-2026-11-29.md](quality/sonarcloud-results-2026-11-29.md).
 
-**Result on `main` at `c7616ac`: Quality Gate passed.** 0 security hotspots, 88.7% coverage on new code, 0.4% duplication on new code, 22 open issues.
+**Result on `main` at [`86d77e6`](https://github.com/musainanc/Healthora/commit/86d77e6010e90c1c29992fa48e15630c49432148), after [PR #122](https://github.com/musainanc/Healthora/pull/122): Quality Gate passed with 0 issues.** 0 security hotspots, 88.8% coverage and 0.4% duplication on new code ([check run](https://github.com/musainanc/Healthora/runs/141326582057)). For the overall code, the dashboard shows 0 issues, 0 security issues, security rating A, 86.0% coverage and 2.6% duplication (Figure 7).
 
-![Figure 7. SonarQube Cloud result for main at c7616ac](figures/fig-07-sonarqube-results.png)
+![Figure 7. SonarQube Cloud dashboard for main after PR #122](figures/fig-07-sonarcloud-dashboard.png)
 
-*Figure 7. SonarQube Cloud result for `main` at `c7616ac` and its 22 open issues by rule and impact. The project is private, so the figure is generated from the check run and the issue list.*
+*Figure 7. SonarQube Cloud project health dashboard for `main` after PR #122 (overall code): Quality Gate passed, 0 issues, 2.6% duplication, 86.0% coverage, security rating A and 0 security issues.*
+
+![Figure 7b. SonarQube issues resolved by PR #122](figures/fig-07b-sonarqube-issues-resolved.png)
+
+*Figure 7b. The 22 issues reported at `c7616ac`, by rule and impact before the fix. All are resolved; 0 remain open on `main`.*
 
 | Date | Main analysis | Failing conditions |
 | --- | --- | --- |
@@ -314,11 +323,12 @@ SonarQube Cloud analyzes `src`, `backend/src`, the coverage tooling and the GitH
 | 2026-11-23 | `733e5a5` | Coverage 78.0%, security C |
 | 2026-11-25 | `246cb69` | Security C |
 | 2026-11-26 | `b3811d9` (after PR #114) | **None. Gate passed** |
-| 2026-11-29 | `c7616ac` (after PR #121) | **None. Gate passed** |
+| 2026-11-29 | `c7616ac` (after PR #121) | **None. Gate passed**; 22 issues reported, later resolved by PR #122 |
+| 2026-11-29 | `86d77e6` (after PR #122) | **None. Gate passed, 0 issues** |
 
-**Open issues at `c7616ac` and their severity.** The 22 issues are listed one by one, with file, line, rule, impact and fix, in [SONARQUBE_RESULTS.md, section 4.1](quality/SONARQUBE_RESULTS.md#41-open-issues-at-c7616ac-and-their-fixes). In summary:
+**Issues reported at `c7616ac`, all resolved by PR #122.** No issue remains open. The 22 issues are listed one by one, with file, line, rule, impact and fix, in [SONARQUBE_RESULTS.md, section 4.1](quality/SONARQUBE_RESULTS.md#41-issues-found-at-c7616ac-and-resolved-in-pr-122). In summary:
 
-| Rule | Issues | Highest impact |
+| Rule | Resolved issues | Impact before the fix |
 | --- | ---: | --- |
 | Super-linear regular expression (S5852) | 9 | Reliability: Medium |
 | Prefer `Number.NaN` | 4 | Reliability: Medium |
@@ -328,9 +338,9 @@ SonarQube Cloud analyzes `src`, `backend/src`, the coverage tooling and the GitH
 | Floating promise | 1 | Reliability: Medium |
 | Form label without accessible text | 1 | Reliability: Medium |
 
-No issue is a Blocker, and none has a High reliability or security impact. The three High maintainability issues were fixed first, with characterization tests. **All 22 are fixed in this PR** and pass a local `sonarjs` re-scan. An issue counts as closed only when SonarQube Cloud confirms it on this PR and on the post-merge `main` analysis.
+All 22 issues and their impacts were checked against the SonarQube Cloud issue list. No issue is a Blocker, and none has a High reliability or security impact. The three High maintainability issues were fixed first, with characterization tests. **[PR #122](https://github.com/musainanc/Healthora/pull/122) fixed all 22.** Its SonarQube analysis reported 0 new issues, and the post-merge analysis of `main` at `86d77e6` reports 0 open issues.
 
-**Duplication.** The 3% limit applies to new code, where `main` is at 0.4%. The 3.9% shown on the dashboard at `b3811d9` was the overall-code value, which the gate does not evaluate. A local jscpd scan of the current production sources found 0.37% duplicated lines, mostly focus-trap code shared by two dialogs ([details](quality/SONARQUBE_RESULTS.md#21-duplication)).
+**Duplication.** Duplication is below 3% both on new code (0.4%) and on the overall code (2.6%, Figure 7). The 3.9% shown at `b3811d9` was the overall-code value, which the gate does not evaluate; it has since fallen to 2.6%. A local jscpd scan of the current production sources found 0.37% duplicated lines, mostly focus-trap code shared by two dialogs ([details](quality/SONARQUBE_RESULTS.md#21-duplication)).
 
 **Earlier issues handled:**
 
@@ -424,7 +434,7 @@ Test cases were derived with standard design techniques, not only from happy pat
 
 - **Red-green cycle (G15, [PR #86](https://github.com/musainanc/Healthora/pull/86)).** A unit test and a PostgreSQL regression test for a Turkish calorie-needs question were committed before the fix. Both failed for the expected reason, a missing calorie estimate ([red commit](https://github.com/musainanc/Healthora/commit/a5e86843c95894e1d49680a57527f2a8f8377d88)). After the fix, the same tests passed ([green commit](https://github.com/musainanc/Healthora/commit/739c44d17238c13dbd5f9757843bf460c06d88c4)) together with the [application CI](https://github.com/musainanc/Healthora/actions/runs/45040139084) and [SQL CI](https://github.com/musainanc/Healthora/actions/runs/45040139113).
 - **Proving that CI can fail (T02).** A deliberately failing assertion made the `frontend-checks` job fail ([run](https://github.com/musainanc/Healthora/actions/runs/44935917135)). Removing it made the job pass again.
-- **Failing first for the regular-expression fixes (this PR).** The new long-row test in `pdf-reader.test.js` was run against the old patterns: it did not finish within 300 seconds, which reproduces the super-linear backtracking SonarQube reported. On the new code the same test passes in under a second.
+- **Failing first for the regular-expression fixes (PR #122).** The new long-row test in `pdf-reader.test.js` was run against the old patterns: it did not finish within 300 seconds, which reproduces the super-linear backtracking SonarQube reported. On the new code the same test passes in under a second.
 - **Proving the CSP guard can fail (this PR).** A temporary end-to-end test that inserted an inline script failed with "CSP violation: script-src-elem blocked inline". The real suite then passed with no violation.
 - **Characterization tests before refactoring.** The SonarQube fixes in section 7 were preceded by tests that pinned the existing behavior. These include 14 cases for the Firebase error mapping, 3 for Firebase initialization, 15 citation forms, and 31 e-mail and password inputs compared with the previous patterns. They passed on the old code and on the refactored code.
 - **Regression tests for every reviewed defect.** Defects found in review, such as the PDF privacy issue in #109, are fixed together with a test that reproduces them.
@@ -440,11 +450,11 @@ Test cases were derived with standard design techniques, not only from happy pat
 | D3 | Three high-severity dependency advisories (`@grpc/grpc-js`, `re2js`, PDF.js) | `npm audit` in T09 | High | Override and upgrades, [PR #112](https://github.com/musainanc/Healthora/pull/112) | Audit at 0 high; PDF and SQL suites |
 | D4 | Dashboard p95 of 1.5–1.7 s on staging | k6 threshold breach | High (NFR-01) | Backend moved from Virginia to Amsterdam, next to the database | k6 re-run, 201 ms p95 |
 | D5 | CI installed packages with lifecycle scripts and ran `npx` without a pinned version | SonarQube security rating C | Medium | `--ignore-scripts` and the lockfile Playwright binary, [PR #114](https://github.com/musainanc/Healthora/pull/114) | Quality Gate passed on `main` |
-| D6 | Exported mutable Firebase bindings; global `NaN` | SonarQube | Maintainability High / Medium | `const` exports via an initializer function; `Number.NaN` (this PR) | Characterization tests; local re-scan |
+| D6 | Exported mutable Firebase bindings; global `NaN` | SonarQube | Maintainability High / Medium | `const` exports via an initializer function; `Number.NaN` ([#122](https://github.com/musainanc/Healthora/pull/122)) | Characterization tests; SonarQube Cloud, 0 issues on `main` |
 | D7 | Frontend served without CSP and anti-clickjacking headers | OWASP ZAP | Medium | Security headers in `vite.config.js` (this PR) | ZAP re-scan: 0 Medium; 26 E2E journeys under the CSP |
 | D8 | New-code coverage 44.2% and duplication 4.0% on the first `main` analysis | SonarQube Quality Gate | Medium | Tests added in feature PRs | Coverage 88.7%, duplication 0.4% |
-| D9 | Nine regular expressions with super-linear backtracking on PDF text, model output and form input | SonarQube (S5852) and a local `sonarjs` scan | Medium (reliability) | Linear rewrites (this PR) | Characterization tests; the long-row test fails on the old code and passes on the new |
-| D10 | Dialog backdrops, an onboarding label, an unhandled promise and test assertions outside a test case | SonarQube | Medium (reliability) | Presentational backdrops, label structure, `void`, locator waits (this PR) | Lint, component and E2E suites; local re-scan |
+| D9 | Nine regular expressions with super-linear backtracking on PDF text, model output and form input | SonarQube (S5852) | Medium (reliability) | Linear rewrites ([#122](https://github.com/musainanc/Healthora/pull/122)) | Characterization tests; the long-row test fails on the old code and passes on the new |
+| D10 | Dialog backdrops, an onboarding label, an unhandled promise and test assertions outside a test case | SonarQube | Medium (reliability) | Presentational backdrops, label structure, `void`, locator waits ([#122](https://github.com/musainanc/Healthora/pull/122)) | Lint, component and E2E suites; SonarQube Cloud, 0 issues on `main` |
 | D11 | Frontend served without Strict-Transport-Security on staging | OWASP ZAP passive scan of staging | Low | `max-age=31536000` from `vite preview` (this PR) | Staging re-scan; E2E header test |
 | D12 | The scheduled staging ZAP job never scanned: missing environment variable, then failures on informational notes | Review of PR #115 and the dispatched run | Medium (process) | Variable set; rules file that ignores only 10015 and 10049 (this PR) | Same command exits 0 against staging; passes in CI after merge |
 
@@ -467,7 +477,7 @@ The [release quality gate](../testing/RELEASE_CHECKLIST.md) blocks production ap
 - **Capacity.** The ramp reached 50 users on the local stack without saturation. It was not run on staging, and no run has found the saturation point.
 - **Signed-in Lighthouse audits.** Lighthouse audits only the signed-out welcome page. Authenticated dashboard, calendar and progress audits are planned with a synthetic session.
 - **Integration coverage in LCOV.** Coverage from SQL, browser and E2E tests is not merged into the LCOV reports, so reported coverage is lower than the code actually exercised.
-- **SonarQube confirmation.** The 22 issue fixes are confirmed locally. They count as closed when the PR and post-merge SonarQube Cloud analyses show them closed. The small focus-trap duplication between the two dialogs is a follow-up.
+- **Dialog duplication.** The small focus-trap duplication between the two dialogs is a follow-up.
 - **Moderate `i18next` advisory.** Accepted until a compatible major upgrade has been tested with the localization suite.
 - **Accessibility.** A formal WCAG conformance audit is outside the course scope.
 

@@ -21,7 +21,7 @@ Measures
 
 [See analysis details on SonarQube Cloud](https://sonarcloud.io/dashboard?id=musainanc_Healthora&branch=main)
 
-## Issue list
+## Issue list at `c7616ac` (all resolved by PR #122)
 
 The 19 issues below were copied from the SonarQube Cloud issue list of the project on 2026-11-29. Line numbers in the list refer to the analysis in which each issue was first reported. Lines that moved in `c7616ac` are given in brackets.
 
@@ -40,6 +40,23 @@ The 19 issues below were copied from the SonarQube Cloud issue list of the proje
 | 11 | `src/components/auth/Register.jsx` | 41 | Same message as #10 | Reliability: Medium | Intentionality | performance, regex |
 | 12–14 | `src/services/dashboardGoals.js` | 11, 14, 19 | Prefer `Number.NaN` over `NaN`. | Reliability: Medium, Maintainability: Low | Consistency | convention |
 | 15–17 | `src/services/firebase.js` | 25, 26, 27 | Exporting mutable 'let' binding, use 'const' instead. | Reliability: Medium, Maintainability: High | Adaptability | — |
-| 18–19 | `tests/lighthouse/welcome-smoke.mjs` | 17, 19 | Move this assertion into a test case or a lifecycle hook. | Reliability: Medium, Maintainability: Medium | Consistency | chai |
+| 18–19 | `tests/lighthouse/welcome-smoke.mjs` | 17, 19 | Move this assertion into a test case or a lifecycle hook. | Reliability: Medium, Maintainability: Medium | Consistency | bun, chai |
 
-The check run reports 22 issues. The remaining three are in `backend/src/services/pdf-reader.js` at lines 211, 212 and 252 of `c7616ac`, code added by PR #121. They were located with a local `eslint-plugin-sonarjs` scan (rule `slow-regex`, SonarQube rule S5852). Fixes for all 22: [SONARQUBE_RESULTS.md, section 4.1](SONARQUBE_RESULTS.md#41-open-issues-at-c7616ac-and-their-fixes).
+The check run reports 22 issues. The remaining three are in `backend/src/services/pdf-reader.js` at lines 211, 212 and 252 of `c7616ac`, code added by PR #121, with the same message as #3 and Reliability: Medium. They were checked in the SonarQube Cloud issue list. All 22 were resolved by PR #122 ([SONARQUBE_RESULTS.md, section 4.1](SONARQUBE_RESULTS.md#41-issues-found-at-c7616ac-and-resolved-in-pr-122)). The analysis of `86d77e6` below confirms 0 open issues.
+
+## `86d77e6` — `main` after PR #122 (2026-11-29)
+
+Check run: https://github.com/musainanc/Healthora/runs/141326582057
+
+Conclusion: **success**
+
+Quality Gate passed
+
+Issues
+ 0 New issues
+ 0 Accepted issues
+
+Measures
+ 0 Security Hotspots
+ 88.8% Coverage on New Code
+ 0.4% Duplication on New Code
