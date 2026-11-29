@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getAuthErrorKey } from "../../services/authMessages";
+import { hasPasswordCharacterMix, isEmailFormat } from "../../services/credentialFormat";
 import AuthLayout from "./AuthLayout";
 import PasswordInput from "./PasswordInput";
 import { registerWithEmail, saveDisplayName } from "../../services/firebase";
@@ -30,7 +31,7 @@ export default function Register({ user, onSwitchToLogin, onAuthSuccess, onLogou
       const trimmedEmail = email.trim();
       if (!trimmedEmail) {
         formErrors.email = "validation.emailRequired";
-      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      } else if (!isEmailFormat(trimmedEmail)) {
         formErrors.email = "validation.emailInvalid";
       }
 
@@ -38,7 +39,7 @@ export default function Register({ user, onSwitchToLogin, onAuthSuccess, onLogou
         formErrors.password = "validation.passwordRequired";
       } else if (password.length < 8) {
         formErrors.password = "validation.passwordLength";
-      } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password)) {
+      } else if (!hasPasswordCharacterMix(password)) {
         formErrors.password =
           "validation.passwordStrength";
       }

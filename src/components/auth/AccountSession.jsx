@@ -47,7 +47,7 @@ export default function AccountSession({ user, viewSession, onLogout }) {
       }
     }
 
-    loadAccount();
+    void loadAccount();
     return () => controller.abort();
   }, [attempt, user]);
 

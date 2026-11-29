@@ -434,10 +434,13 @@ select.form-input {
   gap: 8px;
 }
 
+/* The radio sits in the first column; the option name and hint stack in the second. */
 .hl-radio-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 14px;
+  column-gap: 14px;
+  row-gap: 1px;
   padding: 12px 16px;
   border: 1px solid var(--hl-line);
   border-radius: 12px;
@@ -450,12 +453,7 @@ select.form-input {
   height: 18px;
   margin: 0;
   accent-color: var(--hl-green-600);
-}
-
-.hl-radio-row span {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+  grid-row: 1 / span 2;
 }
 
 .hl-radio-row strong {

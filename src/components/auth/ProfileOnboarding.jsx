@@ -177,10 +177,8 @@ export default function ProfileOnboarding({ profile, currentWeightKg = null, onS
                   <label key={option} className="hl-radio-row">
                     <input type="radio" name="activityLevel" value={option} checked={draft.activityLevel === option}
                       onChange={edit} />
-                    <span>
-                      <strong>{t(`onboarding.activity.${option}`)}</strong>
-                      <small>{t(`activityHints.${option}`)}</small>
-                    </span>
+                    <strong>{t(`onboarding.activity.${option}`)}</strong>
+                    <small>{t(`activityHints.${option}`)}</small>
                   </label>
                 ))}
               </div>

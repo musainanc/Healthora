@@ -117,7 +117,13 @@ function isFillerPrefix(prefix) {
   const withoutGroups = prefix.replace(/\([^()]{0,40}\)|\[[^[\]]{0,40}\]/gu, ' ');
   const words = withoutGroups.split(/[\s:=*#<>≤≥|]+/u).filter(Boolean);
   if (words.some((word) => /\d/u.test(word))) return false;
-  return words.every((word) => fillerWords.has(word.replace(/[.,;!]+$/u, '')) || /^[\p{P}\p{S}]+$/u.test(word));
+  return words.every((word) => fillerWords.has(withoutTrailingPunctuation(word)) || /^[\p{P}\p{S}]+$/u.test(word));
+}
+
+function withoutTrailingPunctuation(word) {
+  let end = word.length;
+  while (end > 0 && '.,;!'.includes(word[end - 1])) end -= 1;
+  return word.slice(0, end);
 }
 
 // Returns catalog IDs whose label is followed by a numeric result in the same row, or at
@@ -208,8 +214,8 @@ export function maskUnrecognisedRows(rows, recognised) {
 
 export const maxReportTextLength = 12_000;
 const sexWords = new Map([['erkek', 'male'], ['male', 'male'], ['kadin', 'female'], ['female', 'female']]);
-const sexPattern = /(?:cinsiyet(?:i)?|sex|gender)\s*:?\s*(erkek|kadin|male|female)(?![\p{L}])/u;
-const birthPattern = /(?:dogum tarihi|birth date|date of birth|dob)\s*:?\s*(\d{1,2})[./-](\d{1,2})[./-](\d{4})/u;
+const sexPattern = /(?:cinsiyet(?:i)?|sex|gender)\s*(?::\s*)?(erkek|kadin|male|female)(?![\p{L}])/u;
+const birthPattern = /(?:dogum tarihi|birth date|date of birth|dob)\s*(?::\s*)?(\d{1,2})[./-](\d{1,2})[./-](\d{4})/u;
 
 // The sex and approximate age of the person tested. The report may belong to someone other than
 // the signed-in user, for example a parent, and these change how results are read.
@@ -246,10 +252,37 @@ export function buildReportText(pages) {
   return { text: kept.join('\n'), subject: readReportSubject(rows.map(normalizeText)) };
 }
 
-// A report with at least two "name result ... low - high" rows reads as a lab table even when
-// none of its tests is in the catalog.
+const isSpace = (char) => char !== undefined && /\s/u.test(char);
+
+function skipSpaces(text, index) {
+  let next = index;
+  while (isSpace(text[next])) next += 1;
+  return next;
+}
+
+// A "name result ... low - high" row: two letters, then a number followed by whitespace, then a
+// number, a dash and a digit. PDF text is untrusted, so the row is scanned once instead of being
+// matched with a backtracking pattern.
+function looksLikeLabRow(row) {
+  const name = /\p{L}{2}/u.exec(row);
+  if (!name) return false;
+  let hasResult = false;
+  for (const { index, 0: number } of row.matchAll(/\d[\d.,]*/gu)) {
+    const end = index + number.length;
+    if (hasResult) {
+      const dash = skipSpaces(row, end);
+      if ((row[dash] === '-' || row[dash] === '–') && /\d/u.test(row[skipSpaces(row, dash + 1)] ?? '')) return true;
+    } else if (index >= name.index + 2 && isSpace(row[end])) {
+      hasResult = true;
+    }
+  }
+  return false;
+}
+
+// A report with at least two such rows reads as a lab table even when none of its tests is in
+// the catalog.
 export function looksLikeLabTable(text) {
-  return text.split('\n').filter((row) => /\p{L}{2,}.*?\d[\d.,]*\s.*?\d[\d.,]*\s*[-–]\s*\d/u.test(row)).length >= 2;
+  return text.split('\n').filter(looksLikeLabRow).length >= 2;
 }
 
 export function readLabReport(pages, matchLabels, { collectRows = false } = {}) {
