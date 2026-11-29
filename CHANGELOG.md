@@ -4,6 +4,12 @@ This is a retrospective of selected pull requests merged into `main` before Heal
 
 ## Unreleased
 
+### 1.0.0 — Final handoff (2026-11-29)
+
+- Healthora's first major version marks the end of the roadmap. All roadmap cards through G36 ([#68](https://github.com/musainanc/Healthora/issues/68)) are Done or Not planned on the [Kanban board](docs/diagrams/KANBAN.md).
+- There are no application code changes since 0.10.1. The public demo stays on Railway staging at `https://healthora.up.railway.app`.
+- The `v1.0.0` tag and its release notes are recorded once the release commit is approved.
+
 ### 0.10.1 — Public staging address and application fixes
 
 - The team designated `https://healthora.up.railway.app` as the public demo URL. The application is hosted in Railway staging.
