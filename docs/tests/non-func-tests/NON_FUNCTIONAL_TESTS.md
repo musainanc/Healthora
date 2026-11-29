@@ -11,7 +11,7 @@ This document covers the performance, accessibility, security, penetration and A
 | API security boundaries | `node:test` security suite | NFR-02, NFR-03 | Every PR and push | 3/3 passed |
 | Transient PDF handling | `node:test` residue check | FR-20, NFR-03 | Every PR and push | 1/1 passed |
 | Ownership and AI quotas against real SQL | PostgreSQL 18 integration suite | NFR-02, FR-29 | Every PR and push | 43/43 passed |
-| Penetration testing | OWASP ZAP 2.17.0 (passive and authenticated active), 18 manual attacks, automated attack-class suites | NFR-02, NFR-03 | Local Docker stack and CI. Staging scan blocked, see [4.4](#44-staging-scan-and-csp-confirmation-status) | 0 High or Medium after fix; 18/18 manual attacks blocked |
+| Penetration testing | OWASP ZAP 2.17.0 (passive and authenticated active), 18 manual attacks, automated attack-class suites | NFR-02, NFR-03 | Local Docker stack, CI and Railway staging ([4.4](#44-staging-scan-and-csp-confirmation-status)) | 0 High or Medium; staging HSTS Low fixed; 18/18 local and 17/17 staging manual attacks blocked |
 | AI resilience and safety | `node:test`, SQL, Playwright | NFR-04, NFR-09 | Every PR and push | All passed |
 | Static analysis (SAST) | SonarQube Cloud | NFR-06 | Every PR and push | Quality Gate passed. See [quality results](../quality/SONARQUBE_RESULTS.md) |
 
@@ -146,7 +146,7 @@ Full reports, the scan definition and the commands: [`zap-2026-11-26/`](zap-2026
 
 The active API scan applied SQL injection (including PostgreSQL time-based), reflected and persistent XSS, path traversal, remote file inclusion, CRLF, SSI, XSLT and remote code execution rules to every parameter. **No rule raised an alert.** The frontend scan found missing browser security headers: CSP and anti-clickjacking (Medium), and `nosniff`, Permissions-Policy and cross-origin policies (Low). They were fixed by adding a strict CSP and the missing headers to the `vite preview` configuration. A second scan confirmed the fix. One Low finding (Cross-Origin-Embedder-Policy) is accepted, because Healthora needs no cross-origin isolation and `require-corp` could block the Firebase authentication frame.
 
-The `staging-passive-baseline` job of the [security workflow](../../../.github/workflows/security.yml) is meant to run the same passive scan against Railway staging on a daily schedule and on manual dispatch. It has not produced a staging result yet; see [section 4.4](#44-staging-scan-and-csp-confirmation-status).
+The `staging-passive-baseline` job of the [security workflow](../../../.github/workflows/security.yml) is meant to run the same passive scan against Railway staging on a daily schedule and on manual dispatch. Its status is in [section 4.4](#44-staging-scan-and-csp-confirmation-status).
 
 ### 4.3 Manual attacks with two accounts
 
@@ -162,28 +162,24 @@ ZAP cannot test authorization between users. During the same session, 18 manual 
 | Abuse limits | Repeated AI requests | 429 per-account quota, before the upload is read |
 | CORS | Preflight from `https://evil.example` | No CORS grant |
 
-These requests and the ZAP scans in section 4.2 ran against the **local Docker stack**, not staging. The API there used the E2E suite's synthetic token verifier instead of Firebase, so they test Healthora's own authentication and authorization code, not the Firebase project configuration.
+These requests and the ZAP scans in section 4.2 ran against the **local Docker stack**. The API there used the E2E suite's synthetic token verifier instead of Firebase, so those runs test Healthora's own authentication and authorization code. The same requests were repeated on staging with real Firebase tokens (section 4.4).
 
 The automated tests in section 4.1 encode each attack class, so the secure behavior is re-checked on every PR.
 
 ### 4.4 Staging scan and CSP confirmation status
 
-This section records what was and was not done on Railway staging, because the earlier draft of this report did not separate the two.
+Staging was offline in the morning of 2026-11-29 and came back with the `test_work` branch deployed. The checks below were then run against Railway staging with two new synthetic accounts. Musa İnanç approved them, also on behalf of Ege Timor. Full results: [`zap-staging-2026-11-29/`](zap-staging-2026-11-29/README.md).
 
-| Item | Status on 2026-11-29 | Evidence |
+| Item | Status | Evidence |
 | --- | --- | --- |
-| Manual assessment of staging, coordinated by Ege Timor | Reported as done in [issue #76](https://github.com/musainanc/Healthora/issues/76) (authentication, cross-account access, input validation, PDF uploads, synthetic accounts). **No raw results are in the repository.** The claim is therefore not used as evidence in this report | Raw request and response logs must be added by the assessor to `zap-2026-11-26/` or a dated folder |
-| `staging-passive-baseline` ZAP job | **Never produced a result.** It was skipped on PRs, as designed, because it runs only on schedule or dispatch from `main`. The two scheduled runs failed before scanning because the `SECURITY_STAGING_ORIGIN` variable is not set on the `security-staging` environment | [Run of 2026-11-27](https://github.com/musainanc/Healthora/actions/runs/45984998542), [run of 2026-11-28](https://github.com/musainanc/Healthora/actions/runs/46134515234): "Configure SECURITY_STAGING_ORIGIN on the security-staging environment." |
-| Local ZAP scan of staging | **Not possible.** On 2026-11-29 both staging origins (`healthora-staging-staging.up.railway.app` and `healthora-backend-staging-staging.up.railway.app`) answered Railway's `404 Application not found`. The last staging deployment, for PR #121, is marked inactive | `curl` of both origins and the GitHub deployment status of `6f6458c` |
-| Signed-in flows under the new CSP on staging | **Not done.** The security headers are in this PR's `vite.config.js`, which staging does not serve yet, and staging is offline | — |
-| Signed-in flows under the new CSP, production build | **Done.** The E2E suite now builds the frontend and serves it with `vite preview`, the server staging uses. All 26 journeys (sign-up, onboarding, dashboard, plans, calendar, chat, PDF upload, navigation) ran under the production CSP with **0 violations**. A fixture fails any test on a CSP violation, and a negative check with an inline script confirmed that it does. `security-headers.spec.js` checks the served policy | Local run of 26 tests on 2026-11-29 and this PR's `e2e` check. Firebase endpoints are stubbed in E2E, so the `connect-src` entries for Firebase still need the staging check |
-
-**To complete the staging items** (needs Railway and repository-admin access):
-
-1. In Railway, redeploy the **staging** environment's `healthora-staging` and `healthora-backend-staging` services from `main` after this PR is merged, and confirm that `GET /api/v1/health` returns 200.
-2. In GitHub, open **Settings → Environments → security-staging → Environment variables → Add variable**, and set `SECURITY_STAGING_ORIGIN` to `https://healthora-backend-staging-staging.up.railway.app`.
-3. Open **Actions → Security checks → Run workflow**, choose `main`, and run it. Record the `staging-passive-baseline` summary counts here.
-4. Sign in on the staging frontend with a synthetic account, open every screen and confirm the browser console shows no `Content-Security-Policy` violation. Record the result in the [ZAP folder](zap-2026-11-26/README.md#4-findings-and-how-they-were-handled).
+| Signed-in flows under the new CSP, on staging | **Done.** Two new accounts signed up, completed onboarding, opened every screen and the profile dialog, reloaded and logged out. **0 CSP violations.** A failed sign-in reached the Firebase Authentication endpoint under the policy | [README §1](zap-staging-2026-11-29/README.md#1-csp-in-the-browser-signed-out-and-signed-in) |
+| Signed-in flows under the new CSP, production build | **Done.** All 26 E2E journeys, including chat and PDF upload, run on the production build under the CSP with 0 violations | This PR's `e2e` check |
+| ZAP passive scan of staging | **Done.** Frontend: no High or Medium. One new Low, a missing HSTS header, was fixed and re-scanned. API: informational alerts only | [README §2](zap-staging-2026-11-29/README.md#2-owasp-zap-passive-baseline) |
+| `staging-passive-baseline` CI job | **Configured, passes after merge.** `SECURITY_STAGING_ORIGIN` is now set, and the [dispatched run](https://github.com/musainanc/Healthora/actions/runs/46250966440) scanned staging. It exited with code 2 on two informational notes. The rules file added in this PR ignores only those two; with it, the same scan exits 0. The job runs from `main` | Earlier runs: [2026-11-27](https://github.com/musainanc/Healthora/actions/runs/45984998542), [2026-11-28](https://github.com/musainanc/Healthora/actions/runs/46134515234), both stopped by the missing variable |
+| Manual attacks on staging | **Done.** 17 of 17 behaved securely with real Firebase tokens. PEN-17 (AI quota) was not run, to avoid paid model calls. The raw output is in the repository | [manual-checks.txt](zap-staging-2026-11-29/manual-checks.txt) |
+| Earlier manual staging assessment reported in [issue #76](https://github.com/musainanc/Healthora/issues/76) | Superseded by the recorded run above. Its own raw results were never added | — |
+| Authenticated active ZAP scan of staging | Not run. It would write attack payloads into the shared staging database. The same scan ran on the local stack | [Local scan](zap-2026-11-26/README.md) |
+| k6 on staging at the current revision (baseline and ramp) | **Open.** The performance fixture in the staging database must be refreshed first | [Procedure](../../testing/PERFORMANCE_BASELINE.md#before-each-staging-benchmark) |
 
 ## 5. AI resilience and safety
 

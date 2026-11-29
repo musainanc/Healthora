@@ -14,7 +14,7 @@ All CI numbers come from the runs for `main` at [`c7616ac`](https://github.com/m
 | Performance (k6) | Dashboard p95 201 ms on staging; all endpoints below 300 ms. Local ramp to 50 users: no latency growth, 0% errors | NFR-01 is met with a margin of about one third. The ramp shows headroom, not the maximum throughput |
 | Frontend (Lighthouse) | 100 Performance, 100 Accessibility, 100 Best Practices | Signed-out welcome page only. The earlier color-contrast failure is gone after the redesign |
 | Security CI | 0 high or critical advisories, no leaked secrets, security tests passed | Dependency, secret and API-boundary checks gate every PR |
-| Penetration test (ZAP + manual) | API: 0 alerts in 119 active rules. Frontend: 0 Medium after fix. 18 of 18 manual attacks blocked | Run on the local stack. All 26 E2E journeys run under the new CSP without a violation. The staging scan and the staging CSP check are still open |
+| Penetration test (ZAP + manual) | Local stack: API 0 alerts in 119 active rules; frontend 0 Medium after fix; 18 of 18 manual attacks blocked. Staging: no High or Medium, HSTS Low fixed; 17 of 17 manual attacks blocked; 0 CSP violations in signed-in flows | The only findings were browser security headers, all fixed or accepted with a rationale |
 | SonarQube | Quality Gate passed: 0 hotspots, 88.7% new-code coverage, 0.4% new-code duplication | 22 open issues at `c7616ac`, none Blocker or High reliability or security. All 22 are fixed in this PR |
 
 ## The most important tests
@@ -36,7 +36,7 @@ Each of these is explained in [section 8 of the report](SOFTWARE_TESTING_REPORT.
 | Folder | Contents |
 | --- | --- |
 | [coverage/](coverage/README.md) | Traceability matrix, requirements coverage, code coverage, raw CI coverage summaries |
-| [non-func-tests/](non-func-tests/README.md) | k6, Lighthouse, security and ZAP penetration test results, and the status of the staging checks |
+| [non-func-tests/](non-func-tests/README.md) | k6, Lighthouse, security and ZAP penetration test results, local and on staging |
 | [quality/](quality/README.md) | SonarQube results, the 22 open issues with severity and fix, duplication, dated Quality Gate copies |
 | [figures/](figures/README.md) | Report figures and how each was produced |
 

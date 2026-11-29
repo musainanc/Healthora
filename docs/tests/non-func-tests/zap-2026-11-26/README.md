@@ -1,6 +1,6 @@
 # Penetration test with OWASP ZAP — 2026-11-26
 
-A penetration test of the full Healthora stack running locally in Docker, with OWASP ZAP 2.17.0 and manual attack requests. Source revision: `b3811d9` plus the security-header fix described in section 4. Only synthetic accounts and data were used. This scan was not repeated on staging; see the [staging status](../NON_FUNCTIONAL_TESTS.md#44-staging-scan-and-csp-confirmation-status).
+A penetration test of the full Healthora stack running locally in Docker, with OWASP ZAP 2.17.0 and manual attack requests. Source revision: `b3811d9` plus the security-header fix described in section 4. Only synthetic accounts and data were used. A passive scan and the manual attacks were repeated on staging on 2026-11-29 ([staging results](../zap-staging-2026-11-29/README.md)).
 
 ## 1. Setup
 
@@ -87,7 +87,7 @@ After the fix, the production page was opened in Chromium under the new policy. 
 **Follow-up on 2026-11-29.**
 
 - **Done:** the signed-in flows were checked under this policy on the production build. The E2E suite now serves the build with `vite preview` and fails any test on a CSP violation. All 26 journeys passed with no violation ([details](../NON_FUNCTIONAL_TESTS.md#44-staging-scan-and-csp-confirmation-status)).
-- **Not done:** the staging confirmation. The headers are not deployed to staging yet, and both staging origins answered `404 Application not found` on that date. The E2E suite stubs Firebase, so the Firebase `connect-src` and `frame-src` entries still need this check on staging after deployment. The steps are listed in the linked section.
+- **Done on staging later the same day:** with `test_work` deployed, two new synthetic accounts signed up and opened every screen with 0 CSP violations, and a sign-in reached Firebase Authentication under the policy. A staging ZAP scan found one more Low issue, a missing HSTS header, which was fixed and re-scanned ([staging results](../zap-staging-2026-11-29/README.md)).
 
 ## 5. Interpretation
 

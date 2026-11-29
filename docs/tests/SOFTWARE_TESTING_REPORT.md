@@ -48,14 +48,15 @@ Healthora is tested at seven levels: frontend unit and component tests, backend 
 | k6 performance baseline on Railway staging (2026-11-23) | 4 endpoints | All p95 under 300 ms, 0% errors | [PR #100](https://github.com/musainanc/Healthora/pull/100) |
 | k6 ramp to 50 users on the local stack (2026-11-29) | 4 endpoints | No latency growth, 0% errors | [results](non-func-tests/k6-local-ramp-2026-11-29.md) |
 | OWASP ZAP penetration test of the local stack (2026-11-26) and 18 manual attacks | 92 URLs, 18 requests | 0 High, 0 Medium after fix; 18/18 attacks blocked | [ZAP results](non-func-tests/zap-2026-11-26/README.md) |
+| Staging security checks (2026-11-29): CSP in signed-in flows, ZAP passive scans, 17 manual attacks | 2 accounts, 21 steps | 0 CSP violations; 0 High or Medium; HSTS Low fixed; 17/17 attacks blocked | [Staging results](non-func-tests/zap-staging-2026-11-29/README.md) |
 
 ![Figure 1. All CI checks of main at c7616ac](figures/fig-01-github-checks.png)
 
 *Figure 1. Every check of `main` at `c7616ac`, generated from the GitHub Checks API. The staging ZAP job runs only on schedule or dispatch (section 6.4).*
 
-All CI numbers in this report come from the runs for `c7616ac`. The k6 staging baseline (2026-11-23), the ZAP test (2026-11-26) and the k6 ramp (2026-11-29) were run separately and carry their own dates and revisions.
+All CI numbers in this report come from the runs for `c7616ac`. The k6 staging baseline (2026-11-23), the ZAP test of the local stack (2026-11-26), and the k6 ramp and staging security checks (2026-11-29) were run separately and carry their own dates and revisions.
 
-**Changes in this PR.** This PR fixes the 22 open SonarQube issues, runs the end-to-end suite on the production build under the Content-Security-Policy, and adds a k6 ramp profile. It adds 9 automated tests: 6 Vitest (Firebase initialization, credential checks), 2 backend unit (citation and lab-table characterization) and 1 end-to-end (security headers). With the PR, the totals are 154 Vitest, 228 backend and 26 end-to-end tests. They passed locally and in the PR checks.
+**Changes in this PR.** This PR fixes the 22 open SonarQube issues, runs the end-to-end suite on the production build under the Content-Security-Policy, adds a k6 ramp profile, adds the HSTS header found missing on staging, and makes the scheduled staging ZAP job usable. It adds 9 automated tests: 6 Vitest (Firebase initialization, credential checks), 2 backend unit (citation and lab-table characterization) and 1 end-to-end (security headers). With the PR, the totals are 154 Vitest, 228 backend and 26 end-to-end tests. They passed locally and in the PR checks.
 
 **Key figures.**
 
@@ -64,7 +65,7 @@ All CI numbers in this report come from the runs for `c7616ac`. The k6 staging b
 - **Code coverage**: 87.75% of lines and 81.05% of branches across frontend and backend. Frontend lines rose from 50.21% to 86.96% and backend lines from 64.83% to 88.29% during the project.
 - **Performance**: the heaviest endpoint (dashboard) has a p95 of 201 ms on staging, against a 300 ms requirement. On the local stack its p95 stayed at 7 ms up to 50 concurrent users.
 - **Quality**: the SonarQube Quality Gate on `main` passes. Of the 22 open issues, none is a Blocker or has a High reliability or security impact. Three had a High maintainability impact. All 22 are fixed in this PR.
-- **Security**: ZAP found no vulnerability in the API. The frontend's missing security headers were fixed and verified by a re-scan, and all 26 end-to-end journeys now run under that policy without a violation. The staging confirmation is still open (section 6.4).
+- **Security**: ZAP found no vulnerability in the API, locally or on staging. The frontend's missing security headers, including HSTS found only on staging, were fixed and verified by re-scans. The signed-in screens run under the policy without a violation, both in the 26 end-to-end journeys and on staging with real Firebase sign-in.
 
 ![Figure 2. Requirements covered by passing tests](figures/fig-02-requirements-coverage.png)
 
@@ -269,13 +270,17 @@ Penetration testing combined three layers:
 
 **How the findings were handled.** The scanner found missing headers on the static frontend. A strict Content-Security-Policy, `X-Frame-Options: DENY`, `nosniff`, Permissions-Policy and cross-origin policies were added to the `vite preview` configuration, and the scan was repeated. The repeat scan reported no Medium findings. The remaining Low item, Cross-Origin-Embedder-Policy, was accepted in writing: Healthora needs no cross-origin isolation, and `require-corp` could block the Firebase authentication frame. To confirm that the signed-in screens work under the new policy, the end-to-end suite now runs on the production build under that policy and fails on any CSP violation. All 26 journeys passed without one.
 
-**What was not done on staging.** Everything above ran on the local stack. The [staging status](non-func-tests/NON_FUNCTIONAL_TESTS.md#44-staging-scan-and-csp-confirmation-status) is recorded separately:
+**Staging checks (2026-11-29).** With `test_work` deployed on Railway staging, the checks were repeated against the real Firebase project and the staging database. Two new synthetic accounts were used. Musa İnanç approved the checks, also on behalf of Ege Timor. Results: [`zap-staging-2026-11-29/`](non-func-tests/zap-staging-2026-11-29/README.md).
 
-- The scheduled `staging-passive-baseline` job has not scanned staging yet. Both scheduled runs stopped because the `SECURITY_STAGING_ORIGIN` variable is missing.
-- On 2026-11-29 both staging origins returned `404 Application not found`, so a staging scan and the signed-in CSP check on staging could not be run.
-- The manual staging assessment reported in issue #76 has no raw results in the repository, so this report does not use it as evidence.
+| Check on staging | Result |
+| --- | --- |
+| Signed-in flows under the CSP: sign-up, onboarding, every screen, profile dialog, reload, logout, and a failed sign-in through Firebase | **0 CSP violations** |
+| ZAP passive scan of the frontend | 0 High, 0 Medium. New Low: HSTS header missing; **fixed** and re-scanned. COEP Low accepted as before |
+| ZAP passive scan of the API | Informational alerts only |
+| Manual attacks with real Firebase tokens (PEN-01 to PEN-16, PEN-18) | **17 of 17 blocked**, B's data unchanged, nothing stored from forged PDFs. PEN-17 (AI quota) not run, to avoid paid model calls |
+| Scheduled `staging-passive-baseline` job | `SECURITY_STAGING_ORIGIN` is now set and the job reaches staging. A rules file in this PR stops informational notes from failing it. It passes in CI after merge |
 
-The linked section lists the steps that need Railway and repository-admin access.
+The HSTS finding shows why the staging scan mattered: the local stack ran on plain HTTP, where ZAP does not check HSTS.
 
 ![Figure 5a. ZAP frontend scan before the fix](figures/fig-05a-zap-frontend-before.png)
 
@@ -390,7 +395,7 @@ This section highlights the tests that carry the most weight for correctness, da
 
 - **Tests.** OWASP ZAP passive and authenticated active scans of the local stack, and 18 manual attack requests with two synthetic accounts ([results](non-func-tests/zap-2026-11-26/README.md)).
 - **Result.** The API raised no alert in 119 active rules. All 18 manual attacks were blocked. The frontend's 2 Medium header findings were fixed and verified.
-- **Interpretation.** The defenses the unit and SQL tests assert also hold in a running system under a real attack tool. The only weakness found was configuration (browser headers), not application logic. It was closed with a measurable before-and-after result. The same scan on staging is still open (section 6.4).
+- **Interpretation.** The defenses the unit and SQL tests assert also hold in a running system under a real attack tool. The only weakness found was configuration (browser headers), not application logic. It was closed with a measurable before-and-after result. On staging, the passive scan, the manual attacks and the CSP check confirmed the same picture (section 6.4).
 
 ## 9. Test design techniques
 
@@ -432,6 +437,8 @@ Test cases were derived with standard design techniques, not only from happy pat
 | D8 | New-code coverage 44.2% and duplication 4.0% on the first `main` analysis | SonarQube Quality Gate | Medium | Tests added in feature PRs | Coverage 88.7%, duplication 0.4% |
 | D9 | Nine regular expressions with super-linear backtracking on PDF text, model output and form input | SonarQube (S5852) and a local `sonarjs` scan | Medium (reliability) | Linear rewrites (this PR) | Characterization tests; the long-row test fails on the old code and passes on the new |
 | D10 | Dialog backdrops, an onboarding label, an unhandled promise and test assertions outside a test case | SonarQube | Medium (reliability) | Presentational backdrops, label structure, `void`, locator waits (this PR) | Lint, component and E2E suites; local re-scan |
+| D11 | Frontend served without Strict-Transport-Security on staging | OWASP ZAP passive scan of staging | Low | `max-age=31536000` from `vite preview` (this PR) | Staging re-scan; E2E header test |
+| D12 | The scheduled staging ZAP job never scanned: missing environment variable, then failures on informational notes | Review of PR #115 and the dispatched run | Medium (process) | Variable set; rules file that ignores only 10015 and 10049 (this PR) | Same command exits 0 against staging; passes in CI after merge |
 
 ### 11.2 Finding management
 
@@ -448,9 +455,9 @@ The [release quality gate](../testing/RELEASE_CHECKLIST.md) blocks production ap
 
 ## 12. Limitations and future work
 
-- **Staging security checks.** The staging ZAP scan, the signed-in CSP check on staging (including the Firebase endpoints, which E2E stubs) and the raw results of the manual staging assessment are still missing. Staging was offline on 2026-11-29. The steps are listed in [NON_FUNCTIONAL_TESTS.md, section 4.4](non-func-tests/NON_FUNCTIONAL_TESTS.md#44-staging-scan-and-csp-confirmation-status).
+- **Staging security scope.** Staging received passive scans, the manual attacks and a signed-in CSP check, but no authenticated active scan, because that would write attack payloads into the shared database. AI and PDF flows were not run on staging, to avoid paid model calls. The token-refresh endpoint was not exercised in the short sessions. The scheduled ZAP job passes in CI only after this PR is merged.
 - **Capacity.** The ramp reached 50 users on the local stack without saturation. A stress run on staging, and a run that finds the saturation point, need separate approval because they load a shared environment.
-- **Staging performance evidence.** The staging k6 baseline is from 2026-11-23 (deployed `6c0a5f5`). It should be repeated on the current revision once staging is back online.
+- **Staging performance evidence.** The staging k6 baseline is from 2026-11-23 (deployed `6c0a5f5`). Repeating it, and running the ramp on staging, needs the performance fixture refreshed in the staging database first.
 - **Signed-in Lighthouse audits.** Lighthouse audits only the signed-out welcome page. Authenticated dashboard, calendar and progress audits are planned with a synthetic session.
 - **Integration coverage in LCOV.** Coverage from SQL, browser and E2E tests is not merged into the LCOV reports, so reported coverage is lower than the code actually exercised.
 - **SonarQube confirmation.** The 22 issue fixes are confirmed locally. They count as closed when the PR and post-merge SonarQube Cloud analyses show them closed. The small focus-trap duplication between the two dialogs is a follow-up.
@@ -464,7 +471,7 @@ The [release quality gate](../testing/RELEASE_CHECKLIST.md) blocks production ap
 | Traceability matrix and requirements coverage | [`docs/tests/coverage/TRACEABILITY_MATRIX.md`](coverage/TRACEABILITY_MATRIX.md) |
 | Code coverage report and raw CI summaries | [`docs/tests/coverage/CODE_COVERAGE.md`](coverage/CODE_COVERAGE.md), [`docs/tests/coverage/ci-c7616ac/`](coverage/ci-c7616ac/) |
 | Non-functional test results | [`docs/tests/non-func-tests/NON_FUNCTIONAL_TESTS.md`](non-func-tests/NON_FUNCTIONAL_TESTS.md), [`docs/tests/non-func-tests/lighthouse-c7616ac/`](non-func-tests/lighthouse-c7616ac/), [`docs/tests/non-func-tests/k6-staging-2026-11-23.md`](non-func-tests/k6-staging-2026-11-23.md), [`docs/tests/non-func-tests/k6-local-ramp-2026-11-29.md`](non-func-tests/k6-local-ramp-2026-11-29.md) |
-| Penetration test reports (ZAP and manual) | [`docs/tests/non-func-tests/zap-2026-11-26/`](non-func-tests/zap-2026-11-26/README.md) |
+| Penetration test reports (ZAP and manual) | [`docs/tests/non-func-tests/zap-2026-11-26/`](non-func-tests/zap-2026-11-26/README.md) (local stack), [`docs/tests/non-func-tests/zap-staging-2026-11-29/`](non-func-tests/zap-staging-2026-11-29/README.md) (staging) |
 | SonarQube results and mitigation | [`docs/tests/quality/SONARQUBE_RESULTS.md`](quality/SONARQUBE_RESULTS.md), [`docs/tests/quality/sonarcloud-results-2026-11-29.md`](quality/sonarcloud-results-2026-11-29.md) |
 | Test plan and CI procedure | [`docs/testing/TEST_PLAN.md`](../testing/TEST_PLAN.md) |
 | Task-level reports | [SQL integration](../testing/TEST_DATABASE.md) · [E2E](../testing/E2E.md) · [SonarQube setup](../testing/SONARQUBE.md) · [performance](../testing/PERFORMANCE_BASELINE.md) · [Lighthouse](../testing/LIGHTHOUSE_BASELINE.md) · [security](../testing/SECURITY_REPORT.md) · [backend verification](../testing/G31_BACKEND_VERIFICATION.md) · [release gate](../testing/RELEASE_CHECKLIST.md) |

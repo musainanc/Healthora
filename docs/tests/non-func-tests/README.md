@@ -9,5 +9,6 @@ Results of the performance, accessibility, security and penetration tests. The s
 | [k6-local-ramp-2026-11-29.md](k6-local-ramp-2026-11-29.md) | k6 ramp (stress) test up to 50 users on the local stack, with a same-day local baseline: no latency growth, 0% errors | 2026-11-29 |
 | [lighthouse-c7616ac/](lighthouse-c7616ac/) | Lighthouse CI summary and the representative HTML report from the `c7616ac` run: 100 / 100 / 100 | 2026-11-29 |
 | [zap-2026-11-26/](zap-2026-11-26/README.md) | OWASP ZAP passive and authenticated active scans of the local stack (before and after the fix), 18 manual attacks, finding handling | 2026-11-26 |
+| [zap-staging-2026-11-29/](zap-staging-2026-11-29/README.md) | Railway staging: CSP check with two new synthetic accounts (0 violations), ZAP passive scans before and after the HSTS fix, 17 manual attacks with raw output | 2026-11-29 |
 
 Security CI results (dependency audit, Gitleaks, API security tests) are linked from section 3 of NON_FUNCTIONAL_TESTS.md to the [`c7616ac` security run](https://github.com/musainanc/Healthora/actions/runs/46246224939).
