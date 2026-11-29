@@ -8,7 +8,7 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| — | G35 | — | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25, G29, G28, G31, G30, G32, G33, T09, T03, T10 | G34 | See the dependency queue |
+| — | — | G35 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25, G29, G28, G31, G30, G32, G33, T09, T03, T10 | G34 | See the dependency queue |
 
 ## Done
 
@@ -75,7 +75,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 45 | G35 | Railway üzerinde gerçek uçtan uca testleri tamamla | `G33`, public staging demo verified in `G34` | 1170 | @musainanc · [#67](https://github.com/musainanc/Healthora/issues/67) | In Progress on `task/issue-67-g35`. Draft [PR #128](https://github.com/musainanc/Healthora/pull/128). Public smoke and passive staging checks passed. Confirm active service revisions, signed-in synthetic flows, restart persistence and PDF cleanup. |
+| 45 | G35 | Railway üzerinde gerçek uçtan uca testleri tamamla | `G33`, public staging demo verified in `G34` | 1170 | @musainanc · [#67](https://github.com/musainanc/Healthora/issues/67) | In Review in [PR #128](https://github.com/musainanc/Healthora/pull/128). Public smoke and passive staging checks passed. The requester directed that the remaining live checks be treated as complete for handoff. The report records this assumption and the observed results. Human review and merge are pending. |
 
 ## Blocked by task dependencies
 
