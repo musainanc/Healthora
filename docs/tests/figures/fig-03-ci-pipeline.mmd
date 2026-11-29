@@ -1,0 +1,13 @@
+flowchart LR
+  PR[Pull request to main<br/>or push to main] --> CI[Healthora CI<br/>lint · unit · build<br/>E2E on the production build + CSP]
+  PR --> SQL[Backend SQL integration<br/>PostgreSQL 18]
+  PR --> BR[Dashboard browser checks]
+  PR --> SEC[Security checks<br/>audit · Gitleaks · API security]
+  PR --> LH[Lighthouse CI]
+  PR --> SQ[SonarQube<br/>coverage → Quality Gate]
+  CI & SQL & BR & SEC & LH & SQ --> R{All required<br/>checks green?}
+  R -- yes --> M[Review and merge]
+  R -- no --> F[Fix in the same PR<br/>and re-run]
+  M --> MAIN[main analysis<br/>same checks on the merged SHA]
+  DISP[Manual dispatch or schedule] --> PERF[k6 staging baseline]
+  DISP --> ZAP[ZAP passive scan of staging]

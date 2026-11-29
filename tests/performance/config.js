@@ -17,8 +17,28 @@ export function resolveTarget(mode, origin) {
   throw new Error("Use the approved Railway staging HTTPS origin or an explicit local IPv4 loopback origin.");
 }
 
-export function workload(smoke) {
-  return smoke ? { vus: 1, iterations: 1 } : { vus: 5, duration: "30s" };
+// The ramp is a short stress profile: it raises concurrency to ten times the baseline and holds
+// it, with the same thresholds, to show where latency starts to grow.
+export const rampStages = [
+  { duration: "30s", target: 10 },
+  { duration: "30s", target: 25 },
+  { duration: "30s", target: 50 },
+  { duration: "30s", target: 50 },
+  { duration: "10s", target: 0 },
+];
+
+export function workload(smoke, profile = "baseline") {
+  if (smoke) return { vus: 1, iterations: 1 };
+  if (profile === "ramp") return { stages: rampStages };
+  if (profile === "baseline") return { vus: 5, duration: "30s" };
+  throw new Error("Use the baseline or ramp performance profile.");
+}
+
+// The ramp multiplies the request rate, so it runs only against the local loopback stack.
+export function resolveProfile(mode, profile) {
+  const value = profile || "baseline";
+  if (value === "baseline" || (value === "ramp" && mode === "local")) return value;
+  throw new Error("The ramp profile runs only in local mode; staging runs the paced baseline.");
 }
 
 export function thresholds(endpoints) {

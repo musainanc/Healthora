@@ -1,0 +1,28 @@
+Manual penetration checks on Railway staging, 2026-11-29. Run by Claude Code for Musa İnanç, who approved the
+assessment on behalf of Ege Timor. Staging served test_work at f45a88f. Two new synthetic accounts, A and B.
+Columns: check, request, HTTP status, first bytes of the response body. Tokens, e-mails and IDs are omitted.
+
+PEN-01 no token GET /profile                                                 401 {"error":{"code":"UNAUTHORIZED","message":"A valid Firebase ID token is required.","detail
+PEN-02 malformed scheme (Basic) GET /profile                                 401 {"error":{"code":"UNAUTHORIZED","message":"A valid Firebase ID token is required.","detail
+PEN-03 forged token GET /profile                                             401 {"error":{"code":"UNAUTHORIZED","message":"A valid Firebase ID token is required.","detail
+PEN-04 A reads B conversation messages                                       404 {"error":{"code":"NOT_FOUND","message":"Resource not found.","details":null}}
+PEN-05 A posts into B conversation                                           404 {"error":{"code":"NOT_FOUND","message":"Resource not found.","details":null}}
+PEN-06 A deletes B conversation                                              404 {"error":{"code":"NOT_FOUND","message":"Resource not found.","details":null}}
+        -> B's conversation still present: true
+PEN-07 A edits B weight                                                      404 {"error":{"code":"NOT_FOUND","message":"Resource not found.","details":null}}
+PEN-08 A deletes B weight                                                    404 {"error":{"code":"NOT_FOUND","message":"Resource not found.","details":null}}
+        -> B's weight after PEN-07/08: 70 kg, unchanged: true
+PEN-09 A activates a plan ID it does not own                                 404 {"error":{"code":"NOT_FOUND","message":"Resource not found.","details":null}}
+PEN-10 caller-supplied userId in profile goal update                         422 {"error":{"code":"VALIDATION_FAILED","message":"The request contains an invalid value.","d
+PEN-11 SQL-shaped path id                                                    422 {"error":{"code":"VALIDATION_FAILED","message":"The request contains an invalid value.","d
+PEN-12 oversized JSON body (3 MiB) POST /weights                             413 {"error":{"code":"PAYLOAD_TOO_LARGE","message":"Request body exceeds the size limit.","det
+PEN-13 wrong content type POST /weights                                      415 {"error":{"code":"UNSUPPORTED_MEDIA_TYPE","message":"Content-Type must be application/json
+PEN-14 forged PDF (%PDF- header, invalid body) in own conversation           422 {"error":{"code":"PDF_UNREADABLE","message":"The PDF could not be read.","details":null}}
+PEN-15 non-PDF bytes declared as application/pdf                             415 {"error":{"code":"UNSUPPORTED_MEDIA_TYPE","message":"Upload an application/pdf file using 
+PEN-16 PDF bytes declared as text/plain                                      422 {"error":{"code":"VALIDATION_ERROR","message":"Send exactly one PDF in the file field.","d
+        -> messages stored in A's conversation after PEN-14..16: 0
+PEN-17 repeated AI requests (quota)                                    --  not run on staging: it spends paid Gemini calls. Covered by ai-rate-limit.test.js and the SQL quota suite
+PEN-18 CORS preflight from https://evil.example                              204 Access-Control-Allow-Origin: (none)
+        -> control: preflight from the staging frontend gets Access-Control-Allow-Origin: https://healthora-staging-staging.up.railway.app
+HDR    API security headers on /health: strict-transport-security=present, content-security-policy=present, x-content-type-options=present, x-frame-options=present, referrer-policy=present, cross-origin-resource-policy=present
+        -> profile of A unchanged by PEN-10: goalType maintenance

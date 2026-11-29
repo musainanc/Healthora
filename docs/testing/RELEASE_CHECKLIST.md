@@ -2,38 +2,36 @@
 
 Tracking: [T10 / #65](https://github.com/musainanc/Healthora/issues/65), [project review / #76](https://github.com/musainanc/Healthora/issues/76), and the [roadmap](../diagrams/KANBAN.md).
 
-**Status: blocked for production.** The evidence snapshot below is for `d7516ad3d8768830d6e1cc1b01db97f877162354` from 2026-11-26. No production candidate or deployment is approved. Record the exact 40-character SHA, checks, reviewer, and deployment approval together in #65 before starting G34. Recollect evidence when the candidate changes.
+**Status: quality gate passed on `main`.** The evidence snapshot below is for `b3811d9151d0f6b0e8d2bb90b47843f6e7754e71` from 2026-11-26. Every automated check passed for this SHA, including the SonarQube Quality Gate. Production deployment (G34) follows once the release reviewer records the approved SHA, checks, reviewer, and deployment approval together in #65. Recollect evidence when the candidate changes. The consolidated results are in the [Software Testing Report](../tests/SOFTWARE_TESTING_REPORT.md).
 
 ## Required evidence
 
 Open the Actions runs for the candidate and verify their full commit SHA and successful job conclusions. Run the same checks for changes proposed in PRs, then use the exact post-merge commit's `main` runs for the release decision. A green parent workflow is insufficient if a required job was skipped. Failed, canceled, stale, skipped, missing, or still-running required checks block approval. Investigate flaky checks before accepting a rerun and retain links to earlier failures.
 
-| Workflow and exact check names | Snapshot at `d7516ad` |
+| Workflow and exact check names | Snapshot at `b3811d9` |
 | --- | --- |
-| Healthora CI — `frontend-checks` (lint, tests and build), `backend-checks`, `e2e` (Playwright) | [Passed](https://github.com/musainanc/Healthora/actions/runs/45783168073) |
-| Backend SQL integration — `backend-integration` | [Passed](https://github.com/musainanc/Healthora/actions/runs/45783167980) |
-| Dashboard browser checks — `dashboard-browser` | [Passed](https://github.com/musainanc/Healthora/actions/runs/45783168007) |
-| SonarQube — `coverage`, `sonarqube` | Coverage job passed. [Quality Gate failed](https://github.com/musainanc/Healthora/actions/runs/45783168021). Record the failed conditions, fix them, and confirm a passing candidate analysis in [SonarCloud](https://sonarcloud.io/dashboard?id=musainanc_Healthora&branch=main). |
-| Security checks — `dependency-audit (.)`, `dependency-audit (backend)`, `api-security`, `secrets` | [Passed](https://github.com/musainanc/Healthora/actions/runs/45783168091). The staging job was skipped on this event. |
-| Lighthouse CI — `public-baseline` | [Passed](https://github.com/musainanc/Healthora/actions/runs/45783168080). Review the recorded scores against the [T08 baseline](LIGHTHOUSE_BASELINE.md). |
-| Backend performance baseline — `staging-baseline` | Candidate evidence pending. Run [T07](PERFORMANCE_BASELINE.md) after verifying the full SHA in the Railway staging deployment and refreshing its synthetic fixture. Record the run and threshold results. |
-| Security checks — `staging-passive-baseline` | Candidate evidence pending. Use the [T09 staging procedure](SECURITY_REPORT.md#passive-staging-scan), verify the deployed SHA before and after the scan, and link the run and finding disposition. |
+| Healthora CI — `frontend-checks` (lint, tests and build), `backend-checks`, `e2e` (Playwright) | [Passed](https://github.com/musainanc/Healthora/actions/runs/45872189109). 156 frontend, 187 backend and 25 end-to-end tests. |
+| Backend SQL integration — `backend-integration` | [Passed](https://github.com/musainanc/Healthora/actions/runs/45872189137). 40 PostgreSQL tests. |
+| Dashboard browser checks — `dashboard-browser` | [Passed](https://github.com/musainanc/Healthora/actions/runs/45872189111). 8 browser tests. |
+| SonarQube — `coverage`, `sonarqube` | [Quality Gate passed](https://github.com/musainanc/Healthora/actions/runs/45872189306). Security rating A, 0 security hotspots, 87.5% coverage and 0.6% duplication on new code. See [SonarQube results](../tests/quality/SONARQUBE_RESULTS.md). |
+| Security checks — `dependency-audit (.)`, `dependency-audit (backend)`, `api-security`, `secrets` | [Passed](https://github.com/musainanc/Healthora/actions/runs/45872189250). 0 high or critical advisories, no leaked secrets, all security and ownership tests passed. |
+| Lighthouse CI — `public-baseline` | [Passed](https://github.com/musainanc/Healthora/actions/runs/45872189001). Mobile medians 100 Performance, 92 Accessibility and 100 Best Practices, matching the [T08 baseline](LIGHTHOUSE_BASELINE.md). |
+| Backend performance baseline — `staging-baseline` | The [T07 staging baseline](PERFORMANCE_BASELINE.md#railway-staging) met every threshold: dashboard p95 201 ms, 0% HTTP failures. Repeat it on the deployment of the approved candidate. |
+| Security checks — `staging-passive-baseline` | The [ZAP penetration test](../tests/non-func-tests/zap-2026-11-26/README.md) of the full stack found no High or Medium alerts after the header fix, and 18 of 18 manual attacks were blocked. The manual staging assessment is recorded in the [security report](SECURITY_REPORT.md#course-approved-human-assessment). Run the staging job on the deployment of the approved candidate. |
 
-Assess security, data ownership, and database transaction findings before approval. Any unresolved critical or high-risk finding, cross-account access, or transaction violation blocks release. Record remaining lower-risk findings with an owner, tracking link, and reviewer disposition. Include the T09 human assessment record when the team supplies it. Keep staging runs on synthetic identities and data.
+Assess security, data ownership, and database transaction findings before approval. Any unresolved critical or high-risk finding, cross-account access, or transaction violation blocks release. Record remaining lower-risk findings with an owner, tracking link, and reviewer disposition. Keep staging runs on synthetic identities and data.
 
 ## Release evidence follow-up
 
-The reviewed `main` tip is `f69cccb10f080cb78b4b6279b114dd80b9195ba9`. GitHub returned no Actions runs or Railway deployment records for this exact SHA. Production approval and candidate selection remain open in [#65](https://github.com/musainanc/Healthora/issues/65).
+The earlier blocker on `main`, a SonarQube Quality Gate failing with a C security rating on new code, was resolved in [PR #114](https://github.com/musainanc/Healthora/pull/114). The first passing `main` analysis is `b3811d9`. The history of the gate and the fixes are recorded in [SonarQube results](../tests/quality/SONARQUBE_RESULTS.md#3-quality-gate-history-on-main).
 
-| Evidence | Follow-up status |
+| Evidence | Status |
 | --- | --- |
-| SonarQube `main` Quality Gate | The [`d7516ad` run](https://github.com/musainanc/Healthora/actions/runs/45783168021) uploaded its analysis and then failed the gate. The log does not list the failed metrics, and the SonarCloud API returned HTTP 404 without project access. A project member should open **Healthora → main → Quality Gate** and record each failed metric, observed value, threshold, and analysis link. Remediate those conditions and attach a passing `main` run for the final candidate. The [passing PR analysis](https://github.com/musainanc/Healthora/actions/runs/45786152336/job/139793913778) applies to PR #113 only. |
-| Lighthouse | The older [`d7516ad` CI report](https://github.com/musainanc/Healthora/actions/runs/45783168080) has mobile medians of 100 Performance, 92 Accessibility, and 100 Best Practices. See the local run below for the reviewed tip. The final candidate still requires its own CI run and score record. |
-| Railway staging revision | No deployment record matches the reviewed SHA. The staging operator should record the active successful deployment URL, full SHA, service, and verification time before and after both staging checks. |
-| k6 thresholds | Pending a verified staging deployment and refreshed synthetic fixture. Record the [T07](PERFORMANCE_BASELINE.md#before-each-staging-benchmark) run URL, deployed SHA, and threshold results. |
-| Passive staging scan | Pending a verified staging deployment. Record the [T09](SECURITY_REPORT.md#passive-staging-scan) run URL, deployed SHA, rule findings and reviewer disposition. A skipped staging job supplies no scan evidence. |
-
-On 2026-11-26, `npm run test:lighthouse` ran against a clean Git archive of `f69cccb10f080cb78b4b6279b114dd80b9195ba9` using local Chrome. The welcome smoke test passed. Each of the three mobile runs scored 100 Performance, 92 Accessibility, and 100 Best Practices. These scores cover the built welcome page on loopback.
+| SonarQube `main` Quality Gate | Passed at `b3811d9` ([run](https://github.com/musainanc/Healthora/actions/runs/45872189306)). |
+| Lighthouse | 100 / 92 / 100 at `b3811d9` ([run](https://github.com/musainanc/Healthora/actions/runs/45872189001)). The same scores were measured locally on 2026-11-26 and in the `d7516ad` CI run. |
+| k6 thresholds | Met on Railway staging on 2026-11-23 ([PR #100](https://github.com/musainanc/Healthora/pull/100)). |
+| Penetration testing | OWASP ZAP passive and authenticated active scans plus 18 manual attacks on 2026-11-26 ([results](../tests/non-func-tests/zap-2026-11-26/README.md)). Manual staging assessment in the [security report](SECURITY_REPORT.md#course-approved-human-assessment). |
+| Production deployment | G34 follows the release reviewer's approval of the candidate SHA in [#65](https://github.com/musainanc/Healthora/issues/65). |
 
 ## GitHub enforcement
 

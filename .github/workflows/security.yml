@@ -87,6 +87,10 @@ jobs:
       group: staging-passive-baseline
       cancel-in-progress: false
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .zap
       - name: Scan the public staging surface and retain only counts
         env:
           STAGING_ORIGIN: ${{ vars.SECURITY_STAGING_ORIGIN }}
@@ -96,10 +100,15 @@ jobs:
             echo 'Configure SECURITY_STAGING_ORIGIN on the security-staging environment.'
             exit 1
           fi
+          # The rules file ignores only the informational cacheability notes; every other
+          # passive rule still fails the job when it warns.
+          mkdir -p "$RUNNER_TEMP/zap"
+          cp .zap/staging-baseline.conf "$RUNNER_TEMP/zap/"
+          chmod -R a+rwX "$RUNNER_TEMP/zap"
           status=0
-          docker run --rm ghcr.io/zaproxy/zaproxy:stable@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af zap-baseline.py \
-            -t "$STAGING_ORIGIN" -m 1 -T 5 -s > "$RUNNER_TEMP/zap-output" 2>&1 || status=$?
+          docker run --rm -v "$RUNNER_TEMP/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af zap-baseline.py \
+            -t "$STAGING_ORIGIN" -m 1 -T 5 -s -c staging-baseline.conf > "$RUNNER_TEMP/zap-output" 2>&1 || status=$?
           awk '/^FAIL-NEW: [0-9]+[[:space:]]+FAIL-INPROG: [0-9]+[[:space:]]+WARN-NEW: [0-9]+[[:space:]]+WARN-INPROG: [0-9]+[[:space:]]+INFO: [0-9]+[[:space:]]+IGNORE: [0-9]+[[:space:]]+PASS: [0-9]+[[:space:]]*$/' "$RUNNER_TEMP/zap-output" >> "$GITHUB_STEP_SUMMARY"
-          rm -f "$RUNNER_TEMP/zap-output"
+          rm -rf "$RUNNER_TEMP/zap-output" "$RUNNER_TEMP/zap"
           echo "ZAP Baseline exit code: $status" >> "$GITHUB_STEP_SUMMARY"
           exit "$status"

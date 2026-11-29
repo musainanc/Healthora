@@ -31,7 +31,7 @@ The older H-23 Scrum backlog text expects activation itself to return 409 after 
 | --- | --- |
 | Firebase authentication, ownership, caller-supplied ownership fields, and 401/404 boundaries | **Passed in the existing backend and SQL suites.** See the authentication and ownership rows above. |
 | Synthetic PDF handling and AI request quotas | **Passed in the existing SQL suite.** The PDF tests verify owned-thread handling, no PDF or raw text persistence, and quota rejection before reading the upload or creating a turn. [PDF suite](../../backend/integration-tests/pdf-insights.js), [chat suite](../../backend/integration-tests/chat.js). |
-| Remaining T09 checks | **Open.** The full SQL injection and XSS checks, security workflow, dependency and secret scans, and staging-only assessment are tracked in [T09 / #60](https://github.com/musainanc/Healthora/issues/60). |
+| SQL injection, XSS, dependency and secret scans, penetration testing | **Completed in [T09 / #60](https://github.com/musainanc/Healthora/issues/60)** ([PR #112](https://github.com/musainanc/Healthora/pull/112)). See the [security report](SECURITY_REPORT.md) and the [ZAP penetration test](../tests/non-func-tests/zap-2026-11-26/README.md). |
 
 ## Manual confirmation
 
