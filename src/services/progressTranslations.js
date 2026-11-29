@@ -1,7 +1,7 @@
 const messages = {
   adherence: { en: "Plan adherence", tr: "Plana uyum" },
   week: { en: "Last 7 days", tr: "Son 7 gün" },
-  cycle: { en: "Current 21-day cycle", tr: "Mevcut 21 günlük döngü" },
+  cycle: { en: "Current plan cycle", tr: "Mevcut program döngüsü" },
   cycleDay: { en: "Day {{day}}", tr: "{{day}}. gün" },
   upcoming: { en: "Upcoming", tr: "Yaklaşan" },
   noPlan: { en: "No plan", tr: "Plan yok" },

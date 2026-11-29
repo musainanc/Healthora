@@ -2,14 +2,14 @@ import { calendarPlanTranslations } from "./calendarPlanTranslations.js";
 import { chatTranslations } from "./chatTranslations.js";
 import { nutritionPlanTranslations } from "./nutritionPlanTranslations.js";
 import { progressTranslations } from "./progressTranslations.js";
+import { uiTranslations } from "./uiTranslations.js";
 
 export default {
+  ...uiTranslations("tr"),
   "chat": chatTranslations.tr,
   "nutritionPlans": nutritionPlanTranslations.tr,
   "accountEdits": {
     "profileTitle": "Sağlık profili",
-    "exclusions": "Hariç tutulan yiyecekler",
-    "exclusionsHint": "Her satıra bir yiyecek yazın.",
     "profileSaved": "Profil kaydedildi.",
     "saveGoal": "Hedefi kaydet",
     "goalSaved": "Hedef kaydedildi.",
@@ -96,7 +96,7 @@ export default {
   },
   "onboarding": {
     "title": "Sağlık profilini tamamla",
-    "description": "Başlamak için doğum tarihini, boyunu ve aktivite düzeyini ekle.",
+    "description": "Doğum tarihini, cinsiyetini, boyunu, kilonu ve aktivite düzeyini ekle.",
     "birthDate": "Doğum tarihi",
     "height": "Boy (cm)",
     "heightError": "0'dan büyük, 999,99 cm'yi aşmayan ve en fazla iki ondalık basamaklı bir boy gir.",
@@ -108,7 +108,7 @@ export default {
       "very_active": "Çok aktif",
       "extremely_active": "Yoğun düzeyde aktif"
     },
-    "sexForCalculation": "Kalori hesabı için cinsiyet (isteğe bağlı)",
+    "sexForCalculation": "Kalori hesabı için cinsiyet",
     "sex": { "female": "Kadın", "male": "Erkek" },
     "select": "Seçim yap",
     "preferNotToSay": "Belirtmek istemiyorum",
@@ -152,16 +152,13 @@ export default {
     "refreshError": "Panel kartları yenilenemedi. Son yüklenen veriler gösteriliyor.",
     "sessionExpired": "Oturumun doğrulanamadı. Lütfen tekrar giriş yap.",
     "profileIncomplete": "Sağlık profilin eksik.",
-    "footer": "Healthora · Sağlıklı alışkanlıklar, her gün.",
-    "disclaimer": "Bu panel bilgilendirme amaçlıdır; tıbbi teşhis değildir."
+    "footer": "Healthora · Sağlıklı alışkanlıklar, her gün."
   },
   "summary": {
-    "todayMeals": "Bugünün planlı öğünleri",
+    "todayMeals": "Bugünün öğünleri",
     "noMeals": "Bugün için planlı öğün yok.",
     "noPlannedNutrition": "Planlı besin değerleri mevcut değil.",
     "noTargetWeight": "Hedef kilo belirlenmemiş.",
-    "plannedCarbs": "Planlı karbonhidrat",
-    "plannedFat": "Planlı yağ",
     "title": "Sağlık özeti",
     "latestWeight": "Mevcut kilo",
     "noWeight": "Henüz kilo ölçümü yok.",
@@ -222,15 +219,13 @@ export default {
   "calendar": {
     ...calendarPlanTranslations("tr"),
     "navigation": "Takvim",
-    "title": "Sağlık takvimin",
-    "today": "Bugüne dön",
+    "title": "Takvim",
+    "subtitle": "Bir güne dokun, o günün öğünlerini gör.",
+    "today": "Bugün",
     "previousMonth": "Önceki ay",
     "nextMonth": "Sonraki ay",
     "daySelection": "Gün seçimi",
-    "legend": "Takvim işaretleri",
     "record": "Kilo kaydı var",
-    "todayLegend": "Altı çizili gün bugün",
-    "selectedDay": "Seçili gün",
     "summary": "Günlük özet",
     "empty": "Bu güne ait kayıt bulunmuyor.",
     "recordDate": "{{date}}, kilo kaydı var",

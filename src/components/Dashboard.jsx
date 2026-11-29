@@ -1,61 +1,45 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
-import LanguageSwitcher from "./LanguageSwitcher";
+import { useTranslation } from "react-i18next";
 import { getLocale } from "../services/i18n";
-import DailySummary from "./DailySummary";
-import AdherenceTracker from "./AdherenceTracker";
-import HealthMetrics from "./HealthMetrics";
-import WeightGoal from "./WeightGoal";
-import DashboardCalendar from "./DashboardCalendar";
-import NutritionPlans from "./NutritionPlans";
+import AccountMenu from "./AccountMenu";
 import AssistantChat from "./AssistantChat";
+import DashboardCalendar from "./DashboardCalendar";
+import DashboardIcon from "./DashboardIcon";
+import LoadingScreen from "./LoadingScreen";
+import NutritionPlans from "./NutritionPlans";
+import Overview from "./Overview";
+import ProfileEditDialog from "./ProfileEditDialog";
+import WeightGoal from "./WeightGoal";
 import { getCalendarToday, watchCalendarDay } from "./calendarDates";
 import { claimViewEntry } from "../services/viewSession";
-import DashboardIcon from "./DashboardIcon";
-import "./auth/auth.css";
 import "./dashboard.css";
 
 const dashboardLinks = [
-  { id: "dashboard-main", labelKey: "dashboard.overview" },
-  { id: "calendar", labelKey: "calendar.navigation" },
-  { id: "nutrition-plans", labelKey: "nutritionPlans.title" },
-  { id: "weight-goal", labelKey: "dashboard.myGoal" },
-  { id: "assistant", labelKey: "chat.title" },
+  { id: "dashboard-main", labelKey: "dashboard.overview", icon: "activity" },
+  { id: "calendar", labelKey: "calendar.navigation", icon: "calendar" },
+  { id: "nutrition-plans", labelKey: "nutritionPlans.title", icon: "meals" },
+  { id: "weight-goal", labelKey: "dashboard.myGoal", icon: "target" },
+  { id: "assistant", labelKey: "chat.title", icon: "assistant" },
 ];
 
-function DashboardHeader({ userName, onLogout, isLoggingOut, activeView }) {
+function DashboardHeader({ userName, activeView, accountMenu }) {
   const { t } = useTranslation();
   return (
     <header className="dashboard-header">
       <div className="dashboard-header-inner">
         <a href="#dashboard-main" className="dashboard-brand" aria-label={t("dashboard.home")}>
-          <span className="brand-badge">
-            <DashboardIcon name="leaf" />Healthora
-          </span>
+          <span className="dashboard-brand-mark" aria-hidden="true"><DashboardIcon name="leaf" /></span>
+          <span className="dashboard-brand-name" aria-hidden="true">Healthora</span>
         </a>
         <nav className="dashboard-nav" aria-label={t("dashboard.navigation")}>
-          {dashboardLinks.map(({ id, labelKey }) => (
+          {dashboardLinks.map(({ id, labelKey, icon }) => (
             <a key={id} href={`#${id}`} aria-current={activeView === id ? "page" : undefined}>
-              {t(labelKey)}
+              <DashboardIcon name={icon} className="dashboard-nav-icon" />
+              <span>{t(labelKey)}</span>
             </a>
           ))}
         </nav>
-        <div className="dashboard-account">
-          <LanguageSwitcher />
-          <span className="dashboard-avatar" aria-hidden="true">
-            {userName.slice(0, 1).toLocaleUpperCase("tr-TR")}
-          </span>
-          <span className="dashboard-account-name">{userName}</span>
-          <button
-            type="button"
-            className="dashboard-logout"
-            onClick={onLogout}
-            disabled={isLoggingOut}
-          >
-            <DashboardIcon name="logout" />
-            <span>{t(isLoggingOut ? "common.loggingOut" : "common.logout")}</span>
-          </button>
-        </div>
+        <AccountMenu userName={userName} {...accountMenu} />
       </div>
     </header>
   );
@@ -73,6 +57,8 @@ function DashboardSession({ user, viewSession, onLogout, data, status = "ready",
   const [openedAssistant, setOpenedAssistant] = useState(activeView === "assistant");
   const [openedPlans, setOpenedPlans] = useState(activeView === "nutrition-plans");
   const [planChangeRequest, setPlanChangeRequest] = useState(null);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [profileSaved, setProfileSaved] = useState(false);
   const profile = data?.profile ?? {};
   const ready = status === "ready";
   const refreshFailed = ready && Boolean(loadError);
@@ -89,8 +75,9 @@ function DashboardSession({ user, viewSession, onLogout, data, status = "ready",
   const dateIso = data?.today?.date ?? calendarDate;
   const previousCalendarDate = useRef(calendarDate);
   const dateLabel = new Intl.DateTimeFormat(getLocale(i18n.resolvedLanguage), {
-    day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
+    weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
   }).format(new Date(dateIso + "T00:00:00Z"));
+  const canEditProfile = ready && Boolean(accountEdits?.saveProfile) && Boolean(data?.profile);
 
   useEffect(() => watchCalendarDay((day) => {
     setToday((previous) => previous.getTime() === day.getTime() ? previous : day);
@@ -131,9 +118,11 @@ function DashboardSession({ user, viewSession, onLogout, data, status = "ready",
   useLayoutEffect(() => {
     if (hash !== `#${activeView}`) return;
 
-    // The fragment target may have been hidden when the browser followed the link.
+    // Each view opens at the top of the page. The browser scrolls to the fragment's element
+    // when a menu link is followed, so the page is returned to the top and focus moves to the view.
     mainRef.current.focus({ preventScroll: true });
-    document.getElementById(activeView)?.scrollIntoView();
+    const page = document.scrollingElement ?? document.documentElement;
+    if (page) page.scrollTop = 0;
   }, [hash, activeView, ready]);
 
   // The assistant hands a clear plan change to the plan view, which prepares a preview for approval.
@@ -146,7 +135,7 @@ function DashboardSession({ user, viewSession, onLogout, data, status = "ready",
   function skipToContent(event) {
     event.preventDefault();
     mainRef.current.focus();
-    mainRef.current.scrollIntoView();
+    mainRef.current.scrollIntoView?.();
   }
 
   const handleLogout = async () => {
@@ -160,11 +149,16 @@ function DashboardSession({ user, viewSession, onLogout, data, status = "ready",
     }
   };
 
+  const openProfileEditor = canEditProfile ? () => {
+    setProfileSaved(false);
+    setEditingProfile(true);
+  } : undefined;
+
   const dashboardAlert = dataError && (
     <div className="status-alert error">
       <p role="alert">{t(dataError)}</p>
       {accountEdits?.retry && (
-        <button type="button" className="auth-secondary-btn" disabled={accountEdits.retryDisabled} onClick={accountEdits.retry}>
+        <button type="button" className="hl-btn hl-btn-secondary" disabled={accountEdits.retryDisabled} onClick={accountEdits.retry}>
           {t("onboarding.retry")}
         </button>
       )}
@@ -174,63 +168,41 @@ function DashboardSession({ user, viewSession, onLogout, data, status = "ready",
   return (
     <div className="dashboard-page">
       <a className="dashboard-skip-link" href="#dashboard-main" onClick={skipToContent}>{t("dashboard.skip")}</a>
-      <DashboardHeader userName={userName} onLogout={handleLogout} isLoggingOut={isLoggingOut} activeView={activeView} />
+      <DashboardHeader userName={userName} activeView={activeView} accountMenu={{
+        onEditProfile: openProfileEditor,
+        editDisabled: !openProfileEditor,
+        onLogout: handleLogout,
+        isLoggingOut,
+        logoutError,
+      }} />
       <main id="dashboard-main" className="dashboard-main" tabIndex={-1} ref={mainRef}>
-        {logoutError && <div className="status-alert error" role="alert">{t(logoutError)}</div>}
-        {status === "loading" && <p className="dashboard-card dashboard-data-status" role="status">{t("dashboard.loading")}</p>}
+        {status === "loading" && <LoadingScreen inline message={t("dashboard.loading")} />}
         {!showErrorNearCards && dashboardAlert}
+        {profileSaved && (
+          <p className="status-alert success dashboard-toast" role="status">
+            <span><DashboardIcon name="check" /> {t("profileEdit.saved")}</span>
+            <button type="button" className="hl-icon-btn hl-icon-btn-quiet" aria-label={t("profileEdit.close")}
+              onClick={() => setProfileSaved(false)}><DashboardIcon name="x" /></button>
+          </p>
+        )}
         <div data-dashboard-view="dashboard-main" hidden={activeView !== "dashboard-main"}>
-          <section className="dashboard-card dashboard-welcome" aria-labelledby="dashboard-welcome-title">
-            <div className="dashboard-welcome-content">
-              <div className="dashboard-eyebrow">{t("dashboard.eyebrow")}</div>
-              <h1 id="dashboard-welcome-title">
-                <Trans i18nKey="dashboard.greeting" values={{ name: userName }} components={{ user: <span /> }} />{" "}
-                <span className="welcome-wave" aria-hidden="true">☀</span>
-              </h1>
-              <p>
-                {t("dashboard.welcome")}<br />
-                {t("dashboard.subtitle")}
-              </p>
-              <time dateTime={dateIso} className="dashboard-date">
-                <DashboardIcon name="calendar" />{dateLabel}
-              </time>
-            </div>
-            <div className="dashboard-welcome-art" aria-hidden="true">
-              <div className="welcome-orbit welcome-orbit--outer" />
-              <div className="welcome-orbit welcome-orbit--inner" />
-              <div className="welcome-leaf"><DashboardIcon name="leaf" /></div>
-              <span className="welcome-art-dot welcome-art-dot--one" />
-              <span className="welcome-art-dot welcome-art-dot--two" />
-              <span className="welcome-art-caption">{t("dashboard.artCaption")}</span>
-            </div>
-          </section>
           {showErrorNearCards && dashboardAlert}
-          {ready && (
-            <>
-              {(!data?.profile || data.profileComplete === false) && (
-                <p className="dashboard-card dashboard-data-status">{t("dashboard.profileIncomplete")}</p>
-              )}
-              <DailySummary weightKg={profile.weightKg} activePlan={data?.activePlan}
-                goal={data?.goal} today={data?.today} adherence={data?.adherence} />
-              {activeView === "dashboard-main" && data?.adherence?.history && (
-                <AdherenceTracker today={data.today} history={data.adherence.history} activePlan={data.activePlan} />
-              )}
-              <HealthMetrics profile={profile} targetCaloriesKcal={data?.targetCaloriesKcal} />
-            </>
+          {status !== "loading" && status !== "error" && (
+            <Overview userName={userName} dateIso={dateIso} dateLabel={dateLabel} data={ready ? data : null} />
           )}
         </div>
         <div data-dashboard-view="calendar" hidden={activeView !== "calendar"}>
           {ready && <DashboardCalendar
             today={today}
             onRefreshToday={() => setToday(getCalendarToday())}
-            onCheckInSaved={onOverviewChange}
             summaries={data?.calendarSummaries}
+            checkInStatus={data?.adherence?.todayStatus}
             isVisible={activeView === "calendar"}
           />}
         </div>
         <div data-dashboard-view="nutrition-plans" hidden={activeView !== "nutrition-plans"}>
           {ready && (openedPlans || activeView === "nutrition-plans") && (
-            <NutritionPlans onPlanActivated={onOverviewChange} planChangeRequest={planChangeRequest} />
+            <NutritionPlans onPlanActivated={onOverviewChange} planChangeRequest={planChangeRequest} today={data?.today} />
           )}
         </div>
         <div data-dashboard-view="weight-goal" hidden={!ready || activeView !== "weight-goal"}>
@@ -241,6 +213,11 @@ function DashboardSession({ user, viewSession, onLogout, data, status = "ready",
             accountEdits={accountEdits}
             measurements={data?.measurements}
             showWeightTrend={activeView === "weight-goal"}
+            today={data?.today}
+            adherence={data?.adherence}
+            activePlan={data?.activePlan}
+            onCheckInSaved={onOverviewChange}
+            onEditProfile={openProfileEditor}
           />}
         </div>
         <div data-dashboard-view="assistant" hidden={activeView !== "assistant"}>
@@ -250,9 +227,14 @@ function DashboardSession({ user, viewSession, onLogout, data, status = "ready",
         </div>
         <footer className="dashboard-footer">
           <span><DashboardIcon name="leaf" />{t("dashboard.footer")}</span>
-          <p>{t("dashboard.disclaimer")}</p>
         </footer>
       </main>
+      {editingProfile && canEditProfile && (
+        <ProfileEditDialog profile={profile} goal={data?.goal} accountEdits={accountEdits} onClose={(saved) => {
+          setEditingProfile(false);
+          if (saved) setProfileSaved(true);
+        }} />
+      )}
     </div>
   );
 }

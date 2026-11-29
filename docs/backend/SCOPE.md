@@ -28,14 +28,14 @@ The dashboard defaults to mock data. Frontend fixtures and calculation helpers d
 | `plan_meals` | Suggested meals and any supplied nutrition values. |
 | `plan_check_ins` | One daily adherence answer per user, tied to a plan owned by that user. |
 | `ai_conversations` | User-owned assistant conversations. |
-| `ai_messages` | Ordered user and assistant messages, including replies to messages sent with a blood-test PDF. The PDF and its results are not stored. |
+| `ai_messages` | Ordered user and assistant messages, including replies to messages sent with a blood-test PDF. A reply may interpret the report and quote its values. The PDF, its rows and the parsed results are not stored. |
 
 ## Excluded features
 
 - Actual meal logging or consumption tracking, including `meal_entries`.
 - Daily consumed or remaining calories, macros, or micronutrient totals, including `daily_logs`. Planned nutrition values remain in scope.
 - Separate weight-goal and calorie-goal history, including `weight_goals` and `calorie_targets`.
-- Structured blood tests, biomarker entry or reference-range categorization, and persistent PDF uploads (exception: G27 compares a transient attached PDF with the lab's own printed ranges for one chat reply; see [Decisions](DECISIONS.md#g27--lab-results-in-chat-owner-decision-2026-11-24)), including `biomarkers`, `biomarker_references`, `blood_tests`, `blood_test_results`, and `blood_test_uploads`.
+- Structured blood tests, biomarker entry or reference-range categorization, and persistent PDF uploads (exception: G27 lets the assistant interpret a transient attached PDF against the lab's own printed ranges, or widely accepted adult values for tests printed without one, in a chat reply; see [Decisions](DECISIONS.md#g27--lab-results-in-chat-owner-decision-2026-11-24)), including `biomarkers`, `biomarker_references`, `blood_tests`, `blood_test_results`, and `blood_test_uploads`.
 - Consumption-based or weight-entry-based streaks and persisted counters such as `progress_trackers`. Adherence streaks are derived from plan check-ins.
 - Application-owned RAG or vector embedding tables without an explicit AI team decision.
 

@@ -132,6 +132,34 @@ test('G09 saves and activates owned plans transactionally in PostgreSQL', async 
   [active.id, replacement.id, userId, active.start_date]);
   assert.deepEqual(states, { active: 'archived', active_until: nextDay, replacement: 'active', checked_plan: active.id });
 
+  // Renaming changes only the owner's title. Status, dates and recorded check-ins stay the same.
+  const rename = (id, title, caller = alice) => fetch(`${base}/plans/${id}`, {
+    method: 'PATCH', body: JSON.stringify({ title }),
+    headers: { Authorization: `Bearer ${caller}`, 'Content-Type': 'application/json' },
+  });
+  assert.equal((await rename(replacement.id, 'Foreign title', bob)).status, 404);
+  const renamed = await rename(replacement.id, '  Renamed active plan  ');
+  assert.equal(renamed.status, 200);
+  const { plan: renamedPlan } = await renamed.json();
+  assert.equal(renamedPlan.title, 'Renamed active plan');
+  assert.equal(renamedPlan.status, 'active');
+  assert.equal(renamedPlan.activeFrom, nextDay);
+  assert.equal((await rename(active.id, 'Archived plan, renamed')).status, 200);
+  const { rows: titles } = await admin.query(
+    'SELECT id::text, title, status FROM public.nutrition_plans WHERE id IN ($1, $2) ORDER BY id', [active.id, replacement.id],
+  );
+  assert.deepEqual(titles, [
+    { id: active.id, title: 'Archived plan, renamed', status: 'archived' },
+    { id: replacement.id, title: 'Renamed active plan', status: 'active' },
+  ]);
+  const { rowCount: checkIns } = await admin.query('SELECT 1 FROM public.plan_check_ins WHERE plan_id = $1', [active.id]);
+  assert.equal(checkIns, 1);
+  // Migration 002 frees only the title. Other published fields still require a new plan version.
+  await assert.rejects(admin.query('UPDATE public.nutrition_plans SET version = 2 WHERE id = $1', [replacement.id]),
+    { code: '23514', message: /new plan version/ });
+  await assert.rejects(admin.query("UPDATE public.nutrition_plans SET status = 'saved' WHERE id = $1", [active.id]),
+    { code: '23514' });
+
   const deleted = await fetch(`${base}/plans/${active.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${alice}` } });
   assert.equal(deleted.status, 200);
   const { rows: leftovers } = await admin.query(

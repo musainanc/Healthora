@@ -2,6 +2,14 @@ import { expect } from "@playwright/test";
 import { test } from "./support/fixtures.js";
 import { fixtureToken, fixtureUid } from "./support/identity.js";
 
+async function newConversation(page, title) {
+  await page.getByRole("button", { name: "New conversation" }).click();
+  await page.getByRole("button", { name: "Rename conversation" }).click();
+  await page.getByRole("textbox", { name: "Conversation name" }).fill(title);
+  await page.getByRole("button", { name: "Save name" }).click();
+  await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+}
+
 test("chat retries a failed reply and restores or deletes persisted history", async ({ page, account }) => {
   const uid = fixtureUid(account.email);
   const headers = { Authorization: "Bearer " + fixtureToken(uid) };
@@ -16,9 +24,8 @@ test("chat retries a failed reply and restores or deletes persisted history", as
     sessionStorage.setItem("healthora.e2e.active", "true");
   }, { uid, email: account.email, displayName: account.displayName });
   await page.reload();
-  await page.getByRole("link", { name: "AI Assistant" }).click();
-  await page.getByLabel("Conversation title (optional)").fill("Meal questions");
-  await page.getByRole("button", { name: "New conversation" }).click();
+  await page.getByRole("link", { name: "AI Assistant", exact: true }).click();
+  await newConversation(page, "Meal questions");
 
   const question = "Synthetic retry scenario";
   const gate = Promise.withResolvers();
@@ -66,8 +73,8 @@ test("chat retries a failed reply and restores or deletes persisted history", as
   await page.getByRole("textbox", { name: "Message" }).fill(offlineQuestion);
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText("The assistant could not reply.")).toBeVisible();
-  await page.getByRole("link", { name: "My Goal" }).click();
-  await page.getByRole("link", { name: "AI Assistant" }).click();
+  await page.getByRole("link", { name: "My Goal", exact: true }).click();
+  await page.getByRole("link", { name: "AI Assistant", exact: true }).click();
   const offlineRetry = page.waitForResponse((response) =>
     response.request().method() === "POST" && response.url().endsWith("/messages"));
   await page.getByRole("button", { name: "Retry message" }).click();
@@ -113,8 +120,7 @@ test("chat retries a failed reply and restores or deletes persisted history", as
   await expect(page.getByText(offlineQuestion, { exact: true })).toHaveCount(1);
   await expect(page.getByText(lostQuestion, { exact: true })).toHaveCount(1);
   await expect(page.getByText(lateQuestion, { exact: true })).toHaveCount(1);
-  await page.getByLabel("Conversation title (optional)").fill("Second conversation");
-  await page.getByRole("button", { name: "New conversation" }).click();
+  await newConversation(page, "Second conversation");
   await expect(page.getByText("Ask your first question.")).toBeVisible();
   await page.getByRole("button", { name: "Meal questions", exact: true }).click();
   await expect(page.getByText(question, { exact: true })).toBeVisible();
@@ -140,7 +146,7 @@ test("an assistant plan change request opens an unsaved plan preview", async ({ 
     sessionStorage.setItem("healthora.e2e.active", "true");
   }, { uid, email: account.email, displayName: account.displayName });
   await page.reload();
-  await page.getByRole("link", { name: "AI Assistant" }).click();
+  await page.getByRole("link", { name: "AI Assistant", exact: true }).click();
   await page.getByRole("button", { name: "New conversation" }).click();
   await page.getByRole("textbox", { name: "Message" }).fill("Synthetic plan change scenario");
   await page.getByRole("button", { name: "Send", exact: true }).click();

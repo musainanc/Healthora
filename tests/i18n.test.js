@@ -103,7 +103,16 @@ test("Firebase errors use translated known messages or a safe generic fallback",
 });
 
 test("literal translation keys referenced by current screens exist in both languages", () => {
-  const files = ["App.jsx", "components/Dashboard.jsx", "components/DailySummary.jsx", "components/HealthMetrics.jsx", "components/WeightGoal.jsx", "components/DashboardCalendar.jsx", "components/LanguageSwitcher.jsx", "components/auth/Login.jsx", "components/auth/Register.jsx", "components/auth/Welcome.jsx", "components/auth/PasswordInput.jsx"];
+  const files = [
+    "App.jsx", "components/Dashboard.jsx", "components/Overview.jsx", "components/MealList.jsx",
+    "components/AccountMenu.jsx", "components/ProfileEditDialog.jsx", "components/LoadingScreen.jsx",
+    "components/WeightGoal.jsx", "components/WeightHistory.jsx", "components/WeightTrend.jsx",
+    "components/DailyCheckIn.jsx", "components/AdherenceTracker.jsx", "components/DashboardCalendar.jsx",
+    "components/NutritionPlans.jsx", "components/NutritionPlanDetails.jsx", "components/AssistantChat.jsx",
+    "components/auth/AuthLayout.jsx", "components/auth/AccountSession.jsx", "components/auth/ProfileOnboarding.jsx",
+    "components/auth/ProfileFields.jsx", "components/auth/Login.jsx", "components/auth/Register.jsx",
+    "components/auth/Welcome.jsx", "components/auth/PasswordInput.jsx",
+  ];
   for (const file of files) {
     const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
     for (const [, key] of source.matchAll(/(?:\bt\(|i18nKey=)["']([\w.]+)["']/g)) {

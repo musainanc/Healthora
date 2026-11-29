@@ -5,10 +5,11 @@ import { createGeminiChatAdapter, createGeminiStructuredGenerator } from '../ser
 import { createGeminiPlanAdapter } from '../services/plan-proposal.service.js';
 import { createNutritionRetriever } from '../services/nutrition-retrieval.service.js';
 
-const defaultModel = 'gemini-3.5-flash-lite';
-// Measured on 2026-11-24: the lite models often return 503 within a second under load, while
-// gemini-3.5-flash answered every probe but more slowly. Fast failures are tried first.
-const defaultFallbackModels = 'gemini-3.1-flash-lite,gemini-3.5-flash';
+// The project uses a paid Tier 1 key, so answer quality comes first: the newest stable Flash model
+// leads, the previous Flash generation follows, and Flash-Lite is only the last resort when both
+// are overloaded. gemini-3.5-flash is deprecated and now routes to gemini-3.6-flash (2026-11-28).
+const defaultModel = 'gemini-3.8-flash';
+const defaultFallbackModels = 'gemini-3.6-flash,gemini-3.5-flash-lite';
 const validModel = /^[a-z0-9][a-z0-9.-]*$/i;
 
 export function readGeminiSettings(env) {
@@ -42,8 +43,9 @@ export async function configureChatReply(pool, env = process.env) {
   }
   const retrieve = await loadRetriever(env, 'chat_corpus_unavailable') ?? (() => []);
   return createChatReply({
-    // A slow chat attempt starts the next model in parallel so the reply is not stuck in one queue.
-    generate: createGeminiChatAdapter({ apiKey, models, hedgeMs: 6000 }),
+    // Thinking makes a good reply take longer, so a parallel attempt on the next model starts only
+    // when the first one is clearly stuck.
+    generate: createGeminiChatAdapter({ apiKey, models, hedgeMs: 15_000 }),
     retrieve,
     loadContext: createChatContextLoader(pool),
   });
@@ -53,7 +55,8 @@ export async function configurePlanProposals(env = process.env) {
   const { apiKey, models, usable } = readGeminiSettings(env);
   if (!usable) return undefined;
   const retrieve = await loadRetriever(env, 'plan_proposal_corpus_unavailable');
-  // Plan chunks are larger, so a parallel attempt starts only after a long wait.
-  const generator = createGeminiStructuredGenerator({ apiKey, models, hedgeMs: 30_000 });
+  // Plan chunks are larger, so a parallel attempt starts only after a long wait. Low thinking lets
+  // the model check portion sizes and add up each day's energy before it answers.
+  const generator = createGeminiStructuredGenerator({ apiKey, models, hedgeMs: 40_000, thinkingLevel: 'low' });
   return { generate: createGeminiPlanAdapter(generator), retrieve };
 }

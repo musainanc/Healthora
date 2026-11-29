@@ -7,6 +7,7 @@ const messagesPath = (id) => conversationPath(id) + "/messages";
 export const chatApi = {
   list: (signal) => apiClient.request(conversationsPath, { signal }),
   create: (title, signal) => apiClient.request(conversationsPath, { method: "POST", body: { title }, signal }),
+  rename: (id, title, signal) => apiClient.request(conversationPath(id), { method: "PATCH", body: { title }, signal }),
   remove: (id, signal) => apiClient.request(conversationPath(id), { method: "DELETE", signal }),
   send(id, { pdf, ...body }, signal) {
     if (!pdf) return apiClient.request(messagesPath(id), { method: "POST", body, signal });

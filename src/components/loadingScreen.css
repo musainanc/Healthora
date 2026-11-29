@@ -1,0 +1,124 @@
+.loading-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 48px 24px;
+  background: var(--hl-bg);
+}
+
+.loading-screen-inline {
+  min-height: 60vh;
+  padding: 32px 0;
+  background: transparent;
+}
+
+.loading-screen-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
+  width: 100%;
+  max-width: 440px;
+  text-align: center;
+}
+
+.loading-mark {
+  position: relative;
+  width: 112px;
+  height: 112px;
+}
+
+/* Only the ring fills the mark. The leaf icon is also an svg, so a descendant selector would
+   pull it out of its centered disc and pin it to the top-left corner. */
+.loading-mark > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.loading-track,
+.loading-arc {
+  fill: none;
+  stroke-width: 6;
+}
+
+.loading-track {
+  stroke: var(--hl-mint-100);
+}
+
+.loading-arc {
+  stroke: var(--hl-green-500);
+  stroke-linecap: round;
+  stroke-dasharray: 90 250;
+  transform-origin: 50% 50%;
+  animation: hl-spin 1.1s linear infinite;
+}
+
+.loading-leaf {
+  position: absolute;
+  inset: 21px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--hl-green-700);
+  color: var(--hl-mint-100);
+  animation: hl-pulse 1.8s ease-in-out infinite;
+}
+
+.loading-leaf .hl-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.loading-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.loading-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.loading-message {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--hl-slate-600);
+}
+
+.loading-bar {
+  width: 180px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--hl-line);
+}
+
+.loading-bar span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--hl-green-500);
+  animation: hl-slide 1.4s ease-in-out infinite;
+}
+
+.loading-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--hl-muted);
+}
+
+.loading-actions p {
+  margin: 0;
+}

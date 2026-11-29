@@ -11,31 +11,38 @@ const decision = (output) => Response.json({ candidates: [{
   finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(output) }] },
 }] });
 
-test('lab output uses only catalog names, qualitative statuses and fixed foods', () => {
-  const raw = { content: 'The result was a dozen.', sourceReferences: [{ title: 'a dozen' }],
-    planChangeRequest: 'Use a dozen in the plan.' };
+test('lab output keeps the assistant interpretation and falls back to food advice only on a decline', () => {
   const labs = [
-    { id: 'a1c', test: 'echoed fixture', status: 'unexpected', value: 12 },
-    { id: 'vitamin-c', status: 'low', value: 12 },
-    { id: 'vitamin-b12', status: 'high', value: 12 },
+    { id: 'a1c', test: 'echoed fixture', status: 'unexpected', value: 12.4 },
+    { id: 'vitamin-c', status: 'low', value: 0.2, referenceLow: 0.4, referenceHigh: 2 },
+    { id: 'vitamin-b12', status: 'high', value: 950 },
     { id: 'unknown-fixture', status: 'low' },
   ];
-  const reply = renderLabChatOutput(raw, labs, 'en', 'Update my plan.');
-  assert.match(reply.content, /HbA1c: range status unavailable/);
-  assert.match(reply.content, /Vitamin B12: above the lab range/);
-  assert.ok(reply.content.endsWith(labDisclaimers.en));
-  assert.match(reply.planChangeRequest, /oranges or peppers/);
-  assert.doesNotMatch(JSON.stringify(reply), /a dozen|echoed fixture|unknown-fixture|fish or eggs/);
-  assert.deepEqual(reply.sourceReferences, []);
+  const advice = { content: 'Add peppers and kiwi to lunch, and choose oats for breakfast.',
+    sourceReferences: [], planChangeRequest: 'Add a kiwi snack on most days.' };
+  const reply = renderLabChatOutput(advice, labs, 'en');
+  assert.equal(reply.content, `${advice.content}\n\n${labDisclaimers.en}`);
+  assert.match(reply.planChangeRequest, /^Add a kiwi snack on most days\./);
+  assert.match(reply.planChangeRequest, /red peppers, kiwi, oranges, strawberries, or broccoli/);
+  assert.doesNotMatch(JSON.stringify(reply), /lab range|echoed fixture|unknown-fixture|fish, red meat/);
 
-  const refusal = renderLabChatOutput({ ...raw, declined: true }, labs, 'tr', 'Planımı güncelle.');
-  assert.match(refusal.content, /^Genel beslenme/);
-  assert.ok(refusal.content.endsWith(labDisclaimers.tr));
-  assert.equal(refusal.planChangeRequest, undefined);
+  // An interpretation that quotes lab values is the reply. Only the plan hand-off drops values.
+  const interpreted = renderLabChatOutput({ ...advice, content: '**Lab summary:**\n* HbA1c (12.4%) is high, in the diabetes range.',
+    planChangeRequest: 'Account for the 950 result.' }, labs, 'en');
+  assert.equal(interpreted.content, `**Lab summary:**\n* HbA1c (12.4%) is high, in the diabetes range.\n\n${labDisclaimers.en}`);
+  assert.equal(interpreted.planChangeRequest, undefined);
+  assert.equal(renderLabChatOutput({ ...advice, content: 'C vitamini (0,2) düşük.' }, labs, 'tr').content,
+    `C vitamini (0,2) düşük.\n\n${labDisclaimers.tr}`);
 
-  const noResults = renderLabChatOutput(raw, [{ id: 'unknown-fixture', status: 'low' }], 'en');
-  assert.match(noResults.content, /^A qualified healthcare professional/);
-  assert.equal(noResults.planChangeRequest, undefined);
+  // A decline still gives food suggestions instead of refusing.
+  const declined = renderLabChatOutput({ ...advice, declined: true }, labs, 'tr');
+  assert.match(declined.content, /kırmızı kapya biber, kivi, portakal, çilek veya brokoli/);
+  assert.ok(declined.content.endsWith(labDisclaimers.tr));
+  assert.equal(declined.planChangeRequest, undefined);
+
+  const noNutrients = renderLabChatOutput({ ...advice, declined: true }, [{ id: 'unknown-fixture', status: 'low' }], 'en');
+  assert.match(noNutrients.content, /^For balanced eating/);
+  assert.equal(noNutrients.planChangeRequest, undefined);
 });
 
 test('a policy decline returns a server-owned localized reply without a plan hand-off', async () => {

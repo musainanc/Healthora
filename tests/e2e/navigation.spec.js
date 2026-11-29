@@ -3,12 +3,13 @@ import { expect } from "@playwright/test";
 import { adminPool } from "./support/database.js";
 import { test } from "./support/fixtures.js";
 import { fixtureUid } from "./support/identity.js";
+import { completeOnboarding, logOut, openProfileDialog } from "./support/onboarding.js";
 
 const views = [
   { link: "Overview", hash: "#dashboard-main", heading: (account) => "Hello, " + account.displayName },
-  { link: "Calendar", hash: "#calendar", heading: () => "Your health calendar" },
+  { link: "Calendar", hash: "#calendar", heading: () => "Calendar" },
   { link: "Nutrition Plans", hash: "#nutrition-plans", heading: () => "Nutrition Plans" },
-  { link: "My Goal", hash: "#weight-goal", heading: () => "Set your weight goal" },
+  { link: "My Goal", hash: "#weight-goal", heading: () => "My Goal" },
   { link: "AI Assistant", hash: "#assistant", heading: () => "AI Assistant" },
 ];
 
@@ -40,10 +41,7 @@ async function signUp(page, account, { fromLogin = false } = {}) {
   await page.getByRole("button", { name: "Sign Up", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Complete your health profile" })).toBeVisible();
   await expect(navigation(page)).toHaveCount(0);
-  await page.getByLabel("Date of birth").fill("1995-06-15");
-  await page.getByLabel("Height (cm)", { exact: true }).fill("170");
-  await page.getByLabel("Activity level").selectOption("lightly_active");
-  await page.getByRole("button", { name: "Save profile" }).click();
+  await completeOnboarding(page, { birthDate: "1995-06-15", heightCm: "170", weightKg: "70", activity: /Lightly active/ });
   await expect(navigation(page)).toBeVisible();
 }
 
@@ -64,7 +62,7 @@ async function signOutFromGoalAfterCalendar(page, account, { back = true } = {})
   await expectView(page, account, views[1]);
   await navigation(page).getByRole("link", { name: "My Goal", exact: true }).click();
   await expectView(page, account, views[3]);
-  await page.getByRole("button", { name: "Log Out", exact: true }).click();
+  await logOut(page);
   await expect(page.getByRole("heading", { name: "Welcome Back" })).toBeVisible();
   expect(new URL(page.url()).hash).toBe("");
   await expectSignedOut(page);
@@ -97,21 +95,26 @@ test("a signed-out deep link opens after sign-up and every main screen is reacha
   }
 
   const overview = page.locator('[data-dashboard-view="dashboard-main"]');
-  await expect(overview.getByRole("heading", { name: "Health Summary" })).toBeVisible();
-  await expect(overview.getByRole("heading", { name: "Health Metrics" })).toBeVisible();
+  await expect(overview.getByRole("region", { name: "Health metrics" })).toBeVisible();
+  await expect(overview.getByRole("heading", { name: "Today’s meals" })).toBeVisible();
   await expect(page.getByText(/coming soon/i)).toHaveCount(0);
 
   await navigation(page).getByRole("link", { name: "Nutrition Plans", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Generate a plan" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Plan name" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create plan" })).toBeVisible();
+  await expect(page.getByLabel("Dietary preference for this preview")).toHaveCount(0);
 
   await navigation(page).getByRole("link", { name: "My Goal", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Health profile" })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Height (cm)" })).toHaveValue("170");
-  await expect(page.getByRole("region", { name: "Weight trend" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Did you follow your plan today?" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Plan adherence" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Weight history" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Save goal" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Measurement (kg)" })).toBeEditable();
   await expect(page.getByLabel("Goal strategy")).toHaveCount(0);
+  await expect(page.getByLabel("Excluded foods")).toHaveCount(0);
   await expect(page.getByText(/this session/i)).toHaveCount(0);
+  const dialog = await openProfileDialog(page);
+  await expect(dialog.getByLabel("Height (cm)")).toHaveValue("170");
+  await page.keyboard.press("Escape");
 
   await navigation(page).getByRole("link", { name: "AI Assistant", exact: true }).click();
   const assistant = page.getByRole("region", { name: "AI Assistant" });
@@ -135,7 +138,7 @@ test("keyboard navigation focuses the main region when opening Calendar on a nar
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/");
   await signUp(page, account);
-  await page.getByRole("button", { name: "Log Out", exact: true }).click();
+  await logOut(page);
   await signIn(page, account);
   await expectOverviewAfterSignIn(page, account);
 
@@ -157,7 +160,7 @@ test("after logout and Back, the same account signs in to the overview and a fre
   await page.reload();
   await expectOverviewAfterSignIn(page, account);
 
-  await page.getByRole("button", { name: "Log Out", exact: true }).click();
+  await logOut(page);
   await expect(page.getByRole("heading", { name: "Welcome Back" })).toBeVisible();
   // Leave the document first so the bookmarked fragment is a fresh page load, not a same-document hash change.
   await page.goto("about:blank");

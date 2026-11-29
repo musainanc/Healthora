@@ -152,6 +152,7 @@ All plan routes require a Firebase Bearer ID token and a bootstrapped account an
 | `GET /api/v1/plans/:id` | Positive decimal BIGINT ID. | `200` with `{ "plan": { ... } }` including metadata and the original 21 ordered `days` with meals in saved order. Nutrition uses JSON numbers or `null`. Foreign and missing plans return `404`. |
 | `POST /api/v1/plans` | JSON object with only `clientRequestId` (a trimmed nonblank string of up to 128 Unicode code points) and the approved `plan` (an object matching [Plan proposal v1](AI_CONTRACT.md#plan-proposal-v1)). | `201` with `{ "plan": { ... } }` for a new save. Returns `200` with the original plan's current metadata for a repeat request ID within the same account. The first save wins. |
 | `POST /api/v1/plans/:id/activate` | Positive decimal BIGINT ID. No body. | `200` with `{ "plan": { ... } }`. Repeating activation of the current active plan returns it unchanged. After a same-day check-in, the plan becomes active with `startDate` and `activeFrom` set to the next Istanbul day, and the replaced plan still applies today. |
+| `PATCH /api/v1/plans/:id` | Positive decimal BIGINT ID of an owned plan in any status. JSON object with only `title` (nonblank, up to 200 Unicode code points after trimming). | `200` with `{ "plan": { ... } }` metadata. Only the title changes. Status, version, dates, days, meals and check-ins are unchanged. Foreign and missing plans return `404`; an invalid ID, extra field or title returns `422 VALIDATION_FAILED`. A database without migration `002_allow_published_plan_rename.sql` still guards active and archived titles and returns `409 PLAN_RENAME_UNAVAILABLE`. |
 | `DELETE /api/v1/plans/:id` | Positive decimal BIGINT ID of an owned plan in any status. No body. | `200` with `{ "id": "..." }`. Deletes the plan, its days and meals, and the check-ins recorded for it. |
 
 The save route accepts JSON request bodies up to 2 MiB (2,097,152 bytes), including the `clientRequestId` and `plan` wrapper. Larger bodies return `413 PAYLOAD_TOO_LARGE`. This budget accommodates detailed 21-day plans with several meals per day and multibyte or escaped JSON text. Other endpoints keep their existing request limits.
@@ -189,6 +190,7 @@ All routes require a Firebase Bearer ID token and a bootstrapped account and ret
 | --- | --- | --- |
 | `POST /api/v1/ai/conversations` | JSON object with optional `title` (null or nonblank, up to 120 characters after trimming). | `201` with `{ "conversation": { ... } }`. |
 | `GET /api/v1/ai/conversations` | No body. | `200` with `{ "conversations": [...] }`, most recently updated first, with descending ID as the tie-breaker. |
+| `PATCH /api/v1/ai/conversations/:id` | JSON object with only `title` (null or nonblank, up to 120 characters after trimming). | `200` with `{ "conversation": { ... } }`. Renaming keeps `updatedAt`, so the list order still follows message activity. A foreign or missing conversation returns `404`. |
 | `DELETE /api/v1/ai/conversations/:id` | No body. | `200` with `{ "id": "9007199254740993" }`. Deletion also removes its messages. |
 | `GET /api/v1/ai/conversations/:id/messages` | Optional `afterSequence` (0 to 2147483647, default 0) and `limit` (1 to 100, default 25), as decimal integers. | `200` with `{ "messages": [...], "nextAfterSequence": null }`. Messages are ordered by ascending sequence and exclude the cursor position. `nextAfterSequence` is the last returned sequence when another page exists, otherwise null. |
 | `POST /api/v1/ai/conversations/:id/messages` | Required `content` and `requestId`, nonblank strings up to 4,000 and 128 UTF-16 code units after trimming, respectively. Optional `locale` (`tr` or `en`, default `tr`). | `201` with `{ "userMessage": { ... }, "assistantMessage": { ... } }` for the first completed attempt, `200` for a successful retry or completed replay, and `202` when the same turn is already pending. |
@@ -203,7 +205,7 @@ G15 uses the U4 send and history endpoints. The backend reserves a turn and rele
 
 #### Chat messages with an attached lab PDF
 
-`POST /api/v1/ai/conversations/:id/messages` also accepts `multipart/form-data`. The message has the same `content`, `requestId` and `locale` text fields as the JSON form, plus one `file` part typed `application/pdf`, up to 5 MiB and 10 pages. A PDF is never answered on its own: it is read only when the user sends a message with it. Authentication and ownership are checked before the upload is parsed. The recognised lab results, as defined in the [AI contract](AI_CONTRACT.md#transient-pdf-v2), go only to this turn's reply. The response, the stored turn, request-ID replays and retries follow the JSON form. The file and the results are not stored. A retry that must regenerate the reply sends the PDF again.
+`POST /api/v1/ai/conversations/:id/messages` also accepts `multipart/form-data`. The message has the same `content`, `requestId` and `locale` text fields as the JSON form, plus one `file` part typed `application/pdf`, up to 5 MiB and 10 pages. A PDF is never answered on its own: it is read only when the user sends a message with it. Authentication and ownership are checked before the upload is parsed. The recognised lab results and the report rows without personal rows, as defined in the [AI contract](AI_CONTRACT.md#transient-pdf-v2), go only to this turn's reply. The response, the stored turn, request-ID replays and retries follow the JSON form. The file, the report rows and the parsed results are not stored. The assistant's reply, which interprets the report and quotes its values, is stored like any other reply, and later turns of the conversation see the latest one as `earlierLabSummary` once it leaves the history window. A retry that must regenerate the reply sends the PDF again.
 
 The G26 endpoints `POST /api/v1/ai/conversations/:id/pdf-insights` and `POST /api/v1/conversations/:id/pdf-insights` are removed. The chat client may show a temporary "PDF attached" note beside the user's message. The note is not stored.
 
@@ -216,7 +218,7 @@ The G26 endpoints `POST /api/v1/ai/conversations/:id/pdf-insights` and `POST /ap
 | `422 VALIDATION_FAILED` | Invalid `content`, `requestId` or `locale`. |
 | `422 PDF_ENCRYPTED` | Password-protected or encrypted PDF. |
 | `422 PDF_PAGE_LIMIT` | More than 10 pages. |
-| `422 PDF_NO_SUPPORTED_TESTS` | No supported test with a numeric result, including image-only PDFs. |
+| `422 PDF_NO_SUPPORTED_TESTS` | No supported test with a numeric result and no readable lab table, including image-only PDFs. |
 | `422 PDF_UNREADABLE` | Malformed PDF. |
 | `503 CHAT_UNAVAILABLE` | Chat replies are not configured. |
 | `503 PDF_INSIGHTS_UNAVAILABLE` | PDF analysis is disabled on this server. Checked after ownership. |

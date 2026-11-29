@@ -41,17 +41,19 @@ BMI is `weightKg / (heightCm / 100)²`. For adults (18 and older), estimate BMR 
 | `very_active` | 1.725 |
 | `extremely_active` | 1.9 |
 
-Treat a raw BMR of zero or less as unavailable. Return `null` for BMR, maintenance and goal energy in this case, and still calculate BMI when its inputs are valid. Estimate maintenance energy as raw BMR × activity multiplier. Apply the v1 goal adjustment to that estimate: −250 kcal/day for `weight_loss`, +250 for `weight_gain`, and zero for `maintenance`. These are product defaults for educational estimates. Treat a loss target at or above current weight, a gain target at or below current weight, and an estimate below raw BMR as unavailable. A missing target weight does not prevent a goal estimate because it does not determine the adjustment. A missing or unsupported activity level or goal type leaves the dependent estimate unavailable.
+Treat a raw BMR of zero or less as unavailable. Return `null` for BMR, maintenance and goal energy in this case, and still calculate BMI when its inputs are valid. Estimate maintenance energy as raw BMR × activity multiplier. Apply the v2 goal adjustment (owner decision, 2026-11-28) to that estimate. For `weight_loss`, subtract 20% of maintenance, at most 750 kcal/day, and never go below 1500 kcal/day for `male` or 1200 kcal/day for `female`, capping that floor at maintenance. For `weight_gain`, add 10% of maintenance, at least 250 and at most 500 kcal/day. `maintenance` adds zero. A proportional change suits both small sedentary and large active adults better than the v1 fixed ±250 kcal/day, and the floors follow common guidance for unsupervised weight loss. These are product defaults for educational estimates. Treat a loss target at or above current weight and a gain target at or below current weight as unavailable. A missing target weight does not prevent a goal estimate because it does not determine the adjustment. A missing or unsupported activity level or goal type leaves the dependent estimate unavailable.
 
 Calculate using unrounded intermediates. Return BMI to two decimal places and round energy to the nearest whole kcal/day. Use JSON `null` for each unavailable metric independently.
 
 | Inputs (unless changed, 80 kg, 180 cm, 25 years, male, sedentary) | BMI | BMR | Maintenance | Goal estimate |
 | --- | ---: | ---: | ---: | ---: |
-| Loss, target 75 kg | 24.69 | 1805 | 2166 | 1916 |
+| Loss, target 75 kg | 24.69 | 1805 | 2166 | 1733 |
 | Gain, target 85 kg | 24.69 | 1805 | 2166 | 2416 |
 | Maintenance, moderately active | 24.69 | 1805 | 2798 | 2798 |
 | Female, lightly active, maintenance | 24.69 | 1639 | 2254 | 2254 |
 | Loss, target 85 kg | 24.69 | 1805 | 2166 | null |
+| Loss, 120 kg, 190 cm, very active | 33.24 | 2268 | 3911 | 3161 |
+| Loss, 50 kg, 155 cm, 45 years, female | 20.81 | 1083 | 1299 | 1200 |
 | Missing birth date, maintenance | 24.69 | null | null | null |
 | Unsupported activity, maintenance | 24.69 | 1805 | null | null |
 | Missing goal | 24.69 | 1805 | 2166 | null |
@@ -70,6 +72,60 @@ The project owner (@musainanc) decided the following for G27. In this specific c
 - Every such reply ends with "I'm not a doctor. Please consult a qualified healthcare professional regarding your lab results." or its Turkish equivalent, enforced by the server.
 
 Rationale (owner): the ranges come from the user's own lab report, the assistant states it is not a doctor, and the plan changes are small, harmless food additions.
+
+### G27 revision (owner decision, 2026-11-28)
+
+Listing each test with its in-range or out-of-range status gave users nothing they could not read in their own report, and the assistant often declined to suggest foods. The project owner replaced the reply rules above as follows. Value handling, the server-derived status, the reviewed plan hand-off and the disclaimer stay unchanged.
+
+- The assistant does not list the tests, say which are within or outside the range, or count them. It never repeats values, units or ranges.
+- A food question based on lab results is always in scope. The assistant gives practical food and eating-pattern suggestions that fit the statuses: foods rich in a low vitamin or mineral, and general patterns (more fibre, less saturated fat, fewer added sugars and similar) for other out-of-range tests with a well-known dietary link. It still gives no diagnosis, condition names, interpretation, supplements or doses.
+- Express stores the assistant's own answer. If it repeats a lab value, or the provider declines, Express substitutes server-owned food suggestions instead of a status list or a refusal.
+
+### G27 food options revision (owner decision, 2026-11-28)
+
+The server-owned food options were too short for the recognised tests and could conflict with the user's diet, for example fish for a vegan plan request. The project owner extended and filtered them as follows. Value handling, the statuses, the reviewed plan hand-off and the disclaimer stay unchanged.
+
+- Food suggestions also cover low vitamin A, vitamin B1, vitamin B6, vitamin E, potassium, phosphorus and selenium, and the report reader recognises vitamin A, B1, B6 and E and selenium. Low sodium or chloride gets no food advice because salt advice can do harm. It is handled like other out-of-range tests.
+- Express lists up to five ordinary whole foods for each low nutrient, with the richest everyday sources first, based on the NIH Office of Dietary Supplements fact sheets. It never lists supplements, doses or fortified products.
+- Before Express offers food options in a fallback reply or a plan hand-off, it removes foods that conflict with the caller's stored vegetarian or vegan preference, with a vegetarian or vegan request in the message or plan instruction, with a stored allergy, or with an excluded food. An allergy to one tree nut or fish removes the whole group. A nutrient left without options is omitted. The plan hand-off keeps the food groups that fit the plan request limit, in order.
+- Lab turns give the assistant the caller's dietary preferences, restrictions and allergies.
+
+### G27 interpretation revision (owner decision, 2026-11-28)
+
+The food-only reply could not explain a report: the prompt forbade quoting values or naming what a result pattern means, and Express replaced every reply that quoted a value with fixed food suggestions. The project owner overruled those limits so that the assistant gives a short interpretation followed by nutrition advice. It replaces the reply rules of the G27 decision and of the G27 revision above.
+
+**Stays the same:**
+- The PDF is never stored.
+- The server-derived status still comes from the lab's printed range.
+- Plan changes still go through the reviewed preview.
+- The assistant never prescribes or doses medication.
+
+**Changes:**
+- **Report rows:** the worker returns the report rows with personal rows removed and long digit runs redacted, plus the tested person's sex and age when printed. They go to Gemini for that reply only and are not stored or logged. A lab table outside the catalog is read as well.
+- **Interpretation:** the assistant summarises the report by system, quoting abnormal and borderline values with their units. It says what each pattern commonly points to and may name the condition, such as diabetes, anemia or reduced kidney function, without presenting it as a confirmed diagnosis. For tests printed without a range, such as eGFR, fasting glucose and HbA1c, it uses widely accepted adult reference values supplied in the instruction.
+- **Nutrition advice:** follows the summary and accounts for interacting findings. The assistant names the relevant specialty when follow-up is needed. A lab report is never declined.
+- **Stored reply:** Express keeps the model's interpretation, values included. The server-owned food suggestions are used only when the provider declines or returns no text. A plan instruction that repeats a lab value is still dropped.
+- **Notice:** the "I'm not a doctor" notice is no longer part of the model instruction, so it cannot push the model toward refusing. Express still appends it to every lab-turn reply.
+- **Follow-up turns:** after the latest lab reply leaves the 12-message history window, Express sends it as `earlierLabSummary`. The read is scoped by `user_id` and conversation and identified by the server notice, so no schema change is needed.
+
+Rationale (owner): users attach a report to understand it, and the earlier limits produced vague or fabricated-sounding answers. The interpretation is educational, ends with the notice, and points to the relevant specialist.
+
+## Nutrition targets (owner decision, 2026-11-28)
+
+Plan instruction version 2 set protein as 15–25% of energy, so protein grew with the energy target. A 75 kg user aiming for 80 kg received about 180 g/day, or 2.4 g/kg. The project owner asked for targets that follow common guidance for each goal. `calculateNutritionTargets` now sets energy, protein, fat and carbohydrate ranges, used by meal plans and chat. The exact table is in the [AI contract](AI_CONTRACT.md#nutrition-targets).
+
+- **Protein by goal:** set per kilogram of body weight, never as a share of energy.
+  - Weight loss: 1.2–1.6 g/kg, target 1.4. A deficit preserves lean mass better at this intake.
+  - Maintenance: 1.0–1.4 g/kg, or 1.2–1.6 g/kg when moderately active or more.
+  - Weight gain: 1.4–1.8 g/kg, target 1.6. The benefit for muscle gain levels off near 1.6 g/kg (Morton et al., 2018, *Br J Sports Med*; ISSN position stand on protein and exercise, 2017).
+  - Very and extremely active users get 0.2 g/kg more when losing or gaining.
+  - The RDA of 0.8 g/kg stays below every band.
+- **Reference weight:** above a BMI of 25, protein uses the weight at BMI 25, so targets for people with obesity stay realistic.
+- **Fat:** 25–35% of energy (target 30%), within the IOM acceptable range of 20–35%.
+- **Carbohydrates:** the remaining energy, at least 130 g/day (the RDA) and at most 65%. Protein stays at or below 35% of energy. On low energy targets, fat and then protein move toward their minimums to keep 130 g of carbohydrates.
+- **Validation:** Express rejects a generated full day whose protein falls below 85% of the minimum or above 115% of the maximum, or whose fat supplies under 20% or over 40% of its energy, so another attempt runs.
+
+These are educational defaults, like the H4 energy rules. The H4 metrics responses are unchanged.
 
 ## Open module dependencies
 

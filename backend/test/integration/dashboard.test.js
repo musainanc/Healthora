@@ -201,7 +201,7 @@ test('G23 composes a full plan day, check-in and metrics across Istanbul midnigh
   instant = after.timestamp;
   const repeatedDay = await request('/dashboard');
   assert.deepEqual(repeatedDay.metrics, {
-    currentWeightKg: 80, bmi: 24.69, bmrKcalPerDay: 1840, maintenanceKcalPerDay: 2208, targetKcalPerDay: 1958,
+    currentWeightKg: 80, bmi: 24.69, bmrKcalPerDay: 1840, maintenanceKcalPerDay: 2208, targetKcalPerDay: 1766,
   });
   assert.equal(repeatedDay.today.date, after.date);
   assert.equal(repeatedDay.today.dayNumber, 1);

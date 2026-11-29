@@ -98,7 +98,8 @@ test('one Express app shares persisted user state across backend modules', async
   assert.equal(generateReply.mock.callCount(), 2);
   assert.deepEqual(generateReply.mock.calls[1].arguments[0].labResults.map(({ id }) => id), ['hemoglobin']);
   assert.equal(pdfTurn.userMessage.content, pdf.get('content'));
-  assert.match(pdfTurn.assistantMessage.content, /Hemoglobin:/);
+  // The stored lab reply is the assistant's own answer with the disclaimer, not a status list.
+  assert.equal(pdfTurn.assistantMessage.content, `Synthetic PDF chat reply\n\n${labDisclaimers.en}`);
   assert.ok(pdfTurn.assistantMessage.content.endsWith(labDisclaimers.en));
   assert.deepEqual((await request(messages)).messages, [
     turn.userMessage, turn.assistantMessage, pdfTurn.userMessage, pdfTurn.assistantMessage,

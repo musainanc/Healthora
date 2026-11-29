@@ -38,13 +38,16 @@ function sendQuestion(content) {
   fireEvent.click(screen.getByRole("button", { name: "Send", exact: true }));
 }
 
-test("list failures recover and named conversations can be created and deleted", async () => {
+test("list failures recover and conversations can be created, renamed and deleted", async () => {
+  const untitled = { ...conversation, title: null };
   apiClient.request
     .mockRejectedValueOnce(retryable)
     .mockResolvedValueOnce({ conversations: [] })
     .mockRejectedValueOnce(retryable)
-    .mockResolvedValueOnce({ conversation })
+    .mockResolvedValueOnce({ conversation: untitled })
     .mockResolvedValueOnce(page([]))
+    .mockRejectedValueOnce(retryable)
+    .mockResolvedValueOnce({ conversation })
     .mockRejectedValueOnce(retryable)
     .mockResolvedValueOnce({ id: conversation.id });
   vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true);
@@ -53,14 +56,29 @@ test("list failures recover and named conversations can be created and deleted",
   fireEvent.click(screen.getByRole("button", { name: "Reload" }));
   expect(await screen.findByText("Start a conversation to ask a nutrition or wellness question.")).toBeTruthy();
 
-  fireEvent.change(screen.getByLabelText("Conversation title (optional)"), { target: { value: " Meal questions " } });
   fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
   expect(await screen.findByText("The conversation could not be created.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
   expect(await screen.findByText("Ask your first question.")).toBeTruthy();
   expect(apiClient.request).toHaveBeenCalledWith(conversationsPath, expect.objectContaining({
-    method: "POST", body: { title: "Meal questions" },
+    method: "POST", body: { title: null },
   }));
+  expect(screen.getByRole("heading", { name: "Untitled conversation" })).toBeTruthy();
+
+  // Renaming happens in place in the conversation list.
+  fireEvent.click(screen.getByRole("button", { name: "Rename conversation" }));
+  const name = screen.getByRole("textbox", { name: "Conversation name" });
+  expect(document.activeElement).toBe(name);
+  fireEvent.change(name, { target: { value: " Meal questions " } });
+  fireEvent.click(screen.getByRole("button", { name: "Save name" }));
+  expect(await screen.findByText("The conversation name could not be saved.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Save name" }));
+  expect(await screen.findByRole("heading", { name: "Meal questions" })).toBeTruthy();
+  expect(apiClient.request).toHaveBeenLastCalledWith(conversationsPath + "/7", expect.objectContaining({
+    method: "PATCH", body: { title: "Meal questions" },
+  }));
+  expect(screen.queryByRole("textbox", { name: "Conversation name" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Meal questions" }).getAttribute("aria-pressed")).toBe("true");
 
   const remove = screen.getByRole("button", { name: "Delete conversation" });
   fireEvent.click(remove);
@@ -69,6 +87,21 @@ test("list failures recover and named conversations can be created and deleted",
   expect(await screen.findByText("The conversation could not be deleted.")).toBeTruthy();
   fireEvent.click(remove);
   expect(await screen.findByText("Start a conversation to ask a nutrition or wellness question.")).toBeTruthy();
+});
+
+test("renaming can be cancelled with Escape and keeps the saved title", async () => {
+  apiClient.request
+    .mockResolvedValueOnce({ conversations: [conversation] })
+    .mockResolvedValueOnce(page([]));
+  render(<AssistantChat visible />);
+  await screen.findByText("Ask your first question.");
+  fireEvent.click(screen.getByRole("button", { name: "Rename conversation" }));
+  const name = screen.getByRole("textbox", { name: "Conversation name" });
+  fireEvent.change(name, { target: { value: "Changed" } });
+  fireEvent.keyDown(name, { key: "Escape" });
+  expect(screen.queryByRole("textbox", { name: "Conversation name" })).toBeNull();
+  expect(screen.getByRole("heading", { name: "Meal questions" })).toBeTruthy();
+  expect(apiClient.request.mock.calls.some(([, options]) => options?.method === "PATCH")).toBe(false);
 });
 
 test("history reloads after an error and follows the sequence cursor", async () => {
@@ -105,6 +138,26 @@ test("stored chat text is displayed literally when it contains HTML markup", asy
   expect(await screen.findByText(userText)).toBeTruthy();
   expect(await screen.findByText(assistantText)).toBeTruthy();
   expect(container.querySelector("[data-fixture]")).toBeNull();
+});
+
+test("assistant replies show bold, italic and bullet Markdown without rendering HTML", async () => {
+  const reply = "**Lab summary:**\n* **Blood sugar:** Glucose is high.\n*Follow-up matters.* <b data-fixture>x</b>";
+  apiClient.request
+    .mockResolvedValueOnce({ conversations: [conversation] })
+    .mockResolvedValueOnce(page([
+      { ...question, content: "**not markdown** for the user" },
+      { ...answer, content: reply },
+    ]));
+  const { container } = render(<AssistantChat visible />);
+  const summary = await screen.findByText("Lab summary:");
+  expect(summary.tagName).toBe("STRONG");
+  expect(screen.getByText("Blood sugar:").tagName).toBe("STRONG");
+  expect(screen.getByText("Follow-up matters.").tagName).toBe("EM");
+  const bubble = summary.closest(".assistant-bubble");
+  expect(bubble.textContent).toBe("Lab summary:\n• Blood sugar: Glucose is high.\nFollow-up matters. <b data-fixture>x</b>");
+  expect(container.querySelector("[data-fixture]")).toBeNull();
+  // User messages stay literal.
+  expect(screen.getByText("**not markdown** for the user")).toBeTruthy();
 });
 
 test("a transport failure preserves the request ID when the user retries", async () => {

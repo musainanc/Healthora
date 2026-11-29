@@ -4,6 +4,18 @@ This is a retrospective of selected pull requests merged into `main` before Heal
 
 ## Unreleased
 
+### 0.10.0 — Mobile navigation, repeating plans, AI quality and plan renaming (2026-11-28)
+
+| Change | Pull request | Merge commit |
+| --- | --- | --- |
+| Moved phone navigation into a bottom tab bar, fixed the loading mark and favicon, described meal plans as a repeating cycle, made calorie targets proportional to maintenance energy, moved Gemini to newer models with reasoning, checked plan nutrition with the Atwater factors, focused lab replies on food advice, and added plan renaming with migration 002. | [#119](https://github.com/musainanc/Healthora/pull/119) | Recorded after merge |
+
+### 0.9.0 — Redesigned application (2026-11-28)
+
+| Change | Pull request | Merge commit |
+| --- | --- | --- |
+| Redesigned every screen around the existing palette and five dashboard tabs, moved account actions into an account menu, and added conversation renaming. | [#116](https://github.com/musainanc/Healthora/pull/116) | `c960957` |
+
 ### 0.4.1 — Release controls and security verification (2026-11-26)
 
 | Change | Pull request | Merge commit |

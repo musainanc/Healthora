@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import { test } from "./support/fixtures.js";
 import { fixtureToken, fixtureUid } from "./support/identity.js";
+import { openAccountMenu } from "./support/onboarding.js";
 
 async function openNutritionPlans(page, account) {
   const uid = fixtureUid(account.email);
@@ -17,45 +18,34 @@ async function openNutritionPlans(page, account) {
   return headers;
 }
 
-test("reviews and revises a plan before an explicit save and separate activation", async ({ page, account }) => {
+async function createPlan(page, name) {
+  await page.getByRole("textbox", { name: "Plan name" }).fill(name);
+  await page.getByRole("button", { name: "Create plan" }).click();
+  await expect(page.getByRole("heading", { name, exact: true })).toBeFocused();
+}
+
+test("reviews a named plan before an explicit save and separate activation", async ({ page, account }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   const headers = await openNutritionPlans(page, account);
 
-  const preview = page.getByRole("region", { name: /Synthetic (revised )?meal plan/ });
-  const generate = page.getByRole("button", { name: "Generate a plan" });
   const approve = page.getByRole("checkbox", { name: /approve saving/ });
   const save = page.getByRole("button", { name: "Save Plan" });
   const activate = page.getByRole("button", { name: "Activate Plan" });
+  const back = page.getByRole("button", { name: "Plans", exact: true });
   const list = async () => (await page.request.get("/api/v1/plans", { headers })).json();
 
   await expect(page.getByText("You have no saved plans yet.")).toBeVisible();
-  await generate.click();
-  await expect(preview.getByRole("heading", { name: "Synthetic meal plan" })).toBeFocused();
-  await expect(preview.getByText("Portion · 1 bowl").first()).toBeVisible();
-  await expect(preview.getByText("0 g").first()).toBeVisible();
-  await preview.getByText("Week 3", { exact: true }).click();
-  await expect(preview.getByRole("heading", { name: "Day 21", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Dietary preference for this preview")).toHaveCount(0);
+  await createPlan(page, "First synthetic plan");
+  await expect(page.getByText("Portion · 1 bowl").first()).toBeVisible();
+  await expect(page.getByText("0 g").first()).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "What should change?" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Week 3" }).click();
+  await page.getByRole("button", { name: /^Day 21/ }).click();
+  await expect(page.getByRole("heading", { name: "Day 21", exact: true })).toBeVisible();
   await expect(save).toBeDisabled();
   await expect(activate).toHaveCount(0);
   await save.evaluate((button) => button.click());
-  expect((await list()).plans).toHaveLength(0);
-
-  await approve.check();
-  await preview.getByText("Choose days or meals (optional)").click();
-  await preview.getByRole("group", { name: "Day 2", exact: true }).getByRole("checkbox", { name: "Oat bowl" }).check();
-  await page.getByRole("textbox", { name: "What should change?" }).fill("Change this breakfast");
-  await page.getByRole("button", { name: "Request changes" }).click();
-  const mealTitles = preview.locator("strong");
-  await expect(mealTitles.filter({ hasText: /^Revised oat bowl$/ })).toHaveCount(1);
-  await expect(mealTitles.filter({ hasText: /^Oat bowl$/ })).toHaveCount(20);
-  await expect(approve).not.toBeChecked();
-
-  await approve.check();
-  await page.getByRole("textbox", { name: "What should change?" }).fill("Use a different breakfast");
-  await page.getByRole("button", { name: "Request changes" }).click();
-  await expect(preview.getByRole("heading", { name: "Synthetic revised meal plan" })).toBeFocused();
-  await expect(approve).not.toBeChecked();
-  await expect(save).toBeDisabled();
   expect((await list()).plans).toHaveLength(0);
 
   const requestIds = [];
@@ -75,7 +65,7 @@ test("reviews and revises a plan before an explicit save and separate activation
   });
   await expect(page.getByRole("alert")).toContainText("The save could not be confirmed");
   expect(requestIds).toHaveLength(1);
-  expect((await list()).plans.map(({ status }) => status)).toEqual(["saved"]);
+  expect((await list()).plans.map(({ status, title }) => [status, title])).toEqual([["saved", "First synthetic plan"]]);
 
   const retriedSave = page.waitForResponse((response) =>
     response.request().method() === "POST" && new URL(response.url()).pathname === "/api/v1/plans");
@@ -87,7 +77,8 @@ test("reviews and revises a plan before an explicit save and separate activation
   await expect(page.getByText("Plan activated.", { exact: false })).toBeVisible();
   expect((await list()).plans.map(({ status }) => status)).toEqual(["active"]);
 
-  await generate.click();
+  await back.click();
+  await createPlan(page, "Second synthetic plan");
   await expect(approve).not.toBeChecked();
   await approve.check();
   await save.click();
@@ -95,9 +86,11 @@ test("reviews and revises a plan before an explicit save and separate activation
   await activate.click();
   await expect(page.getByText("Plan activated.", { exact: false })).toBeVisible();
 
-  const history = page.getByRole("region", { name: "Your plans" });
-  await history.getByRole("button", { name: "Synthetic revised meal plan · Archived" }).click();
-  await expect(preview.getByRole("heading", { name: "Synthetic revised meal plan" })).toBeFocused();
+  await back.click();
+  await expect(page.getByRole("region", { name: "Second synthetic plan" })).toBeVisible();
+  await page.getByRole("button", { name: "Open First synthetic plan" }).click();
+  await expect(page.getByRole("heading", { name: "First synthetic plan" })).toBeFocused();
+  await expect(page.getByText("Archived", { exact: true })).toBeVisible();
   await expect(activate).toHaveCount(0);
   const checkInResponse = await page.request.put("/api/v1/check-ins/today", { headers, data: { followedPlan: true } });
   expect(checkInResponse.ok()).toBeTruthy();
@@ -106,7 +99,8 @@ test("reviews and revises a plan before an explicit save and separate activation
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
   const nextDate = tomorrow.toISOString().slice(0, 10);
 
-  await generate.click();
+  await back.click();
+  await createPlan(page, "Third synthetic plan");
   await approve.check();
   await save.click();
   // After today's check-in, the replacement starts on the next Istanbul day.
@@ -128,73 +122,30 @@ test("reviews and revises a plan before an explicit save and separate activation
   ]);
   await expect(page.getByRole("status").filter({ hasText: "Because you already checked in today, it starts tomorrow" })).toBeVisible();
 
-  await page.getByLabel("Language").selectOption("tr");
-  await expect(page.getByRole("heading", { name: "Beslenme Programları" })).toBeVisible();
+  await openAccountMenu(page);
+  await page.getByRole("button", { name: "Türkçe" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("link", { name: "Beslenme Programları", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("status").filter({ hasText: "yarından itibaren (İstanbul saati) uygulanacak" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test("targeted revisions retain the preview diet and changing it offers a whole-plan revision", async ({ page, account }) => {
+test("a plan needs a name and an unsaved draft can be discarded", async ({ page, account }) => {
   const headers = await openNutritionPlans(page, account);
-  const preference = page.getByLabel("Dietary preference for this preview");
-  const review = page.getByRole("region", { name: /Synthetic (revised )?meal plan/ });
-  const proposalPath = "/api/v1/ai/plan-proposals";
-  const proposalRequests = [];
-  const isProposal = (request) => request.method() === "POST" && new URL(request.url()).pathname === proposalPath;
+  await expect(page.getByText("You have no saved plans yet.")).toBeVisible();
+  const proposals = [];
   page.on("request", (request) => {
-    if (isProposal(request)) proposalRequests.push(request.postDataJSON());
+    if (request.url().endsWith("/api/v1/ai/plan-proposals")) proposals.push(request.postDataJSON());
   });
-  const nextProposal = () => page.waitForResponse((response) => isProposal(response.request()));
+  await page.getByRole("button", { name: "Create plan" }).click();
+  await expect(page.getByRole("alert")).toHaveText("Enter a name for your plan.");
+  expect(proposals).toHaveLength(0);
 
-  await preference.selectOption("vegetarian");
-  const generated = nextProposal();
-  await page.getByRole("button", { name: "Generate a plan" }).click();
-  const currentPreview = await (await generated).json();
-  expect(currentPreview.dietaryPreference).toBe("vegetarian");
-  await review.getByText("Choose days or meals (optional)").click();
-  await review.getByRole("group", { name: "Day 2", exact: true }).getByRole("checkbox", { name: "Apple" }).check();
-  await review.getByRole("textbox", { name: "What should change?" }).fill("Change this breakfast");
-
-  const rejected = await page.request.post(proposalPath, {
-    headers, data: { currentPreview, dietaryPreference: "vegan", changeRequest: "Change this breakfast",
-      mealTargets: [{ dayNumber: 2, position: 1 }] },
-  });
-  expect(rejected.status()).toBe(422);
-  expect((await rejected.json()).error.code).toBe("VALIDATION_FAILED");
-
-  await preference.selectOption("vegan");
-  await expect(review.getByRole("status")).toContainText("Changing the dietary preference requires updating the entire plan.");
-  await expect(review.getByRole("button", { name: "Request changes", exact: true })).toHaveCount(0);
-  expect(proposalRequests).toHaveLength(1);
-  await preference.selectOption("");
-  const targeted = nextProposal();
-  await review.getByRole("button", { name: "Request changes", exact: true }).click();
-  const targetedResponse = await targeted;
-  expect(targetedResponse.status()).toBe(200);
-  expect((await targetedResponse.json()).dietaryPreference).toBe("vegetarian");
-  expect(proposalRequests.at(-1)).toMatchObject({
-    currentPreview: { dietaryPreference: "vegetarian" }, mealTargets: [{ dayNumber: 2, position: 1 }],
-  });
-  expect(proposalRequests.at(-1)).not.toHaveProperty("dietaryPreference");
-  await expect(review.locator("strong").filter({ hasText: /^Banana$/ })).toHaveCount(1);
-  await expect(review.locator("strong").filter({ hasText: /^Apple$/ })).toHaveCount(20);
-
-  await review.getByText("Choose days or meals (optional)").click();
-  await review.getByRole("group", { name: "Day 3", exact: true }).getByRole("checkbox", { name: "Whole day" }).check();
-  await review.getByRole("textbox", { name: "What should change?" }).fill("Apply my new dietary preference");
-  await preference.selectOption("vegan");
-  await page.getByLabel("Language").selectOption("tr");
-  await expect(review.getByRole("status")).toContainText("Beslenme tercihini değiştirmek için tüm programı güncellemen gerekir.");
-  const wholePlan = nextProposal();
-  await review.getByRole("button", { name: "Tüm programı güncelle" }).click();
-  const wholePlanResponse = await wholePlan;
-  expect(wholePlanResponse.status()).toBe(200);
-  expect((await wholePlanResponse.json()).dietaryPreference).toBe("vegan");
-  expect(proposalRequests.at(-1)).toMatchObject({
-    dietaryPreference: "vegan", locale: "tr", currentPreview: { dietaryPreference: "vegetarian" },
-  });
-  expect(proposalRequests.at(-1)).not.toHaveProperty("mealTargets");
-  expect(proposalRequests.at(-1)).not.toHaveProperty("dayNumbers");
-  await expect(review.getByRole("heading", { name: "Synthetic revised meal plan" })).toBeFocused();
-  await expect(review.locator("strong").filter({ hasText: /^Banana$/ })).toHaveCount(21);
+  await createPlan(page, "Discarded synthetic plan");
+  expect(proposals).toEqual([{ locale: "en" }]);
+  // Exact match: the preview's "Rename Discarded synthetic plan" button also contains "Discard".
+  await page.getByRole("button", { name: "Discard", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Nutrition Plans" })).toBeVisible();
+  await expect(page.getByText("You have no saved plans yet.")).toBeVisible();
+  expect((await (await page.request.get("/api/v1/plans", { headers })).json()).plans).toEqual([]);
 });

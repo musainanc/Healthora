@@ -401,8 +401,14 @@ test("TC-10: Successful Logout and Removal of Authenticated Access", async () =>
 
   expect(await screen.findByRole("heading", { name: "Merhaba, Logout Test User" })).toBeTruthy();
   expect(screen.getByRole("main").id).toBe("dashboard-main");
-  expect(await screen.findByRole("heading", { name: "Sağlık göstergeleri" })).toBeTruthy();
+  expect(await screen.findByRole("region", { name: "Sağlık göstergeleri" })).toBeTruthy();
 
+  // Sign-out lives in the account menu behind the profile button.
+  const menu = screen.getByRole("button", { name: "Logout Test User için hesap menüsünü aç" });
+  expect(menu.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByRole("button", { name: "Çıkış Yap" })).toBeNull();
+  fireEvent.click(menu);
+  expect(menu.getAttribute("aria-expanded")).toBe("true");
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Çıkış Yap" }));
   });
@@ -454,8 +460,9 @@ test("TC-11: Logging out returns the next session to the overview instead of the
 
     const goalLink = await screen.findByRole("link", { name: "My Goal" });
     expect(goalLink.getAttribute("aria-current")).toBe("page");
-    expect(await screen.findByRole("heading", { name: "Set your weight goal" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "My Goal" })).toBeTruthy();
 
+    fireEvent.click(screen.getByRole("button", { name: "Open the account menu for First View User" }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Log Out", exact: true }));
     });
@@ -508,6 +515,7 @@ test("TC-12: Back after logout cannot choose the next account's first dashboard 
     expect((await screen.findByRole("link", { name: "Calendar" })).getAttribute("aria-current")).toBe("page");
     const firstAccountEntry = window.history.state;
 
+    fireEvent.click(screen.getByRole("button", { name: "Open the account menu for First History User" }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Log Out", exact: true }));
     });

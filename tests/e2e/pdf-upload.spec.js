@@ -25,7 +25,7 @@ async function openAssistant(page, account) {
     sessionStorage.setItem("healthora.e2e.active", "true");
   }, { uid, email: account.email, displayName: account.displayName });
   await page.reload();
-  await page.getByRole("link", { name: "AI Assistant" }).click();
+  await page.getByRole("link", { name: "AI Assistant", exact: true }).click();
   await page.getByRole("button", { name: "New conversation" }).click();
   await expect(page.getByText("Ask your first question.")).toBeVisible();
   return headers;
@@ -59,13 +59,17 @@ test("an attached PDF is answered only after the user sends a message, and the t
   const messages = page.locator(".assistant-messages > li");
   await expect(messages).toHaveText([
     /Which foods could help\? Please update my plan\.\s*PDF attached/,
-    /Hemoglobin: within the lab range\.[\s\S]*Vitamin C: below the lab range\.[\s\S]*oranges or peppers\.[\s\S]*I'm not a doctor\. Please consult a qualified healthcare professional regarding your lab results\./,
+    /Synthetic food ideas for Vitamin C\.[\s\S]*I'm not a doctor\. Please consult a qualified healthcare professional regarding your lab results\./,
   ]);
+  // G27 revision: the assistant's own advice is stored and no test status list is added.
+  await expect(messages.nth(1)).not.toContainText("lab range");
+  await expect(page.locator(".assistant-proposal-request")).toHaveText(
+    /^Which foods could help\? Please update my plan\.\s*If compatible with the request, dietary restrictions, and allergies, consider these foods: red peppers, kiwi, oranges, strawberries, or broccoli\.$/);
   await expect(page.getByRole("button", { name: "Prepare this plan change" })).toBeVisible();
   await expect(page.getByText("Attached: synthetic-report.pdf")).toHaveCount(0);
 
   await page.reload();
-  await expect(page.getByText(/Vitamin C: below the lab range/)).toBeVisible();
+  await expect(page.getByText(/Synthetic food ideas for Vitamin C/)).toBeVisible();
   await expect(page.getByText("PDF attached")).toHaveCount(0);
   const { conversations } = await (await page.request.get("/api/v1/ai/conversations", { headers })).json();
   const history = await (await page.request.get(
@@ -89,8 +93,11 @@ for (const [status, vitaminC] of [["below range", "0,2"], ["in range", "0,8"]]) 
     const proposal = page.waitForRequest((request) => request.url().endsWith("/api/v1/ai/plan-proposals"));
     await page.getByRole("button", { name: "Prepare this plan change" }).click();
     const { changeRequest } = (await proposal).postDataJSON();
+    // The assistant's plan instruction carries over. Catalog foods are added only for a low nutrient.
     expect(changeRequest.startsWith(preference)).toBeTruthy();
-    expect(changeRequest).not.toMatch(/Add oranges as a daily snack|mg\/dL|0[,.][248]/i);
+    if (status === "below range") expect(changeRequest).toMatch(/red peppers, kiwi, oranges, strawberries, or broccoli/);
+    else expect(changeRequest).toBe(preference);
+    expect(changeRequest).not.toMatch(/mg\/dL|0[,.][248]/i);
     await expect(page.getByRole("heading", { name: "Synthetic meal plan" })).toBeVisible();
   });
 }

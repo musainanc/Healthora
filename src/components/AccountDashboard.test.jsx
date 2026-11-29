@@ -70,18 +70,20 @@ test("renders one dashboard snapshot across a rerender and language change", asy
   expect(screen.getByRole("status").textContent).toBe("Loading your dashboard…");
   await act(async () => pending.resolve(Response.json(snapshot)));
   expect(await screen.findByText("Synthetic oat bowl")).toBeTruthy();
-  expect(screen.getByText("83.5 kg")).toBeTruthy();
+  expect(screen.getByRole("article", { name: "Current weight" }).textContent).toContain("83.5 kg");
   expect(screen.getByText("76 kg")).toBeTruthy();
-  expect(screen.getByText("1,850 kcal")).toBeTruthy();
-  expect(screen.getByText("105 g")).toBeTruthy();
-  expect(screen.getByText("38 g")).toBeTruthy();
-  expect(screen.getByText("0 g")).toBeTruthy();
+  const meals = within(screen.getByRole("region", { name: "Today’s meals" }));
+  expect(meals.getByText("1,850 kcal")).toBeTruthy();
+  expect(meals.getByText("105 g")).toBeTruthy();
+  // The day's carbs and fat are the meal totals, so each value appears as a total and on the meal.
+  expect(meals.getAllByText("38 g")).toHaveLength(2);
+  expect(meals.getAllByText("0 g")).toHaveLength(2);
   expect(screen.getByText("Current streak: 3 days")).toBeTruthy();
-  expect(within(screen.getByRole("article", { name: "Daily check-in" })).getByText("Yes")).toBeTruthy();
+  expect(within(screen.getByRole("link", { name: /Today's check-in/ })).getByText("Yes")).toBeTruthy();
 
   rerender(account());
   await act(async () => i18n.changeLanguage("tr"));
-  expect(screen.getByText("83,5 kg")).toBeTruthy();
+  expect(screen.getByRole("article", { name: "Mevcut kilo" }).textContent).toContain("83,5 kg");
   expect(screen.getByText("Synthetic oat bowl")).toBeTruthy();
   expect(dashboardReads()).toHaveLength(1);
   expect(fetchApi.mock.calls.map(([url]) => url.pathname).sort()).toEqual(["/api/v1/dashboard", "/api/v1/weights"]);
@@ -89,11 +91,12 @@ test("renders one dashboard snapshot across a rerender and language change", asy
 
 test("renders empty and incomplete data without inventing a goal, meals or measurements", async () => {
   snapshot = emptyDashboard(null, snapshot.today.date);
-  render(account());
+  const { container } = render(account());
   expect(await screen.findByText("Your health profile is incomplete.")).toBeTruthy();
-  expect(screen.getByText("No weight measurement yet.")).toBeTruthy();
-  expect(screen.getByText("No active nutrition plan.")).toBeTruthy();
-  expect(screen.getByText("No meal plan for this day.")).toBeTruthy();
+  const overview = within(container.querySelector('[data-dashboard-view="dashboard-main"]'));
+  expect(overview.getByText("No weight measurement yet.")).toBeTruthy();
+  expect(overview.getByText("No active nutrition plan.")).toBeTruthy();
+  expect(overview.getByText("No meal plan for this day.")).toBeTruthy();
   expect(screen.queryByText("0 g")).toBeNull();
 });
 
@@ -102,7 +105,7 @@ test.each([
   [503, "Your dashboard data could not be loaded.", 1],
 ])("handles HTTP %i without showing sensitive cards and recovers on retry", async (status, message, count) => {
   response = () => Response.json({ error: { code: "REQUEST_FAILED", message: "Private error details" } }, { status });
-  render(account());
+  const { container } = render(account());
   expect((await screen.findByRole("alert")).textContent).toBe(message);
   expect(screen.queryByText("No weight measurement yet.")).toBeNull();
   expect(screen.queryByText("Private error details")).toBeNull();
@@ -113,7 +116,8 @@ test.each([
   } else {
     response = () => Response.json(snapshot);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("No weight measurement yet.")).toBeTruthy();
+    const overview = within(container.querySelector('[data-dashboard-view="dashboard-main"]'));
+    expect(await overview.findByText("No weight measurement yet.")).toBeTruthy();
   }
 });
 

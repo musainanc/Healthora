@@ -2,14 +2,14 @@ import { calendarPlanTranslations } from "./calendarPlanTranslations.js";
 import { chatTranslations } from "./chatTranslations.js";
 import { nutritionPlanTranslations } from "./nutritionPlanTranslations.js";
 import { progressTranslations } from "./progressTranslations.js";
+import { uiTranslations } from "./uiTranslations.js";
 
 export default {
+  ...uiTranslations("en"),
   "chat": chatTranslations.en,
   "nutritionPlans": nutritionPlanTranslations.en,
   "accountEdits": {
     "profileTitle": "Health profile",
-    "exclusions": "Excluded foods",
-    "exclusionsHint": "Enter one food per line.",
     "profileSaved": "Profile saved.",
     "saveGoal": "Save goal",
     "goalSaved": "Goal saved.",
@@ -96,7 +96,7 @@ export default {
   },
   "onboarding": {
     "title": "Complete your health profile",
-    "description": "Add your birth date, height and activity level to get started.",
+    "description": "Add your birth date, sex, height, weight and activity level.",
     "birthDate": "Date of birth",
     "height": "Height (cm)",
     "heightError": "Enter a height above 0 and up to 999.99 cm, with at most two decimal places.",
@@ -108,7 +108,7 @@ export default {
       "very_active": "Very active",
       "extremely_active": "Extremely active"
     },
-    "sexForCalculation": "Sex for calorie calculations (optional)",
+    "sexForCalculation": "Sex for calorie calculations",
     "sex": { "female": "Female", "male": "Male" },
     "select": "Select an option",
     "preferNotToSay": "Prefer not to say",
@@ -152,16 +152,13 @@ export default {
     "refreshError": "Dashboard cards could not be refreshed. Showing the last loaded data.",
     "sessionExpired": "Your session could not be verified. Please sign in again.",
     "profileIncomplete": "Your health profile is incomplete.",
-    "footer": "Healthora · Healthy habits, every day.",
-    "disclaimer": "This dashboard is for information only and does not provide medical diagnoses."
+    "footer": "Healthora · Healthy habits, every day."
   },
   "summary": {
-    "todayMeals": "Today’s planned meals",
+    "todayMeals": "Today’s meals",
     "noMeals": "No meals are planned for today.",
     "noPlannedNutrition": "Planned nutrition values are unavailable.",
     "noTargetWeight": "No target weight set.",
-    "plannedCarbs": "Planned carbohydrates",
-    "plannedFat": "Planned fat",
     "title": "Health Summary",
     "latestWeight": "Current weight",
     "noWeight": "No weight measurement yet.",
@@ -222,15 +219,13 @@ export default {
   "calendar": {
     ...calendarPlanTranslations("en"),
     "navigation": "Calendar",
-    "title": "Your health calendar",
-    "today": "Back to today",
+    "title": "Calendar",
+    "subtitle": "Pick a day to see its meals.",
+    "today": "Today",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "daySelection": "Day selection",
-    "legend": "Calendar markers",
     "record": "Weight recorded",
-    "todayLegend": "Today is underlined",
-    "selectedDay": "Selected day",
     "summary": "Daily summary",
     "empty": "No records for this day.",
     "recordDate": "{{date}}, weight recorded",

@@ -40,6 +40,9 @@ test('conversation requests reject invalid fields before writing data', async (t
   const cases = [
     ['', 'POST', '{"userId":"9"}', 'userId'],
     ['', 'POST', '{"title":"\\u0000"}', 'title'],
+    ['/1', 'PATCH', '{"title":" "}', 'title'],
+    ['/1', 'PATCH', '{"userId":"9"}', 'userId'],
+    ['/0', 'PATCH', '{"title":"Renamed"}', 'id'],
     ['/9223372036854775808/messages', 'GET', undefined, 'id'],
     ['/1/messages?limit=0', 'GET', undefined, 'limit'],
     ['/1/messages?afterSequence=1&afterSequence=2', 'GET', undefined, 'afterSequence'],

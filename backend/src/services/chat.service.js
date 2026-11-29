@@ -1,9 +1,13 @@
 import { ApiError } from '../middleware/errors.js';
 import { finishTurn, ownsConversation, reserveTurn } from '../repositories/chat.repository.js';
+import { findDietaryPreferences } from '../repositories/profile-weights.repository.js';
 import { readPlanChangeRequest } from './gemini-chat.service.js';
 import { renderLabChatOutput } from './lab-chat-output.js';
 
-export async function sendChatTurn(pool, userId, id, input, generateReply, { labResults, beforeGenerate } = {}) {
+export async function sendChatTurn(pool, userId, id, input, generateReply, { labResults, labReport, beforeGenerate } = {}) {
+  // A lab turn has recognised tests, report rows, or both.
+  const labTurn = Boolean(labResults?.length || labReport?.text);
+  const results = labResults ?? [];
   if (!generateReply) {
     if (!(await ownsConversation(pool, userId, id))) return null;
     throw new ApiError(503, 'CHAT_UNAVAILABLE', 'Chat replies are temporarily unavailable.');
@@ -19,22 +23,29 @@ export async function sendChatTurn(pool, userId, id, input, generateReply, { lab
   let reply;
   let failure;
   try {
-    const generated = await generateReply({
-      userId,
-      conversationId: id,
-      requestId: input.requestId,
-      content: input.content,
-      sequenceNumber: userMessage.sequenceNumber,
-      locale: input.locale,
-      ...(labResults?.length && { labResults }),
-    });
+    // Lab turns read the caller's dietary preferences so that server-owned food options fit them.
+    const [generated, dietaryPreferences] = await Promise.all([
+      generateReply({
+        userId,
+        conversationId: id,
+        requestId: input.requestId,
+        content: input.content,
+        sequenceNumber: userMessage.sequenceNumber,
+        locale: input.locale,
+        ...(labTurn && { labResults: results }),
+        ...(labTurn && labReport?.text && { labReport }),
+      }),
+      labTurn ? findDietaryPreferences(pool, userId) : null,
+    ]);
     reply = typeof generated === 'string' ? { content: generated, sourceReferences: [] } : generated;
     const content = reply?.content;
     if (typeof content !== 'string' || !content.isWellFormed() || content.includes('\0') || !content.trim() ||
         !Array.isArray(reply.sourceReferences)) {
       throw new Error('Invalid reply');
     }
-    if (labResults?.length) reply = renderLabChatOutput(reply, labResults, input.locale, input.content);
+    if (labTurn) {
+      reply = renderLabChatOutput(reply, results, input.locale, { dietaryPreferences, message: input.content });
+    }
   } catch (error) {
     const timedOut = error?.name === 'TimeoutError' || (error instanceof ApiError && error.status === 504);
     if (timedOut) failure = new ApiError(504, 'AI_TIMEOUT', 'The assistant did not respond in time.');

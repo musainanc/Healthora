@@ -4,6 +4,8 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { apiClient } from "../services/apiClient";
 import i18n from "../services/i18n";
 import Dashboard from "./Dashboard";
+import AdherenceTracker from "./AdherenceTracker";
+import DailyCheckIn from "./DailyCheckIn";
 import DashboardCalendar from "./DashboardCalendar";
 import WeightTrend from "./WeightTrend";
 import { getCalendarToday } from "./calendarDates";
@@ -56,7 +58,7 @@ test("a populated profile can have no weight or active plan, and a supplied zero
   expect(screen.queryByText("No weight measurement yet.")).toBeNull();
 });
 
-test("adherence shows seven local dates and keeps previous-cycle answers out of the new cycle", () => {
+test("adherence shows the current plan cycle and keeps previous-cycle answers out of it", () => {
   const history = [
     { date: "2026-12-26", planId: null, dayNumber: null, followedPlan: null },
     { date: "2026-12-27", planId: "1", dayNumber: 16, followedPlan: null },
@@ -67,46 +69,39 @@ test("adherence shows seven local dates and keeps previous-cycle answers out of 
     { date: "2027-01-01", planId: "2", dayNumber: 1, followedPlan: null },
   ];
   const today = { ...history.at(-1), meals: [] };
-  render(<Dashboard data={{
-    today,
-    activePlan: { id: "2" },
-    adherence: { todayStatus: "unanswered", streakCount: 2, history },
-  }} />);
+  render(<AdherenceTracker today={today} history={history} activePlan={{ id: "2" }} streakCount={2} />);
 
-  const week = screen.getByRole("region", { name: "Last 7 days" });
-  expect(within(week).getAllByRole("listitem")).toHaveLength(7);
-  expect(week.textContent).toContain("No plan");
-  expect(week.textContent).toContain("Unanswered");
-  expect(week.textContent).toContain("No");
-  expect(week.textContent).toContain("Yes");
-  const cycle = screen.getByRole("region", { name: "Current 21-day cycle" });
+  expect(screen.queryByRole("region", { name: "Last 7 days" })).toBeNull();
+  const cycle = screen.getByRole("region", { name: "Current plan cycle" });
   const days = within(cycle).getAllByRole("listitem");
   expect(days).toHaveLength(21);
   expect(days[0].getAttribute("aria-current")).toBe("date");
-  expect(days[0].textContent).toContain("Unanswered");
-  expect(days[20].textContent).toContain("Upcoming");
-  expect(cycle.textContent).not.toContain("Yes");
-  expect(screen.getByText("Current streak: 2 days")).toBeTruthy();
+  expect(days[0].dataset.status).toBe("unanswered");
+  expect(days[0].textContent).toContain("Day 1, January 1, 2027: Unanswered");
+  expect(days[20].dataset.status).toBe("upcoming");
+  expect(days.filter((day) => day.dataset.status === "yes")).toHaveLength(0);
+  expect(screen.getByText("Answer today's check-in to start tracking.")).toBeTruthy();
+  expect(screen.getByText("2 days")).toBeTruthy();
+  // The plan repeats: on day 1 the cycle starts over again in 21 days.
+  expect(screen.getByText("Next cycle in")).toBeTruthy();
+  expect(screen.getByText("21 days")).toBeTruthy();
 });
 
-test("the current cycle keeps earlier answers and ends when the replacement takes effect", () => {
+test("the cycle keeps earlier answers, ends when the replacement takes effect and reports the share followed", () => {
   const history = Array.from({ length: 21 }, (_, index) => ({
     date: `2026-12-${index + 11}`,
     planId: index < 15 ? "1" : "2",
     dayNumber: index < 15 ? index + 7 : index - 14,
     followedPlan: { 14: true, 15: false, 20: true }[index] ?? null,
   }));
-  render(<Dashboard data={{
-    today: { ...history.at(-1), meals: [] },
-    activePlan: { id: "3", activeFrom: "2027-01-01" },
-    adherence: { todayStatus: "yes", streakCount: 1, history },
-  }} />);
+  render(<AdherenceTracker today={{ ...history.at(-1), meals: [] }} activePlan={{ id: "3", activeFrom: "2027-01-01" }}
+    history={history} streakCount={1} />);
 
-  const week = within(screen.getByRole("region", { name: "Last 7 days" })).getAllByRole("listitem");
-  const cycle = within(screen.getByRole("region", { name: "Current 21-day cycle" })).getAllByRole("listitem");
-  expect(week.map((day) => day.dataset.status)).toEqual(["yes", "no", "unanswered", "unanswered", "unanswered", "unanswered", "yes"]);
+  const cycle = within(screen.getByRole("region", { name: "Current plan cycle" })).getAllByRole("listitem");
   expect(cycle.slice(0, 7).map((day) => day.dataset.status)).toEqual(["no", "unanswered", "unanswered", "unanswered", "unanswered", "yes", "noPlan"]);
   expect(cycle[5].getAttribute("aria-current")).toBe("date");
+  expect(screen.getByText("50%")).toBeTruthy();
+  expect(screen.getByText("Followed on 1 of 2 answered days.")).toBeTruthy();
 });
 
 test("chart keeps the latest API-ordered reading on each Istanbul date and respects gaps in time", () => {
@@ -170,77 +165,131 @@ function savedAccount(overrides = {}) {
   };
 }
 
-test("the goal view edits only saved account data and offers no session-only path", () => {
+const savedProfile = {
+  userId: "1", birthDate: "2000-01-01", heightCm: 181, activityLevel: "sedentary", sexForCalculation: "male",
+  weightKg: 83, maintenanceCaloriesKcal: 2300,
+};
+
+test("the goal view shows saved account data and needs account edits to render", () => {
   const data = {
-    profile: { userId: "1", birthDate: "2000-01-01", heightCm: 181, activityLevel: "sedentary", weightKg: 83 },
-    goal: { goalType: "weight_loss", targetWeightKg: 75 },
+    profile: savedProfile,
+    goal: { goalType: "weight_loss", targetWeightKg: 75, goalStartWeightKg: 87, remainingWeightKg: 8, goalReached: false },
     measurements: [],
   };
+  window.history.replaceState(null, "", "/#weight-goal");
   const { container, rerender } = render(<Dashboard user={{ uid: "account-user" }} data={data} />);
   const goalView = container.querySelector('[data-dashboard-view="weight-goal"]');
   expect(goalView.children).toHaveLength(0);
-  expect(screen.queryByText("Apply Weight and Goal")).toBeNull();
 
   rerender(<Dashboard user={{ uid: "account-user" }} data={data} accountEdits={savedAccount()} />);
-  const currentWeight = screen.getByLabelText("Current weight (kg)");
-  expect(currentWeight.value).toBe("83");
-  expect(currentWeight.readOnly).toBe(true);
-  expect(screen.getByLabelText("Target weight (kg)").value).toBe("75");
-  expect(screen.getByRole("textbox", { name: "Height (cm)", hidden: true }).value).toBe("181");
-  expect(screen.queryByLabelText("Goal strategy")).toBeNull();
+  const card = within(screen.getByRole("region", { name: "Current weight" }));
+  expect(card.getByText("75 kg")).toBeTruthy();
+  expect(card.getByText("8 kg to go")).toBeTruthy();
+  // The goal started at 87 kg, so 4 of the 12 kg are done.
+  expect(card.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("33");
+  expect(screen.getByRole("button", { name: /Goal: Lose weight/ })).toBeTruthy();
+  expect(screen.queryByLabelText("Excluded foods")).toBeNull();
   expect(container.querySelector("#height-cm")).toBeNull();
   expect(container.textContent).not.toMatch(/for this session|this session only/i);
 });
 
-test("a refresh preserves the same user's goal draft and fills untouched inputs from the response", () => {
-  const user = { uid: "draft-user" };
+test("a new measurement is typed directly and saved with the current time by default", async () => {
   const edits = savedAccount();
-  const profile = { userId: "1", birthDate: "2000-01-01", heightCm: 181, activityLevel: "sedentary", weightKg: 81 };
-  const { rerender } = render(<Dashboard user={user} accountEdits={edits}
-    data={{ profile, goal: null, measurements: [] }} />);
-  fireEvent.change(screen.getByLabelText("Target weight (kg)"), { target: { value: "74" } });
+  window.history.replaceState(null, "", "/#weight-goal");
+  render(<Dashboard data={{ profile: savedProfile, goal: null, measurements: [] }} accountEdits={edits} />);
+  const weight = screen.getByRole("textbox", { name: "Measurement (kg)" });
+  expect(weight.readOnly).toBe(false);
+  expect(weight.placeholder).toBe("83");
+  expect(screen.queryByLabelText("Measurement date and time")).toBeNull();
 
-  rerender(<Dashboard user={user} accountEdits={edits} data={{
-    profile: { ...profile, weightKg: 80 },
-    goal: { goalType: "weight_loss", targetWeightKg: 75 },
-    measurements: [],
-  }} />);
+  fireEvent.change(weight, { target: { value: "87.555" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(screen.getByRole("alert").textContent).toBe("Enter a weight between 0.01 and 999.99 kg with at most two decimal places.");
+  expect(edits.saveWeight).not.toHaveBeenCalled();
 
-  expect(screen.getByLabelText("Current weight (kg)").value).toBe("80");
-  expect(screen.getByLabelText("Target weight (kg)").value).toBe("74");
-  expect(screen.getByRole("radio", { name: /lose weight/i, hidden: true }).checked).toBe(true);
+  fireEvent.change(weight, { target: { value: "82,4" } });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Save" })));
+  expect(edits.saveWeight).toHaveBeenCalledExactlyOnceWith({ id: undefined, weightKg: 82.4, measuredAt: undefined });
+  expect(screen.getByRole("status").textContent).toContain("Weight added.");
+
+  fireEvent.click(screen.getByRole("button", { name: "Change the measurement time" }));
+  expect(screen.getByLabelText("Measurement date and time")).toBeTruthy();
 });
 
-test("both views use the saved calorie target and goal drafts wait for a matching server value", async () => {
+test("the profile dialog edits every sign-up detail and saves a new weight before the profile", async () => {
+  const calls = [];
+  const edits = savedAccount({
+    saveWeight: vi.fn(async (fields) => { calls.push(["weight", fields]); }),
+    saveProfile: vi.fn(async (fields) => { calls.push(["profile", fields]); }),
+  });
+  const data = { profile: savedProfile, goal: { goalType: "weight_loss", targetWeightKg: 75 }, measurements: [] };
+  render(<Dashboard user={{ uid: "dialog-user", displayName: "Dialog User" }} data={data} accountEdits={edits} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Open the account menu for Dialog User" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit profile" }));
+  const dialog = within(screen.getByRole("dialog", { name: "Edit profile" }));
+  expect(dialog.getByLabelText("Date of birth").value).toBe("2000-01-01");
+  expect(dialog.getByRole("radio", { name: "Male" }).checked).toBe(true);
+  expect(dialog.getByLabelText("Height (cm)").value).toBe("181");
+  expect(dialog.getByLabelText("Current weight (kg)").value).toBe("83");
+  expect(dialog.getByLabelText("Activity level").value).toBe("sedentary");
+  expect(dialog.getByRole("radio", { name: /Lose weight/ }).checked).toBe(true);
+  expect(dialog.getByLabelText("Target weight (kg)").value).toBe("75");
+  expect(dialog.queryByLabelText("Excluded foods")).toBeNull();
+
+  fireEvent.change(dialog.getByLabelText("Target weight (kg)"), { target: { value: "84" } });
+  fireEvent.click(dialog.getByRole("button", { name: "Save changes" }));
+  expect(dialog.getByRole("alert").textContent).toBe("For weight loss, your target weight must be lower than your current weight.");
+  expect(calls).toEqual([]);
+
+  fireEvent.change(dialog.getByLabelText("Current weight (kg)"), { target: { value: "82.5" } });
+  fireEvent.change(dialog.getByLabelText("Target weight (kg)"), { target: { value: "74" } });
+  fireEvent.change(dialog.getByLabelText("Activity level"), { target: { value: "very_active" } });
+  await act(async () => fireEvent.click(dialog.getByRole("button", { name: "Save changes" })));
+  expect(calls).toEqual([
+    ["weight", { weightKg: 82.5 }],
+    ["profile", { activityLevel: "very_active", targetWeightKg: 74 }],
+  ]);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByRole("status").textContent).toContain("Your profile has been updated.");
+});
+
+test("the profile dialog closes with Escape without saving and maintenance needs no target", async () => {
   const edits = savedAccount();
+  const data = { profile: savedProfile, goal: { goalType: "weight_loss", targetWeightKg: 75 }, measurements: [] };
+  window.history.replaceState(null, "", "/#weight-goal");
+  render(<Dashboard user={{ uid: "dialog-user" }} data={data} accountEdits={edits} />);
+  const badge = screen.getByRole("button", { name: /Goal: Lose weight/ });
+  badge.focus();
+  fireEvent.click(badge);
+  const dialog = screen.getByRole("dialog", { name: "Edit profile" });
+  expect(document.activeElement).toBe(within(dialog).getByLabelText("Date of birth"));
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(document.activeElement).toBe(badge);
+
+  fireEvent.click(badge);
+  const reopened = within(screen.getByRole("dialog", { name: "Edit profile" }));
+  fireEvent.click(reopened.getByRole("radio", { name: /Maintain weight/ }));
+  expect(reopened.queryByLabelText("Target weight (kg)")).toBeNull();
+  await act(async () => fireEvent.click(reopened.getByRole("button", { name: "Save changes" })));
+  expect(edits.saveWeight).not.toHaveBeenCalled();
+  expect(edits.saveProfile).toHaveBeenCalledExactlyOnceWith({ goalType: "maintenance", targetWeightKg: null });
+});
+
+test("both views show the saved calorie target and the maintenance difference", () => {
   const data = {
-    profile: { userId: "1", birthDate: "2000-01-01", heightCm: 181, activityLevel: "sedentary", weightKg: 83, maintenanceCaloriesKcal: 2300 },
+    profile: savedProfile,
     goal: { goalType: "weight_loss", targetWeightKg: 75 },
     targetCaloriesKcal: 2050,
     measurements: [],
   };
-  const { container, rerender } = render(<Dashboard data={data} accountEdits={edits} />);
-  const preview = container.querySelector(".goal-preview-calories output");
+  const { container } = render(<Dashboard data={data} accountEdits={savedAccount()} />);
   const overview = within(container.querySelector('[data-dashboard-view="dashboard-main"]'));
-  const targetWeight = screen.getByLabelText("Target weight (kg)");
-
-  expect(overview.getByText("2,050")).toBeTruthy();
-  expect(preview.textContent).toBe("2,050");
-  fireEvent.change(targetWeight, { target: { value: "74" } });
-  expect(preview.textContent).toBe("—");
-  fireEvent.change(targetWeight, { target: { value: "75" } });
-  expect(preview.textContent).toBe("2,050");
-
-  fireEvent.change(targetWeight, { target: { value: "74" } });
-  await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: /save goal/i, hidden: true }));
-  });
-  expect(edits.saveGoal).toHaveBeenCalledExactlyOnceWith({ goalType: "weight_loss", targetWeightKg: 74 });
-  expect(overview.getByText("2,050")).toBeTruthy();
-
-  rerender(<Dashboard data={{ ...data, goal: { ...data.goal, targetWeightKg: 74 }, targetCaloriesKcal: 2000 }}
-    accountEdits={edits} />);
-  expect(preview.textContent).toBe("2,000");
+  expect(overview.getByRole("article", { name: "Daily calorie target" }).textContent).toContain("2,050 kcal");
+  const energy = within(screen.getByRole("region", { name: "Daily energy", hidden: true }));
+  expect(energy.getByText("2,300 kcal")).toBeTruthy();
+  expect(energy.getByText("−250 kcal")).toBeTruthy();
 });
 
 test("calendar separates a failed request from an empty plan and retries the selected month", async () => {
@@ -329,7 +378,7 @@ test("calendar reloads the same month on tab return, day selection, and back to 
   expect(await screen.findByText("Activated breakfast")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: /November 22, 2026/ }));
   expect(await screen.findByText("Replacement lunch")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Back to today" }));
+  fireEvent.click(screen.getByRole("button", { name: "Today" }));
   expect(await screen.findByText("Replacement breakfast")).toBeTruthy();
   expect(screen.queryByText("Activated breakfast")).toBeNull();
   expect(request.mock.calls.map(([path]) => path)).toEqual(Array(4).fill("/calendar?from=2026-11-01&to=2026-11-30"));
@@ -353,8 +402,8 @@ test("nutrition plan history retries a failed load and discards the previous acc
 
   const { rerender } = render(<Dashboard user={{ uid: "first-account" }} />);
   expect((await screen.findByRole("alert")).textContent).toBe("Your plans could not be loaded.");
-  fireEvent.click(screen.getByRole("button", { name: "Reload plans" }));
-  fireEvent.click(await screen.findByRole("button", { name: "First account plan · Archived" }));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Open First account plan" }));
 
   rerender(<Dashboard user={{ uid: "second-account" }} />);
   expect(request.mock.calls[2][1].signal.aborted).toBe(true);
@@ -364,79 +413,110 @@ test("nutrition plan history retries a failed load and discards the previous acc
   expect(screen.queryByText("Private details")).toBeNull();
 });
 
-test("calendar applies a confirmed check-in while it revalidates the month", async () => {
+function todayEntry(overrides = {}) {
+  const date = getCalendarToday().toISOString().slice(0, 10);
+  return { date, planId: "1", dayNumber: 1, meals: [], ...overrides };
+}
+
+test("the calendar shows today's check-in as a link to My Goal instead of answer buttons", async () => {
   const today = getCalendarToday();
   const date = today.toISOString().slice(0, 10);
-  const day = { date, planId: "1", dayNumber: 1, followedPlan: null, meals: [] };
-  const revalidation = Promise.withResolvers();
-  const request = vi.spyOn(apiClient, "request")
-    .mockResolvedValueOnce({ days: [day] })
-    .mockResolvedValueOnce({ checkIn: { checkDate: date, planId: "1", planDayNumber: 1, followedPlan: false } })
-    .mockReturnValueOnce(revalidation.promise);
+  vi.spyOn(apiClient, "request").mockResolvedValueOnce({ days: [{ date, planId: "1", dayNumber: 1, followedPlan: null, meals: [] }] });
+  render(<DashboardCalendar today={today} checkInStatus="unanswered" isVisible />);
+  const status = await screen.findByRole("link", { name: "Daily check-in: Unanswered" });
+  expect(status.getAttribute("href")).toBe("#weight-goal");
+  expect(screen.queryByRole("button", { name: "Yes", exact: true })).toBeNull();
+  expect(screen.queryByRole("button", { name: "No", exact: true })).toBeNull();
+  expect(screen.queryByText(/underlined/i)).toBeNull();
+  expect(screen.getByRole("button", { name: /Program day 1, Unanswered$/ }).getAttribute("aria-current")).toBe("date");
+});
 
-  render(<DashboardCalendar today={today} isVisible />);
-  expect(await screen.findByText("Unanswered")).toBeTruthy();
-  const no = screen.getByRole("button", { name: "No", exact: true });
+test("My Goal sends today's answer with the plan and date it shows, then refreshes the dashboard", async () => {
+  const onSaved = vi.fn();
+  const today = todayEntry();
+  const request = vi.spyOn(apiClient, "request")
+    .mockResolvedValueOnce({ checkIn: { checkDate: today.date, planId: "1", planDayNumber: 1, followedPlan: false } });
+  render(<DailyCheckIn today={today} status="unanswered" onSaved={onSaved} />);
+  expect(screen.getByText("Unanswered")).toBeTruthy();
+  const no = screen.getByRole("button", { name: "No, I didn't" });
   await act(async () => fireEvent.click(no));
-  expect(request.mock.calls[1]).toEqual(["/check-ins/today", {
-    method: "PUT", body: { followedPlan: false, expected: { checkDate: date, planId: "1" } },
+  expect(request.mock.calls[0]).toEqual(["/check-ins/today", {
+    method: "PUT", body: { followedPlan: false, expected: { checkDate: today.date, planId: "1" } },
   }]);
   expect(no.getAttribute("aria-pressed")).toBe("true");
-  expect(screen.getByRole("button", { name: /Program day 1, No$/ })).toBeTruthy();
-  expect(request).toHaveBeenCalledTimes(3);
-  await act(async () => revalidation.resolve({ days: [{ ...day, followedPlan: false }] }));
-  expect(no.getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: "Yes, I did" }).getAttribute("aria-pressed")).toBe("false");
+  expect(onSaved).toHaveBeenCalledTimes(1);
 });
 
-test("calendar keeps the previously confirmed answer when a write response is invalid", async () => {
-  const today = getCalendarToday();
-  const date = today.toISOString().slice(0, 10);
-  const response = { days: [{ date, planId: "1", dayNumber: 1, followedPlan: true, meals: [] }] };
-  vi.spyOn(apiClient, "request")
-    .mockResolvedValueOnce(response)
-    .mockResolvedValueOnce({ checkIn: { checkDate: date, planId: "1", followedPlan: true } })
-    .mockResolvedValueOnce(response);
-
-  render(<DashboardCalendar today={today} isVisible />);
-  const no = await screen.findByRole("button", { name: "No", exact: true });
+test("My Goal keeps the confirmed answer when a check-in response is invalid", async () => {
+  const onSaved = vi.fn();
+  const today = todayEntry();
+  vi.spyOn(apiClient, "request").mockResolvedValueOnce({ checkIn: { checkDate: today.date, planId: "1", followedPlan: true } });
+  render(<DailyCheckIn today={today} status="yes" onSaved={onSaved} />);
+  const no = screen.getByRole("button", { name: "No, I didn't" });
   await act(async () => fireEvent.click(no));
   expect(screen.getByRole("alert").textContent).toBe("The check-in could not be saved.");
-  expect(screen.getByRole("button", { name: "Yes", exact: true }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: "Yes, I did" }).getAttribute("aria-pressed")).toBe("true");
   expect(no.getAttribute("aria-pressed")).toBe("false");
+  expect(onSaved).not.toHaveBeenCalled();
 });
 
-test("calendar retains a confirmed check-in when refreshing its month fails", async () => {
-  const today = getCalendarToday();
-  const date = today.toISOString().slice(0, 10);
+test("My Goal reloads the dashboard when a stale check-in is rejected", async () => {
+  const onSaved = vi.fn();
   vi.spyOn(apiClient, "request")
-    .mockResolvedValueOnce({ days: [{ date, planId: "1", dayNumber: 1, followedPlan: null, meals: [] }] })
-    .mockResolvedValueOnce({ checkIn: { checkDate: date, planId: "1", planDayNumber: 1, followedPlan: true } })
-    .mockRejectedValueOnce(new Error("Synthetic refresh failure"));
-
-  render(<DashboardCalendar today={today} isVisible />);
-  const yes = await screen.findByRole("button", { name: "Yes", exact: true });
-  await act(async () => fireEvent.click(yes));
-  expect(await screen.findByText("The meal plan could not be refreshed.")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Yes", exact: true }).getAttribute("aria-pressed")).toBe("true");
-  expect(screen.getByRole("button", { name: /Program day 1, Yes$/ })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
-});
-
-test("calendar reloads the active plan when a stale check-in is rejected", async () => {
-  const today = getCalendarToday();
-  const date = today.toISOString().slice(0, 10);
-  const day = { date, planId: "1", dayNumber: 1, followedPlan: null, meals: [] };
-  vi.spyOn(apiClient, "request")
-    .mockResolvedValueOnce({ days: [day] })
-    .mockRejectedValueOnce(Object.assign(new Error("Stale context"), { code: "CHECK_IN_CONTEXT_CHANGED" }))
-    .mockResolvedValueOnce({ days: [{ ...day, planId: "2", dayNumber: 2 }] });
-
-  render(<DashboardCalendar today={today} isVisible />);
-  const yes = await screen.findByRole("button", { name: "Yes", exact: true });
+    .mockRejectedValueOnce(Object.assign(new Error("Stale context"), { code: "CHECK_IN_CONTEXT_CHANGED" }));
+  const { rerender } = render(<DailyCheckIn today={todayEntry()} status="unanswered" onSaved={onSaved} />);
+  const yes = screen.getByRole("button", { name: "Yes, I did" });
   await act(async () => fireEvent.click(yes));
   expect(screen.getByRole("alert").textContent).toMatch(/The date or meal plan changed/);
-  expect(screen.getByRole("heading", { name: "Program day 2" })).toBeTruthy();
+  expect(onSaved).toHaveBeenCalledTimes(1);
   expect(yes.getAttribute("aria-pressed")).toBe("false");
+  rerender(<DailyCheckIn today={todayEntry({ planId: "2", dayNumber: 2 })} status="unanswered" onSaved={onSaved} />);
+  expect(screen.getByText(/^Day 2 · /)).toBeTruthy();
+});
+
+test("My Goal explains how to check in when no plan applies today", () => {
+  render(<DailyCheckIn today={todayEntry({ planId: null, dayNumber: null })} status="unanswered" />);
+  expect(screen.queryByRole("button", { name: "Yes, I did" })).toBeNull();
+  expect(screen.getByText(/No plan applies today/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Nutrition Plans" }).getAttribute("href")).toBe("#nutrition-plans");
+});
+
+test("choosing a menu link opens that view at the top of the page and marks it as current", () => {
+  const page = document.scrollingElement ?? document.documentElement;
+  const scrolls = [];
+  const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop");
+  Object.defineProperty(page, "scrollTop", { configurable: true, get: () => 0, set: (value) => scrolls.push(value) });
+  try {
+    render(<Dashboard user={{ uid: "scroll-user" }} data={{ profile: {} }} />);
+    scrolls.length = 0;
+    act(() => {
+      window.history.pushState(null, "", "/#calendar");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(scrolls).toEqual([0]);
+    expect(screen.getByRole("link", { name: "Calendar" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Overview" }).getAttribute("aria-current")).toBeNull();
+    expect(document.activeElement.id).toBe("dashboard-main");
+  } finally {
+    delete page.scrollTop;
+    if (descriptor) Object.defineProperty(Element.prototype, "scrollTop", descriptor);
+  }
+});
+
+test("the account menu switches the language and closes with Escape", async () => {
+  render(<Dashboard user={{ uid: "menu-user", displayName: "Menu User" }} data={{ profile: {} }} />);
+  const trigger = screen.getByRole("button", { name: "Open the account menu for Menu User" });
+  fireEvent.click(trigger);
+  const turkish = screen.getByRole("button", { name: "Türkçe" });
+  expect(screen.getByRole("button", { name: "English" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: "Edit profile" }).disabled).toBe(true);
+  await act(async () => fireEvent.click(turkish));
+  expect(screen.getByRole("link", { name: "Genel Bakış" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Türkçe" }).getAttribute("aria-pressed")).toBe("true");
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(screen.getByRole("button", { name: "Menu User için hesap menüsünü aç" }).getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByRole("button", { name: "Çıkış Yap" })).toBeNull();
 });
 
 test("an assistant plan change opens the nutrition plan view with a reviewable preview", async ({ onTestFinished }) => {

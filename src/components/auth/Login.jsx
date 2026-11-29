@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import LanguageSwitcher from "../LanguageSwitcher";
 import { getAuthErrorKey } from "../../services/authMessages";
+import AuthLayout from "./AuthLayout";
 import PasswordInput from "./PasswordInput";
-import "./auth.css";
 import {
   loginWithEmail,
   resetPasswordWithEmail,
@@ -94,89 +93,84 @@ export default function Login({ onSwitchToRegister, onAuthSuccess }) {
   };
 
   return (
-    <div className="auth-page-container">
-      <main className="auth-card">
-        <div className="auth-language-toolbar"><LanguageSwitcher /></div>
-        <div className="auth-header">
-          <div className="brand-badge">Healthora</div>
-          <h1 className="auth-title">{t("auth.loginTitle")}</h1>
-          <p className="auth-subtitle">
-            {t("auth.loginSubtitle")}
-          </p>
+    <AuthLayout>
+      <div className="auth-header">
+        <h1 className="auth-title">{t("auth.loginTitle")}</h1>
+        <p className="auth-subtitle">{t("auth.loginSubtitle")}</p>
+      </div>
+
+      {status && (
+        <div
+          className={`status-alert ${status.type}`}
+          role={status.type === "error" ? "alert" : "status"}
+        >
+          {t(status.messageKey)}
+        </div>
+      )}
+
+      <form className="auth-form" onSubmit={handleSubmit} noValidate>
+        <div className="form-group">
+          <label className="form-label" htmlFor="email-input">
+            {t("common.email")}
+          </label>
+          <input
+            id="email-input"
+            type="email"
+            autoComplete="email"
+            className={`form-input ${errors.email ? "has-error" : ""}`}
+            placeholder={t("auth.emailPlaceholder")}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            disabled={isBusy}
+          />
+          {errors.email && (
+            <span className="error-message">{t(errors.email)}</span>
+          )}
         </div>
 
-        {status && (
-          <div
-            className={`status-alert ${status.type}`}
-            role={status.type === "error" ? "alert" : "status"}
-          >
-            {t(status.messageKey)}
-          </div>
-        )}
-
-        <form className="auth-form" onSubmit={handleSubmit} noValidate>
-          <div className="form-group">
-            <label className="form-label" htmlFor="email-input">
-              {t("common.email")}
-            </label>
-            <input
-              id="email-input"
-              type="email"
-              autoComplete="email"
-              className={`form-input ${errors.email ? "has-error" : ""}`}
-              placeholder={t("auth.emailPlaceholder")}
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              disabled={isBusy}
-            />
-            {errors.email && (
-              <span className="error-message">{t(errors.email)}</span>
-            )}
-          </div>
-
-          <div className="form-group">
+        <div className="form-group">
+          <div className="auth-label-row">
             <label className="form-label" htmlFor="password-input">
               {t("common.password")}
             </label>
-            <PasswordInput
-              id="password-input"
-              autoComplete="current-password"
-              error={errors.password}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
+            <button
+              type="button"
+              className="hl-link-btn auth-forgot"
+              onClick={handlePasswordReset}
               disabled={isBusy}
-            />
-            {errors.password && (
-              <span id="password-input-error" className="error-message">{t(errors.password)}</span>
-            )}
+            >
+              {t(pendingAction === "reset" ? "auth.sending" : "auth.forgotPassword")}
+            </button>
           </div>
-
-          <button type="submit" className="auth-submit-btn" disabled={isBusy}>
-            {t(pendingAction === "login" ? "auth.loggingIn" : "auth.login")}
-          </button>
-
-          <button
-            type="button"
-            className="switch-btn"
-            onClick={handlePasswordReset}
+          <PasswordInput
+            id="password-input"
+            autoComplete="current-password"
+            error={errors.password}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
             disabled={isBusy}
-          >
-            {t(pendingAction === "reset" ? "auth.sending" : "auth.forgotPassword")}
-          </button>
-        </form>
-
-        <div className="auth-footer">
-          {t("auth.noAccount")}
-          <button
-            type="button"
-            className="switch-btn"
-            onClick={onSwitchToRegister}
-            disabled={isBusy}
-          >
-            {t("auth.registerLink")}
-          </button>
+          />
+          {errors.password && (
+            <span id="password-input-error" className="error-message">{t(errors.password)}</span>
+          )}
         </div>
-      </main>
-    </div>
+
+        <button type="submit" className="hl-btn hl-btn-primary hl-btn-lg hl-btn-block" disabled={isBusy}>
+          {t(pendingAction === "login" ? "auth.loggingIn" : "auth.login")}
+        </button>
+      </form>
+
+      <p className="auth-footer">
+        {t("auth.noAccount")}{" "}
+        <button
+          type="button"
+          className="hl-link-btn"
+          onClick={onSwitchToRegister}
+          disabled={isBusy}
+        >
+          {t("auth.registerLink")}
+        </button>
+      </p>
+    </AuthLayout>
   );
 }

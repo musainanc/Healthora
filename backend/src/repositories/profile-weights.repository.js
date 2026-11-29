@@ -40,6 +40,15 @@ export async function findProfile(pool, userId) {
   }));
 }
 
+// Only the caller's own dietary preferences, or null without a profile.
+export async function findDietaryPreferences(pool, userId) {
+  const { rows } = await pool.query({
+    text: 'SELECT p.dietary_preferences AS "dietaryPreferences" FROM public.user_profiles AS p WHERE p.user_id = $1',
+    values: [userId],
+  });
+  return rows[0]?.dietaryPreferences ?? null;
+}
+
 export async function saveProfile(pool, userId, profile) {
   return profileResult(await pool.query({
     text: `WITH latest AS (${latestWeight}), saved AS (

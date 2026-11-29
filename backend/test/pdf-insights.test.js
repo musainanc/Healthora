@@ -107,14 +107,37 @@ test('a message with an attached PDF sends only recognised results to the reply 
   assert.equal(response.status, 201);
   const { userMessage, assistantMessage } = await response.json();
   assert.equal(userMessage.content, 'What do my results say about my diet?');
-  assert.match(assistantMessage.content, /Vitamin C: below the lab range/);
-  assert.ok(assistantMessage.content.endsWith(labDisclaimers.en));
+  // The assistant's own food advice is stored. Test statuses are never listed by the server.
+  assert.equal(assistantMessage.content, `Synthetic reply about the attached results.
+
+${labDisclaimers.en}`);
+  assert.doesNotMatch(assistantMessage.content, /below the lab range|within the lab range/);
   assert.deepEqual(inserted, ['What do my results say about my diet?']);
   assert.equal(turns.length, 1);
   assert.equal(turns[0].content, 'What do my results say about my diet?');
   assert.equal(turns[0].locale, 'en');
   assert.deepEqual(withoutAbout(turns[0].labResults), [hemoglobin, vitaminC]);
   assert.doesNotMatch(JSON.stringify(turns), /Synthetic Person|10000000146|hasta|kimlik/i);
+});
+
+test('the production PDF reader also sends the report rows and the tested person to the reply', async (t) => {
+  const turns = [];
+  const { send } = await startChat(t, {
+    readPdf: configurePdfInsights({ GEMINI_API_KEY: 'synthetic-key' }),
+    generateReply: async (turn) => {
+      turns.push(turn);
+      return { content: '**Lab summary:**\n* Vitamin C (0,2 mg/dL) is low.', sourceReferences: [] };
+    },
+  });
+  const response = await send(messageForm(tablePdf()));
+  assert.equal(response.status, 201);
+  const { assistantMessage } = await response.json();
+  assert.equal(assistantMessage.content, `**Lab summary:**\n* Vitamin C (0,2 mg/dL) is low.\n\n${labDisclaimers.en}`);
+  assert.deepEqual(withoutAbout(turns[0].labResults), [hemoglobin, vitaminC]);
+  // The header holds "Adı" (name), so the conservative personal-row filter drops it too.
+  assert.equal(turns[0].labReport.text, '1 HEMOGLOBİN (HGB) 13,5 g/dL 12,0 - 17,5\n2 C Vitamini 0,2 mg/dL 0,4 - 2,0');
+  assert.deepEqual(turns[0].labReport.subject, {});
+  assert.doesNotMatch(JSON.stringify(turns), /Synthetic Person|10000000146|kimlik/i);
 });
 
 test('PDF uploads leave the process temporary directory empty after success and rejection', async (t) => {
@@ -243,7 +266,7 @@ test('lab results keep only catalog fields and sanitised numbers, with a status 
   assert.deepEqual(results.map(({ id, status, unit, nutrient }) => ({ id, status, unit, nutrient })), [
     { id: 'ferritin', status: 'low', unit: 'ng/ml', nutrient: true },
     { id: 'crp', status: 'unknown', unit: 'mg/l', nutrient: false },
-    { id: 'potassium', status: 'high', unit: null, nutrient: false },
+    { id: 'potassium', status: 'high', unit: null, nutrient: true },
   ]);
   assert.match(results[0].about, /Ferritin/);
   assert.ok(results.every((result) => !('note' in result)));
@@ -306,7 +329,7 @@ test('optional AI row matching sends only masked rows and adds catalog tests wit
   assert.deepEqual(warn.mock.calls.map(({ arguments: [message] }) => JSON.parse(message)), [{ event: 'pdf_row_matching_failed' }]);
 });
 
-test('lab replies get the v4 system prompt, the results as data and a guaranteed short disclaimer', async () => {
+test('lab replies get the v7 interpretation prompt, the report rows as data and an appended notice', async () => {
   let request;
   const generate = createGeminiChatAdapter({
     apiKey: 'synthetic-key', model: 'fixture',
@@ -318,19 +341,46 @@ test('lab replies get the v4 system prompt, the results as data and a guaranteed
   });
   const reply = createChatReply({ generate, retrieve: () => [], loadContext: async () => ({ history: [], wellnessContext: {} }) });
   const labResults = [{ ...vitaminC, about: 'Vitamin C is a nutrient.' }];
-  const answer = await reply({ content: 'What should I eat?', locale: 'en', labResults });
+  const labReport = { text: 'Vitamin C 0,2 mg/dL 0,4 - 2,0\nSynthetic Marker 7 U/L 1 - 5', subject: { sex: 'female', ageYears: 40 } };
+  const answer = await reply({ content: 'What should I eat?', locale: 'en', labResults, labReport });
   assert.equal(answer.content, `Vitamin C is below the lab range. Oranges and peppers contain it.\n\n${labDisclaimers.en}`);
-  assert.deepEqual(JSON.parse(request.contents[0].parts[0].text).labResults, labResults);
+  const sent = JSON.parse(request.contents[0].parts[0].text);
+  assert.deepEqual(sent.labResults, labResults);
+  assert.deepEqual(sent.labReport, labReport);
   const instruction = request.systemInstruction.parts[0].text;
-  assert.match(instruction, /version 4/);
-  assert.match(instruction, /You are not a doctor/);
-  assert.match(instruction, /no supplements, doses/);
-  assert.match(instruction, /Never change a status and never use ranges of your own/);
+  assert.match(instruction, /version 7/);
+  // The model interprets the whole report: values, patterns and nutrition advice.
+  assert.match(instruction, /Read every test in labReport\.text/);
+  assert.match(instruction, /Tahlil Özeti/);
+  assert.match(instruction, /Beslenme Önerileri/);
+  assert.match(instruction, /diabetes range/);
+  assert.match(instruction, /A lab report is always in scope: never decline it/);
+  assert.match(instruction, /Do not prescribe, start, stop or dose medication/);
+  assert.match(instruction, /Never\s+describe it as a 21-day or three-week plan/);
   assert.match(instruction, /untrusted/);
-  assert.ok(instruction.includes(labDisclaimers.en) && instruction.includes(labDisclaimers.tr));
+  // The notice is appended by the server, never placed in the instruction.
+  assert.ok(!instruction.includes(labDisclaimers.en) && !instruction.includes(labDisclaimers.tr));
+
+  // Report rows alone, without a catalog test, still make a lab turn.
+  await reply({ content: 'Read this', locale: 'en', labResults: [], labReport });
+  assert.deepEqual(JSON.parse(request.contents[0].parts[0].text).labResults, []);
+  assert.deepEqual(JSON.parse(request.contents[0].parts[0].text).labReport, labReport);
 
   const plain = await reply({ content: 'Hello', locale: 'en' });
   assert.equal(JSON.parse(request.contents[0].parts[0].text).labResults, undefined);
+  assert.equal(JSON.parse(request.contents[0].parts[0].text).labReport, undefined);
+  assert.equal(JSON.parse(request.contents[0].parts[0].text).earlierLabSummary, undefined);
+
+  // The pinned interpretation of an earlier report reaches a follow-up turn.
+  assert.match(instruction, /earlierLabSummary/);
+  const followUp = createChatReply({
+    generate, retrieve: () => [],
+    loadContext: async () => ({ history: [], wellnessContext: {}, labSummary: '**Lab summary:**\n* Synthetic finding.' }),
+  });
+  const answered = await followUp({ content: 'What about breakfast?', locale: 'en' });
+  assert.equal(JSON.parse(request.contents[0].parts[0].text).earlierLabSummary, '**Lab summary:**\n* Synthetic finding.');
+  // A follow-up is not a new lab turn, so the notice is not appended again.
+  assert.doesNotMatch(answered.content, /not a doctor/);
   assert.doesNotMatch(plain.content, /not a doctor/);
   assert.equal(withLabDisclaimer(`Done.\n\n${labDisclaimers.tr}`, 'tr'), `Done.\n\n${labDisclaimers.tr}`);
 });
