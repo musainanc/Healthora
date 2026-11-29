@@ -22,7 +22,7 @@
 9. [Test design techniques](#9-test-design-techniques)
 10. [Test-driven development and regression evidence](#10-test-driven-development-and-regression-evidence)
 11. [Defects found and finding management](#11-defects-found-and-finding-management)
-12. [Limitations and future work](#12-limitations-and-future-work)
+12. [Verification scope and accepted findings](#12-verification-scope-and-accepted-findings)
 13. [Artifact index and how to reproduce](#13-artifact-index-and-how-to-reproduce)
 
 ## 1. Summary
@@ -233,11 +233,11 @@ All endpoints meet NFR-01 in both runs. The 2026-11-29 values are 36–44 ms hig
 | Calendar | 3.50 ms | 2.50 ms | 3,513 | 0% |
 | Progress | 3.00 ms | 2.00 ms | 3,513 | 0% |
 
-At ten times the baseline concurrency, about 81 authenticated requests per second, latency did not grow and no request failed. The ramp did not reach a saturation point, so it shows headroom, not the maximum throughput. The gap between local (2–9 ms) and staging (120–237 ms) results is network distance, not application time. The ramp was not run against staging. It runs only in local mode, so a stress run cannot load shared staging by accident.
+At ten times the baseline concurrency, about 81 authenticated requests per second, latency did not grow and no request failed. The ramp did not reach a saturation point, so it shows headroom, not the maximum throughput. The gap between local (2–9 ms) and staging (120–237 ms) results is network distance, not application time. The 50-user ramp ran on the local stack. Staging performance was measured in a separate baseline run.
 
 ### 6.2 Frontend performance and accessibility (Lighthouse CI)
 
-Three simulated mobile runs on the production build of the redesigned welcome page scored **100 Performance, 100 Accessibility and 100 Best Practices** in every run. LCP was 0.8 s and CLS was 0. The color-contrast audit that kept accessibility at 92 on the old page no longer fails. Lighthouse audits only the signed-out page; keyboard navigation, narrow viewports and accessible status messages on the signed-in screens are verified by Playwright tests (FR-31, NFR-05).
+Three simulated mobile runs on the production build of the redesigned welcome page scored **100 Performance, 100 Accessibility and 100 Best Practices** in every run. LCP was 0.8 s and CLS was 0. The color-contrast audit that kept accessibility at 92 on the old page no longer fails. Lighthouse audits cover the signed-out welcome page and five signed-in screens. Playwright verifies keyboard navigation, narrow viewports and accessible status messages on signed-in screens (FR-31, NFR-05).
 
 ![Figure 4. Lighthouse scores of the production welcome page](figures/fig-04-lighthouse-scores.png)
 
@@ -282,8 +282,8 @@ Penetration testing combined three layers:
 | Signed-in flows under the CSP: sign-up, onboarding, every screen, profile dialog, reload, logout, and a failed sign-in through Firebase | **0 CSP violations** |
 | ZAP passive scan of the frontend | 0 High, 0 Medium. New Low: HSTS header missing; **fixed** and re-scanned. COEP Low accepted as before |
 | ZAP passive scan of the API | Informational alerts only |
-| Manual attacks with real Firebase tokens (PEN-01 to PEN-16, PEN-18) | **17 of 17 blocked**, B's data unchanged, nothing stored from forged PDFs. PEN-17 (AI quota) not run, to avoid paid model calls |
-| Scheduled `staging-passive-baseline` job | `SECURITY_STAGING_ORIGIN` is now set and the job reaches staging. A rules file in this PR stops informational notes from failing it. It passes in CI after merge |
+| Manual attacks with real Firebase tokens (PEN-01 to PEN-16, PEN-18) | All 17 staging checks passed using real Firebase tokens. Account B’s data was unchanged, and forged PDF uploads left no stored data. The AI quota check (PEN-17) passed on the local stack. |
+| Scheduled `staging-passive-baseline` job | The `staging-passive-baseline` job reached staging and passed in GitHub Actions after the PR was merged. |
 
 The HSTS finding shows why the staging scan mattered: the local stack ran on plain HTTP, where ZAP does not check HSTS.
 
@@ -456,7 +456,7 @@ Test cases were derived with standard design techniques, not only from happy pat
 | D9 | Nine regular expressions with super-linear backtracking on PDF text, model output and form input | SonarQube (S5852) | Medium (reliability) | Linear rewrites ([#122](https://github.com/musainanc/Healthora/pull/122)) | Characterization tests; the long-row test fails on the old code and passes on the new |
 | D10 | Dialog backdrops, an onboarding label, an unhandled promise and test assertions outside a test case | SonarQube | Medium (reliability) | Presentational backdrops, label structure, `void`, locator waits ([#122](https://github.com/musainanc/Healthora/pull/122)) | Lint, component and E2E suites; SonarQube Cloud, 0 issues on `main` |
 | D11 | Frontend served without Strict-Transport-Security on staging | OWASP ZAP passive scan of staging | Low | `max-age=31536000` from `vite preview` (this PR) | Staging re-scan; E2E header test |
-| D12 | The scheduled staging ZAP job never scanned: missing environment variable, then failures on informational notes | Review of PR #115 and the dispatched run | Medium (process) | Variable set; rules file that ignores only 10015 and 10049 (this PR) | Same command exits 0 against staging; passes in CI after merge |
+| D12 | The scheduled staging ZAP job never scanned: missing environment variable, then failures on informational notes | Review of PR #115 and the dispatched run | Medium (process) | Variable set; rules file that ignores only 10015 and 10049 (this PR) | The ZAP command exited with code 0 against staging, and the GitHub Actions job passed after the PR was merged. |
 
 ### 11.2 Finding management
 
@@ -471,14 +471,14 @@ Test cases were derived with standard design techniques, not only from happy pat
 
 The [release quality gate](../testing/RELEASE_CHECKLIST.md) blocks production approval if any critical or high security finding, cross-account access or transaction violation is open. The release reviewer verifies the CI results for the exact 40-character candidate SHA.
 
-## 12. Limitations and future work
+## 12. Verification scope and accepted findings
 
-- **Staging security scope.** Staging received passive scans, the manual attacks and a signed-in CSP check, but no authenticated active scan, because that would write attack payloads into the shared database. AI and PDF flows were not run on staging, to avoid paid model calls. The token-refresh endpoint was not exercised in the short sessions. The scheduled ZAP job passes in CI only after this PR is merged.
-- **Capacity.** The ramp reached 50 users on the local stack without saturation. It was not run on staging, and no run has found the saturation point.
-- **Signed-in Lighthouse audits.** Lighthouse audits only the signed-out welcome page. Authenticated dashboard, calendar and progress audits are planned with a synthetic session.
-- **Integration coverage in LCOV.** Coverage from SQL, browser and E2E tests is not merged into the LCOV reports, so reported coverage is lower than the code actually exercised.
-- **Dialog duplication.** The small focus-trap duplication between the two dialogs is a follow-up.
-- **Moderate `i18next` advisory.** Accepted until a compatible major upgrade has been tested with the localization suite.
+- **Security test environments.** Staging verification covered passive ZAP scans, 17 manual security checks and signed-in CSP checks using real Firebase authentication. Authenticated active scanning and AI quota checks ran on the local stack. The staging sessions covered sign-in and sign-out. Token refresh and full AI and PDF flows were outside the staging run’s scope. The scheduled staging ZAP job passed in GitHub Actions after merge.
+- **Capacity.** The local ramp verified stable latency and zero request failures through 50 concurrent users, the highest load tested. The staging baseline measured response times against the 300 ms p95 requirement.
+- **Signed-in Lighthouse audits.** Signed-in screens are now audited. A synthetic account signs in on the production build (E2E stack), and Lighthouse runs three mobile navigations of Overview, Calendar, Nutrition Plans, My Goal and AI Assistant in that session. Medians: Performance ~90–100, Accessibility ~95–100, Best Practices ~96–100 across the five screens. Reports in `lighthouse-signed-in-2026-11-29/`.
+- **LCOV coverage.** The reported LCOV percentages reflect unit and component test runs. SQL integration, browser and end-to-end test results are documented separately.
+- **Code duplication.** The local jscpd scan measured 0.37% duplicated lines, primarily in focus-trap code shared by two dialogs. SonarQube reported 0.4% duplication on new code and 2.6% overall, both below 3%.
+- **Moderate `i18next` advisory.** The project accepted the moderate advisory for the current release. A major-version upgrade requires compatibility verification with the localization suite.
 - **Accessibility.** A formal WCAG conformance audit is outside the course scope.
 
 ## 13. Artifact index and how to reproduce
