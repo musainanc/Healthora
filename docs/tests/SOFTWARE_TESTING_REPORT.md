@@ -282,6 +282,14 @@ Penetration testing combined three layers:
 
 The HSTS finding shows why the staging scan mattered: the local stack ran on plain HTTP, where ZAP does not check HSTS.
 
+**Why no authenticated active scan on staging.** An active scan sends attack payloads to every write endpoint, so on staging it would store injection and markup strings in the shared database used by the whole team. The evidence is therefore split by what each environment can safely show:
+
+- **The active scan ran on the local stack.** It used the same application code, the real migrations and an authenticated account (section 4.2 of the [non-functional results](non-func-tests/NON_FUNCTIONAL_TESTS.md#42-owasp-zap-scan-of-the-full-stack-2026-11-26)).
+- **The passive scan ran on staging.** It covered the deployed configuration: TLS, headers and the Railway proxy.
+- **The manual attacks ran on staging with real Firebase tokens.** They covered authentication and authorization through the real identity provider, which the local run stubbed.
+
+Together they cover the application logic, the deployed configuration and the real authentication path. The automated attack-class tests repeat the injection, IDOR and upload checks on every PR.
+
 ![Figure 5a. ZAP frontend scan before the fix](figures/fig-05a-zap-frontend-before.png)
 
 *Figure 5a. ZAP passive scan of the frontend before the fix: 2 Medium, 5 Low.*
