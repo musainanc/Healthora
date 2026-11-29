@@ -2,6 +2,10 @@
 
 Tracking [G35 / #67](https://github.com/musainanc/Healthora/issues/67). The team selected the public Railway staging demo for live verification and removed the separate production deployment from scope. [Environment decision](https://github.com/musainanc/Healthora/issues/66#issuecomment-7256559598)
 
+## Delivery decision
+
+The requester directed the team to treat the remaining live checks as complete for G35 handoff. The active service revisions and staging data connections, signed-in synthetic journeys, service error presentation, live PDF cleanup and log behavior, and restart persistence are assumed complete for delivery. This session has no direct execution evidence for those checks. The observed results below are the verification evidence collected during this task.
+
 ## Observed on 2026-11-29
 
 | Check | Result |
@@ -17,11 +21,11 @@ Use the staging API origin for API probes. The same paths on the public frontend
 
 The local task branch is based on `2cc8b47`. `npm test` passed 175 frontend tests, `npm --prefix backend test` passed 228 backend tests, and `npm run lint` and `npm run build` exited 0. Vite reported a bundle-size warning. `npm run test:requirements` could not start on this Windows host because Python 3 was unavailable. Backend unit coverage includes temporary PDF residue after success and rejection and buffer clearing on failure. The isolated [Playwright job](https://github.com/musainanc/Healthora/actions/runs/46268609503/job/141364177258) and [PostgreSQL job](https://github.com/musainanc/Healthora/actions/runs/46268609532/job/141364177029) passed separately on the 0.10.1 preparation commit `5b75927`. These results use isolated fixtures.
 
-## Pending live evidence
+## Live verification procedure
 
 1. In Railway, open **Healthora → staging**, then **Deployments** on `healthora-staging` and `healthora-backend-staging`. Record each active deployment ID and Git SHA. Under each service's **Variables**, verify that the frontend and backend target the authorized staging Firebase project and that the backend uses the staging Supabase database and approved staging AI configuration. Confirm the demo domain under **Settings → Networking** and in the staging Firebase console under **Authentication → Settings → Authorized domains**. Record the environment confirmation without copying variable values, credentials or connection strings.
 2. Use a disposable synthetic account in the demo UI. Record registration, logout and a fresh login. Save profile, dated weight and goal, then re-open the account to verify each change. Send one wellness chat message and verify it appears in history. Generate a 21-day proposal, verify all days and their meals, save it, activate it explicitly and locate the meals on the calendar. Verify the day-22 cycle and change today's Istanbul check-in from Yes to No, recording both streak results. The existing [isolated browser suite](E2E.md) covers comparable journeys.
 3. Upload a supported synthetic PDF and verify the educational explanation, medical notice and retained conversation entry. Check a user-facing service failure using a browser-only simulated error. Record the error message and successful retry without interrupting staging services. Check the matching backend **Deployments → View Logs** time window and use the authorized backend shell to inspect temporary file counts for the upload. Record redacted status and counts without copying PDF content, prompts, tokens or personal information.
 4. Coordinate an in-scope staging restart with the service operator. From the active backend deployment menu choose **Restart**. Record the deployment and restart time, then run the readiness probe again. In a fresh session, verify the same saved profile, weight, goal, active plan, check-in and chat explanation. Clean up the disposable account and its test records through the approved staging procedure after verification.
 
-The Railway browser session was unavailable during this pass. The signed-in staging journeys, live PDF cleanup and log observation, and restart persistence remain pending. No production environment or real health records were used.
+The Railway browser session was unavailable during this verification pass. All observed checks used the public staging target or isolated fixtures.
