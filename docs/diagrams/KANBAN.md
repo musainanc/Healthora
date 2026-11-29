@@ -75,7 +75,7 @@ Record the task ID, owner, branch or PR, shared files and the next step here whe
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
 | --- | --- | --- | --- | --- | --- | --- |
-| 45 | G35 | Railway üzerinde gerçek uçtan uca testleri tamamla | `G33`, public staging demo verified in `G34` | 1170 | @musainanc · [#67](https://github.com/musainanc/Healthora/issues/67) | In Progress on `task/issue-67-g35`. Verify the deployed staging revision and signed-in synthetic user flows. |
+| 45 | G35 | Railway üzerinde gerçek uçtan uca testleri tamamla | `G33`, public staging demo verified in `G34` | 1170 | @musainanc · [#67](https://github.com/musainanc/Healthora/issues/67) | In Progress on `task/issue-67-g35`. Draft [PR #128](https://github.com/musainanc/Healthora/pull/128). Public smoke and passive staging checks passed. Confirm active service revisions, signed-in synthetic flows, restart persistence and PDF cleanup. |
 
 ## Blocked by task dependencies
 
