@@ -91,6 +91,7 @@ Use the changelog to trace milestones back to merged PRs. The contribution guide
 | [UI mockup](docs/analysis/UI%20mockup/index.html) | Interactive frontend design: calendar, meals, progress, blood results, assistant and plans |
 | [Domain model](docs/analysis/data/domain-model.puml) and [E-R diagram](docs/analysis/data/er-diagram.puml) | Draft concepts and data relationships; see also [constraints and assumptions](docs/analysis/data/er-diagram-notes.md) |
 | [Test specifications](docs/diagrams/test_specifications.md) | Planned functional and non-functional verification |
+| [Software Testing Report](docs/tests/SOFTWARE_TESTING_REPORT.md) | Functional and non-functional test results, coverage and verification evidence |
 | [Software Design Report](docs/design/software_design_report.md) and [design diagrams](docs/design/README.md) | Proposed component architecture, domain/service class models, sequences for all ten use cases and non-functional design decisions |
 
 [Rendered project diagrams](docs/diagrams.md) include PNG previews and SVG images.
