@@ -58,7 +58,9 @@ export default function PlanRenameDialog({ title, saving, errorKey, onSave, onCl
   }
 
   return (
-    <div className="hl-dialog-backdrop" onMouseDown={(event) => {
+    // The backdrop is presentational: clicking outside is a mouse shortcut for the close
+    // button and the Escape key, which keyboard and screen reader users already have.
+    <div className="hl-dialog-backdrop" role="presentation" onMouseDown={(event) => {
       if (event.target === event.currentTarget && !saving) onClose();
     }}>
       <div ref={dialog} className="hl-dialog plan-rename-dialog" role="dialog" aria-modal="true"

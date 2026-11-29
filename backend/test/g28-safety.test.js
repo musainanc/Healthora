@@ -95,6 +95,29 @@ test('malformed decisions and unapproved source claims fail closed', async () =>
   }
 });
 
+test('author-year citations fail closed in every separator form, other brackets do not', async () => {
+  const answer = { disposition: 'answer', excerptIds: [], planChangeRequest: '' };
+  const replyWith = (content) => createGeminiChatAdapter({
+    apiKey: 'synthetic-key', model: 'fixture', retryDelayMs: 0,
+    fetchImpl: async () => decision({ ...answer, content }),
+  })(input);
+  for (const citation of [
+    '(Example, 2026)', '(Example et al., 2025)', '(Example\t \tet al., 2024a)', '(Example and Fiction, 2023)',
+    '(Örnek ve Kurgu, 2022)', '(Example, Fiction, and Sample, 2021)', '(Example  &  Fiction, 2020)',
+    '(Example,Fiction & Sample, 2019)', '(Example, 2018; Fiction et al., 2017)',
+  ]) {
+    await assert.rejects(replyWith(`Beans contain protein ${citation}.`), { status: 502, code: 'AI_UPSTREAM_ERROR' },
+      citation);
+  }
+  for (const text of [
+    '(about two servings, 2026)', '(Example and fiction, 2026)', '(Example, 1890)', '(Example etal., 2026)',
+    '(Example, 2026; a cup of beans)', `(${' \t'.repeat(90)}Example, about 2026)`,
+  ]) {
+    const result = await replyWith(`Beans contain protein ${text}.`);
+    assert.equal(result.content, `Beans contain protein ${text}.`, text);
+  }
+});
+
 test('Gemini failures log only model and status and return a safe error', async (t) => {
   const warn = t.mock.method(console, 'warn', () => {});
   const generate = createGeminiChatAdapter({

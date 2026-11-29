@@ -8,15 +8,15 @@ export const goalOptions = [
 
 export function parsePositiveDecimal(input) {
   const value = input.trim();
-  if (!/^\d+(?:[.,]\d+)?$/.test(value)) return NaN;
+  if (!/^\d+(?:[.,]\d+)?$/.test(value)) return Number.NaN;
 
   const measurement = Number(value.replace(",", "."));
-  return Number.isFinite(measurement) && measurement > 0 ? measurement : NaN;
+  return Number.isFinite(measurement) && measurement > 0 ? measurement : Number.NaN;
 }
 
 export function parseApiMeasurement(input) {
   const value = parsePositiveDecimal(input);
-  return /^\d{1,3}(?:\.\d{1,2})?$/.test(String(value)) ? value : NaN;
+  return /^\d{1,3}(?:\.\d{1,2})?$/.test(String(value)) ? value : Number.NaN;
 }
 
 export function classifyBmi(bmi) {

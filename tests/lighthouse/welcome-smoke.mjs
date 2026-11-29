@@ -1,4 +1,4 @@
-import { chromium, expect } from "@playwright/test";
+import { chromium } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { preview } from "vite";
 
@@ -14,9 +14,12 @@ try {
   try {
     const page = await browser.newPage({ locale: "en-US" });
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/`);
-    await expect(page.getByRole("heading", { level: 1, name: "Start your healthier life with small steps", exact: true }))
-      .toBeVisible();
-    await expect(page.getByRole("button", { name: "Log In", exact: true })).toBeVisible();
+    // This is a pre-collection script, not a test file: a locator wait throws if the element
+    // does not become visible, which stops the Lighthouse run.
+    const visible = { state: "visible", timeout: 5_000 };
+    await page.getByRole("heading", { level: 1, name: "Start your healthier life with small steps", exact: true })
+      .waitFor(visible);
+    await page.getByRole("button", { name: "Log In", exact: true }).waitFor(visible);
     console.log("Welcome smoke passed: the heading and Log In button are visible.");
   } finally {
     await browser.close();
