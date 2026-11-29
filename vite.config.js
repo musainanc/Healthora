@@ -39,6 +39,9 @@ const securityHeaders = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Cross-Origin-Resource-Policy': 'same-origin',
+  // Railway terminates TLS in front of `vite preview`. Browsers ignore this header on plain HTTP,
+  // so local previews are unaffected.
+  'Strict-Transport-Security': 'max-age=31536000',
 }
 
 // https://vite.dev/config/

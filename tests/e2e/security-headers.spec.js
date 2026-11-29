@@ -20,6 +20,7 @@ test("the production build is served with the security headers that the other jo
       "referrer-policy": "strict-origin-when-cross-origin",
       "cross-origin-opener-policy": "same-origin",
       "cross-origin-resource-policy": "same-origin",
+      "strict-transport-security": "max-age=31536000",
     });
     await expect(page.getByRole("button", { name: "Log In", exact: true })).toBeVisible();
   });
