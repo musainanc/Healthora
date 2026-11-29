@@ -4,8 +4,8 @@
 | --- | --- |
 | Project | Healthora, a health and nutrition web application (CMPE 331) |
 | Repository | [musainanc/Healthora](https://github.com/musainanc/Healthora) |
-| Tested revision | `main` at [`b3811d9`](https://github.com/musainanc/Healthora/commit/b3811d9151d0f6b0e8d2bb90b47843f6e7754e71) (2026-11-26) |
-| Report date | 2026-11-26 |
+| Tested revision | `main` at [`c7616ac`](https://github.com/musainanc/Healthora/commit/c7616acb0e199a5dad44892a40819d8e882ef14c) (2026-11-29), plus the test and quality changes of this PR, which ran in its own checks |
+| Report date | 2026-11-29 |
 | Test basis | [Requirement Specification Report](../diagrams/requirement_specification_report.md), [Test Specifications](../diagrams/test_specifications.md), [API contract](../backend/API_CONTRACT.md), [AI contract](../backend/AI_CONTRACT.md), [data model](../backend/DATA_MODEL.md) |
 | Supporting artifacts | [Traceability matrix](coverage/TRACEABILITY_MATRIX.md) · [Code coverage](coverage/CODE_COVERAGE.md) · [Non-functional tests](non-func-tests/NON_FUNCTIONAL_TESTS.md) · [SonarQube results](quality/SONARQUBE_RESULTS.md) |
 
@@ -27,45 +27,48 @@
 
 ## 1. Summary
 
-Healthora is tested at seven levels: frontend unit and component tests, backend unit and contract tests, integration tests against a real PostgreSQL database, browser tests, full end-to-end tests, non-functional tests (performance, accessibility, security, penetration), and static analysis. All automated suites run in GitHub Actions on every pull request to `main` and every push to `main`.
+Healthora is tested at seven levels: frontend unit and component tests, backend unit and contract tests, integration tests against a real PostgreSQL database, browser tests, full end-to-end tests, non-functional tests (performance, accessibility, security, penetration), and static analysis. All automated suites run in GitHub Actions on pull requests to `main` and on every push to `main`.
 
-**Results at `b3811d9`.** All suites passed:
+**Results at `c7616ac`.** All suites passed:
 
 | Suite | Tests | Result | Evidence |
 | --- | ---: | --- | --- |
-| Frontend unit and component (Vitest) | 136 | Passed | [Healthora CI](https://github.com/musainanc/Healthora/actions/runs/45872189109) |
-| Frontend `node:test` (calendar, goals, navigation, i18n, production bundle) | 20 | Passed | same run |
-| Backend unit and API contract | 187 | Passed | same run |
+| Frontend unit and component (Vitest) | 148 | Passed | [Healthora CI](https://github.com/musainanc/Healthora/actions/runs/46246224970) |
+| Frontend `node:test` (calendar, goals, navigation, i18n, production bundle) | 21 | Passed | same run |
+| Backend unit and API contract | 226 | Passed | same run |
 | Browser end-to-end (React + Express + PostgreSQL, Chromium) | 25 | Passed | same run |
-| PostgreSQL integration (real migrations, RLS, transactions) | 40 | Passed | [Backend SQL integration](https://github.com/musainanc/Healthora/actions/runs/45872189137) |
-| Dashboard and onboarding browser tests | 8 | Passed | [Dashboard browser checks](https://github.com/musainanc/Healthora/actions/runs/45872189111) |
-| API security boundary, PDF residue, ownership and quotas | 3 + 1 + 40 | Passed | [Security checks](https://github.com/musainanc/Healthora/actions/runs/45872189250) |
+| PostgreSQL integration (real migrations, RLS, transactions) | 43 | Passed | [Backend SQL integration](https://github.com/musainanc/Healthora/actions/runs/46246224941) |
+| Dashboard and onboarding browser tests | 13 | Passed | [Dashboard browser checks](https://github.com/musainanc/Healthora/actions/runs/46246224937) |
+| API security boundary, PDF residue, ownership and quotas | 3 + 1 + 43 | Passed | [Security checks](https://github.com/musainanc/Healthora/actions/runs/46246224939) |
 | Dependency audit (frontend, backend) | — | 0 high or critical | same run |
-| Secret scan (Gitleaks, full history) | — | No leaks found | same run |
-| Lighthouse CI (3 mobile runs) | — | Performance 100, Accessibility 92, Best Practices 100 | [Lighthouse CI](https://github.com/musainanc/Healthora/actions/runs/45872189001) |
-| SonarQube Cloud Quality Gate | — | Passed. Security A, 0 hotspots, 87.5% new-code coverage | [SonarQube](https://github.com/musainanc/Healthora/actions/runs/45872189306) |
-| k6 performance baseline on Railway staging | 4 endpoints | All p95 under 300 ms, 0% errors | [PR #100](https://github.com/musainanc/Healthora/pull/100) |
-| Coverage generator self-tests | 3 | Passed | [SonarQube](https://github.com/musainanc/Healthora/actions/runs/45872189306) |
-| OWASP ZAP penetration test (passive and authenticated active) and 18 manual attacks | 92 URLs, 18 requests | 0 High, 0 Medium after fix; 18/18 attacks blocked | [ZAP results](non-func-tests/zap-2026-11-26/README.md) |
+| Secret scan (Gitleaks, full history) | 387 commits | No leaks found | same run |
+| Lighthouse CI (3 mobile runs) | — | Performance 100, Accessibility 100, Best Practices 100 | [Lighthouse CI](https://github.com/musainanc/Healthora/actions/runs/46246224952) |
+| SonarQube Cloud Quality Gate | — | Passed. 0 hotspots, 88.7% new-code coverage, 0.4% new-code duplication, 22 open Medium-or-lower issues (all fixed in this PR) | [SonarQube](https://github.com/musainanc/Healthora/actions/runs/46246224940) |
+| Coverage generator self-tests | 3 | Passed | same run |
+| k6 performance baseline on Railway staging (2026-11-23) | 4 endpoints | All p95 under 300 ms, 0% errors | [PR #100](https://github.com/musainanc/Healthora/pull/100) |
+| k6 ramp to 50 users on the local stack (2026-11-29) | 4 endpoints | No latency growth, 0% errors | [results](non-func-tests/k6-local-ramp-2026-11-29.md) |
+| OWASP ZAP penetration test of the local stack (2026-11-26) and 18 manual attacks | 92 URLs, 18 requests | 0 High, 0 Medium after fix; 18/18 attacks blocked | [ZAP results](non-func-tests/zap-2026-11-26/README.md) |
 
-![Figure 1. All CI checks passing for one commit](figures/fig-01-github-checks.png)
+![Figure 1. All CI checks of main at c7616ac](figures/fig-01-github-checks.png)
 
-*Figure 1. All CI checks passing for the same commit.*
+*Figure 1. Every check of `main` at `c7616ac`, generated from the GitHub Checks API. The staging ZAP job runs only on schedule or dispatch (section 6.4).*
 
-All CI numbers in this report come from the runs for `b3811d9`. The k6 baseline (2026-11-23) and the ZAP test (2026-11-26) were run separately and carry their own dates.
+All CI numbers in this report come from the runs for `c7616ac`. The k6 staging baseline (2026-11-23), the ZAP test (2026-11-26) and the k6 ramp (2026-11-29) were run separately and carry their own dates and revisions.
+
+**Changes in this PR.** This PR fixes the 22 open SonarQube issues, runs the end-to-end suite on the production build under the Content-Security-Policy, and adds a k6 ramp profile. It adds 9 automated tests: 6 Vitest (Firebase initialization, credential checks), 2 backend unit (citation and lab-table characterization) and 1 end-to-end (security headers). With the PR, the totals are 154 Vitest, 228 backend and 26 end-to-end tests. They passed locally and in the PR checks.
 
 **Key figures.**
 
-- **422** automated test cases, 0 failing and 0 skipped.
-- **Requirements coverage 100%** (77 of 77): 9 use cases, 34 functional requirements, 12 business rules, 9 non-functional requirements and 13 acceptance scenarios, each linked to passing tests.
-- **Code coverage**: 85.35% of lines and 80.08% of branches across frontend and backend. Frontend lines rose from 50.21% to 83.84% and backend lines from 64.83% to 86.31% during the project.
-- **Performance**: the heaviest endpoint (dashboard) has a p95 of 201 ms on staging, against a 300 ms requirement.
-- **Quality**: the SonarQube Quality Gate on `main` passes after the team resolved every coverage, duplication and security condition.
-- **Security**: ZAP found no vulnerability in the API. The frontend's missing security headers were fixed and verified by a re-scan.
+- **482** automated test cases at `c7616ac` (491 with this PR), 0 failing and 0 skipped.
+- **Requirements coverage, per requirement type:** functional requirements 34 of 34, business rules 12 of 12, non-functional requirements 9 of 9, each linked to passing tests. Use cases and acceptance scenarios group these requirements and are reported only as a cross-check (section 4).
+- **Code coverage**: 87.75% of lines and 81.05% of branches across frontend and backend. Frontend lines rose from 50.21% to 86.96% and backend lines from 64.83% to 88.29% during the project.
+- **Performance**: the heaviest endpoint (dashboard) has a p95 of 201 ms on staging, against a 300 ms requirement. On the local stack its p95 stayed at 7 ms up to 50 concurrent users.
+- **Quality**: the SonarQube Quality Gate on `main` passes. Of the 22 open issues, none is a Blocker or has a High reliability or security impact. Three had a High maintainability impact. All 22 are fixed in this PR.
+- **Security**: ZAP found no vulnerability in the API. The frontend's missing security headers were fixed and verified by a re-scan, and all 26 end-to-end journeys now run under that policy without a violation. The staging confirmation is still open (section 6.4).
 
 ![Figure 2. Requirements covered by passing tests](figures/fig-02-requirements-coverage.png)
 
-*Figure 2. Requirements covered by passing tests, by category (77 of 77).*
+*Figure 2. Requirements covered by passing tests, one bar per requirement type.*
 
 ## 2. Scope and test basis
 
@@ -77,7 +80,7 @@ Healthora supports Firebase-authenticated accounts, health profiles, BMI and BMR
 - **Backend:** Node.js and Express REST API under `/api/v1` (`backend/`).
 - **Database:** PostgreSQL on Supabase with a nine-table schema and row-level security (`database/migrations/`).
 
-Every requirement in the Requirement Specification Report is in scope: FR-01 to FR-34 and NFR-01 to NFR-09. The functional acceptance scenarios FT-01 to FT-09 correspond to user stories US-01 to US-09 and use cases UC-01 to UC-09. NFT-01 to NFT-04 are the non-functional acceptance scenarios.
+Every requirement in the Requirement Specification Report is in scope: FR-01 to FR-34, BR-01 to BR-12 and NFR-01 to NFR-09. The functional acceptance scenarios FT-01 to FT-09 correspond to user stories US-01 to US-09 and use cases UC-01 to UC-09. NFT-01 to NFT-04 are the non-functional acceptance scenarios.
 
 ### 2.2 Testing roadmap
 
@@ -96,7 +99,7 @@ Testing was planned as ten tasks (T01–T10), each tracked as a GitHub issue and
 | T09 | Security, dependency, secret and OWASP checks | [#60](https://github.com/musainanc/Healthora/issues/60) | [#112](https://github.com/musainanc/Healthora/pull/112) |
 | T10 | Pre-production release quality gate | [#65](https://github.com/musainanc/Healthora/issues/65) | [#113](https://github.com/musainanc/Healthora/pull/113) |
 
-All ten issues are closed. Feature tasks G01–G31 added the tests for their own behavior. G29 ([#106](https://github.com/musainanc/Healthora/pull/106)) and G31 ([#111](https://github.com/musainanc/Healthora/pull/111)) verified the unified API contract and the backend edge cases.
+All ten issues are closed. Feature tasks G01–G31 added the tests for their own behavior. G29 ([#106](https://github.com/musainanc/Healthora/pull/106)) and G31 ([#111](https://github.com/musainanc/Healthora/pull/111)) verified the unified API contract and the backend edge cases. Later feature PRs, up to [#121](https://github.com/musainanc/Healthora/pull/121) (lab report interpretation and body-weight macro targets), brought their own tests, which are included in the numbers above.
 
 ### 2.3 Test data and safety rules
 
@@ -116,8 +119,8 @@ All ten issues are closed. Feature tasks G01–G31 added the tests for their own
 | Security boundary | Authentication bypass, injection, XSS, oversized input | `node:test` | `backend/test/security/` |
 | SQL integration | Migrations, RLS, constraints, transactions, ownership, concurrency | `node:test`, PostgreSQL 18 | `backend/test/integration/`, `backend/integration-tests/` |
 | Browser | Screen behavior in a real browser with fixtures | Playwright 1.65.1, Chromium | `tests/browser/` |
-| End-to-end | Real React app, real Express API, real PostgreSQL | Playwright, Chromium | `tests/e2e/` |
-| Performance | API latency under a paced load; frontend load performance | k6 1.5.0, Lighthouse CI | `tests/performance/`, `tests/lighthouse/` |
+| End-to-end | Real React production build under the production CSP, real Express API, real PostgreSQL | Playwright, Chromium, `vite preview` | `tests/e2e/` |
+| Performance | API latency under a paced load and a ramp; frontend load performance | k6 1.5.0, Lighthouse CI | `tests/performance/`, `tests/lighthouse/` |
 | Static analysis | Bugs, vulnerabilities, code smells, coverage, duplication | SonarQube Cloud | `.github/workflows/sonarqube.yml` |
 | Supply chain and secrets | Vulnerable dependencies, leaked credentials | `npm audit`, Gitleaks | `.github/workflows/security.yml` |
 
@@ -125,7 +128,7 @@ All ten issues are closed. Feature tasks G01–G31 added the tests for their own
 
 ![Figure 3. Continuous integration pipeline](figures/fig-03-ci-pipeline.png)
 
-*Figure 3. Checks that run on every pull request to `main` and every push to `main`.*
+*Figure 3. Checks that run on pull requests to `main` and on every push to `main`.*
 
 | Workflow | Jobs | Trigger |
 | --- | --- | --- |
@@ -152,52 +155,51 @@ All workflows use read-only repository permissions, actions pinned by commit SHA
 
 ## 4. Unit tests and requirements traceability
 
-Each unit test module targets one feature area, which corresponds to a section of the Requirement Specification Report. The full requirement-by-requirement mapping, with the exact test titles, is in the **[traceability matrix](coverage/TRACEABILITY_MATRIX.md)**.
+Each unit test module targets one feature area, which corresponds to a section of the Requirement Specification Report. The full requirement-by-requirement mapping, with the exact test titles, is in the **[traceability matrix](coverage/TRACEABILITY_MATRIX.md)**. Every quoted title was checked against the source files of this branch.
 
 | Requirement area | Requirements | Main unit test modules | Other levels |
 | --- | --- | --- | --- |
-| Accounts and authentication | FR-01 to FR-03 | `src/App.test.jsx` (TC-01 to TC-12), `src/services/apiClient.test.js`, `src/services/authMessages.test.js`, `backend/test/auth.test.js`, `backend/test/app-contract.test.js` | SQL, E2E, SEC |
-| Health profile | FR-04, FR-05 | `backend/test/profile-weights.test.js`, `src/services/accountProfile.test.js`, `src/components/AccountDashboard.test.jsx` | SQL, browser |
+| Accounts and authentication | FR-01 to FR-03 | `src/App.test.jsx` (TC-01 to TC-12), `src/services/apiClient.test.js`, `src/services/authMessages.test.js`, `src/services/credentialFormat.test.js`, `backend/test/auth.test.js`, `backend/test/app-contract.test.js` | SQL, E2E, SEC |
+| Health profile | FR-04, FR-05 | `backend/test/profile-weights.test.js`, `src/services/accountProfile.test.js`, `src/components/auth/AccountSession.test.jsx`, `src/components/AccountDashboard.test.jsx` | SQL, browser |
 | Metrics and goals | FR-06 to FR-10 | `backend/test/health-metrics.test.js`, `backend/test/progress.test.js`, `tests/dashboardGoals.test.js`, `tests/dashboardNavigation.test.js` | SQL |
 | Weight history and check-ins | FR-11 to FR-13 | `backend/test/check-ins.test.js`, `tests/calendar.test.js`, `src/components/Dashboard.test.jsx` | SQL, E2E |
-| 21-day plans and calendar | FR-14 to FR-18 | `backend/test/plan-proposals.test.js`, `backend/test/plans.test.js`, `backend/test/plan-lifecycle.test.js`, `backend/test/calendar.test.js`, `backend/test/ai-reliability.test.js`, `src/components/NutritionPlans.test.jsx` | SQL, E2E |
-| Blood-test PDF | FR-19 to FR-22 | `backend/test/pdf-insights.test.js` (13), `backend/test/pdf-reader.test.js` (15), `src/components/AssistantChatPdf.test.jsx` | SQL, E2E, SEC |
-| AI assistant | FR-23 to FR-29 | `backend/test/gemini-chat.test.js`, `backend/test/chat-context.test.js`, `backend/test/g28-safety.test.js`, `backend/test/ai-rate-limit.test.js`, `src/components/AssistantChat.test.jsx` (16) | SQL, E2E |
+| 21-day plans and calendar | FR-14 to FR-18 | `backend/test/plan-proposals.test.js`, `backend/test/plans.test.js`, `backend/test/plan-lifecycle.test.js`, `backend/test/plan-rename.test.js`, `backend/test/nutrition-targets.test.js`, `backend/test/plan-nutrition-accuracy.test.js`, `backend/test/calendar.test.js`, `backend/test/ai-reliability.test.js`, `src/components/NutritionPlans.test.jsx` | SQL, E2E |
+| Blood-test PDF | FR-19 to FR-22 | `backend/test/pdf-insights.test.js` (14), `backend/test/pdf-reader.test.js` (18), `backend/test/lab-food-options.test.js`, `src/components/AssistantChatPdf.test.jsx` | SQL, E2E, SEC |
+| AI assistant | FR-23 to FR-29 | `backend/test/gemini-chat.test.js`, `backend/test/gemini-models.test.js`, `backend/test/chat-context.test.js`, `backend/test/g28-safety.test.js`, `backend/test/ai-rate-limit.test.js`, `src/components/AssistantChat.test.jsx` (18) | SQL, E2E |
 | Platform | FR-30 to FR-34 | `backend/test/server.test.js`, `tests/productionBundle.test.js`, `src/hooks/useApiRequest.test.js`, `src/services/viewSession.test.js` | SQL, E2E |
 
 Several tests carry their requirement or task ID in the title. Examples are the login cases TC-01 to TC-12, "FT-01 client: …" in `tests/functional.test.js`, and the G and H task IDs in the SQL suites. The Python validator ([`tests/validate_requirements.py`](../../tests/validate_requirements.py), `npm run test:requirements`) checks that requirement IDs, scenario links and fixtures stay consistent across the specification documents.
 
-**Requirements coverage:**
+**Requirements coverage.** Each requirement type is reported on its own. The types are not added together, because use cases and acceptance scenarios describe the same requirements from the user's side and would count them twice.
 
-| Category | Covered / total | Coverage |
-| --- | ---: | ---: |
-| Use cases (UC-01 to UC-09) | 9 / 9 | 100% |
-| Functional requirements (FR-01 to FR-34) | 34 / 34 | 100% |
-| Business rules (BR-01 to BR-12) | 12 / 12 | 100% |
-| Non-functional requirements (NFR-01 to NFR-09) | 9 / 9 | 100% |
-| Acceptance scenarios (FT-01 to FT-09, NFT-01 to NFT-04) | 13 / 13 | 100% |
-| **All** | **77 / 77** | **100%** |
+| Requirement type | IDs | Covered / total | Coverage |
+| --- | --- | ---: | ---: |
+| Functional requirements | FR-01 to FR-34 | 34 / 34 | 100% |
+| Business rules | BR-01 to BR-12 | 12 / 12 | 100% |
+| Non-functional requirements | NFR-01 to NFR-09 | 9 / 9 | 100% |
 
-29 of the 34 functional requirements are verified at two or more test levels. The matrix also has the reverse view: a [test module index](coverage/TRACEABILITY_MATRIX.md#test-module-index) that lists all 64 test modules with the requirements each one verifies and its result.
+As a cross-check, all nine use cases (through FT-01 to FT-09) and all four non-functional acceptance scenarios (NFT-01 to NFT-04) have passing executable evidence.
+
+29 of the 34 functional requirements are verified at two or more test levels. The matrix also has the reverse view: a [test module index](coverage/TRACEABILITY_MATRIX.md#test-module-index) that lists all 71 test modules of this branch (68 on `main` at `c7616ac` and 3 added by this PR) with the requirements each one verifies and its result.
 
 A requirement counts as covered when at least one passing automated test asserts its behavior. FR-34, NFR-08 and NFR-09 also rely on a documented procedure or review: the release backup and rollback steps for FR-34 and NFR-08, and a staging AI review for NFR-09.
 
 ## 5. Code coverage
 
-Coverage is collected by the `coverage` job and imported into SonarQube Cloud as three LCOV reports. On the frontend, Vitest uses the V8 provider and c8 measures the `node:test` suites; the two are merged. On the backend, c8 runs with `--all`, so files the tests never load also count. The metrics are line, statement, branch and function coverage, plus SonarQube's coverage on new code. Details and per-file data: [CODE_COVERAGE.md](coverage/CODE_COVERAGE.md) and [`coverage/ci-b3811d9/`](coverage/ci-b3811d9/).
+Coverage is collected by the `coverage` job and imported into SonarQube Cloud as three LCOV reports. On the frontend, Vitest uses the V8 provider and c8 measures the `node:test` suites; the two are merged. On the backend, c8 runs with `--all`, so files the tests never load also count. The metrics are line, statement, branch and function coverage, plus SonarQube's coverage on new code. Details and per-file data: [CODE_COVERAGE.md](coverage/CODE_COVERAGE.md) and [`coverage/ci-c7616ac/`](coverage/ci-c7616ac/).
 
 | Scope | Lines | Statements | Branches | Functions |
 | --- | ---: | ---: | ---: | ---: |
-| Frontend | 83.84% | 78.42% | 74.63% | 72.11% |
-| Backend | 86.31% | 86.31% | 86.07% | 90.54% |
-| **Combined** | **85.35%** | **82.84%** | **80.08%** | **77.97%** |
-| SonarQube new code on `main` | 87.5% | | | |
+| Frontend | 86.96% | 81.73% | 75.94% | 74.45% |
+| Backend | 88.29% | 88.29% | 87.15% | 92.21% |
+| **Combined** | **87.75%** | **85.31%** | **81.05%** | **79.81%** |
+| SonarQube new code on `main` | 88.7% | | | |
 
 **How to read these numbers.**
 
-- The figures come from unit and component tests only. The 40 SQL integration tests, 25 end-to-end tests and 8 browser tests run in separate jobs, so the code they exercise is under-reported. The lowest-covered backend files are those integration tests target: the migration runner (0%), the connection pool (21%), the server bootstrap (32%) and the SQL repositories (37% and 61%).
-- Core business logic has the highest coverage: health metrics, plan proposals, check-ins, PDF reading, lab output and the Gemini adapter are each at 95–100% of lines.
-- Coverage is enforced on new code: every PR must keep it at 80% or higher. This kept coverage rising as features were added (frontend +33.6 and backend +21.5 percentage points since T04).
+- The figures come from unit and component tests only. The 43 SQL integration tests, 25 end-to-end tests and 13 browser tests run in separate jobs, so the code they exercise is under-reported. The lowest-covered backend files are those integration tests target: the migration runner (0%), the connection pool (21%), the server bootstrap (32%) and the SQL repositories (41% and 63%).
+- Core business logic has the highest coverage: health metrics, nutrition targets, plan proposals, check-ins, PDF reading, lab output and the Gemini adapter are each at 98–100% of lines.
+- Coverage is enforced on new code: every PR must keep it at 80% or higher. This kept coverage rising as features were added (frontend +36.8 and backend +23.5 percentage points since T04).
 
 ## 6. Non-functional testing
 
@@ -205,7 +207,7 @@ Full methods and results: [NON_FUNCTIONAL_TESTS.md](non-func-tests/NON_FUNCTIONA
 
 ### 6.1 Performance (k6)
 
-A k6 1.5.0 baseline measures the health, dashboard, calendar and progress endpoints with 5 virtual users for 30 seconds per phase, against a synthetic account with a full 21-day plan. Every response is checked for content, and each endpoint has its own p95 threshold.
+**Staging baseline (2026-11-23).** A k6 1.5.0 baseline measures the health, dashboard, calendar and progress endpoints with 5 virtual users for 30 seconds per phase, against a synthetic account with a full 21-day plan. Every response is checked for content, and each endpoint has its own p95 threshold.
 
 | Endpoint | p95 on Railway staging | NFR-01 target | HTTP failures |
 | --- | ---: | ---: | ---: |
@@ -214,32 +216,48 @@ A k6 1.5.0 baseline measures the health, dashboard, calendar and progress endpoi
 | Calendar | 92.56 ms | 300 ms | 0% |
 | Progress | 99.40 ms | 300 ms | 0% |
 
-All endpoints meet NFR-01. Locally the same endpoints respond in 3–11 ms p95, which shows that most of the staging latency is network distance. Two earlier staging runs with the backend in Virginia exceeded the dashboard threshold (about 1.5–1.7 s p95). Moving the backend to Amsterdam, close to the Frankfurt database, brought it to 201 ms with the same code.
+All endpoints meet NFR-01. Two earlier staging runs with the backend in Virginia exceeded the dashboard threshold (about 1.5–1.7 s p95). Moving the backend to Amsterdam, close to the Frankfurt database, brought it to 201 ms with the same code.
+
+**Ramp (stress) test on the local stack (2026-11-29).** The same harness ramped each phase to 10, 25 and 50 virtual users and held 50 users for 30 seconds, against the real Express app and PostgreSQL 18 on one workstation ([results](non-func-tests/k6-local-ramp-2026-11-29.md)).
+
+| Endpoint | p95, 5 users (local baseline) | p95, up to 50 users | Requests in the ramp | HTTP failures |
+| --- | ---: | ---: | ---: | ---: |
+| Health | 1.01 ms | 0.50 ms | 3,545 | 0% |
+| Dashboard | 9.28 ms | 7.01 ms | 3,513 | 0% |
+| Calendar | 3.50 ms | 2.50 ms | 3,513 | 0% |
+| Progress | 3.00 ms | 2.00 ms | 3,513 | 0% |
+
+At ten times the baseline concurrency, about 81 authenticated requests per second, latency did not grow and no request failed. The ramp did not reach a saturation point, so it shows headroom, not the maximum throughput. The gap between local (2–9 ms) and staging (77–201 ms) results is network distance, not application time. The ramp runs only in local mode, so a stress run cannot load shared staging without separate approval.
 
 ### 6.2 Frontend performance and accessibility (Lighthouse CI)
 
-Three simulated mobile runs on the production build of the welcome page scored **100 Performance, 92 Accessibility and 100 Best Practices** in every run. LCP was 0.8 s and CLS was 0. The only failed audit is color contrast on the welcome page, which is logged as a design follow-up. Keyboard navigation, narrow viewports and accessible status messages on the signed-in screens are verified by Playwright tests (FR-31, NFR-05).
+Three simulated mobile runs on the production build of the redesigned welcome page scored **100 Performance, 100 Accessibility and 100 Best Practices** in every run. LCP was 0.8 s and CLS was 0. The color-contrast audit that kept accessibility at 92 on the old page no longer fails. Lighthouse audits only the signed-out page; keyboard navigation, narrow viewports and accessible status messages on the signed-in screens are verified by Playwright tests (FR-31, NFR-05).
 
 ![Figure 4. Lighthouse scores of the production welcome page](figures/fig-04-lighthouse-scores.png)
 
-*Figure 4. Lighthouse scores of the production welcome page at `b3811d9`.*
+*Figure 4. Lighthouse scores of the production welcome page at `c7616ac`.*
+
+![Figure 4b. Lighthouse performance gauge and final screenshot](figures/fig-04b-lighthouse-welcome-page.png)
+
+*Figure 4b. Lighthouse's own final screenshot of the audited page, which is the redesigned welcome page.*
 
 ### 6.3 Security testing
 
-| Test | What it checks | Result at `b3811d9` |
+| Test | What it checks | Result at `c7616ac` |
 | --- | --- | --- |
 | `npm audit --audit-level=high` (frontend and backend) | Known vulnerable dependencies | 0 high or critical. Three high advisories from the initial T09 audit were fixed. One moderate `i18next` advisory is accepted with a rationale |
-| Gitleaks (full history, redacted) | Committed secrets | No leaks found |
+| Gitleaks (full history, redacted) | Committed secrets | 387 commits scanned, no leaks found |
 | API security suite (3 tests) | Authentication bypass, SQL injection (8 payloads), XSS, oversized bodies, error-message leakage | Passed |
 | PDF residue check | No temporary PDF files remain after success or rejection | Passed |
-| Ownership and quota suite (40 tests on PostgreSQL) | Cross-account access, RLS, per-account AI quotas | Passed |
+| Ownership and quota suite (43 tests on PostgreSQL) | Cross-account access, RLS, per-account AI quotas | Passed |
+| Security headers under real use (this PR) | The production CSP and headers served by `vite preview`; no CSP violation in any end-to-end journey | 26 of 26 passed locally, 0 violations |
 
 ### 6.4 Penetration testing
 
 Penetration testing combined three layers:
 
-1. **OWASP ZAP 2.17.0 against the full stack in Docker** (2026-11-26). The stack was a PostgreSQL 18 database with the real migrations, the real Express API, and the production frontend served by `vite preview`, as on staging. ZAP ran a passive scan of the frontend and an authenticated active scan of all 29 API operations. [Reports and handling](non-func-tests/zap-2026-11-26/README.md).
-2. **18 manual attacks with two synthetic accounts.** They covered forged and missing tokens, cross-account reads, writes and deletes, identity override, SQL-shaped IDs, oversized bodies, wrong content types, forged PDFs, AI quota abuse and CORS. The manual assessment of Railway staging, coordinated by Ege Timor, covered the same areas.
+1. **OWASP ZAP 2.17.0 against the full stack in Docker** (2026-11-26). The stack was a PostgreSQL 18 database with the real migrations, the real Express API with the E2E suite's synthetic token verifier, and the production frontend served by `vite preview`, as on staging. ZAP ran a passive scan of the frontend and an authenticated active scan of all 29 API operations. [Reports and handling](non-func-tests/zap-2026-11-26/README.md).
+2. **18 manual attacks with two synthetic accounts** on the same local stack. They covered forged and missing tokens, cross-account reads, writes and deletes, identity override, SQL-shaped IDs, oversized bodies, wrong content types, forged PDFs, AI quota abuse and CORS. Raw outputs are in [`manual-checks.txt`](non-func-tests/zap-2026-11-26/manual-checks.txt).
 3. **Automated attack-class tests** on every PR. They encode each of these attacks as a regression test.
 
 | Scan or check | High | Medium | Low | Result |
@@ -249,7 +267,15 @@ Penetration testing combined three layers:
 | ZAP passive scan of the frontend, after fix | 0 | 0 | 1 | Headers added in `vite.config.js`; COEP accepted with rationale |
 | Manual attacks | | | | 18 of 18 blocked: 401 for bad tokens, the same 404 for foreign resources, 413/415/422 for bad input, 429 for quota abuse |
 
-**How the findings were handled.** The scanner found missing headers on the static frontend. A strict Content-Security-Policy, `X-Frame-Options: DENY`, `nosniff`, Permissions-Policy and cross-origin policies were added to the `vite preview` configuration. The production page was checked in Chromium for CSP violations, and the scan was repeated. The repeat scan reported no Medium findings. The remaining Low item, Cross-Origin-Embedder-Policy, was accepted in writing. Healthora needs no cross-origin isolation, and `require-corp` could block the Firebase authentication frame.
+**How the findings were handled.** The scanner found missing headers on the static frontend. A strict Content-Security-Policy, `X-Frame-Options: DENY`, `nosniff`, Permissions-Policy and cross-origin policies were added to the `vite preview` configuration, and the scan was repeated. The repeat scan reported no Medium findings. The remaining Low item, Cross-Origin-Embedder-Policy, was accepted in writing: Healthora needs no cross-origin isolation, and `require-corp` could block the Firebase authentication frame. To confirm that the signed-in screens work under the new policy, the end-to-end suite now runs on the production build under that policy and fails on any CSP violation. All 26 journeys passed without one.
+
+**What was not done on staging.** Everything above ran on the local stack. The [staging status](non-func-tests/NON_FUNCTIONAL_TESTS.md#44-staging-scan-and-csp-confirmation-status) is recorded separately:
+
+- The scheduled `staging-passive-baseline` job has not scanned staging yet. Both scheduled runs stopped because the `SECURITY_STAGING_ORIGIN` variable is missing.
+- On 2026-11-29 both staging origins returned `404 Application not found`, so a staging scan and the signed-in CSP check on staging could not be run.
+- The manual staging assessment reported in issue #76 has no raw results in the repository, so this report does not use it as evidence.
+
+The linked section lists the steps that need Railway and repository-admin access.
 
 ![Figure 5a. ZAP frontend scan before the fix](figures/fig-05a-zap-frontend-before.png)
 
@@ -261,13 +287,13 @@ Penetration testing combined three layers:
 
 ## 7. Static analysis with SonarQube
 
-SonarQube Cloud analyzes `src`, `backend/src`, the coverage tooling and the GitHub workflows on every PR and push to `main`. The Quality Gate (Sonar way, new code) fails the `sonarqube` check if coverage on new code is below 80%, duplication is above 3% or the security rating is below A. Full results and mitigation: [SONARQUBE_RESULTS.md](quality/SONARQUBE_RESULTS.md). Raw gate results: [sonarcloud-results-2026-11-26.md](quality/sonarcloud-results-2026-11-26.md).
+SonarQube Cloud analyzes `src`, `backend/src`, the coverage tooling and the GitHub workflows on PRs and on every push to `main`. The Quality Gate (Sonar way) evaluates new code. It fails the `sonarqube` check if coverage on new code is below 80%, duplication on new code is above 3% or the security rating is below A. Full results and mitigation: [SONARQUBE_RESULTS.md](quality/SONARQUBE_RESULTS.md). Raw gate results: [sonarcloud-results-2026-11-29.md](quality/sonarcloud-results-2026-11-29.md).
 
-**Result on `main` at `b3811d9`: Quality Gate passed.** Security rating A, 0 security hotspots, 87.5% coverage on new code, 0.6% duplication.
+**Result on `main` at `c7616ac`: Quality Gate passed.** 0 security hotspots, 88.7% coverage on new code, 0.4% duplication on new code, 22 open issues.
 
-![Figure 7. SonarQube Cloud dashboard for main](figures/fig-07-sonarcloud-dashboard.png)
+![Figure 7. SonarQube Cloud result for main at c7616ac](figures/fig-07-sonarqube-results.png)
 
-*Figure 7. SonarQube Cloud overview of `main`: Quality Gate passed and security rating A. The tiles show the overall code (84.1% coverage, 3.9% duplication, 9 open issues). The Quality Gate itself evaluates new code (87.5% coverage, 0.6% duplication).*
+*Figure 7. SonarQube Cloud result for `main` at `c7616ac` and its 22 open issues by rule and impact. The project is private, so the figure is generated from the check run and the issue list.*
 
 | Date | Main analysis | Failing conditions |
 | --- | --- | --- |
@@ -275,8 +301,25 @@ SonarQube Cloud analyzes `src`, `backend/src`, the coverage tooling and the GitH
 | 2026-11-23 | `733e5a5` | Coverage 78.0%, security C |
 | 2026-11-25 | `246cb69` | Security C |
 | 2026-11-26 | `b3811d9` (after PR #114) | **None. Gate passed** |
+| 2026-11-29 | `c7616ac` (after PR #121) | **None. Gate passed** |
 
-**Issues handled:**
+**Open issues at `c7616ac` and their severity.** The 22 issues are listed one by one, with file, line, rule, impact and fix, in [SONARQUBE_RESULTS.md, section 4.1](quality/SONARQUBE_RESULTS.md#41-open-issues-at-c7616ac-and-their-fixes). In summary:
+
+| Rule | Issues | Highest impact |
+| --- | ---: | --- |
+| Super-linear regular expression (S5852) | 9 | Reliability: Medium |
+| Prefer `Number.NaN` | 4 | Reliability: Medium |
+| Exported mutable `let` binding | 3 | **Maintainability: High** |
+| Non-native interactive element | 2 | Reliability: Medium |
+| Assertion outside a test case | 2 | Reliability: Medium |
+| Floating promise | 1 | Reliability: Medium |
+| Form label without accessible text | 1 | Reliability: Medium |
+
+No issue is a Blocker, and none has a High reliability or security impact. The three High maintainability issues were fixed first, with characterization tests. **All 22 are fixed in this PR** and pass a local `sonarjs` re-scan. An issue counts as closed only when SonarQube Cloud confirms it on this PR and on the post-merge `main` analysis.
+
+**Duplication.** The 3% limit applies to new code, where `main` is at 0.4%. The 3.9% shown on the dashboard at `b3811d9` was the overall-code value, which the gate does not evaluate. A local jscpd scan of the current production sources found 0.37% duplicated lines, mostly focus-trap code shared by two dialogs ([details](quality/SONARQUBE_RESULTS.md#21-duplication)).
+
+**Earlier issues handled:**
 
 - **Six Medium security issues** (former hotspots) caused the C rating:
   - three `npm ci` steps without `--ignore-scripts`;
@@ -284,9 +327,6 @@ SonarQube Cloud analyzes `src`, `backend/src`, the coverage tooling and the GitH
   - a hard-coded-password false positive on the Firebase error code `auth/wrong-password`.
 
   The workflows now install with `--ignore-scripts` and run the lockfile-pinned Playwright binary. The error mapping was restructured, without suppressing the rule, and pinned by a characterization test (PR #114).
-- **Three exported mutable `let` bindings** in the Firebase client (Maintainability: High). Initialization now runs inside a function whose result is exported as `const` bindings. New tests cover the successful, missing-config and failure paths.
-- **Four `NaN` usages** were replaced by `Number.NaN`.
-- The nine remaining new-code issues do not affect the gate and are handled during routine cleanup.
 
 ## 8. Important tests, results and interpretation
 
@@ -316,15 +356,15 @@ This section highlights the tests that carry the most weight for correctness, da
 - **Result.** Passed. Concurrent check-in and activation are serialized in both orders. A stale precondition returns 409 and writes nothing.
 - **Interpretation.** Two browser tabs, or a slow network, cannot record a check-in against the wrong plan or lose an answer. These are the hardest bugs to find manually. The tests reproduce them deterministically with real database locks.
 
-### 8.5 Transient PDF handling (FR-19 to FR-22, NFR-03)
+### 8.5 Transient PDF handling and lab interpretation (FR-19 to FR-22, NFR-03)
 
-- **Tests.** [`pdf-insights.test.js`](../../backend/test/pdf-insights.test.js) "PDF uploads leave the process temporary directory empty after success and rejection". [`pdf-insights.js`](../../backend/integration-tests/pdf-insights.js) "G27 a PDF attached to an owned chat message reaches only that reply and is never stored". [`pdf-reader.test.js`](../../backend/test/pdf-reader.test.js) "only recognised tests leave the worker, and only masked rows reach AI row matching".
-- **Result.** Passed. No file remains after valid, corrupt or oversized uploads. Only the interpretation text is stored. Personal rows are dropped and digits are masked before any AI call.
-- **Interpretation.** The privacy promise that blood-test PDFs are never stored is verified, not just stated. These tests also caught a serious AI-introduced defect: in [PR #109](https://github.com/musainanc/Healthora/pull/109#issuecomment-7158408570), a reviewer used a synthetic PDF to show that a lab value written out in words could still reach chat history. The fix renders lab replies on the server from validated data, and the regression test keeps it fixed.
+- **Tests.** [`pdf-insights.test.js`](../../backend/test/pdf-insights.test.js) "PDF uploads leave the process temporary directory empty after success and rejection". [`pdf-insights.js`](../../backend/integration-tests/pdf-insights.js) "G27 a PDF attached to an owned chat message reaches only that reply and is never stored". [`pdf-reader.test.js`](../../backend/test/pdf-reader.test.js) "the chat reader sends report rows without personal rows and reads the tested person", "only recognised tests leave the worker, and only masked rows reach AI row matching".
+- **Result.** Passed. No file remains after valid, corrupt or oversized uploads. Rows with names, identity numbers, birth dates and contacts are dropped and long digit runs are redacted before the report rows reach the model. Only the assistant's interpretation is stored.
+- **Interpretation.** The privacy promise that blood-test PDFs are never stored is verified, not just stated. Since the owner decision of 2026-11-28 ([PR #121](https://github.com/musainanc/Healthora/pull/121)), the stored interpretation may quote values and name the condition a pattern commonly points to, without a confirmed diagnosis. The plan hand-off still drops lab values. The earlier privacy defect found in [PR #109](https://github.com/musainanc/Healthora/pull/109#issuecomment-7158408570), where a value written out in words could reach chat history against the rules of that time, is listed as D2 in section 11.
 
 ### 8.6 AI failure handling (FR-28, NFR-04)
 
-- **Tests.** [`gemini-chat.test.js`](../../backend/test/gemini-chat.test.js) "provider failures and unusable structured replies expose only a generic 502", "a provider request shares the same deadline and receives cancellation". `chat.js` (SQL) "timed-out and unusable replies leave safe failed messages". [`AssistantChat.test.jsx`](../../src/components/AssistantChat.test.jsx) (16 tests). [`tests/e2e/chat.spec.js`](../../tests/e2e/chat.spec.js).
+- **Tests.** [`gemini-chat.test.js`](../../backend/test/gemini-chat.test.js) "provider failures and unusable structured replies expose only a generic 502", "a provider request shares the same deadline and receives cancellation". `chat.js` (SQL) "timed-out and unusable replies leave safe failed messages". [`AssistantChat.test.jsx`](../../src/components/AssistantChat.test.jsx) (18 tests). [`tests/e2e/chat.spec.js`](../../tests/e2e/chat.spec.js).
 - **Result.** Passed. An upstream 503 returns 502 and a timeout returns 504 `AI_TIMEOUT`. A failed assistant turn is stored, the conversation stays visible, and a retry with the same request ID creates no duplicate messages.
 - **Interpretation.** A Gemini outage degrades only the assistant. The rest of the app stays responsive and no history is lost or duplicated. Error responses never include provider details or health data.
 
@@ -334,23 +374,23 @@ This section highlights the tests that carry the most weight for correctness, da
 - **Result.** Passed for every registered route.
 - **Interpretation.** An unauthenticated request cannot reach the JSON parser, the database or the AI provider. This limits both data exposure and denial-of-wallet attacks on paid AI endpoints.
 
-### 8.8 End-to-end user journeys (FT-01 to FT-09)
+### 8.8 End-to-end user journeys under the production CSP (FT-01 to FT-09, NFR-02)
 
-- **Tests.** 25 Playwright tests in [`tests/e2e/`](../../tests/e2e/). They cover sign-up and onboarding, profile persistence across reloads, navigation and browser history across accounts, the dashboard snapshot after a check-in, plan review, revision, save and activation, calendar check-ins, chat with retry, and PDF upload.
-- **Result.** 25/25 passed in 1.2 minutes on Chromium.
-- **Interpretation.** These tests run the real React app against the real Express API and PostgreSQL. A pass means the frontend, the API contract and the database agree on every main use case. Unit tests alone cannot show this.
+- **Tests.** 25 Playwright tests in [`tests/e2e/`](../../tests/e2e/) at `c7616ac`, and 26 with this PR's [`security-headers.spec.js`](../../tests/e2e/security-headers.spec.js). They cover sign-up and onboarding, profile persistence across reloads, navigation and browser history across accounts, the dashboard snapshot after a check-in, plan review, save, activation and renaming, calendar check-ins, chat with retry, and PDF upload. With this PR, the suite runs on the production build served by `vite preview` and fails any test whose pages violate the Content-Security-Policy.
+- **Result.** 25/25 passed in 1.0 minute on Chromium at `c7616ac`. With this PR, 26/26 passed locally with 0 CSP violations. A deliberate inline script in a temporary test was reported as a violation, which shows that the guard works.
+- **Interpretation.** These tests run the real React app against the real Express API and PostgreSQL. A pass means the frontend, the API contract and the database agree on every main use case. Unit tests alone cannot show this. Running them under the production policy also shows that the security headers do not break any signed-in screen.
 
 ### 8.9 Performance and quality gates
 
-- **k6 dashboard p95 of 201 ms (NFR-01).** This is the heaviest read and stays within the 300 ms budget. The earlier failure in a distant region shows that the threshold detects real problems.
-- **Lighthouse 100/92/100.** The production build loads fast on a simulated mobile device. The 92 accessibility score points to one specific fix, color contrast.
-- **SonarQube Quality Gate passed.** No open security hotspots, an A security rating and 87.5% coverage on new code. Static analysis confirms the code quality that the tests verify dynamically.
+- **k6 dashboard p95 of 201 ms on staging (NFR-01).** This is the heaviest read and stays within the 300 ms budget. The earlier failure in a distant region shows that the threshold detects real problems. The local ramp to 50 users showed no latency growth.
+- **Lighthouse 100/100/100.** The production build loads fast on a simulated mobile device, and the redesign removed the earlier color-contrast failure.
+- **SonarQube Quality Gate passed.** No open security hotspots and 88.7% coverage on new code. The 22 remaining reliability and maintainability issues were fixed with characterization and long-input tests.
 
 ### 8.10 Penetration test (NFR-02, NFR-03)
 
-- **Tests.** OWASP ZAP passive and authenticated active scans, and 18 manual attack requests with two synthetic accounts ([results](non-func-tests/zap-2026-11-26/README.md)).
+- **Tests.** OWASP ZAP passive and authenticated active scans of the local stack, and 18 manual attack requests with two synthetic accounts ([results](non-func-tests/zap-2026-11-26/README.md)).
 - **Result.** The API raised no alert in 119 active rules. All 18 manual attacks were blocked. The frontend's 2 Medium header findings were fixed and verified.
-- **Interpretation.** The defenses the unit and SQL tests assert also hold in a running system under a real attack tool. The only weakness found was configuration (browser headers), not application logic. It was closed with a measurable before-and-after result.
+- **Interpretation.** The defenses the unit and SQL tests assert also hold in a running system under a real attack tool. The only weakness found was configuration (browser headers), not application logic. It was closed with a measurable before-and-after result. The same scan on staging is still open (section 6.4).
 
 ## 9. Test design techniques
 
@@ -358,19 +398,22 @@ Test cases were derived with standard design techniques, not only from happy pat
 
 | Technique | How it was applied | Examples |
 | --- | --- | --- |
-| Boundary value analysis | Test exactly at, just below and just above each limit | BMI category boundaries (18.5, 25, 30); the 18-year BMR threshold at Istanbul midnight; a February 29 birthday in a non-leap year; cycle days 21, 22 and 43; Istanbul midnight for check-ins; 2 MiB plan body; 5 MB PDF; weight precision of two decimals and range of three digits |
-| Equivalence partitioning | One representative per class of input | Missing, malformed, invalid and expired tokens; Turkish and dot decimal separators; valid and SQL-shaped IDs; PDF, fake-signature, encrypted and oversized files |
+| Boundary value analysis | Test exactly at, just below and just above each limit | BMI category boundaries (18.5, 25, 30); the 18-year BMR threshold at Istanbul midnight; a February 29 birthday in a non-leap year; cycle days 21, 22 and 43; Istanbul midnight for check-ins; 2 MiB plan body; 5 MB PDF; weight precision of two decimals and range of three digits; the day before a birthday in the lab report subject |
+| Equivalence partitioning | One representative per class of input | Missing, malformed, invalid and expired tokens; Turkish and dot decimal separators; valid and SQL-shaped IDs; PDF, fake-signature, encrypted and oversized files; citation separators (comma, `and`, `ve`, `&`, `et al.`) |
 | State transition testing | Every allowed and forbidden transition of a stateful entity | Plan `saved → active → archived`, with replacement on the next Istanbul day; check-in `unanswered → Yes → No`; chat turn `pending → failed → retried`; session `signed out → signed in → signed out → Back` |
-| Decision tables | Combinations of conditions that select an outcome | Provider outcome → `502` / `504` / safe decline; check-in plus activation order → effective date; goal direction plus measurement → progress |
+| Decision tables | Combinations of conditions that select an outcome | Provider outcome → `502` / `504` / safe decline; check-in plus activation order → effective date; goal direction plus measurement → progress; goal and activity → protein band |
 | Concurrency and race testing | Run two operations in both orders against real locks | Check-in racing activation; concurrent duplicate plan saves; duplicate chat turns |
-| Negative and error-guessing tests | Inputs an attacker or a broken client would send | Caller-supplied `userId`, injection and markup payloads, malformed JSON, wrong media types, CORS from a foreign origin |
-| Characterization tests | Pin current behavior before a refactor | Firebase error-code mapping (14 cases) and Firebase initialization (3 cases) before the SonarQube fixes |
+| Negative and error-guessing tests | Inputs an attacker or a broken client would send | Caller-supplied `userId`, injection and markup payloads, malformed JSON, wrong media types, CORS from a foreign origin, inline scripts under the CSP |
+| Characterization and differential tests | Pin current behavior before a refactor | Firebase error-code mapping (14 cases) and Firebase initialization (3 cases); citation and credential checks against the previous patterns; 200,000 random rows through the old and new lab-table reader |
+| Load and stress testing | Fixed concurrency, then a ramp | k6 baseline at 5 users; ramp to 50 users |
 
 ## 10. Test-driven development and regression evidence
 
 - **Red-green cycle (G15, [PR #86](https://github.com/musainanc/Healthora/pull/86)).** A unit test and a PostgreSQL regression test for a Turkish calorie-needs question were committed before the fix. Both failed for the expected reason, a missing calorie estimate ([red commit](https://github.com/musainanc/Healthora/commit/a5e86843c95894e1d49680a57527f2a8f8377d88)). After the fix, the same tests passed ([green commit](https://github.com/musainanc/Healthora/commit/739c44d17238c13dbd5f9757843bf460c06d88c4)) together with the [application CI](https://github.com/musainanc/Healthora/actions/runs/45040139084) and [SQL CI](https://github.com/musainanc/Healthora/actions/runs/45040139113).
 - **Proving that CI can fail (T02).** A deliberately failing assertion made the `frontend-checks` job fail ([run](https://github.com/musainanc/Healthora/actions/runs/44935917135)). Removing it made the job pass again.
-- **Characterization tests before refactoring.** The SonarQube fixes in section 7 were preceded by tests that pinned the existing behavior: 14 cases for the Firebase error mapping and 3 for Firebase initialization. They passed on the old code and on the refactored code.
+- **Failing first for the regular-expression fixes (this PR).** The new long-row test in `pdf-reader.test.js` was run against the old patterns: it did not finish within 300 seconds, which reproduces the super-linear backtracking SonarQube reported. On the new code the same test passes in under a second.
+- **Proving the CSP guard can fail (this PR).** A temporary end-to-end test that inserted an inline script failed with "CSP violation: script-src-elem blocked inline". The real suite then passed with no violation.
+- **Characterization tests before refactoring.** The SonarQube fixes in section 7 were preceded by tests that pinned the existing behavior. These include 14 cases for the Firebase error mapping, 3 for Firebase initialization, 15 citation forms, and 31 e-mail and password inputs compared with the previous patterns. They passed on the old code and on the refactored code.
 - **Regression tests for every reviewed defect.** Defects found in review, such as the PDF privacy issue in #109, are fixed together with a test that reproduces them.
 
 ## 11. Defects found and finding management
@@ -380,13 +423,15 @@ Test cases were derived with standard design techniques, not only from happy pat
 | # | Defect | Found by | Severity | Fix | Verified by |
 | --- | --- | --- | --- | --- | --- |
 | D1 | A personal Turkish calorie-needs question received no calorie estimate | Failing unit and SQL tests written first (G15) | Medium | [PR #86](https://github.com/musainanc/Healthora/pull/86) | The same tests passing, plus CI |
-| D2 | A lab value written out in words could reach chat history from a PDF | Reviewer reproduction with a synthetic PDF | High (privacy) | Lab replies rendered on the server from validated data, [PR #109](https://github.com/musainanc/Healthora/pull/109) | New regression test, final PR checks |
+| D2 | A lab value written out in words could reach chat history from a PDF, against the lab-output rules of that time | Reviewer reproduction with a synthetic PDF | High (privacy) | Lab replies rendered on the server from validated data, [PR #109](https://github.com/musainanc/Healthora/pull/109). Superseded on 2026-11-28 by the owner decision in [PR #121](https://github.com/musainanc/Healthora/pull/121), which lets the interpretation quote values but still drops personal rows | Regression test at the time; the personal-row tests in `pdf-reader.test.js` now |
 | D3 | Three high-severity dependency advisories (`@grpc/grpc-js`, `re2js`, PDF.js) | `npm audit` in T09 | High | Override and upgrades, [PR #112](https://github.com/musainanc/Healthora/pull/112) | Audit at 0 high; PDF and SQL suites |
 | D4 | Dashboard p95 of 1.5–1.7 s on staging | k6 threshold breach | High (NFR-01) | Backend moved from Virginia to Amsterdam, next to the database | k6 re-run, 201 ms p95 |
 | D5 | CI installed packages with lifecycle scripts and ran `npx` without a pinned version | SonarQube security rating C | Medium | `--ignore-scripts` and the lockfile Playwright binary, [PR #114](https://github.com/musainanc/Healthora/pull/114) | Quality Gate passed on `main` |
-| D6 | Exported mutable Firebase bindings; global `NaN` | SonarQube | Maintainability High / Medium | `const` exports via an initializer function; `Number.NaN` | Characterization tests; re-analysis |
-| D7 | Frontend served without CSP and anti-clickjacking headers | OWASP ZAP | Medium | Security headers in `vite.config.js` | ZAP re-scan: 0 Medium |
-| D8 | New-code coverage 44.2% and duplication 4.0% on the first `main` analysis | SonarQube Quality Gate | Medium | Tests added in feature PRs | Coverage 87.5%, duplication 0.6% |
+| D6 | Exported mutable Firebase bindings; global `NaN` | SonarQube | Maintainability High / Medium | `const` exports via an initializer function; `Number.NaN` (this PR) | Characterization tests; local re-scan |
+| D7 | Frontend served without CSP and anti-clickjacking headers | OWASP ZAP | Medium | Security headers in `vite.config.js` (this PR) | ZAP re-scan: 0 Medium; 26 E2E journeys under the CSP |
+| D8 | New-code coverage 44.2% and duplication 4.0% on the first `main` analysis | SonarQube Quality Gate | Medium | Tests added in feature PRs | Coverage 88.7%, duplication 0.4% |
+| D9 | Nine regular expressions with super-linear backtracking on PDF text, model output and form input | SonarQube (S5852) and a local `sonarjs` scan | Medium (reliability) | Linear rewrites (this PR) | Characterization tests; the long-row test fails on the old code and passes on the new |
+| D10 | Dialog backdrops, an onboarding label, an unhandled promise and test assertions outside a test case | SonarQube | Medium (reliability) | Presentational backdrops, label structure, `void`, locator waits (this PR) | Lint, component and E2E suites; local re-scan |
 
 ### 11.2 Finding management
 
@@ -396,28 +441,31 @@ Test cases were derived with standard design techniques, not only from happy pat
 | SonarQube | Quality Gate condition or new issue | High severity blocks merge. Fixed with a characterization or regression test. False positives are resolved in code, not suppressed |
 | `npm audit` | High or critical advisory fails the job | Upgrade or override, then re-run the affected suites. A moderate advisory may be accepted with a written rationale |
 | Gitleaks | Any leak fails the job | Rotate the credential, remove it from history, add an ignore rule |
-| Penetration testing and ZAP | Assessment notes and scan counts | Triaged by severity. Critical or high blocks release. Each confirmed issue gets an automated regression test |
-| Code review | PR review comments | Follow-up commits in the same PR, verified by an independent reviewer (for example [#109](https://github.com/musainanc/Healthora/pull/109), [#112](https://github.com/musainanc/Healthora/pull/112)) |
+| Penetration testing and ZAP | Assessment notes and scan counts | Triaged by severity. Critical or high blocks release. Each confirmed issue gets an automated regression test. Raw results are stored with the report |
+| Code review | PR review comments | Follow-up commits in the same PR, verified by an independent reviewer (for example [#109](https://github.com/musainanc/Healthora/pull/109), [#112](https://github.com/musainanc/Healthora/pull/112), and this PR) |
 
 The [release quality gate](../testing/RELEASE_CHECKLIST.md) blocks production approval if any critical or high security finding, cross-account access or transaction violation is open. The release reviewer verifies the CI results for the exact 40-character candidate SHA.
 
 ## 12. Limitations and future work
 
-- **Capacity.** The k6 test is a paced five-user baseline. A separate stress test is needed to find maximum throughput.
-- **Signed-in Lighthouse audits.** Lighthouse currently audits the signed-out welcome page. Authenticated dashboard, calendar and progress audits are planned with a synthetic staging session.
+- **Staging security checks.** The staging ZAP scan, the signed-in CSP check on staging (including the Firebase endpoints, which E2E stubs) and the raw results of the manual staging assessment are still missing. Staging was offline on 2026-11-29. The steps are listed in [NON_FUNCTIONAL_TESTS.md, section 4.4](non-func-tests/NON_FUNCTIONAL_TESTS.md#44-staging-scan-and-csp-confirmation-status).
+- **Capacity.** The ramp reached 50 users on the local stack without saturation. A stress run on staging, and a run that finds the saturation point, need separate approval because they load a shared environment.
+- **Staging performance evidence.** The staging k6 baseline is from 2026-11-23 (deployed `6c0a5f5`). It should be repeated on the current revision once staging is back online.
+- **Signed-in Lighthouse audits.** Lighthouse audits only the signed-out welcome page. Authenticated dashboard, calendar and progress audits are planned with a synthetic session.
 - **Integration coverage in LCOV.** Coverage from SQL, browser and E2E tests is not merged into the LCOV reports, so reported coverage is lower than the code actually exercised.
+- **SonarQube confirmation.** The 22 issue fixes are confirmed locally. They count as closed when the PR and post-merge SonarQube Cloud analyses show them closed. The small focus-trap duplication between the two dialogs is a follow-up.
 - **Moderate `i18next` advisory.** Accepted until a compatible major upgrade has been tested with the localization suite.
-- **Accessibility.** The color-contrast finding on the welcome page is a design follow-up. A formal WCAG conformance audit is outside the course scope.
+- **Accessibility.** A formal WCAG conformance audit is outside the course scope.
 
 ## 13. Artifact index and how to reproduce
 
 | Artifact | Location |
 | --- | --- |
 | Traceability matrix and requirements coverage | [`docs/tests/coverage/TRACEABILITY_MATRIX.md`](coverage/TRACEABILITY_MATRIX.md) |
-| Code coverage report and raw CI summaries | [`docs/tests/coverage/CODE_COVERAGE.md`](coverage/CODE_COVERAGE.md), [`docs/tests/coverage/ci-b3811d9/`](coverage/ci-b3811d9/) |
-| Non-functional test results | [`docs/tests/non-func-tests/NON_FUNCTIONAL_TESTS.md`](non-func-tests/NON_FUNCTIONAL_TESTS.md), [`docs/tests/non-func-tests/lighthouse-b3811d9/`](non-func-tests/lighthouse-b3811d9/), [`docs/tests/non-func-tests/k6-staging-2026-11-23.md`](non-func-tests/k6-staging-2026-11-23.md) |
+| Code coverage report and raw CI summaries | [`docs/tests/coverage/CODE_COVERAGE.md`](coverage/CODE_COVERAGE.md), [`docs/tests/coverage/ci-c7616ac/`](coverage/ci-c7616ac/) |
+| Non-functional test results | [`docs/tests/non-func-tests/NON_FUNCTIONAL_TESTS.md`](non-func-tests/NON_FUNCTIONAL_TESTS.md), [`docs/tests/non-func-tests/lighthouse-c7616ac/`](non-func-tests/lighthouse-c7616ac/), [`docs/tests/non-func-tests/k6-staging-2026-11-23.md`](non-func-tests/k6-staging-2026-11-23.md), [`docs/tests/non-func-tests/k6-local-ramp-2026-11-29.md`](non-func-tests/k6-local-ramp-2026-11-29.md) |
 | Penetration test reports (ZAP and manual) | [`docs/tests/non-func-tests/zap-2026-11-26/`](non-func-tests/zap-2026-11-26/README.md) |
-| SonarQube results and mitigation | [`docs/tests/quality/SONARQUBE_RESULTS.md`](quality/SONARQUBE_RESULTS.md), [`docs/tests/quality/sonarcloud-results-2026-11-26.md`](quality/sonarcloud-results-2026-11-26.md) |
+| SonarQube results and mitigation | [`docs/tests/quality/SONARQUBE_RESULTS.md`](quality/SONARQUBE_RESULTS.md), [`docs/tests/quality/sonarcloud-results-2026-11-29.md`](quality/sonarcloud-results-2026-11-29.md) |
 | Test plan and CI procedure | [`docs/testing/TEST_PLAN.md`](../testing/TEST_PLAN.md) |
 | Task-level reports | [SQL integration](../testing/TEST_DATABASE.md) · [E2E](../testing/E2E.md) · [SonarQube setup](../testing/SONARQUBE.md) · [performance](../testing/PERFORMANCE_BASELINE.md) · [Lighthouse](../testing/LIGHTHOUSE_BASELINE.md) · [security](../testing/SECURITY_REPORT.md) · [backend verification](../testing/G31_BACKEND_VERIFICATION.md) · [release gate](../testing/RELEASE_CHECKLIST.md) |
 
@@ -436,8 +484,9 @@ npm run test:requirements             # requirement ID consistency
 
 # With a disposable PostgreSQL 18 (see docs/testing/TEST_DATABASE.md and E2E.md)
 npm run test:integration:setup --prefix backend && npm run test:integration --prefix backend
-npm run test:e2e
+npm run test:e2e                      # builds the frontend and runs it under the production CSP
 
 npm run test:lighthouse               # Lighthouse CI (needs Chrome)
-PERF_SMOKE=1 node tests/performance/local.mjs   # k6 local smoke (needs k6 1.5.0)
+PERF_SMOKE=1 node tests/performance/local.mjs                # k6 local smoke (needs k6 1.5.0)
+PERF_PROFILE=ramp node tests/performance/local.mjs           # k6 local ramp to 50 users
 ```

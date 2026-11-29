@@ -1,6 +1,6 @@
 # SonarQube analysis results and mitigation
 
-Healthora's source code is analyzed by **SonarQube Cloud** on every pull request to `main` and every push to `main` ([T04](https://github.com/musainanc/Healthora/issues/28), [PR #87](https://github.com/musainanc/Healthora/pull/87)). This document records the results, the issues found, and how the high-severity issues were mitigated. Raw Quality Gate results copied from GitHub are in [sonarcloud-results-2026-11-26.md](sonarcloud-results-2026-11-26.md). Setup and scope are described in [SONARQUBE.md](../../testing/SONARQUBE.md).
+Healthora's source code is analyzed by **SonarQube Cloud** on every pull request to `main` and every push to `main` ([T04](https://github.com/musainanc/Healthora/issues/28), [PR #87](https://github.com/musainanc/Healthora/pull/87)). This document records the results, the issues found, and how the high-severity issues were mitigated. Raw Quality Gate results copied from GitHub are in [sonarcloud-results-2026-11-29.md](sonarcloud-results-2026-11-29.md) (current) and [sonarcloud-results-2026-11-26.md](sonarcloud-results-2026-11-26.md) (history). Setup and scope are described in [SONARQUBE.md](../../testing/SONARQUBE.md).
 
 ## 1. Analysis setup
 
@@ -16,18 +16,25 @@ Healthora's source code is analyzed by **SonarQube Cloud** on every pull request
 
 ## 2. Current result
 
-**`main` at [`b3811d9`](https://github.com/musainanc/Healthora/commit/b3811d9151d0f6b0e8d2bb90b47843f6e7754e71) (2026-11-26): Quality Gate passed** ([workflow run](https://github.com/musainanc/Healthora/actions/runs/45872189306), [check run](https://github.com/musainanc/Healthora/runs/140091795404))
+**`main` at [`c7616ac`](https://github.com/musainanc/Healthora/commit/c7616acb0e199a5dad44892a40819d8e882ef14c) (2026-11-29): Quality Gate passed** ([workflow run](https://github.com/musainanc/Healthora/actions/runs/46246224940), [check run](https://github.com/musainanc/Healthora/runs/141295167186))
 
 | Measure | Value | Gate condition |
 | --- | ---: | --- |
-| Security rating on new code | A | ≥ A, passed |
 | Security hotspots to review | 0 | passed |
-| Coverage on new code | 87.5% | ≥ 80%, passed |
-| Duplication on new code | 0.6% | ≤ 3%, passed |
+| Coverage on new code | 88.7% | ≥ 80%, passed |
+| Duplication on new code | 0.4% | ≤ 3%, passed |
 | Accepted issues | 0 | |
-| New issues reported | 16 | Did not fail the gate. 7 were resolved in the follow-up described below and 9 remain for routine cleanup |
+| Open issues | 22 | Do not fail the gate. All 22 are listed in [section 4.1](#41-open-issues-at-c7616ac-and-their-fixes) and fixed by this PR |
 
-The PR that fixed the last failing condition, [#114](https://github.com/musainanc/Healthora/pull/114), passed with **0 new issues**, **0 security hotspots** and **100% coverage on new code**.
+![SonarQube Cloud result for main at c7616ac](../figures/fig-07-sonarqube-results.png)
+
+*Figure 7. SonarQube Cloud result for `main` at `c7616ac` and its 22 open issues by rule and impact. The SonarQube Cloud project is private, so the figure is generated from the check run and the issue list instead of a dashboard screenshot.*
+
+### 2.1 Duplication
+
+The Sonar way Quality Gate limits duplication **on new code** to 3%. The 3.9% shown on the dashboard at `b3811d9` was the overall-code value, which the gate does not evaluate. The new-code values stayed below the limit: 0.6% at `b3811d9`, 0.4% at `c7616ac` and 0.0% for PR #121.
+
+To check where duplication remains in the current code, the production sources (`src`, `backend/src`, `tools/coverage` and `.github/workflows`, without tests) were scanned locally with jscpd 4 on 2026-11-29 with lower thresholds than SonarQube's (5 lines or 50 tokens). It found 7 clones covering 64 of 17,525 lines (**0.37%**). The largest are three 8–12 line blocks shared by `PlanRenameDialog.jsx` and `ProfileEditDialog.jsx` (focus trap and Escape handling). With SonarQube-like thresholds (10 lines and 100 tokens), jscpd found none. Extracting a shared dialog hook is recorded as a follow-up. The overall duplication on the dashboard is confirmed by the post-merge analysis.
 
 ## 3. Quality Gate history on `main`
 
@@ -41,12 +48,48 @@ SonarQube analyzed 119 pushes to `main` between 2026-11-22 and 2026-11-26. The g
 | `246cb69` | 2026-11-25 | passed | passed | C | Failed (1 condition) |
 | [`6cc61da`](https://github.com/musainanc/Healthora/runs/139905498995) | 2026-11-26 | passed | passed | C | Failed (1 condition) |
 | [`b3811d9`](https://github.com/musainanc/Healthora/runs/140091795404) | 2026-11-26 | 87.5% | 0.6% | **A** | **Passed** |
+| [`c7616ac`](https://github.com/musainanc/Healthora/runs/141295167186) | 2026-11-29 | 88.7% | 0.4% | A (0 hotspots) | **Passed** |
 
 PR analyses evaluate only the code each PR changes, and the feature PRs passed their own gates (for example [#112](https://github.com/musainanc/Healthora/pull/112#issuecomment-7163433538) with zero new issues). The `main` gate also counts findings that entered the new-code period earlier, such as CI workflow files. This is why `main` stayed red while individual PRs were green. Coverage on new code rose from 44.2% to 87.5% as feature PRs added tests. Duplication fell below the 3% limit within a day. The security rating rose to A after the fixes in section 4.
 
 ## 4. Issues found and how they were handled
 
-### 4.1 Security issues (Medium severity, former security hotspots)
+### 4.1 Open issues at `c7616ac` and their fixes
+
+SonarQube Cloud reported 22 open issues on `main` at `c7616ac`: the 19 issues on the project issue list and 3 more introduced by PR #121 in `pdf-reader.js`. The SonarQube Cloud project is private, so the three PR #121 issues were located with a local scan using `eslint-plugin-sonarjs` (rule S5852, the same rule as #1–3). That scan reported the other 19 at the same lines.
+
+**Severity.** No issue is a Blocker, and none has a High reliability or security impact. Three issues (#17–19) have a High **maintainability** impact. They were the first ones fixed in this PR (section 4.3). All other issues are fixed in this PR as well.
+
+| # | File and line at `c7616ac` | Rule | Software quality impact | Fix in this PR |
+| ---: | --- | --- | --- | --- |
+| 1 | `backend/src/services/gemini-chat.service.js` L157 | Super-linear regular expression (author separator) | Reliability: Medium | Spaces and tabs are collapsed first, so the separator has no overlapping repetition |
+| 2 | `backend/src/services/gemini-chat.service.js` L163 | Super-linear regular expression (`et al.` suffix) | Reliability: Medium | Plain `endsWith` check |
+| 3 | `backend/src/services/pdf-reader.js` L120 | Super-linear regular expression (trailing punctuation) | Reliability: Medium | Character loop |
+| 4 | `backend/src/services/pdf-reader.js` L211 | Super-linear regular expression (sex row) | Reliability: Medium | The optional colon and its spaces became one optional group |
+| 5 | `backend/src/services/pdf-reader.js` L212 | Super-linear regular expression (birth-date row) | Reliability: Medium | Same change |
+| 6 | `backend/src/services/pdf-reader.js` L252 | Super-linear regular expression (lab-table row) | Reliability: Medium | One linear scan of the row |
+| 7 | `src/components/auth/Login.jsx` L20 | Super-linear regular expression (e-mail) | Reliability: Medium | Shared `isEmailFormat` in `src/services/credentialFormat.js` |
+| 8 | `src/components/auth/Register.jsx` L33 | Super-linear regular expression (e-mail) | Reliability: Medium | Same helper |
+| 9 | `src/components/auth/Register.jsx` L41 | Super-linear regular expression (password lookaheads) | Reliability: Medium | `hasPasswordCharacterMix`: three single-class tests |
+| 10 | `backend/src/validation/profile-weights.js` L108 | Prefer `Number.NaN` over `NaN` | Reliability: Medium, Maintainability: Low | `Number.NaN` |
+| 11–13 | `src/services/dashboardGoals.js` L11, L14, L19 | Prefer `Number.NaN` over `NaN` | Reliability: Medium, Maintainability: Low | `Number.NaN` |
+| 14 | `src/components/PlanRenameDialog.jsx` L61 | Non-native interactive element | Reliability: Medium, Maintainability: Low | The backdrop is marked `role="presentation"`. Its click is a mouse shortcut; Escape and the close button remain the accessible way to close |
+| 15 | `src/components/ProfileEditDialog.jsx` L145 | Non-native interactive element | Reliability: Medium, Maintainability: Low | Same change |
+| 16 | `src/components/auth/AccountSession.jsx` L50 | Promise neither awaited nor handled | Reliability: Medium | `void loadAccount()`; the function already catches its own errors |
+| 17–19 | `src/services/firebase.js` L25–27 | Exported mutable `let` binding | **Maintainability: High**, Reliability: Medium | `const` exports from an `initializeFirebase()` result (section 4.3) |
+| 20 | `src/components/auth/ProfileOnboarding.jsx` L177 | Form label without accessible text | Reliability: Medium | The option name and hint are direct children of the label, where the accessible name is detected. CSS grid keeps the layout |
+| 21–22 | `tests/lighthouse/welcome-smoke.mjs` L17, L19 | Assertion outside a test case | Reliability: Medium, Maintainability: Medium | The pre-collection script waits for the elements with `locator.waitFor` instead of test assertions |
+
+**Verification.**
+
+- The regular-expression fixes keep their results. Characterization tests pin them and pass on both the old and the new code: the citation forms in `g28-safety.test.js` and the e-mail and password cases in `credentialFormat.test.js`. A differential run of 200,000 random rows also gave identical lab-table and subject results for the old and new `pdf-reader` code.
+- The new long-row test in `pdf-reader.test.js` passes in under a second on the new code. It did not finish within 300 seconds on the old patterns, which shows that the backtracking was real.
+- Lint, the frontend suites (154 Vitest and 21 `node:test` tests), 228 backend unit tests, the security suite and 26 end-to-end tests passed locally after the change.
+- The local `sonarjs` scan reports none of the 22 issues after the change.
+- An issue counts as closed only when SonarQube Cloud confirms it. This PR's analysis and the post-merge `main` analysis must show it closed.
+
+
+### 4.2 Security issues fixed in PR #114 (Medium severity, former security hotspots)
 
 These six issues produced the C security rating and were the last blocking condition. They were fixed in [PR #114](https://github.com/musainanc/Healthora/pull/114).
 
@@ -57,16 +100,16 @@ These six issues produced the C security rating and were the last blocking condi
 | 5 | Define an exact package version | `.github/workflows/browser.yml` L24 | An unverified newer release could be installed | Same change. Playwright is pinned to `1.65.1` in `package.json` and the lockfile |
 | 6 | Potentially hard-coded password | `src/services/authMessages.js` L6 | **False positive.** `"auth/wrong-password"` is a public Firebase error code, not a credential | The code was restructured instead of suppressing the rule: the mapping became a `Map` of `[errorCode, translationKey]` tuples. A characterization test pinning all 10 mappings and 4 fallbacks passed before and after the change |
 
-### 4.2 Reliability and maintainability issues
+### 4.3 Reliability and maintainability issues fixed first
 
 | # | Rule | Location | Impact | Mitigation |
 | --- | --- | --- | --- | --- |
 | 7–9 | Exporting a mutable `let` binding | `src/services/firebase.js` L25–27 (`app`, `auth`, `firebaseSetupError`) | **Maintainability: High**, Reliability: Medium. Any module could observe a reassigned binding, so the Firebase client could change after import | Firebase initialization moved into an `initializeFirebase()` function. Its result is destructured into `const` exports. A new test file ([`firebase.test.js`](../../../src/services/firebase.test.js)) covers the complete-config, missing-config and initialization-error paths. It passed before and after the refactor |
 | 10–13 | Prefer `Number.NaN` over `NaN` | `src/services/dashboardGoals.js` L11, L14, L19; `backend/src/validation/profile-weights.js` L108 | Reliability: Medium, Maintainability: Low. The global `NaN` can be shadowed and is less explicit | Replaced with `Number.NaN`. The value is identical. The existing weight-parsing and measured-time validation tests cover these lines |
 
-All seven were resolved after `b3811d9`, with lint, the frontend, backend and browser suites and the production build passing locally. The final counts come from the post-merge CI run. The nine remaining new-code issues do not affect the Quality Gate and are handled during routine cleanup.
+These seven were fixed first in this PR, after `b3811d9`, with lint, the frontend, backend and browser suites and the production build passing locally. They are issues #10–13 and #17–19 in [section 4.1](#41-open-issues-at-c7616ac-and-their-fixes), which also lists the fixes for the other fifteen.
 
-### 4.3 Earlier findings
+### 4.4 Earlier findings
 
 The [first CI analysis](https://github.com/musainanc/Healthora/actions/runs/45021085533/attempts/3) in T04 reported coverage and security findings in the new coverage tooling. They were addressed before T04 was accepted. The coverage package now pins patched `glob` and `minimatch` versions through npm overrides ([GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4), [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)), and the tooling's own tests produce a separate LCOV report.
 
@@ -74,7 +117,7 @@ The [first CI analysis](https://github.com/musainanc/Healthora/actions/runs/4502
 
 1. **Block, do not defer.** A failed Quality Gate fails the `sonarqube` check. A critical or high security, reliability or maintainability issue blocks merge and production approval ([release quality gate](../../testing/RELEASE_CHECKLIST.md)).
 2. **Fix the cause in an issue-linked PR.** Each fix is scoped to the finding and reviewed like any other change.
-3. **Prove behavior is unchanged.** Before refactoring flagged code, write a characterization test that passes on the old code, then keep it passing after the change (as in issues 6–9).
+3. **Prove behavior is unchanged.** Before refactoring flagged code, write a characterization test that passes on the old code, then keep it passing after the change (as for the Firebase initialization and the regular-expression fixes).
 4. **Prefer code changes over suppression.** False positives are resolved by making the intent explicit in code. `NOSONAR` comments and rule exclusions are not used. If a finding is accepted, the rationale is recorded with an owner in SonarQube Cloud.
 5. **Re-run the analysis on the fix.** A finding counts as closed only after a new analysis of the fixing commit shows it closed. The PR analysis and then the post-merge `main` analysis must pass.
 6. **Cross-check with other tools.** SonarQube is the SAST source. `npm audit` covers dependency advisories, Gitleaks covers secrets, and the security test suite covers runtime authorization and input handling ([non-functional tests](../non-func-tests/NON_FUNCTIONAL_TESTS.md#3-security-testing)).

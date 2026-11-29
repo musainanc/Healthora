@@ -1,6 +1,6 @@
 # Penetration test with OWASP ZAP — 2026-11-26
 
-A penetration test of the full Healthora stack running locally in Docker, with OWASP ZAP 2.17.0 and manual attack requests. Source revision: `b3811d9` plus the security-header fix described in section 4. Only synthetic accounts and data were used.
+A penetration test of the full Healthora stack running locally in Docker, with OWASP ZAP 2.17.0 and manual attack requests. Source revision: `b3811d9` plus the security-header fix described in section 4. Only synthetic accounts and data were used. This scan was not repeated on staging; see the [staging status](../NON_FUNCTIONAL_TESTS.md#44-staging-scan-and-csp-confirmation-status).
 
 ## 1. Setup
 
@@ -83,6 +83,11 @@ The API responses also carried a full set of security headers: CSP, HSTS, `X-Con
 | Client error responses; non-storable content | Informational | API | Expected validation behavior and private JSON responses | Accepted |
 
 After the fix, the production page was opened in Chromium under the new policy. The welcome screen rendered with the Log In button visible, with no CSP violations and no console errors. Lint, the frontend suites, the production build and the browser tests passed. The development server is unchanged because its hot-reload client needs inline scripts. Signed-in flows use the Firebase endpoints listed in the policy and must be confirmed on Railway staging after deployment.
+
+**Follow-up on 2026-11-29.**
+
+- **Done:** the signed-in flows were checked under this policy on the production build. The E2E suite now serves the build with `vite preview` and fails any test on a CSP violation. All 26 journeys passed with no violation ([details](../NON_FUNCTIONAL_TESTS.md#44-staging-scan-and-csp-confirmation-status)).
+- **Not done:** the staging confirmation. The headers are not deployed to staging yet, and both staging origins answered `404 Application not found` on that date. The E2E suite stubs Firebase, so the Firebase `connect-src` and `frame-src` entries still need this check on staging after deployment. The steps are listed in the linked section.
 
 ## 5. Interpretation
 

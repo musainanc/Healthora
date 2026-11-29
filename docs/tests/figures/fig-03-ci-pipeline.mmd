@@ -1,5 +1,5 @@
 flowchart LR
-  PR[Pull request to main<br/>or push to main] --> CI[Healthora CI<br/>lint · unit · build · E2E]
+  PR[Pull request to main<br/>or push to main] --> CI[Healthora CI<br/>lint · unit · build<br/>E2E on the production build + CSP]
   PR --> SQL[Backend SQL integration<br/>PostgreSQL 18]
   PR --> BR[Dashboard browser checks]
   PR --> SEC[Security checks<br/>audit · Gitleaks · API security]

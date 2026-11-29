@@ -1,6 +1,6 @@
 # Code coverage
 
-Measured on `main` at [`b3811d9`](https://github.com/musainanc/Healthora/commit/b3811d9151d0f6b0e8d2bb90b47843f6e7754e71) by the `coverage` job of the [SonarQube workflow](https://github.com/musainanc/Healthora/actions/runs/45872189306). The raw per-file summaries from that run are stored in [`ci-b3811d9/`](ci-b3811d9/). [`revision.txt`](ci-b3811d9/revision.txt) records the full commit SHA.
+Measured on `main` at [`c7616ac`](https://github.com/musainanc/Healthora/commit/c7616acb0e199a5dad44892a40819d8e882ef14c) (2026-11-29) by the `coverage` job of the [SonarQube workflow](https://github.com/musainanc/Healthora/actions/runs/46246224940). The raw per-file summaries from that run are stored in [`ci-c7616ac/`](ci-c7616ac/). [`revision.txt`](ci-c7616ac/revision.txt) records the full commit SHA.
 
 ## Metrics and tools
 
@@ -21,25 +21,24 @@ The coverage generator in [`tools/coverage/report.mjs`](../../../tools/coverage/
 
 SonarQube Cloud imports all three LCOV files. The workflow checks that `revision.txt` equals the analyzed checkout, which ensures that coverage and analysis describe the same commit.
 
-## Results at `b3811d9`
+## Results at `c7616ac`
 
 | Scope | Lines | Statements | Branches | Functions |
 | --- | ---: | ---: | ---: | ---: |
-| Frontend | **83.84%** (2009/2396) | 78.42% (2286/2915) | 74.63% (1139/1526) | 72.11% (344/477) |
-| Backend | **86.31%** (3199/3706) | 86.31% (3199/3706) | 86.07% (1193/1386) | 90.54% (201/222) |
-| Combined | **85.35%** (5208/6102) | 82.84% (5485/6621) | 80.08% (2332/2912) | 77.97% (545/699) |
-| SonarQube new code on `main` | **87.5%** | | | |
-| PR #114 new code | 100% | | | |
+| Frontend | **86.96%** (2615/3007) | 81.73% (2958/3619) | 75.94% (1503/1979) | 74.45% (443/595) |
+| Backend | **88.29%** (3826/4333) | 88.29% (3826/4333) | 87.15% (1439/1651) | 92.21% (237/257) |
+| Combined | **87.75%** (6441/7340) | 85.31% (6784/7952) | 81.05% (2942/3630) | 79.81% (680/852) |
+| SonarQube new code on `main` | **88.7%** | | | |
 
-The values come from 136 Vitest tests, 20 frontend `node:test` tests and 187 backend unit tests. The 40 PostgreSQL integration tests, the 25 end-to-end tests and the 8 browser tests run in separate jobs and are not part of these numbers.
+The values come from 148 Vitest tests, 21 frontend `node:test` tests and 226 backend unit tests. The 43 PostgreSQL integration tests, the 25 end-to-end tests and the 13 browser tests run in separate jobs and are not part of these numbers. The tests added by this PR (credential checks, citation and lab-table characterization tests) are measured by the PR's own `coverage` job.
 
 ## What the numbers mean and why they differ
 
-- **Line vs statement.** A line counts as covered if any code on it ran. A statement counts separately even when several share one line, which is common in JSX and in chained expressions. The frontend therefore has more statements than lines (2915 vs 2396) and a lower statement percentage (78.42% vs 83.84%). In the backend, c8 reports V8 line ranges, so lines and statements are the same number.
-- **Branch.** Every decision has two or more outcomes, and each must be taken at least once. Branch coverage is usually the lowest metric because error paths, fallbacks and `??` defaults need dedicated tests. Backend branches (86.07%) are close to backend lines because the validation and error paths have explicit tests. Frontend branches (74.63%) are lower because some UI states (rare recovery paths in the chat, onboarding variants) are covered mainly by browser and E2E tests, which are not in LCOV.
-- **Function.** Functions called at least once. It is highest in the backend (90.54%), where nearly every service and route handler is exercised. It is lowest in the frontend (72.11%), where small inline event handlers count as functions.
-- **Combined.** Covered items from both reports added together, divided by all items from both. It is not an average of the two percentages: the backend has more lines (3706 vs 2396), so it weighs more in the combined 85.35%.
-- **SonarQube "Coverage on New Code" (87.5%).** This is a different measurement. It counts only lines added or changed in the new-code period, and SonarQube's coverage formula merges lines and branches: (condition outcomes taken + covered lines) / (2 × conditions + executable lines). Because new code is written together with its tests, it scores higher than the whole codebase. The Quality Gate checks this number (≥ 80%).
+- **Line vs statement.** A line counts as covered if any code on it ran. A statement counts separately even when several share one line, which is common in JSX and in chained expressions. The frontend therefore has more statements than lines (3619 vs 3007) and a lower statement percentage (81.73% vs 86.96%). In the backend, c8 reports V8 line ranges, so lines and statements are the same number.
+- **Branch.** Every decision has two or more outcomes, and each must be taken at least once. Branch coverage is usually the lowest metric because error paths, fallbacks and `??` defaults need dedicated tests. Backend branches (87.15%) are close to backend lines because the validation and error paths have explicit tests. Frontend branches (75.94%) are lower because some UI states (rare recovery paths in the chat, onboarding variants) are covered mainly by browser and E2E tests, which are not in LCOV.
+- **Function.** Functions called at least once. It is highest in the backend (92.21%), where nearly every service and route handler is exercised. It is lowest in the frontend (74.45%), where small inline event handlers count as functions.
+- **Combined.** Covered items from both reports added together, divided by all items from both. It is not an average of the two percentages: the backend has more lines (4333 vs 3007), so it weighs more in the combined 87.75%.
+- **SonarQube "Coverage on New Code" (88.7%).** This is a different measurement. It counts only lines added or changed in the new-code period, and SonarQube's coverage formula merges lines and branches: (condition outcomes taken + covered lines) / (2 × conditions + executable lines). Because new code is written together with its tests, it scores higher than the whole codebase. The Quality Gate checks this number (≥ 80%).
 
 ## Progress across the project
 
@@ -51,8 +50,9 @@ The values come from 136 Vitest tests, 20 frontend `node:test` tests and 187 bac
 | `main` at `e98c988` (2026-11-24) | | | | | 79.6% (gate failed) |
 | `main` from `246cb69` (2026-11-25) | | | | | above 80% (condition passed) |
 | `main` at `b3811d9` (2026-11-26) | 83.84% | 74.63% | 86.31% | 86.07% | 87.5% (gate passed) |
+| `main` at `c7616ac` (2026-11-29) | 86.96% | 75.94% | 88.29% | 87.15% | 88.7% (gate passed) |
 
-Frontend line coverage rose by 33.6 percentage points and backend line coverage by 21.5 points after T04. Most of the increase came from tests delivered with feature tasks G07–G31, because every feature PR had to keep new-code coverage above the Quality Gate threshold.
+Frontend line coverage rose by 36.8 percentage points and backend line coverage by 23.5 points after T04. Most of the increase came from tests delivered with feature tasks G07–G31, because every feature PR had to keep new-code coverage above the Quality Gate threshold.
 
 ## Interpreting the remaining gaps
 
@@ -60,13 +60,13 @@ Frontend line coverage rose by 33.6 percentage points and backend line coverage 
 | --- | ---: | --- | --- |
 | `backend/src/db/migrate.js` | 0% | Migration runner. It runs as a separate process before tests. | Every SQL, E2E and security job runs it against a fresh PostgreSQL database. `schema.test.js` checks the ledger checksums. |
 | `backend/src/db/pool.js`, `backend/src/server.js` | 21% and 32% | Production connection and process bootstrap. Unit tests inject a pool and start Express directly. | `server.test.js` covers startup validation. The SQL and E2E suites use the real pool. |
-| `backend/src/repositories/profile-weights.repository.js` | 37% | SQL repository. Unit tests replace it with test doubles. | `backend/integration-tests/profile-weights.js` runs it against PostgreSQL. |
-| `backend/src/repositories/chat.repository.js` | 61% | SQL repository with replay and pagination paths | `backend/integration-tests/chat.js` (11 tests) |
-| `src/components/WeightHistory.jsx`, `src/components/auth/ProfileOnboarding.jsx` | 21% and 35% | Form screens exercised mostly in the browser | `tests/browser/onboarding.spec.js` (4 tests) and `tests/e2e/account.spec.js` |
-| `src/components/AssistantChat.jsx` | 50% | Large component with many recovery branches | 16 component tests plus `tests/e2e/chat.spec.js` |
+| `backend/src/repositories/profile-weights.repository.js` | 41% | SQL repository. Unit tests replace it with test doubles. | `backend/integration-tests/profile-weights.js` runs it against PostgreSQL. |
+| `backend/src/repositories/chat.repository.js` | 63% | SQL repository with replay, pagination and the pinned lab-reply lookup | `backend/integration-tests/chat.js` (11 tests) |
+| `src/components/AssistantChat.jsx` | 45% | Large component with many recovery branches | Component tests in `AssistantChat.test.jsx` and `AssistantChatPdf.test.jsx`, plus `tests/e2e/chat.spec.js` and `pdf-upload.spec.js` |
+| `src/services/apiClient.js`, `src/services/chatApi.js` | 65% and 67% | Network retry and abort paths | `apiClient.test.js` and every E2E journey, which uses the real client against Express |
 | `src/main.jsx` | 0% | One-line React entry point | Loaded by every browser and E2E test |
 
-Most uncovered lines are in database and process code that unit tests replace by design. The integration, browser and E2E suites run that code, but their coverage is not added to the LCOV reports. The real coverage of the running system is therefore higher than the unit-level figures above. Unit-level coverage of the core business logic is above 95%: health metrics, plan proposal and validation, check-ins, PDF reading and lab output, and the Gemini adapter (see the per-file summaries).
+Most uncovered lines are in database and process code that unit tests replace by design. The integration, browser and E2E suites run that code, but their coverage is not added to the LCOV reports. The real coverage of the running system is therefore higher than the unit-level figures above. Unit-level coverage of the core business logic is above 95% of lines: health metrics, nutrition targets, plan proposal and validation, check-ins, PDF reading and lab output, and the Gemini adapter (see the per-file summaries).
 
 ## Reproduce locally
 
