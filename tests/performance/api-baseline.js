@@ -3,7 +3,7 @@ import { fixtureTitle, thresholds, workload } from "./config.js";
 import { checkEndpoint } from "./requests.js";
 
 export const options = {
-  ...workload(__ENV.PERF_SMOKE === "1"),
+  ...workload(__ENV.PERF_SMOKE === "1", __ENV.PERF_PROFILE),
   thresholds: thresholds(["dashboard", "calendar", "progress"]),
 };
 

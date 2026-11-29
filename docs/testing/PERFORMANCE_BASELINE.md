@@ -27,7 +27,7 @@ PERF_SMOKE=1 node tests/performance/local.mjs
 PERF_OUTPUT_DIR="$(mktemp -d)" node tests/performance/local.mjs
 ```
 
-`PERF_SMOKE=1` runs one iteration per phase. Omit it for the baseline. Set `PERF_K6_BIN` to the executable's absolute path if k6 is outside PATH. Default report directories are temporary. The runner prints the location of `health.csv`, `health.json`, `api.csv`, `api.json`, and `run.json`. The CSV files contain metric samples and the JSON files contain aggregate measurements and run metadata. Credentials and response bodies are excluded from these reports.
+`PERF_SMOKE=1` runs one iteration per phase. Omit it for the baseline. `PERF_PROFILE=ramp` runs a short stress profile instead of the paced baseline: each phase ramps to 10, 25 and 50 virtual users over 90 seconds, holds 50 users for 30 seconds and ramps down, with the same thresholds and checks. The ramp runs only in local mode, because it multiplies the request rate on shared staging; the runner rejects it for the staging origin. The [2026-11-29 ramp results](../tests/non-func-tests/k6-local-ramp-2026-11-29.md) are recorded with the test report. Set `PERF_K6_BIN` to the executable's absolute path if k6 is outside PATH. Default report directories are temporary. The runner prints the location of `health.csv`, `health.json`, `api.csv`, `api.json`, and `run.json`. The CSV files contain metric samples and the JSON files contain aggregate measurements and run metadata. Credentials and response bodies are excluded from these reports.
 
 ## One-time staging setup
 

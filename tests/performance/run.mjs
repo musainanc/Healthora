@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { istanbulCalendarDate } from "../../backend/src/calendar-date.js";
-import { resolveTarget } from "./config.js";
+import { resolveProfile, resolveTarget } from "./config.js";
 
 async function runK6(script, prefix, directory, env) {
   const file = fileURLToPath(new URL(script, import.meta.url));
@@ -24,6 +24,7 @@ async function runK6(script, prefix, directory, env) {
 export async function runBaseline({ mode, origin, getToken }) {
   const baseUrl = resolveTarget(mode, origin);
   const smoke = process.env.PERF_SMOKE === "1";
+  const profile = resolveProfile(mode, process.env.PERF_PROFILE);
   const directory = process.env.PERF_OUTPUT_DIR
     ? resolve(process.env.PERF_OUTPUT_DIR)
     : await mkdtemp(join(tmpdir(), "healthora-perf-"));
@@ -33,7 +34,7 @@ export async function runBaseline({ mode, origin, getToken }) {
   await writeFile(join(directory, "run.json"), JSON.stringify({
     testRevision: process.env.GITHUB_SHA ?? null,
     deployedRevision: mode === "staging" ? process.env.PERF_DEPLOYED_REVISION : null,
-    origin: baseUrl, mode, smoke,
+    origin: baseUrl, mode, smoke, profile,
     startedAt: startedAt.toISOString(), calendarEnd: today,
   }, null, 2) + "\n");
   console.info("Performance report directory: " + directory);
@@ -44,6 +45,7 @@ export async function runBaseline({ mode, origin, getToken }) {
     PERF_MODE: mode,
     PERF_BASE_URL: baseUrl,
     PERF_SMOKE: smoke ? "1" : "0",
+    PERF_PROFILE: profile,
     PERF_TODAY: today,
   };
   await runK6("health-smoke.js", "health", directory, env);
