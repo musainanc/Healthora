@@ -11,7 +11,7 @@ const decision = (output) => Response.json({ candidates: [{
   finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(output) }] },
 }] });
 
-test('lab output keeps the assistant food advice and never lists test statuses', () => {
+test('lab output keeps the assistant interpretation and falls back to food advice only on a decline', () => {
   const labs = [
     { id: 'a1c', test: 'echoed fixture', status: 'unexpected', value: 12.4 },
     { id: 'vitamin-c', status: 'low', value: 0.2, referenceLow: 0.4, referenceHigh: 2 },
@@ -26,15 +26,13 @@ test('lab output keeps the assistant food advice and never lists test statuses',
   assert.match(reply.planChangeRequest, /red peppers, kiwi, oranges, strawberries, or broccoli/);
   assert.doesNotMatch(JSON.stringify(reply), /lab range|echoed fixture|unknown-fixture|fish, red meat/);
 
-  // A reply that repeats a lab value is replaced by server-owned food suggestions.
-  const echoed = renderLabChatOutput({ ...advice, content: 'Your HbA1c of 12.4 is high.',
+  // An interpretation that quotes lab values is the reply. Only the plan hand-off drops values.
+  const interpreted = renderLabChatOutput({ ...advice, content: '**Lab summary:**\n* HbA1c (12.4%) is high, in the diabetes range.',
     planChangeRequest: 'Account for the 950 result.' }, labs, 'en');
-  assert.match(echoed.content, /^I read your lab report\. Here are some food ideas/);
-  assert.match(echoed.content, /red peppers, kiwi, oranges, strawberries, or broccoli/);
-  assert.doesNotMatch(JSON.stringify(echoed), /12\.4|950|lab range/);
-  assert.equal(echoed.planChangeRequest, undefined);
-  assert.ok(echoed.content.endsWith(labDisclaimers.en));
-  assert.match(renderLabChatOutput({ ...advice, content: 'Vitamin C 0,2 okundu.' }, labs, 'tr').content, /^Tahlil raporunu okudum/);
+  assert.equal(interpreted.content, `**Lab summary:**\n* HbA1c (12.4%) is high, in the diabetes range.\n\n${labDisclaimers.en}`);
+  assert.equal(interpreted.planChangeRequest, undefined);
+  assert.equal(renderLabChatOutput({ ...advice, content: 'C vitamini (0,2) düşük.' }, labs, 'tr').content,
+    `C vitamini (0,2) düşük.\n\n${labDisclaimers.tr}`);
 
   // A decline still gives food suggestions instead of refusing.
   const declined = renderLabChatOutput({ ...advice, declined: true }, labs, 'tr');

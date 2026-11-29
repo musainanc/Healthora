@@ -4,6 +4,7 @@ import { citedSources } from './chat-reply.service.js';
 import { AiRateLimitError } from './gemini-chat.service.js';
 import { calculateHealthMetrics } from './health-metrics.service.js';
 import { normalizeNutritionText } from './nutrition-retrieval.service.js';
+import { calculateNutritionTargets, plausibleDayMacros } from './nutrition-targets.service.js';
 import { allowedPlanMeals, verifyPlanDiet } from './plan-diet.service.js';
 
 const mealTypes = ['breakfast', 'lunch', 'dinner', 'snack'];
@@ -43,7 +44,7 @@ const referenceFoods = `- 1 medium banana (about 120 g): 105 kcal, 1.3 g protein
 - 1 tablespoon honey (about 21 g): 64 kcal, 0 g protein, 17 g carbs, 0 g fat
 - 100 g raw vegetables such as tomato, cucumber or lettuce: 15 to 20 kcal`;
 
-const planInstruction = `Healthora meal plan generator, version 2.
+const planInstruction = `Healthora meal plan generator, version 3.
 
 Task
 - You write part of an educational meal plan in the requested locale. The plan is a three-week
@@ -74,8 +75,21 @@ ${referenceFoods}
 - Size portions so that each day's meals add up to within about 5 percent of
   wellnessContext.targetKcalPerDay when it is supplied. Spread energy sensibly, for example about
   25 percent at breakfast, 35 percent at lunch, 30 percent at dinner and 10 percent in snacks.
-- Aim for balanced days: protein about 15 to 25 percent of energy, fat about 25 to 35 percent and
-  the rest from carbohydrates, with vegetables, fruit, whole grains and legumes most days.
+- wellnessContext.nutritionTargets, when supplied, holds the server's daily targets for this user:
+  energyKcal, proteinG, fatG and carbsG, each with min, target and max. Size portions so that every
+  day lands close to each target and inside each range. Days outside the protein range or with fat
+  far from 25 to 35 percent of energy are rejected.
+- Protein is set per kilogram of body weight (proteinGPerKg). Never raise protein because the energy
+  target is higher: reach a higher energy target with whole grains, bread, rice, bulgur, legumes,
+  potatoes, fruit, dairy, nuts and olive oil. Spread protein over the day, about 20 to 40 g per
+  main meal. A request for more protein moves toward proteinG.max, never above it.
+- Before you answer, add up each day's protein, fat and carbohydrates and adjust portions until
+  each is close to its target. Protein and fat tend to drift high and carbohydrates low: trim meat,
+  cheese, nuts and oil portions and add grains, bread, legumes or fruit to correct them.
+- Without nutritionTargets, aim for protein about 1.0 to 1.6 g per kg of weightKg (15 to 20 percent
+  of energy when weight is unknown), fat about 25 to 35 percent of energy and the rest from
+  carbohydrates.
+- Build balanced days with vegetables, fruit, whole grains and legumes most days.
 
 Changes
 - If changeRequest is supplied, apply it carefully, for example to budget, cost, cooking time,
@@ -215,14 +229,15 @@ function plausibleDayEnergy(meals, targetKcal) {
 
 // Returns the requested days from one provider response, or throws so another attempt can run.
 // fullDays lists the requested days that receive complete new meals rather than single-meal edits.
-export function readChunk(result, requestedDays, constrained, locale, { targetKcal, fullDays = requestedDays } = {}) {
+export function readChunk(result, requestedDays, constrained, locale, { targetKcal, nutritionTargets, fullDays = requestedDays } = {}) {
   const generated = normalizePlan(result?.plan, constrained, locale);
   const byNumber = generatedDaysFor(requestedDays, generated.days);
   for (const dayNumber of requestedDays) {
     const { meals } = byNumber.get(dayNumber);
     if (!Array.isArray(meals) || !meals.length || meals.some(({ mealType, title }) =>
       !mealTypes.includes(mealType) || typeof title !== 'string' || !title.trim())) throw upstreamFailure();
-    if (!constrained && fullDays.includes(dayNumber) && !plausibleDayEnergy(meals, targetKcal)) throw upstreamFailure();
+    if (!constrained && fullDays.includes(dayNumber) &&
+        (!plausibleDayEnergy(meals, targetKcal) || !plausibleDayMacros(meals, nutritionTargets))) throw upstreamFailure();
   }
   const excerptIds = Array.isArray(result?.excerptIds)
     ? result.excerptIds.filter((id) => typeof id === 'string') : [];
@@ -271,9 +286,11 @@ export async function proposePlan({ generate, retrieve, deadlineMs = 120_000 }, 
   const dietaryPreferences = profile?.dietaryPreferences;
   const allowedMeals = allowedPlanMeals(dietaryPreferences, dietaryPreference);
   const { targetKcalPerDay } = calculateHealthMetrics(profile, currentWeightKg);
+  const nutritionTargets = calculateNutritionTargets(profile, currentWeightKg, targetKcalPerDay) ?? undefined;
   const wellnessContext = {
     weightKg: currentWeightKg, heightCm: profile?.heightCm, activityLevel: profile?.activityLevel,
     goalType: profile?.goalType, targetWeightKg: profile?.targetWeightKg, targetKcalPerDay, dietaryPreferences,
+    ...(nutritionTargets && { nutritionTargets }),
   };
   const controller = new AbortController();
   const timeout = new ApiError(504, 'AI_TIMEOUT', 'The assistant did not respond in time.');
@@ -300,7 +317,9 @@ export async function proposePlan({ generate, retrieve, deadlineMs = 120_000 }, 
     // Smaller parallel requests finish faster and retry or fail over independently.
     const parts = await Promise.race([deadline, Promise.all(chunks(requested).map(async (requestedDays) => {
       const fullDays = requestedDays.filter((dayNumber) => !positions.has(dayNumber));
-      const accept = (result) => readChunk(result, requestedDays, constrained, locale, { targetKcal: targetKcalPerDay, fullDays });
+      const accept = (result) => readChunk(result, requestedDays, constrained, locale, {
+        targetKcal: targetKcalPerDay, nutritionTargets, fullDays,
+      });
       const result = await generate({
         locale, changeRequest: request.changeRequest, dietaryPreference, wellnessContext, allowedMeals,
         requestedDays, signal: controller.signal, accept,

@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { pdfAnalyteIds, matchPdfAnalyteLabels } from '../src/services/pdf-analytes.js';
 import { extractLabReport } from '../src/services/pdf-extract.js';
-import { readLabResults } from '../src/services/pdf-insights.service.js';
-import { findAnalyteIds, maskUnrecognisedRows, normalizeText, rangeStatus, readLabReport } from '../src/services/pdf-reader.js';
+import { readLabReportForChat, readLabResults } from '../src/services/pdf-insights.service.js';
+import {
+  findAnalyteIds, looksLikeLabTable, maskUnrecognisedRows, normalizeText, rangeStatus, readLabReport, readReportSubject,
+} from '../src/services/pdf-reader.js';
 import { syntheticPdf, tableItems } from './helpers/pdf-fixture.js';
 
 // All reports below are synthetic. Names, identifiers and values are invented.
@@ -184,4 +186,50 @@ test('masked rows drop personal rows, mask every digit and are bounded', () => {
   const { maskedRows } = readLabReport([[{ str: 'Synthetic Marker 7,25', transform: [1, 0, 0, 1, 10, 10] }]],
     matchPdfAnalyteLabels, { collectRows: true });
   assert.deepEqual(maskedRows, ['synthetic marker #,##']);
+});
+
+test('the chat reader sends report rows without personal rows and reads the tested person', async () => {
+  const pdf = () => syntheticPdf({ pageItems: [tableItems([
+    ['Hasta Adı', 'Synthetic Person', 'Cinsiyet: Kadın'],
+    ['TC Kimlik No', '10000000146'],
+    ['Doğum Tarihi: 05.04.1972'],
+    ['Telefon', '0500 000 00 00'],
+    ['1', 'HEMOGLOBİN', '13,5', 'g/dL', '12,0 - 17,5'],
+    ['2', 'Synthetic Marker', '7,25', 'U/L', '1,0 - 5,0'],
+    ['Lab line 1000 2000 300 synthetic'],
+  ])] });
+  const { results, report } = await readLabReportForChat(pdf(), 'tr', { now: () => 0 });
+  assert.deepEqual(results.map(({ id }) => id), ['hemoglobin']);
+  // Every test row reaches the model, including tests outside the catalog.
+  assert.match(report.text, /HEMOGLOBİN 13,5 g\/dL 12,0 - 17,5/);
+  assert.match(report.text, /Synthetic Marker 7,25 U\/L 1,0 - 5,0/);
+  assert.match(report.text, /\[redacted\] synthetic/);
+  assert.doesNotMatch(report.text, /Synthetic Person|10000000146|1972|0500|Kimlik|Telefon|Hasta/i);
+  assert.equal(report.subject.sex, 'female');
+  assert.ok(Number.isInteger(report.subject.ageYears) && report.subject.ageYears >= 50);
+
+  assert.deepEqual(readReportSubject(['cinsiyet: erkek', 'dogum tarihi: 31.12.2000'], new Date(2026, 11, 30)),
+    { sex: 'male', ageYears: 25 });
+  assert.deepEqual(readReportSubject(['sex: female dob 01/01/1990'], new Date(2026, 0, 1)), { sex: 'female', ageYears: 36 });
+  assert.deepEqual(readReportSubject(['no subject here']), {});
+});
+
+test('a lab table outside the catalog is still read for chat, while plain text is not', async () => {
+  const table = syntheticPdf({ pageItems: [tableItems([
+    ['1', 'Synthetic Panel A', '7,25', 'U/L', '1,0 - 5,0'],
+    ['2', 'Synthetic Panel B', '0,3', 'mg/L', '0,5 - 2,0'],
+  ])] });
+  const { results, report } = await readLabReportForChat(table, 'en');
+  assert.deepEqual(results, []);
+  assert.equal(report.text, '1 Synthetic Panel A 7,25 U/L 1,0 - 5,0\n2 Synthetic Panel B 0,3 mg/L 0,5 - 2,0');
+  // The catalog-only reader keeps its previous answer.
+  await assert.rejects(readLabResults(syntheticPdf({ pageItems: [tableItems([
+    ['1', 'Synthetic Panel A', '7,25', 'U/L', '1,0 - 5,0'],
+    ['2', 'Synthetic Panel B', '0,3', 'mg/L', '0,5 - 2,0'],
+  ])] }), 'en'), { code: 'PDF_NO_SUPPORTED_TESTS' });
+  await assert.rejects(readLabReportForChat(syntheticPdf({ pageItems: [tableItems([
+    ['Synthetic letter without results'], ['Synthetic Panel A 7,25 U/L'],
+  ])] }), 'en'), { code: 'PDF_NO_SUPPORTED_TESTS' });
+  assert.equal(looksLikeLabTable('Panel A 7,25 U/L 1,0 - 5,0'), false);
+  assert.equal(looksLikeLabTable('Panel A 7,25 U/L 1,0 - 5,0\nPanel B 3 mg 1 - 5'), true);
 });

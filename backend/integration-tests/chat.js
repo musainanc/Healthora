@@ -7,8 +7,9 @@ import apiContract from '../../tests/fixtures/api-contract.json' with { type: 'j
 import { createApp } from '../src/app.js';
 import { createChatContextLoader } from '../src/services/chat-context.service.js';
 import { createChatReply } from '../src/services/chat-reply.service.js';
-import { createGeminiChatAdapter } from '../src/services/gemini-chat.service.js';
+import { createGeminiChatAdapter, labDisclaimers } from '../src/services/gemini-chat.service.js';
 import { createNutritionRetriever } from '../src/services/nutrition-retrieval.service.js';
+import { calculateNutritionTargets } from '../src/services/nutrition-targets.service.js';
 import { localTestConnectionString } from './local-database.js';
 
 async function chatFixture(t, generateReply, { buildReply } = {}) {
@@ -209,7 +210,11 @@ test('G15 uses caller-owned context and persists citations across replay and his
     weightKg: 80, heightCm: 180, goalType: 'maintenance',
     sexForCalculation: 'female', activityLevel: 'sedentary', bmrKcalPerDay: metrics.body.bmrKcalPerDay,
     maintenanceKcalPerDay: metrics.body.maintenanceKcalPerDay, targetKcalPerDay: metrics.body.targetKcalPerDay,
+    // The caller's own stored profile and weight determine the macronutrient targets.
+    nutritionTargets: calculateNutritionTargets(
+      { goalType: 'maintenance', activityLevel: 'sedentary', heightCm: 180 }, 80, metrics.body.targetKcalPerDay),
   });
+  assert.equal(energyContext.nutritionTargets.proteinG.target, 96);
   assert.deepEqual(approvedExcerpts, [{ id: 'source-1', text: 'Synthetic guidance.' }]);
   assert.doesNotMatch(JSON.stringify(upstreamCalls[0]), /example\.invalid|2000-02-29|"userId"|"conversationId"/);
 
@@ -480,4 +485,48 @@ test('timed-out and unusable replies leave safe failed messages', async (t) => {
   const { messages } = (await chat.history(id)).body;
   assert.deepEqual(messages.filter(({ role }) => role === 'assistant')
     .map(({ status, content }) => [status, content]), [['failed', ''], ['failed', '']]);
+});
+
+test('the latest lab interpretation stays in context for its owner after leaving the history window', async (t) => {
+  const inputs = [];
+  let nextContent;
+  const chat = await chatFixture(t, undefined, {
+    buildReply: (pool) => createChatReply({
+      loadContext: createChatContextLoader(pool), retrieve: () => [],
+      generate: createGeminiChatAdapter({
+        apiKey: 'synthetic-key', model: 'fixture',
+        fetchImpl: async (_url, { body }) => {
+          inputs.push(JSON.parse(JSON.parse(body).contents[0].parts[0].text));
+          const content = nextContent ?? 'Synthetic follow-up.';
+          nextContent = undefined;
+          return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{
+            text: JSON.stringify({ disposition: 'answer', content, excerptIds: [], planChangeRequest: '' }),
+          }] } }] });
+        },
+      }),
+    }),
+  });
+  // A stored lab reply ends with the server notice, the same marker a PDF turn leaves.
+  const { id } = await chat.create();
+  nextContent = `**Lab summary:**\n* Synthetic kidney finding.\n\n${labDisclaimers.en}`;
+  assert.equal((await chat.send(id, 'lab-reply', 'Synthetic report question')).status, 201);
+  nextContent = `Older synthetic reading.\n\n${labDisclaimers.tr}`;
+  const other = await chat.create();
+  assert.equal((await chat.send(other.id, 'other-lab', 'Synthetic question')).status, 201);
+
+  for (let turn = 0; turn < 7; turn += 1) {
+    assert.equal((await chat.send(id, `follow-up-${turn}`, `Synthetic follow-up ${turn}`)).status, 201);
+  }
+  // Six turns still hold the lab reply in the 12-message window; the seventh turn does not.
+  assert.equal(inputs[7].earlierLabSummary, undefined);
+  assert.ok(inputs[7].history.some(({ content }) => content.includes('Synthetic kidney finding')));
+  assert.ok(!inputs[8].history.some(({ content }) => content.includes('Synthetic kidney finding')));
+  assert.equal(inputs[8].earlierLabSummary, '**Lab summary:**\n* Synthetic kidney finding.');
+
+  // Bob never receives Alice's reading.
+  const bob = await chat.request('/ai/conversations', { caller: 'bob', method: 'POST', body: {} });
+  for (let turn = 0; turn < 7; turn += 1) {
+    assert.equal((await chat.send(bob.body.conversation.id, `bob-${turn}`, 'Synthetic question', 'bob')).status, 201);
+  }
+  assert.ok(inputs.slice(9).every(({ earlierLabSummary }) => earlierLabSummary === undefined));
 });

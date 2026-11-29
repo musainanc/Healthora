@@ -3,7 +3,7 @@ import { Worker } from 'node:worker_threads';
 import { ApiError } from '../middleware/errors.js';
 import { AiRateLimitError } from './gemini-chat.service.js';
 import { pdfAnalyteCatalog } from './pdf-analytes.js';
-import { rangeStatus, referenceOperators } from './pdf-reader.js';
+import { maxReportTextLength, rangeStatus, referenceOperators } from './pdf-reader.js';
 
 const timeout = () => new ApiError(504, 'AI_TIMEOUT', 'The PDF could not be read in time.');
 // Each local reading outcome has its own code so the client can say what the user should do.
@@ -113,9 +113,38 @@ function toLabResult(result, locale) {
   };
 }
 
+const subjectSexes = new Set(['male', 'female']);
+
+function toReportSubject(subject) {
+  const result = {};
+  if (subjectSexes.has(subject?.sex)) result.sex = subject.sex;
+  if (Number.isInteger(subject?.ageYears) && subject.ageYears >= 0 && subject.ageYears <= 120) result.ageYears = subject.ageYears;
+  return result;
+}
+
+// Reads a PDF attached to a chat message for the assistant: the recognised catalog tests, plus
+// the report rows (personal rows removed) and the tested person's sex and age when printed.
+// Throws a 422 that tells the user what to do when nothing usable is found.
+export async function readLabReportForChat(pdf, locale, options = {}) {
+  const { results, parsed } = await readParsed(pdf, options);
+  const reportText = typeof parsed.reportText === 'string' ? parsed.reportText.slice(0, maxReportTextLength) : '';
+  if (!results.length && !reportText) throw readingFailure(parsed.reason);
+  return {
+    results: results.map((result) => toLabResult(result, locale)),
+    ...(reportText && { report: { text: reportText, subject: toReportSubject(parsed.subject) } }),
+  };
+}
+
 // Reads a PDF attached to a chat message. Returns the recognised lab results, or throws a 422
 // that tells the user what to do. The upload buffer is cleared on every outcome.
-export async function readLabResults(pdf, locale, {
+export async function readLabResults(pdf, locale, options = {}) {
+  const { results, parsed } = await readParsed(pdf, options);
+  // A readable report with no catalog test has no failure reason of its own.
+  if (!results.length) throw readingFailure(parsed.reason ?? (parsed.reportText ? 'layout' : undefined));
+  return results.map((result) => toLabResult(result, locale));
+}
+
+async function readParsed(pdf, {
   deadlineMs = 15_000, parse = parsePdf, now = () => performance.now(), matchRows,
 } = {}) {
   const controller = new AbortController();
@@ -135,8 +164,7 @@ export async function readLabResults(pdf, locale, {
     for (const id of matched) {
       if (!results.some((result) => result.id === id)) results.push({ id, value: null });
     }
-    if (!results.length) throw readingFailure(parsed.reason);
-    return results.map((result) => toLabResult(result, locale));
+    return { results, parsed };
   } finally {
     clearTimeout(timer);
     if (pdf.byteLength) pdf.fill(0);

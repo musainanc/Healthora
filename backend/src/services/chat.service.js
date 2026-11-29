@@ -4,7 +4,10 @@ import { findDietaryPreferences } from '../repositories/profile-weights.reposito
 import { readPlanChangeRequest } from './gemini-chat.service.js';
 import { renderLabChatOutput } from './lab-chat-output.js';
 
-export async function sendChatTurn(pool, userId, id, input, generateReply, { labResults, beforeGenerate } = {}) {
+export async function sendChatTurn(pool, userId, id, input, generateReply, { labResults, labReport, beforeGenerate } = {}) {
+  // A lab turn has recognised tests, report rows, or both.
+  const labTurn = Boolean(labResults?.length || labReport?.text);
+  const results = labResults ?? [];
   if (!generateReply) {
     if (!(await ownsConversation(pool, userId, id))) return null;
     throw new ApiError(503, 'CHAT_UNAVAILABLE', 'Chat replies are temporarily unavailable.');
@@ -29,9 +32,10 @@ export async function sendChatTurn(pool, userId, id, input, generateReply, { lab
         content: input.content,
         sequenceNumber: userMessage.sequenceNumber,
         locale: input.locale,
-        ...(labResults?.length && { labResults }),
+        ...(labTurn && { labResults: results }),
+        ...(labTurn && labReport?.text && { labReport }),
       }),
-      labResults?.length ? findDietaryPreferences(pool, userId) : null,
+      labTurn ? findDietaryPreferences(pool, userId) : null,
     ]);
     reply = typeof generated === 'string' ? { content: generated, sourceReferences: [] } : generated;
     const content = reply?.content;
@@ -39,8 +43,8 @@ export async function sendChatTurn(pool, userId, id, input, generateReply, { lab
         !Array.isArray(reply.sourceReferences)) {
       throw new Error('Invalid reply');
     }
-    if (labResults?.length) {
-      reply = renderLabChatOutput(reply, labResults, input.locale, { dietaryPreferences, message: input.content });
+    if (labTurn) {
+      reply = renderLabChatOutput(reply, results, input.locale, { dietaryPreferences, message: input.content });
     }
   } catch (error) {
     const timedOut = error?.name === 'TimeoutError' || (error instanceof ApiError && error.status === 504);

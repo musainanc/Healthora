@@ -52,8 +52,8 @@ export function createChatRoutes(verifyIdToken, parseJson, generateReply, readPd
     res.json(page);
   });
   // A message with an attached lab PDF arrives as multipart/form-data. Ownership is checked before
-  // the upload is parsed. The PDF is read in memory and its recognised results go to this turn's
-  // reply only. Neither the file nor the results are stored.
+  // the upload is parsed. The PDF is read in memory and its results and report rows go to this
+  // turn's reply. The file is never stored; the assistant's interpretation is saved as its reply.
   routes.post('/ai/conversations/:id/messages', (req, _res, next) => {
     next(req.is('multipart/form-data') ? undefined : 'route');
   }, owned, async (req, res, next) => {
@@ -71,8 +71,11 @@ export function createChatRoutes(verifyIdToken, parseJson, generateReply, readPd
       pdf.fill(0);
       throw error;
     }
-    const labResults = await readPdf(pdf, input.locale);
-    const turn = await sendChatTurn(pool, req.appUser.id, id, input, generateReply, { labResults });
+    // A reader returns the recognised tests, or { results, report } with the report rows as well.
+    const read = await readPdf(pdf, input.locale);
+    const labResults = Array.isArray(read) ? read : read?.results ?? [];
+    const labReport = Array.isArray(read) ? undefined : read?.report;
+    const turn = await sendChatTurn(pool, req.appUser.id, id, input, generateReply, { labResults, labReport });
     if (!turn) return notFound(req, res, next);
     sendTurn(res, turn);
   });

@@ -23,8 +23,8 @@ const text = {
   },
 };
 
-// Lab values stay out of stored replies. Small whole numbers are skipped because they are common
-// in portions ("2 eggs") and rarely identify a result.
+// The plan generator gets food instructions, not lab values. Small whole numbers are skipped
+// because they are common in portions ("2 eggs") and rarely identify a result.
 function echoesLabValue(content, labResults) {
   const values = new Set(labResults.flatMap(({ value, referenceLow, referenceHigh }) => [value, referenceLow, referenceHigh])
     .filter((value) => typeof value === 'number' && Number.isFinite(value) && !(Number.isInteger(value) && value < 10)));
@@ -33,8 +33,7 @@ function echoesLabValue(content, labResults) {
   return numbers.some((number) => values.has(Number(number.replace(',', '.'))));
 }
 
-// A server-owned reply used when the model declines or repeats a lab value. It suggests foods
-// and never lists the tests or their statuses.
+// A server-owned reply used only when the model declines or returns nothing. It suggests foods.
 function fallbackContent(foods, labels, diet) {
   const general = labels.general[diet] ?? labels.general.default;
   return foods.length ? `${labels.intro}: ${foods.join('; ')}.\n\n${general}` : general;
@@ -46,7 +45,8 @@ export function renderLabChatOutput(reply, labResults, locale, { dietaryPreferen
   const language = locale === 'en' ? 'en' : 'tr';
   const labels = text[language];
   const content = typeof reply.content === 'string' ? reply.content.trim() : '';
-  const usable = reply.declined !== true && content && !echoesLabValue(content, labResults);
+  // The model's interpretation, values included, is the reply.
+  const usable = reply.declined !== true && Boolean(content);
   const request = usable ? readPlanChangeRequest(reply.planChangeRequest) : undefined;
   const diet = readLabDiet(dietaryPreferences, message, request);
   const foods = labFoodGroups(labResults, language, diet);
