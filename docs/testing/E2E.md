@@ -1,6 +1,6 @@
 # Browser end-to-end tests
 
-The root Playwright configuration runs the real React app in Chromium and forwards its API calls to the real Express app. Express uses a disposable PostgreSQL database and the repository migration runner. Playwright waits for the frontend and the API readiness probe before opening a page.
+The root Playwright configuration builds the React app for production and serves it with `vite preview`, the server Railway staging uses, so every journey runs under the production Content-Security-Policy and security headers from [`vite.config.js`](../../vite.config.js). Preview forwards the API calls to the real Express app. Express uses a disposable PostgreSQL database and the repository migration runner. Playwright waits for the frontend and the API readiness probe before opening a page.
 
 ## Run locally
 
@@ -31,7 +31,7 @@ The shared SQL integration setup creates the Supabase-compatible roles and `auth
 
 ## Extend the suite
 
-The 25 tests in seven spec files cover the full user journey. They include signed-out navigation and deep links, account bootstrap and onboarding, profile persistence across reload and sign-in, navigation and browser history across accounts, the dashboard snapshot and chart, plan preview, revision, save and activation, the cyclic calendar with archived and active plans, daily check-ins, chat with retry, and synthetic PDF uploads. All passed in the `e2e` job at `b3811d9`. When adding scenarios, use a unique fixture identity and clean up each scenario's records. Inject deterministic AI responses at the service boundary when covering additional application routes. Keep the existing focused browser tests available via `npm run test:dashboard:browser`.
+The 26 tests in eight spec files cover the full user journey and the security headers. They include signed-out navigation and deep links, account bootstrap and onboarding, profile persistence across reload and sign-in, navigation and browser history across accounts, the dashboard snapshot and chart, plan preview, revision, save and activation, the cyclic calendar with archived and active plans, daily check-ins, chat with retry, and synthetic PDF uploads. A shared fixture fails any test whose pages report a CSP violation, and [`security-headers.spec.js`](../../tests/e2e/security-headers.spec.js) checks the served policy. Set `E2E_DEV_SERVER=1` to debug with the Vite dev server instead; it sends no security headers, so the header test is skipped. When adding scenarios, use a unique fixture identity and clean up each scenario's records. Inject deterministic AI responses at the service boundary when covering additional application routes. Keep the existing focused browser tests available via `npm run test:dashboard:browser`.
 
 The `e2e` job follows the [CI schedule](TEST_PLAN.md#automated-checks-and-ci-triggers). On a browser failure it uploads only screenshots and trace archives with fixture credentials redacted. The browser uses synthetic data, and trace source collection is disabled. For local investigations, prepare shareable copies before opening or sharing artifacts.
 
