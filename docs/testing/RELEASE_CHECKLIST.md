@@ -2,6 +2,8 @@
 
 Tracking: [T10 / #65](https://github.com/musainanc/Healthora/issues/65), [project review / #76](https://github.com/musainanc/Healthora/issues/76), and the [roadmap](../diagrams/KANBAN.md).
 
+The team's public demo runs in Railway `staging` at `https://healthora.up.railway.app`. [G34 / #66](https://github.com/musainanc/Healthora/issues/66) tracks the decision to keep that environment. [G35 / #67](https://github.com/musainanc/Healthora/issues/67) tracks live verification at the public demo address. The production procedure below applies if the team approves a separate production release in the future.
+
 **Status: quality gate passed on `main`.** The evidence snapshot below is for `b3811d9151d0f6b0e8d2bb90b47843f6e7754e71` from 2026-11-26. Every automated check passed for this SHA, including the SonarQube Quality Gate. Production deployment (G34) follows once the release reviewer records the approved SHA, checks, reviewer, and deployment approval together in #65. Recollect evidence when the candidate changes. The consolidated results are in the [Software Testing Report](../tests/SOFTWARE_TESTING_REPORT.md).
 
 ## Required evidence
