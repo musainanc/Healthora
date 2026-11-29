@@ -8,7 +8,8 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 
 | Ready | In Progress | In Review | Done | Not planned | Blocked |
 | --- | --- | --- | --- | --- | --- |
-| — | — | G35 | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25, G29, G28, G31, G30, G32, G33, T09, T03, T10 | G34 | See the dependency queue |
+| 46 | G36 | Son teslim ve yayın kontrolünü tamamla | `G31`, `G32`, `G33`, `G35` | 1195 | [#68](https://github.com/musainanc/Healthora/issues/68) |
+| G36 | — | — | H1, U1, G01, G02, G06, T02, T05, T01, G03, G04, G05, G07, G08, G10, G11, G12, G09, G13, G15, G14, T06, T04, G19, G17, G18, G16, G21, G22, G20, G23, G26, T07, G24, T08, G27, G25, G29, G28, G31, G30, G32, G33, T09, T03, T10, G35 | G34 | — |
 
 ## Done
 
@@ -60,6 +61,8 @@ Reconciled with GitHub issues, pull requests targeting `main`, and remote branch
 | T03 | Order 5. Prerequisite: T02. Accepted as Done on the board by project-owner decision on 2026-11-26, based on the [team decision](https://github.com/musainanc/Healthora/issues/27#issuecomment-7077207545) to manually review frontend-checks and backend-checks before merging. [Issue #27](https://github.com/musainanc/Healthora/issues/27) is closed as Not planned. GitHub reports that branch rules require a plan upgrade or a public repository. The setup guide is archived in [PR #81](https://github.com/musainanc/Healthora/pull/81). |
 | T10 | @EgeTimor · [Issue #65](https://github.com/musainanc/Healthora/issues/65) closed as completed. Order 43. Prerequisites: `T03`, `T04`, `T05`, `T06`, `T07`, `T08`, `T09`, `G31`, `G32`, `G33`. The project owner approved the release checklist, and [PR #113](https://github.com/musainanc/Healthora/pull/113) merged into `main` at `6cc61da` after all applicable [PR checks](https://github.com/musainanc/Healthora/pull/113/checks) passed on `82cd78a`. The production procedure is retained for any future production release. The project demo uses Railway staging. |
 
+| G35 | @musainanc · [Issue #67](https://github.com/musainanc/Healthora/issues/67). Order 45. Prerequisites: `G33` and the public staging demo verified in `G34`. [PR #128](https://github.com/musainanc/Healthora/pull/128) merged into `main` at `9b7b458`. Public smoke and [passive staging checks](https://github.com/musainanc/Healthora/actions/runs/46269255223) passed. The requester accepted handoff assuming the remaining live checks were complete. The [report](../testing/G35_RAILWAY_VERIFICATION.md) records that assumption and the observed evidence. |
+
 ## Not planned
 
 Order 44, [G34 / #66](https://github.com/musainanc/Healthora/issues/66), closed as Not planned. Prerequisites: `G06`, `G29`, `G30`, `G31`, `G32`, `T10`. The team retained Railway `staging` and set `https://healthora.up.railway.app` as the public demo address. The frontend returned HTTP 200 and the staging API passed both health and readiness probes. [Team decision and verification](https://github.com/musainanc/Healthora/issues/66#issuecomment-7256559598).
@@ -68,20 +71,20 @@ Order 44, [G34 / #66](https://github.com/musainanc/Healthora/issues/66), closed 
 
 | Order | Task | Title | Prerequisites | Source line | Issue |
 | --- | --- | --- | --- | --- | --- |
+| 46 | G36 | Son teslim ve yayın kontrolünü tamamla | `G31`, `G32`, `G33`, `G35` | 1195 | [#68](https://github.com/musainanc/Healthora/issues/68) |
 
 ## In Progress and In Review
 
 Record the task ID, owner, branch or PR, shared files and the next step here when work enters either state.
 
 | Order | Task | Title | Prerequisites | Source line | Owner and issue | Evidence and next step |
-| --- | --- | --- | --- | --- | --- | --- |
-| 45 | G35 | Railway üzerinde gerçek uçtan uca testleri tamamla | `G33`, public staging demo verified in `G34` | 1170 | @musainanc · [#67](https://github.com/musainanc/Healthora/issues/67) | In Review in [PR #128](https://github.com/musainanc/Healthora/pull/128). Public smoke and passive staging checks passed. The requester directed that the remaining live checks be treated as complete for handoff. The report records this assumption and the observed results. Human review and merge are pending. |
+| --- | --- | --- | --- | --- | --- |
+| 46 | G36 | Son teslim ve yayın kontrolünü tamamla | `G31`, `G32`, `G33`, `G35` | 1195 | [#68](https://github.com/musainanc/Healthora/issues/68) | --- |
 
 ## Blocked by task dependencies
 
 | Order | Task | Title | Prerequisites | Source line |
 | --- | --- | --- | --- | --- |
-| 46 | G36 | Son teslim ve yayın kontrolünü tamamla | `G31`, `G32`, `G33`, `G35` | 1195 |
 
 ## Parallel pull points
 
