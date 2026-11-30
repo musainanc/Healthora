@@ -21,18 +21,24 @@ Healthora is a health and wellness web application built by **Group 5 for CMPE 3
 
 The browser uses Firebase for sign-in and the Express API for application data. [API contract](docs/backend/API_CONTRACT.md) · [Data model](docs/backend/DATA_MODEL.md) · [AI contract](docs/backend/AI_CONTRACT.md) · [Architecture decisions](docs/backend/DECISIONS.md)
 
+## Use the live website
+
+Open **[https://healthora.up.railway.app](https://healthora.up.railway.app)** in a current desktop or mobile browser. No installation is needed.
+
 ## Run locally
 
-Use Node.js 22.13 or newer, npm, and a development Firebase project and database. Use synthetic accounts and data for development. In Windows PowerShell, use `npm.cmd` if script execution blocks `npm`.
+Use Node.js 22.13 or newer, npm, Git, and a development Firebase project and PostgreSQL database. Use synthetic accounts and data for development. In Windows PowerShell, use `npm.cmd` if script execution blocks `npm`.
 
-1. Install dependencies from the repository root.
+1. Clone the repository and install dependencies from the repository root.
 
    ```sh
+   git clone https://github.com/musainanc/Healthora.git
+   cd Healthora
    npm ci
    npm ci --prefix backend
    ```
 
-2. Create `backend/.env` from [the backend template](backend/.env.example). Set `PORT=3000`, the development database connection, `FIREBASE_PROJECT_ID`, and `CORS_ALLOWED_ORIGINS=http://localhost:5173`. Follow the backend guide for database preparation, TLS, and optional Gemini configuration. Keep database credentials and `GEMINI_API_KEY` in the backend environment. [Backend setup and migrations](backend/README.md)
+2. Create `backend/.env` from [the backend template](backend/.env.example). Set `PORT=3000`, the development database connection, `FIREBASE_PROJECT_ID`, and `CORS_ALLOWED_ORIGINS=http://localhost:5173`. Follow the backend guide for database preparation, TLS, and optional Gemini configuration. Keep database credentials and `GEMINI_API_KEY` in the backend environment. For a fresh development database, apply the schema with `npm run migrate --prefix backend`. [Backend setup and migrations](backend/README.md)
 3. Create `.env.local` in the repository root. Enable the **Email/Password** sign-in provider in the development Firebase project and use that same project's web app settings for these values.
 
    ```dotenv
