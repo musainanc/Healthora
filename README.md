@@ -1,6 +1,83 @@
+<div align="center">
+
+<img src="public/healthora-icon.svg" alt="Healthora logo" width="88" height="88">
+
 # Healthora
 
-Healthora is a health and wellness web application built by **Group 5 for CMPE 331: Software Engineering Concepts**. It provides educational wellness guidance. Consult a qualified health professional for medical advice.
+**Healthy habits, every day.**
+
+Your personal nutrition companion: AI-crafted 21-day meal plans, daily check-ins,<br>
+weight tracking and a wellness assistant that explains your lab results in plain language.
+
+[![Live demo](https://img.shields.io/badge/Live_demo-healthora.up.railway.app-065f46?style=for-the-badge&logo=railway&logoColor=white)](https://healthora.up.railway.app)
+
+![Version](https://img.shields.io/badge/version-1.0.0-0b7a5a)
+![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
+![Vite](https://img.shields.io/badge/Vite_8-646CFF?logo=vite&logoColor=white)
+![Express](https://img.shields.io/badge/Express_5-000000?logo=express&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Firebase Auth](https://img.shields.io/badge/Firebase_Auth-DD2C00?logo=firebase&logoColor=white)
+![Gemini](https://img.shields.io/badge/Gemini-8E75B2?logo=googlegemini&logoColor=white)
+[![CI](https://github.com/musainanc/Healthora/actions/workflows/ci.yml/badge.svg)](https://github.com/musainanc/Healthora/actions/workflows/ci.yml)
+
+<br>
+
+<img src="docs/assets/screenshots/overview.png" alt="Healthora overview dashboard with daily calorie target, weight, BMI, BMR and today's meals" width="900">
+
+</div>
+
+<br>
+
+Healthora is a health and wellness web application built by **Group 5 for CMPE 331: Software Engineering Concepts**. It turns your profile and goal into a concrete daily routine and keeps you on track, in **English or Turkish**.
+
+> [!NOTE]
+> Healthora provides educational wellness guidance, not medical diagnosis or treatment. Consult a qualified health professional for medical advice.
+
+## ✨ Highlights
+
+| | |
+| --- | --- |
+| 🥗 **21-day meal plans** | Generate a plan from your goal and calorie target, preview it, then approve it. It repeats in cycles until you change it. |
+| 📅 **Plan calendar** | Every date maps to a plan day. Pick any day to see its meals, calories and macros. |
+| ✅ **Daily check-ins** | Answer "Did you follow your plan today?" and watch your streak and adherence grow. |
+| ⚖️ **Weight goal tracking** | Log measurements, follow the trend line toward your target and see your daily energy budget. |
+| 🧮 **BMI, BMR & calories** | Instant body mass index, basal metabolic rate, maintenance and target calorie estimates. |
+| 🤖 **AI wellness assistant** | Chat about nutrition, tailor your plan (vegan, vegetarian, exclusions) and get a lab PDF explained. |
+| 🔒 **Privacy by design** | Lab PDFs are processed in memory and never stored. Every record is owner-checked on the server. |
+
+## 📸 A quick tour
+
+### Plan your month at a glance
+
+Every calendar date maps to a day of your 21-day cycle. Select a day to see its meals, calories and macros side by side.
+
+<img src="docs/assets/screenshots/calendar.png" alt="Calendar view mapping December dates to plan days with the selected day's meals" width="900">
+
+### Create, review and activate plans
+
+Name a plan and Healthora prepares it from your goal and calorie details. Nothing becomes active until you approve it, and earlier versions stay in your plan history.
+
+<img src="docs/assets/screenshots/nutrition-plans.png" alt="Nutrition Plans page with the active plan card, create-plan form and plan list" width="900">
+
+### Stay on track with your goal
+
+Log your weight, check in for today and keep an eye on your daily energy target.
+
+<img src="docs/assets/screenshots/my-goal.png" alt="My Goal page with current and target weight, daily check-in and daily energy summary" width="900">
+
+### See your progress
+
+Adherence across the 21-day cycle, your current streak and a weight trend toward your target.
+
+<img src="docs/assets/screenshots/progress.png" alt="Plan adherence grid, streak, and weight history chart with measurements" width="900">
+
+### Ask the wellness assistant
+
+Chat about nutrition, ask for plan changes, and revisit past conversations. Attach a text-based lab PDF (up to 5 MB) for a plain-language summary that uses the lab's printed ranges plus related nutrition tips. The backend processes the file in memory and discards it after the request.
+
+## 🚀 Try it
+
+Open **[healthora.up.railway.app](https://healthora.up.railway.app)** in a current desktop or mobile browser. No installation is needed: create an account, complete your profile and generate your first plan.
 
 ## What Healthora does
 
@@ -20,10 +97,6 @@ Healthora is a health and wellness web application built by **Group 5 for CMPE 3
 | AI | Server-side Gemini gateway with response validation and citations from an approved nutrition source catalog when configured |
 
 The browser uses Firebase for sign-in and the Express API for application data. [API contract](docs/backend/API_CONTRACT.md) · [Data model](docs/backend/DATA_MODEL.md) · [AI contract](docs/backend/AI_CONTRACT.md) · [Architecture decisions](docs/backend/DECISIONS.md)
-
-## Use the live website
-
-Open **[https://healthora.up.railway.app](https://healthora.up.railway.app)** in a current desktop or mobile browser. No installation is needed.
 
 ## Run locally
 
@@ -105,3 +178,20 @@ Use the changelog to trace milestones back to merged PRs. The contribution guide
 Use-case diagrams: [system overview](docs/diagrams/healthora-use-cases.puml) and [assistant detail](docs/diagrams/healthora-assistant-use-cases.puml). Project planning: [WBS](docs/diagrams/healthora-wbs.puml), [PERT](docs/diagrams/healthora-pert.puml) and [Gantt](docs/diagrams/healthora-gantt.puml).
 
 The Markdown requirements report is the maintained baseline. PlantUML (`.puml`) files are editable diagram sources.
+
+## 👥 Team
+
+Built by **Group 5** for CMPE 331: Software Engineering Concepts.
+
+| Member | Focus |
+| --- | --- |
+| Musa İnanç | Project management, architecture, AI and frontend integration |
+| Saltuğ Şamcı | Frontend, requirements, BMI/BMR and calorie calculations |
+| Hasan Gündüz | Backend and database, authentication bootstrap, meal plans and check-ins |
+| Taha Ufkun Özer | Backend and AI gateway, profile and weights, CI and verification |
+| İlayda Şen | Calendar and nutrition UI, functional and unit tests, performance |
+| Ege Timor | Authentication frontend, security, SonarQube and penetration testing |
+
+<div align="center">
+<sub>🌿 Healthora · Healthy habits, every day.</sub>
+</div>
