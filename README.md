@@ -111,7 +111,12 @@ Use Node.js 22.13 or newer, npm, Git, and a development Firebase project and Pos
    npm ci --prefix backend
    ```
 
+   Run both `npm ci` commands again after pulling new commits. An outdated `node_modules` folder can stop the backend at startup with `ERR_MODULE_NOT_FOUND`.
+
 2. Create `backend/.env` from [the backend template](backend/.env.example). Set `PORT=3000`, the development database connection, `FIREBASE_PROJECT_ID`, and `CORS_ALLOWED_ORIGINS=http://localhost:5173`. Follow the backend guide for database preparation, TLS, and optional Gemini configuration. Keep database credentials and `GEMINI_API_KEY` in the backend environment. For a fresh development database, apply the schema with `npm run migrate --prefix backend`. [Backend setup and migrations](backend/README.md)
+
+   > [!IMPORTANT]
+   > Set `GEMINI_API_KEY` to use the AI features. Without it, the app starts and sign-in, profile and weight tracking work, but plan generation returns `503 AI_UNAVAILABLE`, chat returns `503 CHAT_UNAVAILABLE` and lab PDF analysis returns `503 PDF_INSIGHTS_UNAVAILABLE`.
 3. Create `.env.local` in the repository root. Enable the **Email/Password** sign-in provider in the development Firebase project and use that same project's web app settings for these values.
 
    ```dotenv
